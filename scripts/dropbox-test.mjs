@@ -454,8 +454,10 @@ try {
       mergeRemoteData({ ...stale, per_day_dismiss_date: yesterday });
       const localTodayPreserved = localStorage.getItem(nudgeKey) === '1';
       localStorage.removeItem(nudgeKey);
+      // The removed pre-2.19.0 alias is ignored even when dated today.
       mergeRemoteData({ ...base, per_day_dismiss_date: today, trello_nudge_dismissed: '1' });
-      const datedLegacyAliasApplied = localStorage.getItem(nudgeKey) === '1';
+      const retiredAliasIgnored = !localStorage.getItem(nudgeKey);
+      localStorage.setItem(nudgeKey, '1'); // today's own dismissal, for the backup check below
 
       localStorage.setItem('dropbox_token', 'test-token');
       let uploaded = null;
@@ -472,10 +474,11 @@ try {
         undatedIgnored,
         todayApplied,
         localTodayPreserved,
-        datedLegacyAliasApplied,
+        retiredAliasIgnored,
         backupSaved: saved === true,
         backupDated: uploaded?.per_day_dismiss_date === today,
         backupKeepsFlag: uploaded?.day_nudge_dismissed === '1',
+        backupDropsAliases: !('trello_nudge_dismissed' in (uploaded || {})) && !('morning_nudge_dismissed' in (uploaded || {})),
       };
     });
     await expectAll('per-day dismissal sync date', { ...result, noErrors: errors.length === 0 });

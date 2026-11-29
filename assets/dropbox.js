@@ -490,11 +490,8 @@
     // hide today's line. Triage dismissal is a separate model. Sync.md → Dismiss sync.
     const _DISMISS_SYNC = [
       { field: 'day_nudge_dismissed', prefix: 'day_nudge_dismissed_', el: 'dayNudge' }, // v2.19.0 unified nudge
-      // Legacy fields (pre-2.19.0 devices): their dismiss hides the unified nudge here,
-      // and our payload carries today's value back under the old names so their two
-      // nudges hide too. Remove once all devices are past 2.19.0.
-      { field: 'trello_nudge_dismissed',  prefix: 'day_nudge_dismissed_', el: 'dayNudge' }, // BUG-051
-      { field: 'morning_nudge_dismissed', prefix: 'day_nudge_dismissed_', el: 'dayNudge' }, // BUG-053
+      // The pre-2.19.0 aliases (trello_/morning_nudge_dismissed) were removed 2026-11-29:
+      // every device is on v3; old backups that still carry them are ignored.
       { field: 'sunday_nudge_seen', prefix: 'sunday_nudge_seen_', el: '' },                 // BUG-073 Fix 8
     ];
 
