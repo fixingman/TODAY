@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## About's build time now counts agent-active hours (533h) (app v3.17.7)
+
+Can (2026-11-29): DEV_HOURS should grow with real work, measured as agent-active time only. New `scripts/dev-hours.mjs` reads local Claude Code and Codex session timestamps on TODAY (15-minute idle split, parallel sessions counted once, no multiplier); `release:cut` adds the time since `memory/dev-hours.json` `through`, rewrites DEV_HOURS and commits the ledger. Calibration: from mid-October, when both logs are complete, earlier manual increases tracked measured time about 1:1 (0.7–1.1). Starting value 533h = 501h (Nov 10) + 32h measured to 2026-11-29. Test in `release-cut-test.mjs`; Housekeeping rule updated.
+
 ## Full validation for the master promotion of v3.17.6 (engineering, app v3.17.6 unchanged)
 
 Can asked to push to master (2026-11-29). `release:preflight` found no reusable full proof for the dev head (32a9f0c1), so this engineering cut requests `CI-Validation: full` on identical application code before the exact-SHA fast-forward.
