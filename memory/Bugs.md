@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 182 | ⏳ Verify | A second tap on the already-chosen landed / not really answer removed the vote, so repeated votes looked like nothing happened. | v3.17.4 |
 | 181 | ⏳ Verify | Task-list misses hide the optional reasons; Today votes in About leave the daily strip visible. | v3.17.3 |
 | 180 | ⏳ Verify | A "not really" hid a feeling comparison only until one new evening on each side, so the same insight returned within days; no number of votes retired it. | v3.17.2 |
 | 176 | 🔍 Open | Yesterday’s focus time disappeared again after being visible in About; prior rollover fix is insufficient to close the symptom. | Reopened; v3.14.1 repair history below |
@@ -36,6 +37,16 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-182 — Tapping a HOW DAYS FELT vote again silently cleared it
+
+**Report (Can, 2026-11-29):** after BUG-180, the device probe showed no feeling votes saved between Nov 10 and Nov 29 although Can voted several times; a vote made while probing saved normally.
+
+**Cause:** `reflections.js` `feedbackVote()` toggled: `next = choice === row.reaction ? null : choice`. Tapping "not really" (or "landed") on a reading already carrying that answer cleared it, with no visible signal beyond the button losing its pressed state. Repeating a vote, the natural reaction when an insight keeps returning, erased it.
+
+**Fix:** a repeated tap keeps the vote; clearing stays explicit through undo (after "not really") and "clear vote" in feeling feedback. Test in `reflection-feedback-test.mjs`.
 
 ---
 

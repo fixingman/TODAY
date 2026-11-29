@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Tapping a HOW DAYS FELT vote twice keeps it (BUG-182) (app v3.17.4)
+
+See BUG-182. `feedbackVote()` no longer toggles; undo and clear vote pass an explicit null.
+
 ## Keep nudge feedback consistent across the task list and About (BUG-181) (app v3.17.3)
 
 Task-list misses now save the vote before offering the existing optional reasons.
