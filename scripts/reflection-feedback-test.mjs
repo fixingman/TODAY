@@ -98,6 +98,11 @@ try{
   await a.waitForFunction(()=>JSON.parse(localStorage.getItem('today_reflection_feedback')).records[0]?.reaction==='landed');
   assert.equal(await a.evaluate(()=>window.__requests.length),1,'A vote must not regenerate the accepted reading');
   assert.ok(await a.$('#reflectionReaction [aria-pressed="true"]'));
+  // A second tap on the same answer keeps the vote (it used to clear it silently).
+  assert.equal(await a.evaluate(()=>document.activeElement.dataset.reaction),'landed');
+  await a.keyboard.press('Enter');
+  await new Promise(r=>setTimeout(r,150));
+  assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem('today_reflection_feedback')).records[0]?.reaction),'landed','A repeated tap must not clear the vote');
   await a.$eval('#reflectionFeedbackManage summary',el=>el.scrollIntoView({block:'center'}));
   await a.click('#reflectionFeedbackManage summary');
   await a.addScriptTag({path:require.resolve('axe-core/axe.min.js')});

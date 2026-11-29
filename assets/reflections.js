@@ -599,7 +599,8 @@
       if (!_sourceReady || evidence.policy?.choice !== 'remember' || !_feedbackPolicy) return;
       const row = evidence.feedback.records.find(r => r.id === id) || (_currentReading?.id === id ? _currentReading : null);
       if (!row || (row.expired && choice !== null)) return;
-      const next = choice === row.reaction ? null : choice;
+      // A repeated tap keeps the vote; clearing is explicit (undo / clear vote). BUG-{reflection-vote-toggle}
+      const next = choice;
       if (![null,'landed','missed'].includes(next)) return;
       const at = _feedbackStamp([row.reactedAt,row.createdAt].sort().at(-1));
       const _vt = Object.keys(evidence.versions).sort().at(-1) || row.seenThrough;
