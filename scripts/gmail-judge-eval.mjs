@@ -15,11 +15,12 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { chromePath } from './test-browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KEY = process.env.TODAY_EVAL_CLAUDE_KEY || '';
 if (!KEY) { console.error('Set TODAY_EVAL_CLAUDE_KEY to run the judge evaluation.'); process.exit(2); }
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 const { handler } = createRequire(import.meta.url)(join(ROOT, 'netlify/functions/ai-assist.js'));
 const puppeteer = (await import('puppeteer-core')).default;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };

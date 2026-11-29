@@ -1,5 +1,6 @@
 // Real browser integration: diagnostic failures settle locally; app failures still log.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import puppeteer from 'puppeteer-core';
@@ -19,7 +20,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await puppeteer.launch({
-    executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    executablePath: await chromePath(),
     headless: true, args: ['--no-first-run', '--disable-extensions'],
   });
   const page = await browser.newPage();

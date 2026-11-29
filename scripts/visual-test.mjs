@@ -1,4 +1,5 @@
 import { waitForFonts } from './browser-fixture.mjs';
+import { chromePath } from './test-browser.mjs';
 // TODAY — visual regression test
 // Takes repeat screenshots of 6 canonical UI states and diffs against stored PNG baselines.
 // Catches layout, colour, and spacing regressions that DOM assertions cannot.
@@ -28,8 +29,7 @@ const PROBE_PAGE_ERROR = process.argv.includes('--probe-page-error');
 const ONLY      = process.argv.find((_, i) => process.argv[i - 1] === '--scene');
 const REPEAT_ARG = process.argv.find((_, i) => process.argv[i - 1] === '--repeat');
 const REPEAT     = UPDATE ? 1 : Number(REPEAT_ARG || 2);
-const CHROME    = process.env.CHROME_PATH
-  || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME    = await chromePath();
 
 if (!Number.isInteger(REPEAT) || REPEAT < 1 || REPEAT > 5) {
   console.error('✗ --repeat must be an integer between 1 and 5');

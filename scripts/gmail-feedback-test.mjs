@@ -1,4 +1,5 @@
 import { waitForFonts } from './browser-fixture.mjs';
+import { chromePath } from './test-browser.mjs';
 // Actual Gmail feedback -> subsequent selection/draft, privacy and ownership controls.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -13,7 +14,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.
 const server=createServer(async(req,res)=>{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);try{const body=await readFile(join(ROOT,path==='/'?'index.html':path));res.writeHead(200,{'Content-Type':mime[extname(path==='/'?'index.html':path)]||'application/octet-stream'});res.end(body);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
 let count=0;const ok=label=>{count++;console.log('  ✓ '+label);};
 const key=id=>'gmail_enrichment_'+id;
 const A='manual_1700000000001',B='manual_1700000000002';

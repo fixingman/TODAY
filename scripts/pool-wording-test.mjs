@@ -1,5 +1,6 @@
 // Actual pool feedback -> next qualified writer; fictional data and provider only.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {dirname,extname,join} from 'node:path';
@@ -9,7 +10,7 @@ const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),EVIDENCE=process.e
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2','.png':'image/png'};
 const server=createServer(async(req,res)=>{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname),name=path==='/'?'index.html':path;try{const body=await readFile(join(ROOT,name));res.writeHead(200,{'Content-Type':mime[extname(name)]||'application/octet-stream'});res.end(body);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
 let sundaySource,morningSource;
 const initial=Date.parse('2026-11-08T05:00:00.000Z');let groups=0;
 const ok=text=>{groups++;console.log('  ✓ '+text);};

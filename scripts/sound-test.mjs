@@ -1,5 +1,6 @@
 // Real app: prepare audio before input, unlock on gesture, retain the existing tones.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {dirname,extname,join} from 'node:path';
@@ -12,7 +13,7 @@ const start=performanceSource.indexOf('async function armInteraction('),end=perf
 const armInteraction=vm.runInNewContext('('+performanceSource.slice(start,end)+')');
 const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const file=path==='/'?'index.html':path;res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2','.css':'text/css','.svg':'image/svg+xml'})[extname(file)]||'application/octet-stream');res.end(await readFile(join(ROOT,file)));}catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
 async function fixture(mode='fake'){
  const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];
  page.on('pageerror',error=>errors.push(error.message));await page.setViewport({width:1280,height:900});

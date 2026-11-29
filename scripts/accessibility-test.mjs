@@ -1,4 +1,5 @@
 import { waitForFonts } from './browser-fixture.mjs';
+import { chromePath } from './test-browser.mjs';
 // TODAY — automated accessibility regression audit.
 // Covers reachable page states; manual VoiceOver/PiP checks remain in Test-matrix.md.
 import { createServer } from 'node:http';
@@ -8,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 const AXE = await readFile(join(ROOT, 'scripts/node_modules/axe-core/axe.min.js'), 'utf8');
 const MIME = { '.css':'text/css', '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.png':'image/png', '.woff2':'font/woff2' };
 

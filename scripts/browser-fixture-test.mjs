@@ -1,5 +1,6 @@
 // Causal controls for missing fonts, day boundaries and effective browser state.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
-  browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  browser=await puppeteer.launch({executablePath:await chromePath(),
     headless:'new',args:['--no-first-run','--disable-extensions']});
   const page=await browser.newPage();
   await page.setRequestInterception(true);

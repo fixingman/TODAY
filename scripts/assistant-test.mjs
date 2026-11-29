@@ -1,4 +1,5 @@
 import { waitForAppReady } from './browser-fixture.mjs';
+import { chromePath } from './test-browser.mjs';
 // TODAY — post-add AI suggestion regression test
 //
 // Flow: analyze + viewport delivery, dismissal, re-anchor, breakdown apply,
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
   '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
 let upstreamFixture = null;

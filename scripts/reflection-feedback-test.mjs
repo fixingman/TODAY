@@ -1,5 +1,6 @@
 // Fictional browser stores only; no account, provider or real reflection access.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { dirname, join, extname } from 'node:path';
@@ -17,7 +18,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}`;
 console.log('Reflection feedback fixture: launching browser');
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
 console.log('Reflection feedback fixture: browser ready');
 const stamp=new Date(Date.now()-86400000).toISOString();
 const errors=[];

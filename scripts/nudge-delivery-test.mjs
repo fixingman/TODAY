@@ -1,6 +1,7 @@
 // Real startup + UI/wake integration. Never calls checkDayNudge, _onWake,
 // _setMemoryReady or renderInfoStats to manufacture delivery. Fictional input only.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
@@ -138,7 +139,7 @@ async function wake(page, kind) {
 }
 
 try {
-  browser = await puppeteer.launch({ executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  browser = await puppeteer.launch({ executablePath:await chromePath(),
     headless:'new', args:['--no-first-run', '--disable-extensions'] });
   const QUIET_LINE = 'A library book has waited 4 days. A page might be enough to get you reading.';
   // This useful orientation was rejected solely for lacking a contrast keyword.

@@ -1,12 +1,13 @@
 // TODAY — real service-worker install, upgrade, cache, and offline navigation test.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
   '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
 const swSource = await readFile(join(ROOT, 'sw.js'), 'utf8');

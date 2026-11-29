@@ -1,5 +1,6 @@
 // Actual component and canonical Markdown/CAS boundaries; fictional accounts only.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {extname,join,dirname} from 'node:path';
@@ -144,7 +145,7 @@ let releaseEntry,releaseStyle,failStyle=true;const entryGate=new Promise(resolve
 const server=createServer(async(req,res)=>{try{let path=decodeURIComponent(new URL(req.url,'http://x').pathname);if(path==='/assets/exploration-entry.js')await entryGate;if(path==='/assets/exploration.css'){await styleGate;if(failStyle&&req.headers['sec-fetch-dest']==='style'){failStyle=false;res.writeHead(503);res.end();return;}}if(path==='/')path='/index.html';const body=await readFile(join(ROOT,path));res.writeHead(200,{'Content-Type':MIME[extname(path)]||'application/octet-stream'});res.end(body);}catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base=`http://127.0.0.1:${server.address().port}`;
 const {default:puppeteer}=await import('puppeteer-core');
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,pipe:true,args:['--no-first-run','--disable-background-networking']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:true,pipe:true,args:['--no-first-run','--disable-background-networking']});
 const errors=[];let testPage;
 try{
  const page=await browser.newPage();testPage=page;page.on('pageerror',error=>errors.push(error.message));await page.setBypassServiceWorker(true);await page.setViewport({width:1024,height:900});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);

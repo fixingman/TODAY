@@ -1,5 +1,6 @@
 // Actual bootstrap under bounded synthetic cold work: coalescing is the before control.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {dirname,extname,join} from 'node:path';
@@ -12,7 +13,7 @@ const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new
  const probe=`window.__bootOrder=[];for(const name of ${JSON.stringify(names)}){const fn=window[name];window[name]=function(...args){__bootOrder.push(name);if(['_startGmail','_startAbout','_startReflections'].includes(name)){const t=performance.now();while(performance.now()-t<90){}}return fn.apply(this,args);};}`;
  body=Buffer.from(body.toString().replace('// Focus mode moved to assets/focus.js;',probe+'\n// Focus mode moved to assets/focus.js;'));
  }res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json'})[extname(file)]||'application/octet-stream');res.end(body);}catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});
 async function sample(coalesced){const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.evaluateOnNewDocument(coalesced=>{localStorage.setItem('splash_shown_at',String(Date.now()));localStorage.setItem('today_manual',JSON.stringify([{id:'manual_boot',text:'Review the draft'}]));window.__blocking=[];new PerformanceObserver(list=>__blocking.push(...list.getEntries().map(e=>Math.max(0,e.duration-50)))).observe({type:'longtask',buffered:true});
  if(coalesced)window.MessageChannel=class{constructor(){this.port1={close(){}};this.port2={close(){},postMessage:()=>queueMicrotask(()=>this.port1.onmessage())};}};

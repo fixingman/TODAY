@@ -1,5 +1,6 @@
 // Actual answer controls -> exit/reload -> same-owner explicit writer, fictional provider only.
 import assert from 'node:assert/strict';
+import { chromePath } from './test-browser.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {dirname,extname,join} from 'node:path';
@@ -8,7 +9,7 @@ import puppeteer from 'puppeteer-core';
 import {waitForFonts} from './browser-fixture.mjs';
 const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),EVIDENCE=process.env.TODAY_15GD_EVIDENCE||join(ROOT,'.context/15gd');
 const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname),file=path==='/'?'index.html':path;res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.json':'application/json'})[extname(file)]||'application/octet-stream');res.end(await readFile(join(ROOT,file)));}catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});let groups=0;
+const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',pipe:true,args:['--no-first-run','--disable-extensions']});let groups=0;
 async function fixture(){const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1200,height:900});
  await page.evaluateOnNewDocument(()=>{const native=window.matchMedia.bind(window),hardware={'(hover: hover)':true,'(hover: none)':false,'(pointer: fine)':true,'(pointer: coarse)':false,'(pointer: none)':false};window.matchMedia=q=>Object.hasOwn(hardware,q)?{matches:hardware[q],media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:native(q);
  const NativeDate=Date,began=performance.now(),epoch=Date.parse('2026-10-29T12:00:00Z');window.__shift=0;const current=()=>epoch+performance.now()-began+__shift;window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[current()]));}static now(){return Math.floor(current());}};

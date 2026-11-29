@@ -1,4 +1,5 @@
 import { readFileSync as _rfs095 } from 'node:fs';
+import { chromePath } from './test-browser.mjs';
 // TODAY — smoke test
 // Answers one question before every push: does the app basically work?
 // Boots the app in headless Chrome, waits out the splash, adds a task,
@@ -379,7 +380,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
   }
 }
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 
 let puppeteer;
 try {

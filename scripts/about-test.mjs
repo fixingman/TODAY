@@ -1,4 +1,5 @@
 import { installFixtureClock, waitForAppReady } from './browser-fixture.mjs';
+import { chromePath } from './test-browser.mjs';
 // TODAY — About/Info panel regression test
 //
 // Flow: toggleInfo opens panel, _poemOfTheDay, renderDailyPoem via toggleInfo,
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const FIXTURE_NOW = new Date(2026,9,28,12).getTime();
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = await chromePath();
 const PRE_EXTRACTION = process.argv.includes('--pre-extraction');
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
   '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
