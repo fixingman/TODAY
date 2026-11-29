@@ -731,20 +731,8 @@ function _suggestionReconcileOutcomes() {
   return changed;
 }
 
-function _suggestionOutcomeStats(reason) {
-  return Today.use('suggestion-policy').stats(appMemory?.suggestionOutcomes, reason);
-}
-
-function _suggestionStableBucket(value) {
-  return Today.use('suggestion-policy').stableBucket(value);
-}
-
 function _suggestionShouldOffer(reason, taskId) {
   return Today.use('suggestion-policy').shouldOffer(appMemory?.suggestionOutcomes, reason, taskId);
-}
-
-function _suggestionPerformanceContext() {
-  return Today.use('suggestion-policy').performanceContext(appMemory?.suggestionOutcomes);
 }
 
 // Strip the "tag: " prefix before keyword-mining task text (same pattern

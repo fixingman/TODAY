@@ -63,7 +63,7 @@ try {
   await page.waitForFunction(
     () => typeof _suggestionOutcomeRecord === 'function' &&
           typeof _suggestionReconcileOutcomes === 'function' &&
-          typeof _suggestionPerformanceContext === 'function',
+          typeof Today.use('suggestion-policy').performanceContext === 'function',
     { timeout: 15000 }
   );
 
@@ -111,7 +111,7 @@ try {
       const appliedId = _suggestionOutcomeRecord(details('manual_applied'));
       _suggestionOutcomeApply(appliedId, ['manual_generated_1', 'manual_generated_2']);
       _memoryOnTaskComplete('Draft launch notes', 'manual_generated_1');
-      const stats = _suggestionOutcomeStats('multiple_actions');
+      const stats = Today.use('suggestion-policy').stats(appMemory.suggestionOutcomes, 'multiple_actions');
       const applied = appMemory.suggestionOutcomes.find(entry => entry.id === appliedId);
       return {
         offered: stats.offered === 3,
@@ -223,9 +223,9 @@ try {
       const healthyOffers = Array.from({ length: 40 }, (_, i) =>
         _suggestionShouldOffer('multiple_actions', 'candidate_' + i)
       ).filter(Boolean).length;
-      const context = _suggestionPerformanceContext();
+      const context = Today.use('suggestion-policy').performanceContext(appMemory.suggestionOutcomes);
       return {
-        markedUnderperforming: _suggestionOutcomeStats('vague_task').underperforming,
+        markedUnderperforming: Today.use('suggestion-policy').stats(appMemory.suggestionOutcomes, 'vague_task').underperforming,
         reducedNotBanned: reducedOffers >= 5 && reducedOffers <= 15,
         healthyUnreduced: healthyOffers === 40,
         weakReasonNamed: context.includes('vague_task') && context.includes('use rarely'),

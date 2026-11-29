@@ -612,10 +612,6 @@
       localStorage.setItem('today_triage_history', JSON.stringify(history));
     }
 
-    function _getTriageHistory() {
-      return safeJSON('today_triage_history', []);
-    }
-
     function triageMinimize() {
       if (triageDismissedToday) {
         triageClose();

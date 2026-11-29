@@ -1016,13 +1016,6 @@ window._startFocus = (function() {
     tickHandle = setTimeout(() => tickFor(taskId), 1000);
   }
 
-  // Continue ticking for a background task (UI dismissed, not user-paused)
-  function continueTicking(taskId) {
-    const st = getState(taskId);
-    if (!st.running || st.paused || st.rem <= 0) return;
-    tickHandle = setTimeout(() => tickFor(taskId), 1000);
-  }
-
   // Complete
   function completeFor(taskId) {
     if (taskId === uiTaskId) _focusResetAI(true);
