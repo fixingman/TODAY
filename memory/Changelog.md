@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Remove six unused functions and fail CI on new dead code (app v3.17.8)
+
+Can (2026-11-29). New `scripts/dead-code-test.mjs` (tooling group) fails when an app function in `assets/` or `index.html` is called by nothing in the app, or only by tests; a reviewed ALLOWED list holds exceptions (empty). First run removed: `continueTicking` (focus.js), `_getTriageHistory` (triage.js), `_kwCount` (util.js), `_suggestionStableBucket`, and the test-only wrappers `_suggestionOutcomeStats` / `_suggestionPerformanceContext` (insights.js); `suggestion-outcomes-test` now calls `suggestion-policy` directly. Verified the check fails on the previous code with exactly these six.
+
 ## Every test suite uses the pinned test Chrome, locally as in CI (engineering, app v3.17.7 unchanged)
 
 Can (2026-11-29). 43 suites defaulted to the installed Google Chrome locally while CI used the Chrome for Testing build pinned by Puppeteer; one suite hard-coded a worktree path. New `scripts/test-browser.mjs` `chromePath()` returns `CHROME_PATH` when set, else the pinned build from the repo or a shared `~/.cache/today-ci-browser` cache, installing it once if missing. Each suite calls it itself, so direct runs match runner runs. The performance tool keeps its own browser setup (CI already passes it the pinned build). Effect: `reflection-feedback-test`, which crashed on the Mac with "Target closed", now passes locally; `triage-test` still fails intermittently on fixed-delay animation checks (separate wait-replacement work). CI behaviour is unchanged (it already set `CHROME_PATH`).
