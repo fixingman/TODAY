@@ -59,6 +59,14 @@ const TASK_A = { id: 'ta1', text: 'keep this task', createdAt: '2026-08-10T10:00
 const TASK_B = { id: 'tb2', text: 'move to soon', createdAt: '2026-08-10T10:00:00.000Z' };
 const TASK_C = { id: 'tc3', text: 'let this go', createdAt: '2026-08-10T10:00:00.000Z' };
 
+// Wait for real animation completion instead of guessing a duration (busy machines run slow).
+// Only the element's own animations: a child countdown is timed behaviour, not layout.
+async function animationsSettled(page, selector, timeout = 5000) {
+  await page.waitForFunction(sel => { const el = document.querySelector(sel);
+    return !!el && el.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity); },
+    { timeout, polling: 'raf' }, selector);
+}
+
 async function openPage(opts = {}) {
   const page = await browser.newPage();
   await page.setViewport(opts.mobile ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1200, height: 900 });
@@ -196,7 +204,7 @@ try {
       window.__panelTops = [];
       const p = document.getElementById('triagePanel'); const t0 = performance.now();
       const tick = () => { if (!document.getElementById('triageOverlay').classList.contains('hidden')) window.__panelTops.push(p.getBoundingClientRect().top);
-        if (performance.now() - t0 < 600) requestAnimationFrame(tick); };
+        if (!window.__stopTops && performance.now() - t0 < 5000) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
     await page.mouse.click(msg.x, msg.y);
@@ -209,11 +217,12 @@ try {
         contentRevealed: !p.classList.contains('triage-morph-active'),
       };
     });
-    await new Promise(r => setTimeout(r, 450));
+    await animationsSettled(page, '#triagePanel');
     const settled = await page.evaluate(() => {
+      window.__stopTops = true;
       const tops = window.__panelTops;
       let drops = 0; for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > 40) drops++;
-      return { noReplayDrop: tops.length > 5 && drops === 0 };
+      return { noReplayDrop: tops.length > 2 && drops === 0 };
     });
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('triageOverlay').hidden, { timeout: 5000 });
@@ -233,10 +242,11 @@ try {
     const { page, errors } = await openPage({ hour: 21 });
     await page.evaluate(() => Today.use('triage').checkTriageBar());
     await page.waitForFunction(() => document.getElementById('triageBar').classList.contains('visible'), { timeout: 5000 });
-    await new Promise(r => setTimeout(r, 400));
+    await animationsSettled(page, '#triageBar');
     const barBox = await page.$eval('#triageBar', b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
     await page.click('#triageBar .triage-msg');
-    await new Promise(r => setTimeout(r, 600));
+    await page.waitForFunction(() => !document.getElementById('triageOverlay').classList.contains('hidden'), { timeout: 5000 });
+    await animationsSettled(page, '#triagePanel');
     await page.evaluate(() => {
       window.__collapse = [];
       const p = document.getElementById('triagePanel'), o = document.getElementById('triageOverlay'); const t0 = performance.now();
@@ -245,6 +255,7 @@ try {
         if (performance.now() - t0 < 600) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
+    await animationsSettled(page, '#triageTitle');
     const titleSettled = await page.$eval('#triageTitle', t => getComputedStyle(t).opacity === '1');
     await page.mouse.click(20, 40); // backdrop, above the sheet
     await new Promise(r => setTimeout(r, 120));
@@ -262,7 +273,8 @@ try {
       };
     }, barBox);
     await page.click('#triageBar .triage-msg');
-    await new Promise(r => setTimeout(r, 600));
+    await page.waitForFunction(() => !document.getElementById('triageOverlay').classList.contains('hidden'), { timeout: 5000 });
+    await animationsSettled(page, '#triagePanel');
     await page.keyboard.press('Escape');
     await new Promise(r => setTimeout(r, 650));
     const focusBack = await page.evaluate(() => ({ escapeReturnsFocusToReview: document.activeElement?.id === 'triageReviewBtn' }));
@@ -378,7 +390,7 @@ try {
         Today.use('triage').triageKeepAll();
         _triageResetAutoClose(ms);
       }, ms);
-      await wait(250); // let the sheet morph finish before native hit testing
+      await animationsSettled(page, '#triagePanel'); // the sheet morph must finish before native hit testing
     };
     const point = async selector => page.$eval(selector, el => {
       const r = el.getBoundingClientRect();
