@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Every push runs lint and the CI-plan check locally; release:cut lints its own copy (engineering, app v3.17.8 unchanged)
+
+Can (2026-11-29), CI reliability item 1. Two of the last dev failures were slips the local checks could not see: an emoji-capable ↩ in About copy written by `release:cut` (design-lint) and an unclassified new file (ci-plan-test). `release:publish` now always runs smoke-test, design-lint and ci-plan-test locally, and `--suites` adds to that baseline instead of replacing it. `release:cut` runs design-lint on its output before committing and restores the files on failure. Tests in `release-cut-test.mjs` and `release-publish-test.mjs`.
+
 ## triage-test waits for real animation end instead of guessed delays (engineering, app v3.17.8 unchanged)
 
 Can (2026-11-29), CI reliability item 2. `triage-test` failed about 1 in 4 local runs: four fixed delays (250–600 ms) guessed when the sheet morph and title fade were done, so under load the touch or measurement landed mid-animation. A new `animationsSettled()` waits for the element's own animations to finish (child timers such as the countdown are excluded on purpose); deliberate waits (holding past the countdown, mid-animation samples) are unchanged. 6/6 local passes after the change. Measured before touching others: nudge-test, meeting-test, gmail-test and assistant-test passed 3/3 each, and habits-test/sidebar-test had already been fixed by other sessions, so they stay as they are.
