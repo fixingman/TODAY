@@ -925,8 +925,9 @@
   /* The dot's pulse is WAAPI (error-monitor.js): the dot is display-toggled. */
   @media (min-width: 640px) {
     #errorIndicator {
-      width: 12px;
-      height: 12px;
+      /* Global border-box includes these borders: 24px target, 12px painted dot. */
+      width: 24px;
+      height: 24px;
       border-width: 6px;
     }
   }

@@ -132,6 +132,17 @@ async function resolve(page) {
   catch (_) { throw Error('Feedback fixture response did not settle: '+JSON.stringify(await page.evaluate(()=>({date:_localISO(),audit:Today.use('nudge').generationAudit(),calls:__dailyRequests.length,cached:localStorage.getItem('day_nudge_ai_'+_localISO())})))); }
 }
 async function press(page, mobile, selector) {
+  // Cached delivery on reload can precede the startup entrance finishing.
+  // A visible child alone does not mean a pointer can reach its current center.
+  await page.waitForFunction(selector=>{
+    const button=document.querySelector(selector);
+    if(!button||button.closest('[inert]')||!button.checkVisibility())return false;
+    for(let el=button;el;el=el.parentElement){
+      if(el.getAnimations().some(animation=>animation.playState==='running'))return false;
+    }
+    const rect=button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+  },{timeout:5000},selector);
   if (mobile) await page.tap(selector);
   else await page.click(selector);
 }
@@ -142,7 +153,7 @@ try {
   let initialMemory;
   // A miss saves immediately, then offers an optional reason where the person voted.
   for(const mobile of [false,true]){
-    for(const followup of ['not_useful','close']){
+    for(const [followup,interrupt] of [['not_useful',false],['close',false],['not_useful',true],['close',true]]){
       const {context,page,errors}=await fixture(mobile);
       try{
         await resolve(page);
@@ -159,13 +170,40 @@ try {
             &&[...reasons.querySelectorAll('button')].every(b=>b.checkVisibility());
         }),'not really keeps the optional reason choices visible and usable in the task list');
         assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),'missed','vote saves before an optional reason');
+        if(interrupt){
+          // Interrupt before choosing a reason or completing dismissal. Readiness
+          // and cached delivery come from real startup again, without re-voting.
+          await page.reload({waitUntil:'load'});
+          await page.waitForFunction(()=>_appReady&&__initialSyncSettled);
+          assert.deepEqual(await page.evaluate(()=>{
+            const line=_memoryLineFor('morning nudge',_localISO());
+            return {reaction:line?.reaction,reason:line?.reactionReason??null,
+              cache:localStorage.getItem('day_nudge_ai_'+_localISO()),
+              dismissed:!!localStorage.getItem('day_nudge_dismissed_'+_localISO()),
+              requests:__dailyRequests.length};
+          }),{reaction:'missed',reason:null,cache:LINE,dismissed:false,requests:0},'unfinished feedback survives reload without a replacement request');
+          await page.waitForFunction(()=>document.getElementById('dayNudge').classList.contains('visible'));
+          await press(page,mobile,'#dayNudge');
+          await page.waitForFunction(()=>!document.getElementById('dayNudgeReact').getAnimations().length);
+          assert.ok(await page.evaluate(()=>{
+            const tray=document.getElementById('dayNudgeReact');
+            const reasons=tray.querySelector('.nudge-reason');
+            return !tray.inert&&tray.classList.contains('open')&&!reasons.hidden
+              &&tray.querySelector('[data-react="missed"]').getAttribute('aria-pressed')==='true'
+              &&reasons.querySelectorAll('button').length===4
+              &&[...reasons.querySelectorAll('button')].every(b=>b.checkVisibility());
+          }),'reopening after interruption restores the saved vote and usable reasons without voting again');
+        }
         await page.waitForFunction(()=>!document.getElementById('dayNudgeReact').getAnimations().length);
         await press(page,mobile,followup==='close'?'#dayNudge':'#dayNudgeReact [data-reason="not_useful"]');
+        assert.deepEqual(await page.evaluate(()=>({reason:_memoryLineFor('morning nudge',_localISO()).reactionReason??null,
+          dismissed:!!localStorage.getItem('day_nudge_dismissed_'+_localISO())})),
+          {reason:followup==='close'?null:followup,dismissed:true},`feedback completion reached its handler (mobile=${mobile}, interrupted=${interrupt}, followup=${followup})`);
         await page.waitForFunction(()=>!document.getElementById('dayNudge').classList.contains('show')&&!document.getElementById('dayNudgeReact').classList.contains('open'),{timeout:5000});
         assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),'missed');
         assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reactionReason),followup==='close'?undefined:followup);
         assert.equal((await state(page)).cached,LINE,'dismissing keeps the accepted sentence');
-        assert.equal(await page.evaluate(()=>__dailyRequests.length),1,'voting makes no replacement request');
+        assert.equal(await page.evaluate(()=>__dailyRequests.length),interrupt?0:1,'voting makes no replacement request');
         await page.reload({waitUntil:'load'});
         await page.waitForFunction(()=>_appReady&&__initialSyncSettled);
         assert.ok(await page.evaluate(()=>!!localStorage.getItem('day_nudge_dismissed_'+_localISO())&&!document.getElementById('dayNudge').classList.contains('show')),'same-day reload keeps the strip dismissed');

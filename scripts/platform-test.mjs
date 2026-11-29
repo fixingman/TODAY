@@ -211,6 +211,28 @@ async function checkDesktopAppHeader() {
       wco:matchMedia('(display-mode: window-controls-overlay)').matches,browser:matchMedia('(display-mode: browser)').matches,
       hover:matchMedia('(hover: hover)').matches,fine:matchMedia('(pointer: fine)').matches}));
     assert.deepEqual(modes,{standalone:true,wco:false,browser:false,hover:true,fine:true},'fixture must use real non-WCO desktop standalone predicates');
+    // Measure the rendered border-box, not CSS width plus borders. Use actual
+    // pointer clicks in the transparent hit area as well as the painted center.
+    await page.evaluate(()=>_logSyncError('Fixture','Fictional desktop error'));
+    const errorTarget=await page.$eval('#errorIndicator',dot=>{
+      const r=dot.getBoundingClientRect(),s=getComputedStyle(dot);
+      return {x:r.x,y:r.y,width:r.width,height:r.height,
+        paintedWidth:r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth),
+        paintedHeight:r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)};
+    });
+    assert.ok(errorTarget.width>=24&&errorTarget.height>=24&&errorTarget.paintedWidth>0&&errorTarget.paintedHeight>0,
+      'desktop error indicator must have a real 24px hit area and painted dot: '+JSON.stringify(errorTarget));
+    for(const offset of [1,errorTarget.width/2,errorTarget.width-1]){
+      await page.mouse.click(errorTarget.x+offset,errorTarget.y+errorTarget.height/2);
+      await page.waitForFunction(()=>!document.getElementById('errorPanel').hidden);
+      assert.ok(await page.$eval('#errorPanel',panel=>panel.textContent.includes('Fictional desktop error')));
+      await page.mouse.click(errorTarget.x+offset,errorTarget.y+errorTarget.height/2);
+      await page.waitForFunction(()=>document.getElementById('errorPanel').hidden);
+      await page.evaluate(()=>_logSyncError('Fixture','Fictional desktop error'));
+    }
+    // Clear only the isolated fixture log before exercising the existing header cases.
+    await page.click('#errorIndicator');await page.click('#errorIndicator');
+    ok('real desktop standalone error dot paints and accepts center/edge pointer clicks');
     await page.evaluate(()=>{
       manualTasks=Array.from({length:120},(_,i)=>({id:'manual_app_header_'+i,text:'Fictional app-window task '+i}));
       Today.use('connections').renderManual();
