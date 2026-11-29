@@ -1199,7 +1199,7 @@ try {
       await page.close();
     }
 
-    // A task-list vote is complete on its own; either answer dismisses the strip.
+    // Landed dismisses immediately; a miss saves before its optional reason step.
     for (const reaction of ['landed', 'missed']) {
       const { page, errors } = await openPage({ skipDismiss: true });
       await page.evaluate(() => {
@@ -1211,6 +1211,10 @@ try {
       await page.click('#dayNudge');
       await page.waitForFunction(() => document.getElementById('dayNudgeReact').classList.contains('open') && !document.getElementById('dayNudgeReact').getAnimations().length);
       await page.click('#dayNudgeReact [data-react="' + reaction + '"]');
+      if (reaction === 'missed') {
+        await page.waitForFunction(() => !document.querySelector('#dayNudgeReact .nudge-reason').hidden);
+        await page.click('#dayNudge');
+      }
       await page.waitForFunction(() => !document.getElementById('dayNudge').classList.contains('show') && !document.getElementById('dayNudgeReact').classList.contains('open'), {timeout:5000});
       const result = await page.evaluate(reaction => {
         checkDayNudge();
@@ -1225,7 +1229,7 @@ try {
       await expectAll('task-list vote dismisses: '+reaction, {...result,noErrors:errors.length===0});
       await page.close();
     }
-    ok('checkDayNudge: landed and not really save the vote, dismiss and stay dismissed on a later tick');
+    ok('checkDayNudge: landed and a miss closed without a reason save the vote, dismiss and stay dismissed on a later tick');
 
     // The optional reason remains available in the reading's persistent About home.
     {
@@ -1239,6 +1243,7 @@ try {
       await page.click('#dayNudge');
       await page.waitForFunction(() => !document.getElementById('dayNudgeReact').getAnimations().length);
       await page.click('#dayNudgeReact [data-react="missed"]');
+      await page.click('#dayNudge');
       await page.waitForFunction(() => !document.getElementById('dayNudge').classList.contains('show'),{timeout:5000});
       await page.click('#infoBtn');
       await page.waitForFunction(() => Today.use('sidebar').isOpen('about')&&!document.getElementById('sidebarRoot').classList.contains('entering'));
@@ -1267,6 +1272,15 @@ try {
         checkDayNudge(false);
         const strip = document.getElementById('dayNudgeReact');
         const before = strip.querySelector('[data-react="landed"]')?.getAttribute('aria-pressed') === 'false';
+        // A later Dropbox merge can replace the record without a local event.
+        // Opening an undismissed strip must still read the latest record.
+        const line = _memoryLineFor('morning nudge', date);
+        line.reaction = 'landed';
+        document.getElementById('dayNudge').click();
+        const latestOnOpen = strip.querySelector('[data-react="landed"]')?.getAttribute('aria-pressed') === 'true'
+          && strip.querySelector('.nudge-reason')?.hidden === true;
+        document.getElementById('dayNudge').click();
+        delete line.reaction;
         if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');else Today.use('about').renderInfoStats();
         const about = document.getElementById('todayNudgeBlock');
         about.querySelector('[data-react="landed"]').click();
@@ -1275,15 +1289,9 @@ try {
         about.querySelector('[data-reason="already_knew"]').click();
         const missedInStrip = strip.querySelector('[data-react="missed"]')?.getAttribute('aria-pressed') === 'true';
         const reasonInStrip = strip.querySelector('[data-reason="already_knew"]')?.getAttribute('aria-pressed') === 'true';
-        // Model a later Dropbox merge: it replaces the in-memory record without
-        // a local reaction event. Opening the strip must still read that record.
-        const line = _memoryLineFor('morning nudge', date);
-        line.reaction = 'landed';
-        delete line.reactionReason;
-        document.getElementById('dayNudge').click();
-        const latestOnOpen = strip.querySelector('[data-react="landed"]')?.getAttribute('aria-pressed') === 'true'
-          && strip.querySelector('.nudge-reason')?.hidden === true;
-        return { before, landedInStrip, missedInStrip, reasonInStrip, latestOnOpen };
+        const dismissed = !document.getElementById('dayNudge').classList.contains('visible')
+          && strip.inert && !!localStorage.getItem('day_nudge_dismissed_' + date);
+        return { before, landedInStrip, missedInStrip, reasonInStrip, latestOnOpen, dismissed };
       });
       await expectAll('About vote updates task-list nudge', { ...result, noErrors: errors.length === 0 });
       ok('About: changing a daily vote updates the already-rendered task-list controls');

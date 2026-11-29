@@ -131,29 +131,93 @@ async function resolve(page) {
   try { await page.waitForFunction(line => localStorage.getItem('day_nudge_ai_' + _localISO()) === line, {timeout:5000}, LINE); }
   catch (_) { throw Error('Feedback fixture response did not settle: '+JSON.stringify(await page.evaluate(()=>({date:_localISO(),audit:Today.use('nudge').generationAudit(),calls:__dailyRequests.length,cached:localStorage.getItem('day_nudge_ai_'+_localISO())})))); }
 }
+async function press(page, mobile, selector) {
+  if (mobile) await page.tap(selector);
+  else await page.click(selector);
+}
 
 try {
   browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless:'new',args:['--no-first-run','--disable-extensions'],pipe:true});
   let initialMemory;
-  // Natural desktop/touch delivery: a negative vote also dismisses without a reason.
+  // A miss saves immediately, then offers an optional reason where the person voted.
   for(const mobile of [false,true]){
-    const {context,page,errors}=await fixture(mobile);
-    try{
-      await resolve(page);
-      await page.waitForFunction(line=>document.querySelector('#dayNudge .nudge-text')?.textContent===line,{},LINE);
-      await page.click('#dayNudge');
-      await page.waitForFunction(()=>!document.getElementById('dayNudgeReact').getAnimations().length);
-      await page.click('#dayNudgeReact [data-react="missed"]');
-      await page.waitForFunction(()=>!document.getElementById('dayNudge').classList.contains('show')&&!document.getElementById('dayNudgeReact').classList.contains('open'),{timeout:5000});
-      assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),'missed');
-      assert.equal((await state(page)).cached,LINE,'dismissing keeps the accepted sentence');
-      assert.equal(await page.evaluate(()=>__dailyRequests.length),1,'voting makes no replacement request');
-      await page.reload({waitUntil:'load'});
-      await page.waitForFunction(()=>_appReady&&__initialSyncSettled);
-      assert.ok(await page.evaluate(()=>!!localStorage.getItem('day_nudge_dismissed_'+_localISO())&&!document.getElementById('dayNudge').classList.contains('show')),'same-day reload keeps the strip dismissed');
-      assert.deepEqual(errors,[]);
-    }finally{await context.close();}
+    for(const followup of ['not_useful','close']){
+      const {context,page,errors}=await fixture(mobile);
+      try{
+        await resolve(page);
+        await page.waitForFunction(line=>document.querySelector('#dayNudge .nudge-text')?.textContent===line,{},LINE);
+        await press(page,mobile,'#dayNudge');
+        await page.waitForFunction(()=>!document.getElementById('dayNudgeReact').getAnimations().length);
+        await press(page,mobile,'#dayNudgeReact [data-react="missed"]');
+        assert.ok(await page.evaluate(()=>{
+          const strip=document.getElementById('dayNudge'),tray=document.getElementById('dayNudgeReact');
+          const reasons=tray.querySelector('.nudge-reason');
+          return strip.classList.contains('visible')&&tray.classList.contains('open')&&!tray.inert
+            &&!reasons.hidden&&reasons.querySelectorAll('.nudge-reason-btn').length===4
+            &&reasons.querySelectorAll('button').length===4
+            &&[...reasons.querySelectorAll('button')].every(b=>b.checkVisibility());
+        }),'not really keeps the optional reason choices visible and usable in the task list');
+        assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),'missed','vote saves before an optional reason');
+        await page.waitForFunction(()=>!document.getElementById('dayNudgeReact').getAnimations().length);
+        await press(page,mobile,followup==='close'?'#dayNudge':'#dayNudgeReact [data-reason="not_useful"]');
+        await page.waitForFunction(()=>!document.getElementById('dayNudge').classList.contains('show')&&!document.getElementById('dayNudgeReact').classList.contains('open'),{timeout:5000});
+        assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),'missed');
+        assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reactionReason),followup==='close'?undefined:followup);
+        assert.equal((await state(page)).cached,LINE,'dismissing keeps the accepted sentence');
+        assert.equal(await page.evaluate(()=>__dailyRequests.length),1,'voting makes no replacement request');
+        await page.reload({waitUntil:'load'});
+        await page.waitForFunction(()=>_appReady&&__initialSyncSettled);
+        assert.ok(await page.evaluate(()=>!!localStorage.getItem('day_nudge_dismissed_'+_localISO())&&!document.getElementById('dayNudge').classList.contains('show')),'same-day reload keeps the strip dismissed');
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    }
+  }
+
+  // About votes dismiss the matching strip, while About keeps its own reason flow.
+  for(const mobile of [false,true]){
+    for(const reaction of ['landed','missed']){
+      const {context,page,errors}=await fixture(mobile);
+      try{
+        await resolve(page);
+        await page.waitForFunction(()=>document.getElementById('dayNudge').classList.contains('visible'));
+        if(!mobile&&reaction==='landed'){
+          assert.ok(await page.evaluate(()=>{
+            const date=_localISO();
+            _memoryRecordSpokenLine('Sunday reflection','A separate fictional Sunday reading.');
+            _memoryReactToLine('Sunday reflection',date,'landed');
+            appMemory.spokenLines.push({surface:'morning nudge',date:'2026-10-17',text:'An older fictional reading.'});
+            _memoryReactToLine('morning nudge','2026-10-17','missed');
+            _memoryReactToLine('morning nudge',date,null);
+            return document.getElementById('dayNudge').classList.contains('visible')
+              &&!localStorage.getItem('day_nudge_dismissed_'+date);
+          }),'other surfaces, dates and an absent vote do not dismiss today');
+        }
+        await press(page,mobile,'#infoBtn');
+        await page.waitForFunction(()=>Today.use('sidebar').isOpen('about')&&!document.getElementById('sidebarRoot').classList.contains('entering'));
+        await page.waitForFunction(()=>!document.getElementById('todayNudgeBlock').getAnimations({subtree:true}).length);
+        await press(page,mobile,'#todayNudgeBlock .week-summary');
+        await page.waitForFunction(()=>!document.querySelector('#todayNudgeBlock .nudge-react').getAnimations().length);
+        await press(page,mobile,'#todayNudgeBlock [data-react="'+reaction+'"]');
+        assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reaction),reaction,'About button saves its vote');
+        await page.waitForFunction(()=>!document.getElementById('dayNudge').classList.contains('show'),{timeout:5000});
+        assert.ok(await page.evaluate(()=>{
+          const strip=document.getElementById('dayNudge'),tray=document.getElementById('dayNudgeReact');
+          return !!localStorage.getItem('day_nudge_dismissed_'+_localISO())&&strip.inert&&tray.inert
+            &&!tray.classList.contains('open')&&document.getElementById('todayNudgeBlock').contains(document.activeElement);
+        }),'About vote dismisses task-list controls without stealing About focus');
+        if(reaction==='missed'){
+          await press(page,mobile,'#todayNudgeBlock [data-reason="already_knew"]');
+          assert.equal(await page.evaluate(()=>_memoryLineFor('morning nudge',_localISO()).reactionReason),'already_knew','About reason remains usable after the strip closes');
+        }
+        assert.equal((await state(page)).cached,LINE);
+        assert.equal(await page.evaluate(()=>__dailyRequests.length),1,'About voting makes no replacement request');
+        await page.reload({waitUntil:'load'});
+        await page.waitForFunction(()=>_appReady&&__initialSyncSettled);
+        assert.ok(await page.evaluate(()=>!!localStorage.getItem('day_nudge_dismissed_'+_localISO())&&!document.getElementById('dayNudge').classList.contains('show')),'About vote dismissal survives reload');
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    }
   }
 
   // Natural generation consumes persisted reactions; a vote never rewrites today.

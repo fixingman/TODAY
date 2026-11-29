@@ -363,8 +363,8 @@ function _memoryReactionStamp(previous) {
   return new Date(Math.max(Date.now(), prior + 1)).toISOString();
 }
 function _memoryNotifyReactionChanged(entry) {
-  // The morning strip deliberately keeps its already-spoken sentence in place.
-  // Let mounted controls refresh without re-running nudge generation or replacing text.
+  // Reconcile mounted feedback controls and the morning strip's dismissal without
+  // re-running nudge generation or replacing the saved sentence.
   if (typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
   document.dispatchEvent(new CustomEvent('today:spoken-reaction-change', {
     detail: { surface: entry.surface, date: entry.date },

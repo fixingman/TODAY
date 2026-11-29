@@ -14,6 +14,24 @@ window._startNudge = (function() {
     const _NUDGE_SWAP_WINDOW_MS = 20000;
     let _retryTimer = null;
     let _nudgeKind = null;
+    let _stripFeedbackActive = false;
+
+    function _dismissMorningNudge() {
+      const nudgeEl = document.getElementById('dayNudge');
+      const reactEl = document.getElementById('dayNudgeReact');
+      const dismissKey = 'day_nudge_dismissed_' + _localISO();
+      nudgeEl.classList.remove('visible', 'react-open');
+      nudgeEl.inert = true;
+      if (reactEl?.contains(document.activeElement) || document.activeElement === nudgeEl)
+        document.getElementById('main-app')?.focus({ preventScroll: true });
+      setTimeout(() => nudgeEl.classList.remove('show'), 300);
+      if (reactEl) { reactEl.classList.remove('open'); reactEl.inert = true; }
+      _pruneLS('day_nudge_dismissed_', dismissKey);
+      localStorage.setItem(dismissKey, '1');
+      localStorage.removeItem('morning_nudge_count');
+      localStorage.removeItem('today_day_review');
+      dropboxAutoSave();
+    }
 
     function _syncMorningReactionControls() {
       const reactEl = document.getElementById('dayNudgeReact');
@@ -35,7 +53,12 @@ window._startNudge = (function() {
       }
     }
     document.addEventListener('today:spoken-reaction-change', e => {
-      if (e.detail?.surface === 'morning nudge' && e.detail.date === _localISO()) _syncMorningReactionControls();
+      if (e.detail?.surface !== 'morning nudge' || e.detail.date !== _localISO()) return;
+      _syncMorningReactionControls();
+      // About owns its optional reason row. Its vote completes the daily strip,
+      // including a fallback waiting to display this accepted reading.
+      if (!_stripFeedbackActive && _memoryLineFor('morning nudge', e.detail.date)?.reaction
+          && !localStorage.getItem('day_nudge_dismissed_' + e.detail.date)) _dismissMorningNudge();
     });
 
     function _parseAIText(data) {
@@ -297,18 +320,6 @@ window._startNudge = (function() {
             );
           }
         }
-        const _dismiss = () => {
-          nudgeEl.classList.remove('visible','react-open');
-          nudgeEl.inert=true;
-          if(reactEl?.contains(document.activeElement)||document.activeElement===nudgeEl)document.getElementById('main-app')?.focus({preventScroll:true});
-          setTimeout(() => nudgeEl.classList.remove('show'), 300);
-          if (reactEl) {reactEl.classList.remove('open');reactEl.inert=true;}
-          _pruneLS('day_nudge_dismissed_', _dismissKey);
-          localStorage.setItem(_dismissKey, '1');
-          localStorage.removeItem('morning_nudge_count');
-          localStorage.removeItem('today_day_review');
-          dropboxAutoSave();
-        };
         const reactEl = document.getElementById('dayNudgeReact');
         const spokenToday = isAI && typeof _memoryLineFor === 'function'
           ? _memoryLineFor('morning nudge', _localISO()) : null;
@@ -322,30 +333,41 @@ window._startNudge = (function() {
             reactEl.innerHTML = `<div class="morning-nudge-react-body"><div class="nudge-react open" role="group" aria-label="Did this land?">${btn('landed', 'landed')}${btn('missed', 'not really')}${spokenToday.text === text ? `<button type="button" class="nudge-explore-btn" data-today-click="exploration.open" data-ex-origin="nudge" data-ex-nudge-text="${esc(text)}" aria-label="Explore this daily reading">explore</button>` : ''}${spokenToday.text === text ? Today.use('pool-wording').button(spokenToday) : ''}</div>` +
               _memoryMissReasonHTML('morning nudge', spokenToday) + '</div>';
             reactEl.onclick = e => {
-              const reason = e.target.closest('.nudge-reason-btn');
-              if (reason) {
-                _memorySetReactionReason('morning nudge', _localISO(), reason.dataset.reason);
+              // The shared writer notifies synchronously. A strip miss needs to
+              // keep its own optional reasons open; About votes dismiss instead.
+              _stripFeedbackActive = true;
+              try {
+                const reason = e.target.closest('.nudge-reason-btn');
+                if (reason) {
+                  _memorySetReactionReason('morning nudge', _localISO(), reason.dataset.reason);
+                  if (typeof _haptic === 'function') _haptic();
+                  _dismissMorningNudge();
+                  return;
+                }
+                const b = e.target.closest('.nudge-react-btn');
+                if (!b) return;
+                const reaction = _memoryReactToLine('morning nudge', _localISO(), b.dataset.react);
                 if (typeof _haptic === 'function') _haptic();
-                _dismiss();
-                return;
-              }
-              const b = e.target.closest('.nudge-react-btn');
-              if (!b) return;
-              _memoryReactToLine('morning nudge', _localISO(), b.dataset.react);
-              if (typeof _haptic === 'function') _haptic();
-              _dismiss();
+                if (reaction !== 'missed') _dismissMorningNudge();
+              } finally { _stripFeedbackActive = false; }
             };
           }
         }
         nudgeEl.onpointerdown = () => { _nudgeTouched = true; };
         nudgeEl.onclick = () => {
-          if (!spokenToday || !reactEl) { _dismiss(); return; }
+          if (!spokenToday || !reactEl) { _dismissMorningNudge(); return; }
           if (!reactEl.classList.contains('open')) {
             _syncMorningReactionControls();
             reactEl.inert=false;
             reactEl.classList.add('open');
             nudgeEl.classList.add('react-open');
           } else {
+            // Reuse the reading's existing tap-to-close gesture. The miss was
+            // already saved, so closing without a reason completes dismissal.
+            if (_memoryLineFor('morning nudge', _localISO())?.reaction === 'missed') {
+              _dismissMorningNudge();
+              return;
+            }
             reactEl.classList.remove('open');
             reactEl.inert=true;
             nudgeEl.classList.remove('react-open');

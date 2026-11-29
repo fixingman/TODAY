@@ -288,11 +288,13 @@ try{
   assert.equal(await f.page.evaluate(()=>__requests.filter(r=>r.writer==='pool-morning').length),1);
   await click(f.page,'#dayNudge');assert.equal(await f.page.$eval('#dayNudgeReact',e=>e.classList.contains('open')),false);
   await click(f.page,'#dayNudge');await click(f.page,'#dayNudgeReact [data-react="missed"]');
+  assert.equal(await f.page.$eval('#dayNudgeReact .nudge-reason',e=>e.hidden),false,'a miss offers private reasons alongside independent wording');
+  await click(f.page,'#dayNudge');
   await f.page.waitForFunction(()=>!document.getElementById('dayNudge').classList.contains('show'),{timeout:5000});
   assert.equal((await memory(f.page)).spokenLines.find(r=>r.date==='2026-11-15').reaction,'missed');
   assert.equal((await memory(f.page)).spokenLines.find(r=>r.date==='2026-11-15').wording.concern,'formal');
   assert.equal(await f.page.$eval('#dayNudgeReact',e=>e.inert&&!e.classList.contains('open')),true);
-  assert.deepEqual(f.errors,[]);ok('the actual 320px strip keeps independent wording usable until a whole vote dismisses it; wording and vote both survive');await f.context.close();
+  assert.deepEqual(f.errors,[]);ok('the actual 320px strip keeps independent wording usable until a whole vote and tap-to-close dismiss it; wording and vote both survive');await f.context.close();
  }
  {
   const f=await fixture(7*86400000,[sundaySource]);let released=false;const held=[];
