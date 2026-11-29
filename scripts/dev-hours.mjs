@@ -67,7 +67,8 @@ export function measure({ since, until = Date.now(), home } = {}) {
 export function bump({ index, ledger, measured, through }) {
   if (!DEV_HOURS_LINE.test(index)) throw new Error('index.html: DEV_HOURS line not found');
   if (!Number.isFinite(ledger?.hours) || !Number.isFinite(Date.parse(ledger?.through || ''))) throw new Error(LEDGER + ': unreadable');
-  const hours = Math.round((ledger.hours + Math.max(0, measured)) * 10) / 10;
+  // Keep minutes in the ledger so rounding never loses time across many small cuts.
+  const hours = Math.round((ledger.hours + Math.max(0, measured)) * 10000) / 10000;
   return {
     hours,
     ledger: { ...ledger, hours, through },

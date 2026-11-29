@@ -37,6 +37,8 @@ export function classifyPath(path) {
   if (SKILL_DOCUMENTATION.has(path) || ['README.md','Design.md'].includes(path) || /^(docs|memory)\/.+\.md$/.test(path) ||
       path.startsWith('docs/media/') || path.startsWith('video/')) return { kind: 'documentation' };
   if (path === 'memory/validate-files.sh') return { kind: 'tooling', group: 'tooling' };
+  // Dev-hours ledger, written by release:cut (scripts/dev-hours.mjs).
+  if (path === 'memory/dev-hours.json') return { kind: 'tooling', group: 'tooling' };
   return { kind: 'unknown', reason: 'unclassified path' };
 }
 
