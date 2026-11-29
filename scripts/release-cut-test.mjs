@@ -135,6 +135,29 @@ try {
   assert.equal(main(['--full'], c, quiet), 0);
   assert.match(run(c, 'log', '-1', '--format=%B'), /\nRelease-Cut: v3\.10\.5\nCI-Validation: full$/);
 
+  // Dev hours: each cut adds agent-active time since the ledger's `through` and updates About.
+  {
+    const h = session('h');
+    writeFileSync(join(h, 'index.html'), readFileSync(join(h, 'index.html'), 'utf8') + "\nconst DEV_HOURS     = '533h';\n");
+    writeFileSync(join(h, 'memory/dev-hours.json'), JSON.stringify({ hours: 533, through: '2026-11-29T10:00:00.000Z', method: 'fixture' }) + '\n');
+    run(h, 'add', '-A'); run(h, 'commit', '-q', '-m', 'dev hours fixture');
+    work(h, 'hours-docs', 'bump: none\ntitle: Docs for hours');
+    const asked = [], measure = range => { asked.push(range); return 2.6; }, at = () => Date.parse('2026-11-29T15:00:00.000Z');
+    assert.equal(main(['--dry-run'], h, { ...quiet, measure, now: at }), 0);
+    assert.match(logs.at(-1), /Dev hours: \+2\.6h agent-active → 536h/);
+    assert.match(readFileSync(join(h, 'index.html'), 'utf8'), /DEV_HOURS     = '533h'/, 'dry run writes nothing');
+    assert.equal(main([], h, { ...quiet, measure, now: at }), 0);
+    const ledger = JSON.parse(readFileSync(join(h, 'memory/dev-hours.json'), 'utf8'));
+    assert.equal(ledger.hours, 535.6); assert.equal(ledger.through, '2026-11-29T15:00:00.000Z');
+    assert.match(readFileSync(join(h, 'index.html'), 'utf8'), /DEV_HOURS     = '536h'/);
+    assert.equal(asked.at(-1).since, Date.parse('2026-11-29T10:00:00.000Z'), 'counts from the last cut');
+    assert.match(run(h, 'show', '--stat', '--format=', 'HEAD'), /memory\/dev-hours\.json/);
+    // Unreadable logs add nothing and never block a release.
+    const k = session('k'); work(k, 'k-docs', 'bump: none\ntitle: Docs k');
+    assert.equal(main([], k, { ...quiet, measure: () => { throw new Error('no logs'); }, now: at }), 0);
+    console.log('  ✓ dev hours: every cut adds measured agent time since the last cut; dry run writes nothing; missing logs add 0h');
+  }
+
   // Refusals: dirty worktree, nothing to release.
   writeFileSync(join(final, 'index.html'), 'dirty'); run(final, 'checkout', '-q', '--detach');
   assert.throws(() => main([], final, quiet), /clean worktree/);

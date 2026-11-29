@@ -3,6 +3,7 @@
 // publish time, so parallel sessions never edit those shared lines by hand.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
+import { LEDGER, bump as bumpDevHours, measure as measureDevHours } from './dev-hours.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -128,7 +129,7 @@ export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
 }
 
 const TRAILER = /^Release-Cut: v\d+\.\d+\.\d+$/m;
-export function main(args, root = ROOT, { log = console.log } = {}) {
+export function main(args, root = ROOT, { log = console.log, now = () => Date.now(), measure = measureDevHours } = {}) {
   if (args[0] === '--help') { log(HELP); return 0; }
   const dry = args.includes('--dry-run'), full = args.includes('--full');
   const unknown = args.filter(a => a !== '--dry-run' && a !== '--full');
@@ -158,18 +159,30 @@ export function main(args, root = ROOT, { log = console.log } = {}) {
   const read = p => readFileSync(join(root, p), 'utf8');
   const maxBug = highestBug(read('memory/Bugs.md'), read('memory/archive/Bugs-archive.md'), git('log', base, '-n', '400', '--format=%B'));
   const out = cut({ index: read('index.html'), sw: read('sw.js'), changelog: read('memory/Changelog.md'), bugs: read('memory/Bugs.md'), notes, maxBug });
+  // Dev hours: every cut adds the agent-active time since the last cut (memory/dev-hours.json).
+  let hoursLine = '';
+  if (existsSync(join(root, LEDGER))) {
+    const ledger = JSON.parse(read(LEDGER)), through = new Date(now()).toISOString();
+    let measured = 0;
+    try { measured = measure({ since: Date.parse(ledger.through), until: Date.parse(through) }); }
+    catch (error) { log('Dev hours: could not read local session logs (' + error.message + '); adding 0h.'); }
+    const hours = bumpDevHours({ index: out.index, ledger, measured, through });
+    out.index = hours.index; out.devHours = hours.ledger;
+    hoursLine = `Dev hours: +${measured.toFixed(1)}h agent-active → ${Math.round(hours.hours)}h`;
+  }
   const tag = out.appChanged ? `v${out.version}` : `v${out.current} (engineering)`;
   const bugsLine = Object.entries(out.assigned).map(([slug, n]) => `BUG-${n} (${slug})`).join(', ');
-  if (dry) { log(`Would release ${tag}: ${out.titles.join('; ')}${bugsLine ? '\nBugs: ' + bugsLine : ''}`); return 0; }
+  if (dry) { log(`Would release ${tag}: ${out.titles.join('; ')}${bugsLine ? '\nBugs: ' + bugsLine : ''}${hoursLine ? '\n' + hoursLine : ''}`); return 0; }
   writeFileSync(join(root, 'index.html'), out.index); writeFileSync(join(root, 'sw.js'), out.sw);
   writeFileSync(join(root, 'memory/Changelog.md'), out.changelog); writeFileSync(join(root, 'memory/Bugs.md'), out.bugs);
-  git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md');
+  if (out.devHours) writeFileSync(join(root, LEDGER), JSON.stringify(out.devHours, null, 2) + '\n');
+  git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md', ...(out.devHours ? [LEDGER] : []));
   git('rm', '-q', '--', ...files.map(f => `${NOTES}/${f}`));
   const message = [`release: ${tag} — ${out.titles.join('; ')}`, '',
     ...(bugsLine ? [`Bugs: ${bugsLine}`, ''] : []), `Release-Cut: v${out.version}`, ...(full ? ['CI-Validation: full'] : [])].join('\n');
   execFileSync('git', ['commit', '-q', '-F', '-'], { cwd: root, input: message });
   const sha = git('rev-parse', 'HEAD');
-  log(`Cut ${tag} as ${sha}\nPublish: npm run release:publish --prefix scripts -- ${sha}`);
+  log(`Cut ${tag} as ${sha}${hoursLine ? '\n' + hoursLine : ''}\nPublish: npm run release:publish --prefix scripts -- ${sha}`);
   return 0;
 }
 
