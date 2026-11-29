@@ -2,6 +2,36 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Give the desktop error dot its actual intended click area (BUG-183) (app v3.17.5)
+
+Correct the desktop indicator's border-box dimensions to 24×24px. The prior
+12px width and height already included its transparent borders, leaving a
+12×12px target with no painted center despite the earlier intended 24px area.
+The native standalone browser fixture measures the real target and uses center
+and transparent-edge mouse clicks to verify the log opens and closes. Keep
+installed-device acceptance separate from isolated browser proof.
+
+## Verify nudge feedback interrupted before an optional reason (app v3.17.5)
+
+Extend the actual-startup desktop/touch nudge feedback cases with a real reload
+after not really, while reasons are still open and before dismissal. Assert the
+saved miss and accepted sentence survive without an invented reason, dismissal
+or replacement request. Reopen through the reading without voting again, verify
+the selected vote and four usable choices, then exercise both reason submission
+and tap-to-close without a reason. Preserve the existing uninterrupted cases
+and post-dismissal reload checks. No runtime or UI changes.
+
+Verification: `.context/fresh-dwYnBw/receipt.json` passes nudge-feedback and
+invariants (2/2, no flaky results). Four additional actual-reload paths cover
+desktop/touch and reason selection/closing without a reason. Earlier receipts
+`.context/fresh-tSQCtw/receipt.json` and `.context/fresh-Z7f5L7/receipt.json`
+preserve the failure at reason submission after successful vote restoration:
+the driver clicked before cached startup entrance settled. Pointer actions now
+wait for visibility, non-inert ancestors, completed ancestor animations and a
+reachable hit target; completion asserts the handler's persisted outcome.
+Deadlines are unchanged. These fictional browser checks do not establish
+installed-device acceptance.
+
 ## Tapping a HOW DAYS FELT vote twice keeps it (BUG-182) (app v3.17.4)
 
 See BUG-182. `feedbackVote()` no longer toggles; undo and clear vote pass an explicit null.
