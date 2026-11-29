@@ -476,7 +476,7 @@
       if (reviveCandidate) candidates.push(reviveCandidate);
 
       return candidates.sort((a, b) => b.score - a.score)
-        .find(candidate => !_feedbackPolicy?.suppressed(candidate, feedback)) || null;
+        .find(candidate => !_feedbackPolicy?.suppressed(candidate, feedback, _localISO())) || null;
     }
 
     // Private source identity includes all eligible evidence, even with the same winner.

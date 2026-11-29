@@ -36,6 +36,20 @@ const miss = {...r,reaction:'missed',reactedAt:today+'T10:01:00.000Z'};
 const clear = {...r,reaction:null,reactedAt:today+'T10:02:00.000Z'};
 assert.ok(p.suppressed(c,[miss]));
 assert.ok(!p.suppressed(c,[miss,clear]));
+// BUG: one new evening on each side used to bring a "not really" comparison straight back.
+{
+  const voted = {...miss, votedThrough:'2026-10-20'};
+  const grow = (n, m) => ({...c, more_dates:[...c.more_dates, ...Array.from({length:n},(_,i)=>`2026-10-${21+i}`)],
+    less_dates:[...c.less_dates, ...Array.from({length:m},(_,i)=>`2026-10-${25+i}`)]});
+  assert.ok(p.suppressed(grow(1,1),[voted],'2026-10-27'), 'one new evening each side is not enough');
+  assert.ok(p.suppressed(grow(3,4),[voted],'2026-10-29'), 'three on one side is not enough');
+  assert.ok(!p.suppressed(grow(4,4),[voted],'2026-10-29'), 'four new evenings each side lets it return');
+  assert.ok(!p.suppressed(grow(1,1),[voted],'2026-11-08'), 'after 14 days, any new evening each side lets it return');
+  assert.ok(p.suppressed(c,[voted],'2026-11-30'), 'after 14 days with nothing new it stays quiet');
+  const second = {...voted, id:'b'.repeat(64), reactedAt:'2026-11-01T10:00:00.000Z', votedThrough:'2026-10-31'};
+  assert.ok(p.suppressed(grow(4,4),[voted,second],'2026-11-20'), 'two "not really" votes retire the comparison');
+  assert.ok(!p.suppressed(grow(4,4),[voted,{...second,reaction:'landed'}],'2026-11-20'), 'a later "landed" lifts the hold');
+}
 assert.deepEqual(p.mergeRecords([miss],[clear],options),p.mergeRecords([clear],[miss],options));
 assert.equal(p.mergeRecords([miss],[clear],options)[0].reaction,null);
 assert.equal(p.mergeRecords([miss],[{...clear,reactedAt:miss.reactedAt}],options)[0].reaction,null);

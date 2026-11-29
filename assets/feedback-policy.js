@@ -186,13 +186,24 @@ function latestClaim(candidate, records) {
   return records.filter(r => r.claim === claimKey(candidate) && r.reactedAt)
     .sort((a,b) => b.reactedAt.localeCompare(a.reactedAt) || Number(a.reaction !== null)-Number(b.reaction !== null) || a.id.localeCompare(b.id))[0];
 }
-function suppressed(candidate, records) {
+// A "not really" holds this comparison back until there is real new evidence:
+// 4 new evenings on each side, or 14 days with at least one new evening on each
+// side. Two "not really" votes on the same comparison retire it for as long as the
+// votes are kept (30 days). A later "landed" or a cleared vote lifts the hold.
+const RETURN_EVENINGS = 4, RETURN_DAYS = 14, RETIRE_MISSES = 2;
+function suppressed(candidate, records, today = Date.now()) {
   const last = latestClaim(candidate, records);
   if (!last || last.reaction !== 'missed') return false;
+  const claim = claimKey(candidate);
+  const misses = new Set(records.filter(r => r.claim === claim && r.reaction === 'missed').map(r => r.id)).size;
+  if (misses >= RETIRE_MISSES) return true;
   const through = last.votedThrough || last.seenThrough;
   const more = candidate.more_dates.filter(date => date > through).length;
   const less = candidate.less_dates.filter(date => date > through).length;
-  return more < 1 || less < 1;
+  if (more >= RETURN_EVENINGS && less >= RETURN_EVENINGS) return false;
+  const now = typeof today === 'string' ? Date.parse(today + 'T12:00:00') : today;
+  const waited = (now - Date.parse(last.reactedAt)) / 86400000 >= RETURN_DAYS;
+  return !(waited && more >= 1 && less >= 1);
 }
 function canonicalReading(candidate, versions, records) {
   const claim = claimKey(candidate), source = supportKey(support(candidate, versions));
