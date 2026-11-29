@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Classify the dev-hours ledger for CI and keep minutes in it (engineering, app v3.17.7 unchanged)
+
+v3.17.7 dev CI failed `ci-plan-test`: `memory/dev-hours.json` had no CI classification (`scripts/ci-plan.mjs` now maps it to tooling). The ledger now keeps 4 decimals so rounding to 0.1h cannot drop minutes across many small cuts; About still shows whole hours.
+
 ## About's build time now counts agent-active hours (533h) (app v3.17.7)
 
 Can (2026-11-29): DEV_HOURS should grow with real work, measured as agent-active time only. New `scripts/dev-hours.mjs` reads local Claude Code and Codex session timestamps on TODAY (15-minute idle split, parallel sessions counted once, no multiplier); `release:cut` adds the time since `memory/dev-hours.json` `through`, rewrites DEV_HOURS and commits the ledger. Calibration: from mid-October, when both logs are complete, earlier manual increases tracked measured time about 1:1 (0.7–1.1). Starting value 533h = 501h (Nov 10) + 32h measured to 2026-11-29. Test in `release-cut-test.mjs`; Housekeeping rule updated.
