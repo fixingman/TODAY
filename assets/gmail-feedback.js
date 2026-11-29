@@ -87,7 +87,7 @@ function controls(entry,view){
   status.textContent=view.contextRetryMessage||'';status.hidden=!hidden||!view.contextRetryMessage;
   const contextButton=button(actions,hidden?(view.contextUndo?'undo':'show email'):'not this thread','gmail.context',hidden?'Restore this email context for this task':'Not this thread for this task');
   contextButton.dataset.mode=hidden?'restore':'reject';
-  if(hidden){const retry=button(actions,view.pendingContext?'looking…':'try other email','gmail.context-retry','Try another email for this task');retry.disabled=!!view.contextRetryUsed;}
+  if(hidden&&(!view.contextRetryUsed||view.pendingContext)){const retry=button(actions,view.pendingContext?'looking…':'try other email','gmail.context-retry','Try another email for this task');retry.disabled=!!view.contextRetryUsed;}
   const footer=el.querySelector('.gmail-draft-feedback');footer.replaceChildren();footer.hidden=hidden||!view.accepted;
   if(view.accepted){
     const toggle=button(footer,'wording','gmail.wording','Wording feedback on this draft');toggle.dataset.draft=view.accepted.id;
