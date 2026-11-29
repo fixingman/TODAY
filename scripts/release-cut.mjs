@@ -1,7 +1,7 @@
 // Turn per-session release notes (memory/changes/*.md) into one release commit. The version, the
 // About CHANGELOG, the SW cache name, the technical changelog and bug numbers are written here, at
 // publish time, so parallel sessions never edit those shared lines by hand.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
 import { LEDGER, bump as bumpDevHours, measure as measureDevHours } from './dev-hours.mjs';
 import { dirname, join, resolve } from 'node:path';
@@ -175,6 +175,15 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   if (dry) { log(`Would release ${tag}: ${out.titles.join('; ')}${bugsLine ? '\nBugs: ' + bugsLine : ''}${hoursLine ? '\n' + hoursLine : ''}`); return 0; }
   writeFileSync(join(root, 'index.html'), out.index); writeFileSync(join(root, 'sw.js'), out.sw);
   writeFileSync(join(root, 'memory/Changelog.md'), out.changelog); writeFileSync(join(root, 'memory/Bugs.md'), out.bugs);
+  // The cut writes user-facing copy (About CHANGELOG); lint it before committing.
+  const lint = join(root, 'scripts/design-lint.mjs');
+  if (existsSync(lint)) {
+    const result = spawnSync(process.execPath, [lint], { cwd: root, encoding: 'utf8' });
+    if (result.status !== 0) {
+      git('checkout', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md');
+      fail('Design lint failed on the cut (often the About line in a note); fix the note and cut again:\n' + (result.stdout + result.stderr).split('\n').filter(l => /FAIL|line \d+/.test(l)).join('\n'));
+    }
+  }
   if (out.devHours) writeFileSync(join(root, LEDGER), JSON.stringify(out.devHours, null, 2) + '\n');
   git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md', ...(out.devHours ? [LEDGER] : []));
   git('rm', '-q', '--', ...files.map(f => `${NOTES}/${f}`));

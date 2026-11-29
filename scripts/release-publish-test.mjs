@@ -39,7 +39,7 @@ function fixture(options={}) {
     }
     if(binary===process.execPath) {
       if(args[0].endsWith('workspace-tools.mjs')) {
-        assert.deepEqual(args.slice(1),['fresh','--suites','smoke-test']);options.afterValidate?.({state,root,git});
+        assert.deepEqual(args.slice(1),['fresh','--suites','smoke-test,design-lint,ci-plan-test']);options.afterValidate?.({state,root,git});
         return {...pass('local fixture pass'),...(options.localFailure?{status:1}:{}),...(options.handledTimeout?{timedOut:true}:{} )};
       }
       assert.ok(args[0].endsWith('release-status.mjs'));assert.deepEqual(args.slice(1),['preflight',sha,'--run','11']);
@@ -72,6 +72,8 @@ try {
   assert.equal(parsePublishArgs([sha]).master,false);assert.equal(parsePublishArgs([sha,'--master']).master,true);
   for(const args of [[],['HEAD'],[sha,'--master','--master'],[sha,'--suites','ai-test'],[sha,'--run','0'],[sha,'--unexpected'],[sha,'--master=false']])assert.throws(()=>parsePublishArgs(args));
   assert.equal(parsePublishArgs(['--help']).help,true);
+  assert.deepEqual(parsePublishArgs([sha]).suites,['smoke-test','design-lint','ci-plan-test'],'every push gets the baseline');
+  assert.deepEqual(parsePublishArgs([sha,'--suites','gmail-test,design-lint']).suites,['smoke-test','design-lint','ci-plan-test','gmail-test'],'--suites adds to the baseline');
   {
     const f=fixture(),r=await execute(f);assert.equal(r.sha,f.sha);assert.equal(r.master,undefined);
     assert.deepEqual(f.state.pushes,['dev']);assert.deepEqual(f.state.watches,[11]);assert.equal(f.state.master,f.base);

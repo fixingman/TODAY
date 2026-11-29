@@ -158,6 +158,20 @@ try {
     console.log('  ✓ dev hours: every cut adds measured agent time since the last cut; dry run writes nothing; missing logs add 0h');
   }
 
+  // The cut lints its own output; a failing lint leaves the worktree untouched.
+  {
+    const l = session('l');
+    mkdirSync(join(l, 'scripts'), { recursive: true });
+    writeFileSync(join(l, 'scripts/design-lint.mjs'), "import{readFileSync}from'node:fs';if(readFileSync('index.html','utf8').includes('LINTBAD'))process.exit(1);\n");
+    run(l, 'add', '-A'); run(l, 'commit', '-q', '-m', 'lint fixture');
+    work(l, 'bad-copy', 'bump: patch\ntitle: Bad copy\nabout: LINTBAD line.');
+    const before = run(l, 'rev-parse', 'HEAD');
+    assert.throws(() => main([], l, quiet), /Design lint failed on the cut/);
+    assert.equal(run(l, 'rev-parse', 'HEAD'), before, 'no release commit');
+    assert.equal(run(l, 'status', '--porcelain', '--untracked-files=no'), '', 'cut output restored');
+    console.log('  ✓ the cut lints its About copy and refuses without leaving changes behind');
+  }
+
   // Refusals: dirty worktree, nothing to release.
   writeFileSync(join(final, 'index.html'), 'dirty'); run(final, 'checkout', '-q', '--detach');
   assert.throws(() => main([], final, quiet), /clean worktree/);

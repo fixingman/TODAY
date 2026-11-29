@@ -15,21 +15,23 @@ Starts from a clean, reviewed commit on dev or in a detached session worktree
 waits quietly for that commit's CI, then reports the result. --master additionally
 verifies full exact-commit proof, fast-forwards master and waits for its CI.
 Use --master only when master publication was authorised. New master candidates
-need CI-Validation: full in their commit message. Default local suite: smoke-test.
+need CI-Validation: full in their commit message. Always runs smoke-test, design-lint and ci-plan-test locally; --suites adds more.
 An existing dev candidate can be resumed; --run selects its recorded dev run.
 The command never stages, commits, amends, retries CI or force-pushes.
 `;
 export function parsePublishArgs(args) {
   if(args.length===1&&args[0]==='--help')return {help:true};
   const [sha,...flags]=args;requireValue(validSha(sha),'Use the reviewed full 40-character commit SHA');
-  const options={sha,master:false,suites:['smoke-test']},seen=new Set();
+  // A baseline every push gets, so glyph, wording and CI-classification slips fail here, not in CI.
+  const BASE=['smoke-test','design-lint','ci-plan-test'];
+  const options={sha,master:false,suites:[...BASE]},seen=new Set();
   for(let i=0;i<flags.length;i++) {
     const flag=flags[i];requireValue(!seen.has(flag),'Duplicate publishing option: '+flag);seen.add(flag);
     if(flag==='--master')options.master=true;
     else if(flag==='--suites') {
       const names=flags[++i]?.split(',');
       requireValue(names?.length&&names.every(name=>SUITE.includes(name))&&new Set(names).size===names.length,'Choose registered local suites');
-      options.suites=names;
+      options.suites=[...new Set([...BASE,...names])];
     } else if(flag==='--run') {
       const value=flags[++i];requireValue(/^[1-9]\d*$/.test(value||'')&&Number.isSafeInteger(Number(value)),'Invalid dev run ID');options.runId=Number(value);
     } else throw Error('Unknown publishing option: '+flag);
