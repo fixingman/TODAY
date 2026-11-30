@@ -21,6 +21,11 @@
   transition: opacity var(--dur-slow) var(--ease-out);
   pointer-events: none;
 }
+@media (max-width: 600px) {
+  /* Lift above the add bar + safe area so it never overlaps the input. Kept beside the
+     base rule: an inline copy loses to this later file at equal specificity. */
+  #voicePill { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); }
+}
 #voicePill.show { display: flex; }
 #voicePill.show.visible { opacity: 1; pointer-events: auto; }
 .voice-pill-dot {
@@ -187,25 +192,7 @@
   flex-shrink: 0;
   padding-top: 2px;
 }
-/* Dream (v2.92.0): the reading leads; the retelling sits below, quieter. */
-.dream-reading {
-  font-size: var(--text-task);
-  color: var(--text);
-  line-height: 1.7;
-  margin: var(--space-2) 0 var(--space-4);
-  white-space: pre-wrap;
-}
-.dream-reading-note { color: var(--muted); }
-.dream-told {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  line-height: 1.7;
-  border-left: 2px solid var(--border);
-  padding-left: var(--space-3);
-  margin-bottom: var(--space-3);
-  white-space: pre-wrap;
-  user-select: text;
-}
+/* Dream reading/retelling styles are shared (Memory and this sheet): inline in index.html. */
 /* DreamBank: the sheet uses existing components only — the header's eyebrow/title/sub
    and .dream-reading/.dream-told. */
 .meeting-review-empty {

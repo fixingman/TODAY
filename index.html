@@ -2658,6 +2658,25 @@
   }
   .meeting-pill-stop:hover { color: var(--danger); }
 
+  /* Shared — dream reading/retelling (v2.92.0), shown in Memory (dreambank.js) and the dream review sheet (meeting.js): the reading leads; the retelling sits below, quieter. */
+  .dream-reading {
+    font-size: var(--text-task);
+    color: var(--text);
+    line-height: 1.7;
+    margin: var(--space-2) 0 var(--space-4);
+    white-space: pre-wrap;
+  }
+  .dream-reading-note { color: var(--muted); }
+  .dream-told {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    line-height: 1.7;
+    border-left: 2px solid var(--border);
+    padding-left: var(--space-3);
+    margin-bottom: var(--space-3);
+    white-space: pre-wrap;
+    user-select: text;
+  }
   /* Voice note, quick capture and the meeting/dream review sheet: assets/capture.css,
      loaded when the app is idle and always before any of them shows (util.js _captureStyles). */
   /* Trello config panel */
@@ -3054,8 +3073,9 @@
       pointer-events: none;
     }
     
-    /* Pills: lift above add bar + safe area so they never overlap the input */
-    #voicePill, #meetingPill, #meetingNamePrompt {
+    /* Pills: lift above add bar + safe area so they never overlap the input
+       (#voicePill's copy lives in assets/capture.css beside its base rule). */
+    #meetingPill, #meetingNamePrompt {
       bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
     }
 
