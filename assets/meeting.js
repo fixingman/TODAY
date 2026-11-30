@@ -9,6 +9,9 @@
   window._startMeeting = function() {
     if (started) return;
     started = true;
+    // Warm the capture styles off the start-up path.
+    if (window.requestIdleCallback) requestIdleCallback(() => _captureStyles(), { timeout: 5000 });
+    else setTimeout(_captureStyles, 2000);
 
     // ── Meeting mode (v2.22.0 desktop, v2.28.0 mobile) ────────────────────────────
     // Listens to a meeting through the mic and leaves behind only tasks. Ephemeral:
@@ -324,6 +327,7 @@
       // without it a second tap opens a parallel stream that is never released.
       if (_mtg || _meetingStarting) return;
       _meetingStarting = true;
+      _captureStyles(); // the review sheet's styles, ready long before the meeting ends
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -869,6 +873,7 @@
     async function _voiceNoteStart() {
       if (_vn || _vnStarting) return;
       _vnStarting = true;
+      const styles = _captureStyles();
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -876,6 +881,7 @@
         _vnStarting = false;
         return;
       }
+      await styles; // the voice pill shows below
 
       const mimeType = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
       const recorder = new MediaRecorder(stream, { mimeType });

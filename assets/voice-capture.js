@@ -65,9 +65,13 @@ window._startVoiceCapture = (function() {
         return;
       }
 
-      pill.hidden = false;
-      pill.setAttribute('aria-hidden', 'false');
-      requestAnimationFrame(() => pill.classList.add('visible'));
+      // Unhide only once its styles are in; when already loaded this is the next microtask.
+      _captureStyles().then(() => {
+        if (pill.dataset.state !== state) return;
+        pill.hidden = false;
+        pill.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => pill.classList.add('visible'));
+      });
       const dot = pill.querySelector('.vc-dot');
       if (state === 'listening' && dot && !dot.getAnimations().length) {
         _breathe(dot, _KF_BREATHE_SMALL, 2400);

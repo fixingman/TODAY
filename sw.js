@@ -56,6 +56,7 @@ const CACHE_APP_SHELL = [
   '/assets/exploration-files.js',
   '/assets/exploration-core.js',
   '/assets/exploration.css',
+  '/assets/capture.css',
   '/assets/week-reflection-policy.js',
   '/assets/about.js',
   '/assets/task-bounce.js',
