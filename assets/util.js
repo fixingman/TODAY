@@ -422,5 +422,6 @@ if (typeof module === 'object' && module.exports) module.exports = {
     link.onerror = () => { link.remove(); loading = null; resolve(false); };
     document.head.append(link);
   });
-  Today.define('capture-styles', { load });
+  // util.js is also loaded outside the app (unit tests in Node), where Today does not exist.
+  if (typeof Today === 'object') Today.define('capture-styles', { load });
 })();
