@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## util.js registers the capture-style module only inside the app (engineering, app v3.17.11 unchanged)
+
+The previous engineering release failed `timezone-test` and `mailto-test`, which load util.js in Node without the `Today` runtime; `Today.define` threw. Registration is now guarded with `typeof Today === 'object'`.
+
 ## Capture-style loader is a Today module, not a new global (engineering, app v3.17.11 unchanged)
 
 v3.17.11 dev CI failed `component-contract-test`: the new `_captureStyles()` was a top-level function, growing the global compatibility surface to 121 (cap 120). It is now `Today.define('capture-styles', { load })` in util.js; meeting.js and voice-capture.js call `Today.use('capture-styles').load()`. Behaviour unchanged.
