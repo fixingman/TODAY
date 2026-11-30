@@ -48,11 +48,8 @@
   .ex-content input:not([type=file]):not([type=checkbox]), .ex-content textarea { font-size: var(--text-lg); }
 }
 
-.ex-content .ex-today { margin-top: var(--space-3); font-size: var(--text-task); }
-.ex-content .ex-secondary { margin-top: var(--space-4); }
 .ex-content [data-ex-action=forget]:hover { color: var(--danger); }
 
-.ex-content .ex-today .memory-item-btn { opacity: 1; }
 
 /* Sources: context first, reference second, wording before quiet provenance. */
 .ex-content h3:has(+ .ex-source-intro) { margin-bottom: var(--space-2); }
@@ -156,8 +153,6 @@
 .ex-content .ex-nav-item[aria-current] { color: var(--accent); background: var(--accent-dim); border-color: var(--accent-glow); }
 /* View switch fade-rise — animation defined in sidebar.css, scoped here for Explore. */
 .ex-content .ex-view-in { animation: exViewIn var(--dur-fast) var(--ease-out) both; }
-.ex-content .ex-thinking-dots { display: inline-flex; gap: var(--space-1); padding: var(--space-2) 0; }
-.ex-content .ex-thinking-dots i { display: block; width: var(--space-1); height: var(--space-1); border-radius: var(--radius-full); background: var(--muted); }
 
 /* Speaker identity uses the existing brand and prose tokens. */
 .ex-content .ex-speaker-logo { font-family: var(--font-display); font-size: var(--text-md); font-weight: 800; letter-spacing: -0.03em; line-height: 1.6; color: var(--text); }

@@ -115,7 +115,7 @@
     /* All receding elements — transition defined here so exit is smooth */
     /* background intentionally not transitioned — paint on hover is instant at --dur-fast,
        removing it from transition avoids repaint on every frame during hover entry */
-    .task, .habit, .empty, .section-header, .app-date, h1 {
+    .task, .habit, .empty, .section-header, h1 {
       transition:
         border-color var(--dur-fast),
         filter var(--dur-base) var(--ease-std),
@@ -166,8 +166,7 @@
       opacity: var(--opacity-recede-done) !important;
       filter: url(#noise) blur(10px);
     }
-    .focusing .section-header,
-    .focusing .app-date {
+    .focusing .section-header {
       transition: opacity var(--dur-exit) var(--ease-std), filter calc(var(--dur-exit) / 2) var(--ease-std) var(--dur-exit);
       opacity: var(--opacity-recede-chrome) !important;
       filter: url(#noise) blur(6px);
@@ -1211,15 +1210,6 @@
   /* Attention buttons pulse muted↔accent via WAAPI (util.js _syncAttentionPulse); reduced motion holds accent. */
   @media (prefers-reduced-motion: reduce) {
     .btn-icon-week, .btn-icon-habits, .btn-icon-version, .btn-icon-attention { color: var(--accent); }
-  }
-  .config-title-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: var(--space-4);
-  }
-  .config-title-row .config-title {
-    margin-bottom: 0;
   }
   .habit-countdown {
     font-size: var(--text-sm);
@@ -3275,18 +3265,7 @@
     margin-bottom: var(--space-4);
   }
 
-  .config-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
   @media (max-width: 600px) {
-    .config-grid { grid-template-columns: 1fr; }
-
     /* App: no top padding — sticky header handles it. Bottom pad clears the sticky add bar. */
     .app {
       padding: 0 var(--space-4) 0;
@@ -3373,8 +3352,8 @@
     /* iOS auto-zooms the page when a focused input's font-size is under 16px —
        the viewport meta cannot prevent it without maximum-scale (an a11y cost).
        Every focusable text input gets 16px (--text-lg) on mobile instead. */
-    .add-task-input, .habit-input, .habit-edit-input, .ai-nl-input, .ai-key-input,
-    #meetingNamePromptInput, #meetingNameInput, .config-input {
+    .add-task-input, .habit-input, .habit-edit-input, .ai-key-input,
+    #meetingNamePromptInput, #meetingNameInput {
       font-size: var(--text-lg);
     }
     #newTaskMirror { font-size: var(--text-lg); }
@@ -3382,64 +3361,12 @@
     /* Mobile: memory button — no changes needed */
   }
 
-  .config-field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-
-  .config-field.full { grid-column: 1 / -1; }
-
   .config-label {
     margin-bottom: var(--space-2);
     font-size: var(--text-xs);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--muted);
-  }
-
-  .config-input {
-    background: var(--bg);
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-2) var(--space-3);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: var(--text-lg);
-    outline: none;
-    transition: border-color var(--dur-fast);
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    display: block;
-  }
-
-  .config-input:focus { border-color: var(--highlight-ui); }
-  select.config-input { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b78' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--space-3) center; padding-right: var(--space-8); }
-  select.config-input option { background: var(--surface); color: var(--text); }
-  .config-input::placeholder { color: var(--muted); }
-
-  .config-hint {
-    font-size: var(--text-xs);
-    color: var(--muted);
-    line-height: 1.5;
-    margin-top: var(--space-2);
-    overflow-wrap: break-word;
-  }
-
-  .config-hint a { color: var(--highlight-ui); text-decoration: none; }
-  .config-hint a:hover { text-decoration: underline; }
-
-  .config-actions {
-    display: flex;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-    flex-wrap: wrap;
   }
 
   /* ── Component: Buttons ─ */
@@ -4011,11 +3938,6 @@
     color: var(--muted);
     text-transform: uppercase;
   }
-  .memory-type-desc {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--muted);
-  }
   .memory-item {
     display: flex;
     align-items: flex-start;
@@ -4091,7 +4013,6 @@
   .memory-item--active [data-today-click="dream.memory-open"],
   [data-today-click="dream.memory-open"][aria-expanded="true"] { opacity: 1; }
   .memory-confirm-actions { display: flex; gap: var(--space-3); }
-  .memory-block-action { margin-top: var(--space-2); padding-bottom: var(--space-2); }
   .memory-item-new {
     display: inline-block;
     width: 5px; height: 5px;
