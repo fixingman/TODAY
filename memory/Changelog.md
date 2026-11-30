@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Phone voice pill back above the add bar; dream text always styled (BUG-184) (app v3.17.12)
+
+See BUG-184.
+
 ## util.js registers the capture-style module only inside the app (engineering, app v3.17.11 unchanged)
 
 The previous engineering release failed `timezone-test` and `mailto-test`, which load util.js in Node without the `Today` runtime; `Today.define` threw. Registration is now guarded with `typeof Today === 'object'`.
