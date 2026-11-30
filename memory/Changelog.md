@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Remove CSS for 13 classes nothing uses (app v3.17.10)
+
+Can (2026-11-30). A scan of 508 CSS classes found 16 never referenced outside their own rules; `source-dropbox/-trello/-sync` are built dynamically (`error-monitor.js`) and stay. Removed rules for `config-grid`, `config-field`, `config-input`, `config-hint`, `config-actions`, `config-title-row`, `ai-nl-input`, `memory-type-desc`, `memory-block-action`, `app-date` (index.html) and `ex-today`, `ex-secondary`, `ex-thinking-dots` (exploration.css); shared selector lists keep their other members. Verified: 12 views (main, Connections, Memory, Habits, Explore, About at 1200px and 375px) are pixel-identical before/after, and every visible element's computed style is unchanged.
+
 ## Stop syncing the two pre-2.19.0 nudge-dismiss fields (app v3.17.9)
 
 Can approved (2026-11-29) after a read-only review of `dropbox.js`: of all legacy branches, only `trello_nudge_dismissed` / `morning_nudge_dismissed` in `_DISMISS_SYNC` were clearly dead (pre-2.19.0 devices, August 2026; the code said "remove once all devices are past 2.19.0"; every device is on v3). Removed both rows; old backups carrying them are ignored. Kept on purpose, because Can's backup still needs them: the `_legacy` keyword/reason formats (3,104 of 3,552 keywords), the single-name fallback, habit dates without events and the legacy-token guard. `dropbox-test` now checks the retired alias is ignored and no longer written; `nudge.js` keeps its one-time local prune of the old keys. Sync.md updated.
