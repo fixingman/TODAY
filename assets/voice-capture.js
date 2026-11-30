@@ -66,7 +66,7 @@ window._startVoiceCapture = (function() {
       }
 
       // Unhide only once its styles are in; when already loaded this is the next microtask.
-      _captureStyles().then(() => {
+      Today.use('capture-styles').load().then(() => {
         if (pill.dataset.state !== state) return;
         pill.hidden = false;
         pill.setAttribute('aria-hidden', 'false');

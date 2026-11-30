@@ -413,12 +413,14 @@ if (typeof module === 'object' && module.exports) module.exports = {
 // Capture UI styles (voice note, quick capture, meeting/dream review) live in
 // assets/capture.css. One shared load; callers await it before showing that UI.
 // A failed load resolves anyway so recording never blocks on a stylesheet.
-function _captureStyles() {
-  return window.__captureStyles ||= new Promise(resolve => {
+(() => {
+  let loading = null;
+  const load = () => loading ||= new Promise(resolve => {
     const link = document.createElement('link');
     link.rel = 'stylesheet'; link.href = '/assets/capture.css'; link.id = 'captureStyles';
     link.onload = () => resolve(true);
-    link.onerror = () => { link.remove(); window.__captureStyles = null; resolve(false); };
+    link.onerror = () => { link.remove(); loading = null; resolve(false); };
     document.head.append(link);
   });
-}
+  Today.define('capture-styles', { load });
+})();
