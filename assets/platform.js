@@ -8,7 +8,25 @@
     if (_platformStarted) return;
     _platformStarted = true;
 
-// Keep native window chrome on the base Today theme, including with a sidebar open.
+// ─── External links → system browser in standalone PWA ───────────────────────────────
+// In standalone/window-controls-overlay mode, external link clicks open within the PWA
+// window. Intercept them and use window.open so Chrome routes them to the system browser.
+(function() {
+  const _standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+    !!window.navigator.standalone;
+  if (!_standalone) return;
+  document.addEventListener('click', function(e) {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    try {
+      const url = new URL(a.href);
+      if (url.origin === location.origin) return;
+      e.preventDefault();
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    } catch {}
+  }, true);
+})();
 
 // ─── Service Worker registration + background updates ────────────────────────────────
 // Only register SW on actual deployment domains, skip preview iframes and local dev

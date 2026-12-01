@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Links open in system browser when running as installed desktop PWA (app v3.17.15)
+
+Can (2026-12-01). External link clicks in standalone/window-controls-overlay mode now escape the PWA window. `platform.js` registers a capture-phase click listener (runs only in standalone mode) that intercepts `<a href>` clicks on external origins, prevents default, and calls `window.open(url, '_blank', 'noopener,noreferrer')` so Chrome routes them to the system browser. Same-origin navigation is unaffected. The OAuth calendar popup (which uses `window.open` directly, not `<a>` tags) is unaffected.
+
 ## Habits' styles live in their own file (engineering, app v3.17.14 unchanged)
 
 CSS architecture T7, last screen (Habits). No visible change.
