@@ -16,6 +16,15 @@ const shellBlock = swSource.match(/const CACHE_APP_SHELL\s*=\s*\[([\s\S]*?)\];/)
 const SHELL_PATHS = [...shellBlock.matchAll(/'([^']+)'/g)].map(match => match[1]);
 assert.ok(CACHE_VERSION, 'sw.js must declare CACHE_VERSION');
 assert.ok(SHELL_PATHS.length > 10, 'sw.js must declare a non-trivial app shell');
+// Every stylesheet must be precached: an unlisted one fails offline and, during an
+// update, can load new CSS against old markup (CSS architecture review, 2026-11-30).
+{
+  const { readdirSync } = await import('node:fs');
+  const css = readdirSync(join(ROOT, 'assets')).filter(f => f.endsWith('.css')).map(f => '/assets/' + f);
+  const missing = css.filter(path => !SHELL_PATHS.includes(path));
+  assert.deepEqual(missing, [], 'every assets/*.css must be in CACHE_APP_SHELL');
+  console.log(`  ✓ all ${css.length} stylesheets are precached`);
+}
 
 const UPGRADE_VERSION = CACHE_VERSION + '-test-upgrade';
 const LEGACY_VERSION = 'today-v-test-legacy';
