@@ -75,6 +75,7 @@
         const countEl = $.triageCount || document.getElementById('triageCount');
         if (countEl) countEl.textContent = totalUndone;
         if (!bar.classList.contains('visible')) {
+          Today.use('styles').load('triage').catch(() => {});
           bar.classList.remove('hidden');
           bar.style.display = '';
           requestAnimationFrame(() => {
@@ -92,7 +93,24 @@
       }
     }
 
+    // The sheet's styles live in triage.css (CSS architecture T7). They warm while the
+    // bar is showing; if a tap beats them, the sheet waits for them instead of opening
+    // unstyled, and stays closed with a message if they cannot load.
+    let _triageStylesWait = null;
     function triageExpand() {
+      const styles = Today.use('styles');
+      if (styles.ready('triage')) { _triageExpandNow(); return; }
+      if (_triageStylesWait) return;
+      _triageStylesWait = styles.load('triage').then(() => {
+        _triageStylesWait = null;
+        if (!_triageActive && !triageDismissedToday) _triageExpandNow();
+      }, () => {
+        _triageStylesWait = null;
+        _logSyncError('Evening review', 'Could not open the review. Try again.');
+      });
+    }
+
+    function _triageExpandNow() {
       _stopAutoClose();
       triageDecisions = {};
       _triageActive = true;

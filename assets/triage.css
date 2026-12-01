@@ -1,0 +1,355 @@
+/* Evening triage sheet and its reflection prompt (moved from index.html, CSS
+   architecture T7, 2026-12-01). Loaded by triage.js: warmed while the bar shows;
+   the sheet waits for it before opening. The bar, its .triage-btn and the reason
+   rows shared with the task list stay inline. Original order kept. */
+#triageOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-overlay);
+  transition: background-color var(--dur-slow) var(--ease-out);
+  z-index: var(--z-overlay); /* 999 — above everything including triageBar */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#triageOverlay.hidden {
+  display: none;
+}
+/* Keep overlay alive during the collapse animation even though .hidden is set immediately */
+#triageOverlay.hidden.triage-morph-closing {
+  display: flex;
+}
+#triageOverlay.triage-bg-fade {
+  background-color: transparent;
+}
+#triagePanel {
+  background: var(--surface2);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  width: 100%;
+  max-width: var(--panel-max-width);
+  max-height: 90vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  animation: slideUp var(--dur-slow) var(--ease-out);
+  box-shadow: var(--shadow-triage);
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* ── Triage bar → sheet morph ─ */
+/* transform-origin at center-bottom so the shell grows from
+   where the bar pill sits (72px above the add-task bar). */
+#triagePanel.triage-morph-opening,
+#triagePanel.triage-morph-closing {
+  transform-origin: center bottom;
+}
+/* Bar-box geometry for the morph, set from the bar's measured box by
+   _setMorphGeometry(); these approximations apply only if it never laid out. */
+#triagePanel {
+  --triage-morph-x: 0px;
+  --triage-morph-y: -72px;
+  --triage-morph-sx: 0.60;
+  --triage-morph-sy: 0.13;
+}
+#triagePanel.triage-morph-opening {
+  animation: triageMorphUp var(--dur-slow) var(--ease-out) both;
+}
+#triagePanel.triage-morph-closing {
+  animation: triageMorphDown var(--dur-slow) var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes triageMorphUp {
+  from {
+    transform: translate(var(--triage-morph-x), var(--triage-morph-y)) scale(var(--triage-morph-sx), var(--triage-morph-sy));
+    border-radius: var(--radius-xl);
+    opacity: 0.95;
+  }
+  to {
+    transform: translate(0, 0) scale(1, 1);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    opacity: 1;
+  }
+}
+@keyframes triageMorphDown {
+  from {
+    transform: translate(0, 0) scale(1, 1);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--triage-morph-x), var(--triage-morph-y)) scale(var(--triage-morph-sx), var(--triage-morph-sy));
+    border-radius: var(--radius-xl);
+    opacity: 0.95;
+  }
+}
+/* During morph the shell is only a shape: the non-uniform scale squashes any
+   text inside it, so title, buttons and list all wait for the shell to settle. */
+#triagePanel.triage-morph-active #triageTitle,
+#triagePanel.triage-morph-active .triage-header-btn,
+#triagePanel.triage-morph-active #triageList {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #triagePanel.triage-morph-opening { animation: slideUp var(--dur-slow) var(--ease-out); }
+  #triagePanel.triage-morph-closing { animation: none; opacity: 0; }
+  #triageOverlay { transition: none; }
+}
+.triage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+#triageTitle {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+/* Programmatic dialog entry point, not a Tab stop or an actionable control. */
+#triageTitle:focus-visible { outline: none; }
+.triage-header-btn {
+  font-size: var(--text-xs);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.triage-header-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.triage-task {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  margin-bottom: var(--space-2);
+  transition: opacity var(--dur-fast);
+}
+.triage-task.decided {
+  opacity: 0.5;
+}
+.triage-task-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.triage-task-text {
+  flex: 1;
+  font-size: var(--text-task);
+}
+.triage-task-meta {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.triage-task-meta.focus {
+  color: var(--accent);
+}
+.triage-task-badge {
+  font-size: var(--text-xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+}
+.triage-task-badge.done { color: var(--accent); }
+.triage-task-badge.kept { color: var(--accent); }
+.triage-task-badge.soon { color: var(--highlight); }
+.triage-task-badge.letgo { color: var(--muted); }
+.triage-task-meta.trello { color: var(--highlight); }
+.triage-task.trello { border-left: 2px solid var(--highlight); }
+.triage-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+#triageComplete {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+  gap: var(--space-3);
+  min-height: 160px; /* layout constant — no token covers this scale */
+}
+#triageComplete.hidden {
+  display: none;
+}
+.triage-countdown {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--muted);
+  opacity: 0.4;
+  transform-origin: left;
+  transform: scaleX(1);
+  animation-name: triage-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  animation-play-state: paused;
+}
+@keyframes triage-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+.triage-complete-msg {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.2;
+}
+.triage-complete-sub {
+  font-size: var(--text-sm2);
+  color: var(--accent-stat);
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+.triage-undo-btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-5);
+  cursor: pointer;
+  margin-top: var(--space-2);
+  transition: color var(--dur-fast), border-color var(--dur-fast);
+}
+.triage-undo-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* ── Post-triage reflections ─ */
+#triageReflection {
+  width: 100%;
+  margin-top: 0;
+}
+.reflection-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.reflection-intro-copy {
+  font-size: var(--text-sm2);
+  color: var(--text);
+  line-height: 1.5;
+}
+.reflection-consent-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.reflection-consent-btn {
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm2);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.reflection-consent-btn.accent {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-glow);
+  color: var(--accent);
+}
+.reflection-consent-btn.neutral {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.reflection-consent-btn:hover { opacity: 0.8; }
+.reflection-question {
+  font-size: var(--text-base);
+  color: var(--text);
+  text-align: center;
+  padding: var(--space-4) 0 var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.reflection-feelings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.reflection-feeling-btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm2);
+  padding: var(--space-3) var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.reflection-feeling-btn[aria-pressed="true"],
+.reflection-feeling-btn.selected {
+  background: var(--accent-dim);
+  border-color: var(--accent-glow);
+  color: var(--accent);
+}
+.reflection-feeling-btn:hover:not([aria-pressed="true"]) {
+  border-color: var(--muted);
+  background: var(--surface2);
+}
+.reflection-confirmed {
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.reflection-confirmed-word {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  color: var(--accent);
+}
+.reflection-confirmed-hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  opacity: 0.6;
+}
+/* Whole-word shared transition from the chosen feeling pill into its
+   confirmation. The fixed clone owns motion; the real confirmation remains
+   semantic and is revealed when the clone settles. */
+.reflection-choice-flight {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--accent-glow);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm2);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Reflections: suppress button hover transitions */
+  .reflection-consent-btn,
+  .reflection-feeling-btn {
+    transition: none;
+  }
+}

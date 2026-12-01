@@ -50,6 +50,7 @@ const CACHE_APP_SHELL = [
   '/assets/memory-panel.js',
   '/assets/memory-view.js',
   '/assets/memory-view.css',
+  '/assets/triage.css',
   '/assets/exploration-context.js',
   '/assets/exploration.js',
   '/assets/exploration-entry.js',

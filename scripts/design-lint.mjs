@@ -455,6 +455,12 @@ for (const block of styleBlocks) {
       // Rows and actions Explore shares stay inline under "Shared components".
       except: [/^\.memory-(type-name|item|item-text|item-btn)$/],
     },
+    'assets/triage.css': {
+      own: [/^#triage(Overlay|Title|List|Complete|Summary|Reflection|UndoBtn|Countdown)$/, /^\.triage-/,
+        /^\.reflection-(intro|consent|question|feeling|confirmed|choice)/],
+      // The bar, its buttons and the reason rows the task list reuses stay inline.
+      except: [/^\.triage-(btn|msg|reason-row|reason-btn)$/],
+    },
     'assets/sidebar.css': { own: [/^\.ht-/] },
   };
   const ownerOf = token => Object.entries(OWNERS)

@@ -56,6 +56,27 @@ const VIEWS = [
   ['triage-bar', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('triage').checkTriageBar()); }, { hour: 21 }],
   ['triage-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); }); }, { hour: 21 }],
   ['reduced-motion', [DESKTOP, PHONE], sidebar('memory'), { reducedMotion: true }],
+  // The finished triage sheet: decided rows, reason row, summary, undo, countdown and
+  // the reflection prompt in each state, injected with the real classes.
+  ['triage-done', [DESKTOP, PHONE], async page => {
+    await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); });
+    await page.waitForFunction(() => !document.getElementById('triageOverlay').classList.contains('hidden'), { timeout: 8000 });
+    await page.evaluate(() => {
+      document.getElementById('triagePanel').classList.remove('triage-morph-active', 'triage-morph-opening');
+      document.getElementById('triageList').insertAdjacentHTML('afterbegin',
+        '<div class="triage-task decided trello"><div class="triage-task-row"><span class="triage-task-text">Decided</span><span class="triage-task-badge soon">soon</span></div>' +
+        '<div class="triage-actions"><div class="triage-reason-row"><button class="triage-reason-btn">no time</button></div></div></div>' +
+        '<div class="triage-task"><div class="triage-task-row"><span class="triage-task-text">Open</span><span class="triage-task-meta focus">2 ⏱︎</span></div>' +
+        '<div class="triage-actions"><button class="triage-btn keep">Keep</button><button class="triage-btn">Let go</button></div></div>');
+      const done = document.getElementById('triageComplete'); done.classList.remove('hidden');
+      document.getElementById('triageSummary').innerHTML = '<div class="triage-complete-sub">2 kept · 1 let go</div>';
+      document.getElementById('triageUndoBtn').style.display = '';
+      document.getElementById('triageReflection').innerHTML =
+        '<div class="reflection-intro"><p class="reflection-intro-copy"><strong>Remember?</strong></p><div class="reflection-consent-actions"><button class="reflection-consent-btn accent">Remember</button><button class="reflection-consent-btn neutral">Not for me</button></div></div>' +
+        '<div class="reflection-question">How did today feel?</div><div class="reflection-feelings"><button class="reflection-feeling-btn selected" aria-pressed="true">calm</button><button class="reflection-feeling-btn">tired</button></div>' +
+        '<div class="reflection-confirmed">today felt <span class="reflection-confirmed-word">calm</span>.</div><div class="reflection-confirmed-hint">2 of 7</div>';
+    });
+  }, { hour: 21 }],
   // Every Memory row, action and reflection state, injected with the real classes so a
   // CSS move is checked even where the seed has no memories, dreams or reflections.
   ['memory-rows', [DESKTOP, PHONE], async page => { await sidebar('memory')(page); await page.evaluate(() => {

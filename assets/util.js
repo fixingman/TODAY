@@ -413,24 +413,27 @@ if (typeof module === 'object' && module.exports) module.exports = {
 // One loader for every lazily loaded stylesheet (CSS architecture review, 2026-11-30).
 // load('capture') → /assets/capture.css, link id captureStyles. One promise per file;
 // on failure it rejects and forgets, so the next call retries. Callers must not show
-// the styled UI unless the promise resolved.
+// the styled UI unless the promise resolved. ready(name) is the synchronous check
+// a screen that opens instantly uses: open now if true, otherwise await load() first
+// (never open unstyled).
 (() => {
-  const loads = new Map();
+  const loads = new Map(), done = new Set();
   const id = name => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) + 'Styles';
   function load(name) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Error('bad stylesheet name'));
     if (loads.has(name)) return loads.get(name);
     const promise = new Promise((resolve, reject) => {
       const existing = document.getElementById(id(name));
-      if (existing?.sheet) { resolve(); return; }
+      if (existing?.sheet) { done.add(name); resolve(); return; }
       const link = existing || Object.assign(document.createElement('link'), { id: id(name), rel: 'stylesheet', href: `/assets/${name}.css` });
-      link.addEventListener('load', () => resolve(), { once: true });
-      link.addEventListener('error', () => { link.remove(); loads.delete(name); reject(new Error(name + '-styles')); }, { once: true });
+      link.addEventListener('load', () => { done.add(name); resolve(); }, { once: true });
+      link.addEventListener('error', () => { done.delete(name); link.remove(); loads.delete(name); reject(new Error(name + '-styles')); }, { once: true });
       if (!existing) document.head.append(link);
     });
     loads.set(name, promise);
     return promise;
   }
   // util.js is also loaded outside the app (unit tests in Node), where Today does not exist.
-  if (typeof Today === 'object') Today.define('styles', { load });
+  const ready = name => done.has(name);
+  if (typeof Today === 'object') Today.define('styles', { load, ready });
 })();
