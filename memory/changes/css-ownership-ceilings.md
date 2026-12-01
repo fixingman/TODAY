@@ -1,5 +1,4 @@
 ---
-type: engineering
 bump: none
 title: Design lint knows which file owns each screen's styles and keeps CSS counts falling
 ---
