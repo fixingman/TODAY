@@ -189,6 +189,8 @@ try {
   // 1.6 reflectionRemember saves policy and shows question
   {
     const { page } = await openPage();
+    // The prompt shows inside the evening review sheet, whose styles live in triage.css.
+    await page.evaluate(() => Today.use('styles').load('triage'));
     const result = await page.evaluate(() => {
       Today.use('reflections').reflectionRemember();
       const policy = JSON.parse(localStorage.getItem('today_reflection_policy') || 'null');

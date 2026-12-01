@@ -182,7 +182,7 @@ export const GROUPS = {
       "assets/task-actions.js",
       "assets/zones.js",
       "assets/drag.js",
-      "assets/triage.js"
+      "assets/triage.js", "assets/triage.css"
     ],
     "suites": [
       "task-actions-test",
