@@ -111,12 +111,11 @@ async function render(root, dir, browser, only = null) {
 }
 
 const sha = execFileSync('git', ['-C', ROOT, 'rev-parse', base], { encoding: 'utf8' }).trim();
-const baseDir = join(tmpdir(), 'today-css-base-' + sha.slice(0, 8));
-if (!existsSync(baseDir)) {
-  execFileSync('git', ['-C', ROOT, 'worktree', 'add', '--detach', baseDir, sha], { stdio: 'ignore' });
-  if (existsSync(join(ROOT, 'scripts/node_modules')) && !existsSync(join(baseDir, 'scripts/node_modules')))
-    symlinkSync(join(ROOT, 'scripts/node_modules'), join(baseDir, 'scripts/node_modules'));
-}
+// One private base checkout per run, so concurrent runs never remove each other's.
+const baseDir = join(tmpdir(), `today-css-base-${sha.slice(0, 8)}-${process.pid}-${Date.now()}`);
+execFileSync('git', ['-C', ROOT, 'worktree', 'add', '--detach', baseDir, sha], { stdio: 'ignore' });
+if (existsSync(join(ROOT, 'scripts/node_modules')))
+  symlinkSync(join(ROOT, 'scripts/node_modules'), join(baseDir, 'scripts/node_modules'));
 const puppeteer = (await import('puppeteer-core')).default;
 const { PNG } = (await import('pngjs')).default;
 // Computed styles are compared exactly; pixels tolerate 2 levels per channel, which

@@ -290,7 +290,14 @@ window._startVoiceCapture = (function() {
       _starting = true;
       _setPillState('starting');
       const local = await _localReady;
-      if (!_held) { _starting = false; _sink = null; _setPillState('hidden'); return; }
+      // Never record without the visible pill: no styles, no capture.
+      let styled = true;
+      try { await Today.use('styles').load('capture'); } catch { styled = false; }
+      if (!_held || !styled) {
+        _starting = false;
+        if (!styled && _sink) { const sink = _sink; _sink = null; _held = false; sink('', 'unavailable'); return; }
+        _sink = null; _setPillState('hidden'); return;
+      }
       if (local) { _startLocal(); return; }
 
       const apiKey = _geminiKey();
