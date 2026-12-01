@@ -89,6 +89,8 @@ async function openPage(extraSeed) {
           !!$.configPanel,
     { timeout: 15000 }
   );
+  // The panel opens once connections.css is in, as it is shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('connections'), { timeout: 15000 });
   await page.evaluate(() => {
     window.dropboxAutoSave    = () => {};
     window.dropboxBackup      = () => {};

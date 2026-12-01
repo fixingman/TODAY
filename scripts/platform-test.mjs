@@ -149,6 +149,8 @@ async function openPage(options = {}) {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(URL_BASE, { waitUntil: 'load', timeout: 15000 });
   await page.waitForFunction(() => window.__platformTest.swRegistrations.length === 1, { timeout: 3000 });
+  // The panel opens once connections.css is in, as it is shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('connections'), { timeout: 15000 });
   await page.evaluate(()=>Today.use('sidebar').open('about'));
   return { page, errors };
 }
