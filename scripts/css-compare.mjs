@@ -56,6 +56,32 @@ const VIEWS = [
   ['triage-bar', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('triage').checkTriageBar()); }, { hour: 21 }],
   ['triage-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); }); }, { hour: 21 }],
   ['reduced-motion', [DESKTOP, PHONE], sidebar('memory'), { reducedMotion: true }],
+  // The Connections panel mounted inside Explore (its connections view).
+  ['explore-connections', [DESKTOP, PHONE], async page => {
+    await sidebar('explore')(page);
+    await page.waitForSelector('#exConnections', { timeout: 8000 });
+    await page.click('#exConnections');
+    await page.waitForSelector('#exConnectionsMount #configPanel', { timeout: 8000 });
+  }],
+  // Connections in every state the seed cannot reach: offline banner, privacy note,
+  // connected and error rows, expanded card, install row, name chips, phone check mark.
+  ['connections-states', [DESKTOP, PHONE], async page => {
+    await page.evaluate(() => Today.use('connections').toggleConfig());
+    await page.waitForFunction(() => document.getElementById('configPanel').classList.contains('open'), { timeout: 8000 });
+    await page.evaluate(() => {
+      document.getElementById('offlineBanner')?.classList.add('visible');
+      const note = document.getElementById('connectionsPrivacyNote'); if (note) note.style.display = 'block';
+      const row = (cls, status, actions) => `<div class="connection-row ${cls}"><div class="connection-row-info"><span class="connection-row-title ${cls}">Probe</span><span class="connection-row-status ${cls}">${status}</span></div><div class="connection-row-actions">${actions}</div></div>`;
+      document.getElementById('connectionsContainer').insertAdjacentHTML('afterbegin',
+        `<div class="connections-grid"><div class="connection-card"><div class="connection-card-header"><span class="connection-card-title">Card</span></div><div class="connection-card-hint">Hint</div><button class="btn-primary">Connect</button></div><div class="connection-card"><div class="connection-card-header"><span class="connection-card-title">Two</span></div></div></div>` +
+        row('connected', 'connected', '<span class="conn-check">✓</span><button class="btn-sm">Refresh</button><button class="btn-sm primary">Save</button><button class="btn-sm btn-forget">Forget</button>') +
+        row('error', 'failed', '<input class="ai-key-input" placeholder="key"><button class="btn-sm">Save</button>') +
+        `<div class="connection-expanded"><div class="connection-expanded-header"><span class="connection-expanded-title">Board</span><span class="connection-expanded-status">ok</span></div><select><option>One</option></select><div class="connection-expanded-actions"><button class="btn-sm primary">Load</button><button class="btn-sm ghost">Cancel</button></div></div>`);
+      const pwa = document.getElementById('pwaInstallSection'); pwa.style.display = ''; pwa.innerHTML = row('', 'Add to home screen', '<button class="btn-sm _pwa-revealed">Install</button>');
+      const list = document.querySelector('.name-chip-list');
+      if (list) list.insertAdjacentHTML('afterbegin', '<span class="name-chip">Maria<button class="name-chip-remove">×</button></span><span class="conn-default">default</span>');
+    });
+  }],
   // The finished triage sheet: decided rows, reason row, summary, undo, countdown and
   // the reflection prompt in each state, injected with the real classes.
   ['triage-done', [DESKTOP, PHONE], async page => {
@@ -139,7 +165,8 @@ async function render(root, dir, browser, only = null) {
       styles[key] ??= await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && !['focusFill', 'focusTime'].includes(e.id)).map(e => {
         const c = getComputedStyle(e);
         return [e.tagName, e.id, e.className?.baseVal ?? e.className, c.display, c.position, c.top, c.bottom, c.margin, c.padding,
-          c.fontSize, c.color, c.backgroundColor, c.opacity, c.transform, c.filter, c.gridTemplateColumns, c.gap, c.zIndex].join('|');
+          c.fontSize, c.color, c.backgroundColor, c.opacity, c.transform, c.filter, c.gridTemplateColumns, c.gap, c.zIndex,
+          c.borderTopColor, c.borderTopWidth, c.borderRadius, c.boxShadow, c.fontWeight, c.lineHeight, c.letterSpacing, c.visibility, c.width, c.height].join('|');
       }));
       await context.close();
     }

@@ -156,6 +156,7 @@ export const GROUPS = {
   "connections": {
     "files": [
       "assets/connections.js",
+      "assets/connections.css",
       "netlify/functions/dropbox-token.js",
       "netlify/functions/dropbox-refresh.js",
       "netlify/functions/gmail-token.js",

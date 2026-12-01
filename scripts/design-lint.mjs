@@ -461,17 +461,26 @@ for (const block of styleBlocks) {
       // The bar, its buttons and the reason rows the task list reuses stay inline.
       except: [/^\.triage-(btn|msg|reason-row|reason-btn)$/],
     },
+    'assets/connections.css': {
+      own: [/^\.offline-banner/, /^\.connections?-/, /^#(pwaInstallSection|aiConfigSection|meetingNameInput)$/,
+        /^\.conn-(check|default)$/, /^\.btn-forget$/, /^\.name-(card|chip)/],
+      // Explore restyles the panel it mounts in its own sheet (scoped under .ex-content).
+      guests: ['assets/exploration.css'],
+    },
     'assets/sidebar.css': { own: [/^\.ht-/] },
   };
   const ownerOf = token => Object.entries(OWNERS)
     .find(([, o]) => o.own.some(r => r.test(token)) && !(o.except || []).some(r => r.test(token)))?.[0];
   const missingFiles = Object.keys(OWNERS).filter(f => !styleBlocks.some(b => b.file === f));
   if (missingFiles.length) fail(`CSS ownership map names missing file(s): ${missingFiles.join(', ')}`);
+  // Rules that deliberately span every screen (one property for all text inputs).
+  const SPANNING = [/^\.add-task-input, \.habit-input, \.habit-edit-input, \.ai-key-input,/];
   const hits = [];
   for (const rule of cssRules) {
+    if (rule.block.file === 'index.html' && SPANNING.some(r => r.test(rule.selector))) continue;
     for (const token of new Set(rule.selector.match(/[.#][a-zA-Z][\w-]*/g) || [])) {
       const owner = ownerOf(token);
-      if (owner && owner !== rule.block.file) hits.push(`${rule.where}: ${token} belongs in ${owner} (${rule.selector.slice(0, 70)})`);
+      if (owner && owner !== rule.block.file && !(OWNERS[owner].guests || []).includes(rule.block.file)) hits.push(`${rule.where}: ${token} belongs in ${owner} (${rule.selector.slice(0, 70)})`);
     }
   }
   if (hits.length) {

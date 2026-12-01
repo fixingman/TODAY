@@ -9,7 +9,7 @@ import { chromePath } from './test-browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.png':'image/png' };
-let failCapture = 0, failTriage = 0, delayTriage = 0; const hits = {};
+let failCapture = 0, failTriage = 0, delayTriage = 0, failConn = 0, delayConn = 0; const hits = {};
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (path === '/') path = '/index.html';
   // Count the page's stylesheet requests only; the service worker's install precache fetches too.
@@ -17,6 +17,8 @@ const server = createServer(async (req, res) => {
   if (path === '/assets/capture.css' && failCapture > 0) { failCapture--; res.writeHead(500); return res.end(); }
   if (path === '/assets/triage.css' && failTriage > 0) { failTriage--; res.writeHead(500); return res.end(); }
   if (path === '/assets/triage.css' && delayTriage) await new Promise(r => setTimeout(r, delayTriage));
+  if (path === '/assets/connections.css' && failConn > 0) { failConn--; res.writeHead(500); return res.end(); }
+  if (path === '/assets/connections.css' && delayConn) await new Promise(r => setTimeout(r, delayConn));
   try { const body = await readFile(join(ROOT, path)); res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 });
@@ -72,5 +74,26 @@ try {
   assert.deepEqual(styled, { ready: true, position: 'fixed' }, 'the sheet opens styled once they arrive');
   assert.equal(hits['/assets/triage.css'], 2, 'one failed request, one retry, no duplicate from the double tap');
   console.log('  ✓ triage sheet: stays closed when its styles fail, waits for them on an early tap, opens styled');
+
+  // Connections: same contract through toggleConfig (no idle warm-up in this page).
+  const panelOpen = () => page.evaluate(() => document.getElementById('configPanel').classList.contains('open'));
+  failConn = 1;
+  await page.evaluate(() => Today.use('connections').toggleConfig());
+  await page.waitForFunction(() => !document.getElementById('connectionsStyles'), { timeout: 5000 });
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(await panelOpen(), false, 'a failed load keeps Connections closed');
+  // Explore's file is in place before Connections loads: the fixed order still puts
+  // connections.css first, so Explore's equal-specificity overrides keep winning.
+  await page.evaluate(() => Today.use('styles').load('exploration'));
+  delayConn = 600;
+  await page.evaluate(() => { Today.use('connections').toggleConfig(); Today.use('connections').toggleConfig(); });
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(await panelOpen(), false, 'Connections waits for its styles');
+  await page.waitForFunction(() => document.getElementById('configPanel').classList.contains('open'), { timeout: 5000 });
+  const order = await page.evaluate(() => [...document.querySelectorAll('link[data-today-styles]')].map(l => l.dataset.todayStyles));
+  assert.ok(order.indexOf('connections') < order.indexOf('exploration'), 'connections.css precedes exploration.css: ' + order.join(','));
+  assert.equal(order.indexOf('capture') < order.indexOf('exploration') && order.indexOf('triage') < order.indexOf('capture'), true, 'fixed order: ' + order.join(','));
+  assert.equal(hits['/assets/connections.css'], 2, 'one failed request, one retry, no duplicate from the double click');
+  console.log('  ✓ Connections: stays closed when its styles fail, waits on an early open, files keep a fixed cascade order');
 } finally { await browser.close(); server.close(); }
 console.log('\n✓ STYLES LOADER TEST PASSED');

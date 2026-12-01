@@ -27,7 +27,9 @@
   const sidebar = () => Today.use('sidebar');
   // CSS loader only — root is set in mount() when sidebar activates Explore.
   function ensureRoot() {
-    return Today.use('styles').load('exploration');
+    // Explore also shows the Connections panel (its connections view), so both load first.
+    const styles = Today.use('styles');
+    return Promise.all([styles.load('exploration'), styles.load('connections')]).then(() => {});
   }
   document.addEventListener('today:sidebar-unmount',event=>{if(root&&event.detail===root){opened=false;epoch++;controller?.abort();abortAI();}});
   const validSession = token => opened && token === epoch && activeGrant === grant();

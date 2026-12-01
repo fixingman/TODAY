@@ -418,6 +418,11 @@ if (typeof module === 'object' && module.exports) module.exports = {
 // (never open unstyled).
 (() => {
   const loads = new Map(), done = new Set();
+  // Cascade order of the lazy files, fixed regardless of which loads first: a file that
+  // overrides another screen's styles at equal specificity (Explore restyling the
+  // Connections panel it mounts) must come after it. Unlisted files go last.
+  const ORDER = ['connections', 'memory-view', 'triage', 'capture', 'exploration'];
+  const rank = name => { const i = ORDER.indexOf(name); return i < 0 ? ORDER.length : i; };
   const id = name => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) + 'Styles';
   function load(name) {
     if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Error('bad stylesheet name'));
@@ -426,9 +431,13 @@ if (typeof module === 'object' && module.exports) module.exports = {
       const existing = document.getElementById(id(name));
       if (existing?.sheet) { done.add(name); resolve(); return; }
       const link = existing || Object.assign(document.createElement('link'), { id: id(name), rel: 'stylesheet', href: `/assets/${name}.css` });
+      link.dataset.todayStyles = name;
       link.addEventListener('load', () => { done.add(name); resolve(); }, { once: true });
       link.addEventListener('error', () => { done.delete(name); link.remove(); loads.delete(name); reject(new Error(name + '-styles')); }, { once: true });
-      if (!existing) document.head.append(link);
+      if (!existing) {
+        const after = [...document.head.querySelectorAll('link[data-today-styles]')].find(l => rank(l.dataset.todayStyles) > rank(name));
+        document.head.insertBefore(link, after || null);
+      }
     });
     loads.set(name, promise);
     return promise;

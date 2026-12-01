@@ -149,9 +149,31 @@
       _renderConnectionsPrivacy();
     }
 
+    // The panel's styles live in connections.css (CSS architecture T7). They warm at idle;
+    // any path that opens the panel goes through whenStyled, which runs at once when they
+    // are loaded and otherwise waits for them. The panel never opens unstyled.
+    let _stylesWait = null;
+    function whenStyled(open) {
+      const styles = Today.use('styles');
+      if (styles.ready('connections')) { open(); return; }
+      if (_stylesWait) return;
+      _stylesWait = styles.load('connections').then(() => { _stylesWait = null; open(); }, () => {
+        _stylesWait = null;
+        _logSyncError('Connections', 'Could not open Connections. Try again.');
+      });
+    }
+    document.addEventListener('today:boot-ready', () => {
+      const warm = () => Today.use('styles').load('connections').catch(() => {});
+      if (window.requestIdleCallback) requestIdleCallback(warm); else setTimeout(warm, 0);
+    }, { once: true });
+
     function toggleConfig() {
-      const scrollY = window.scrollY; // Preserve scroll position
       const configPanel = $.configPanel;
+      if (!configPanel.classList.contains('open') && !Today.use('styles').ready('connections')) {
+        whenStyled(() => { if (!configPanel.classList.contains('open')) toggleConfig(); });
+        return;
+      }
+      const scrollY = window.scrollY; // Preserve scroll position
       const isOpening = !configPanel.classList.contains('open');
       if (isOpening) {
         configPanel.style.animation = ''; // clear repaint suppression so fadeIn plays (BUG-023)
@@ -843,6 +865,7 @@
       _syncConnectionsNudge(); // an expiry flagged in an earlier session still shows on start
       Today.define('connections', {
         toggleConfig,
+        whenStyled,
         _syncConnectionsNudge,
         _markConnectionsNudgeSeen,
         _renderConnectionsPrivacy,

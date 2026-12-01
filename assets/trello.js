@@ -361,9 +361,11 @@ async function loadTrello(fromSync) {
     Today.use('connections').setTrelloIcon(!/Trello (401|404)(?::|$)/.test(e.message || ''));
 
     // Only open config panel on manual load — don't interrupt user on background sync
-    if (!fromSync) {
+    if (!fromSync) Today.use('connections').whenStyled(() => {
       $.configPanel.classList.add('open');
       Today.use('connections').syncActiveButtons();
+    });
+    if (!fromSync) {
       showStatus(msg, 'error');
       emptyEl.textContent = 'Couldn\'t reach Trello — check above';
       emptyEl.style.display = 'block';

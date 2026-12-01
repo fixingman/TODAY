@@ -3109,48 +3109,6 @@
     /* Tighter section dividers — reclaims vertical space across 3–4 boundaries */
     .panel-section { margin-top: var(--space-3); padding-top: var(--space-3); }
     .config-title { margin-bottom: var(--space-3); }
-    /* Stack AI provider rows — name + link on top, input + button below.
-       Prevents horizontal clip on narrow screens where the inline layout
-       crushes the service name and hides the "Get free key →" link entirely. */
-    .connection-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-2);
-    }
-    .connection-row-actions { width: 100%; }
-    .connection-row-actions .ai-key-input { flex: 1; }
-    /* Connected rows: stay as a single row — name left, check + forget right */
-    .connection-row.connected {
-      flex-direction: row;
-      align-items: center;
-    }
-    .connection-row.connected .connection-row-actions {
-      width: auto;
-      align-items: center;
-    }
-    /* Hide secondary actions (Refresh, Save, Restore, Default) on mobile */
-    .connection-row.connected .connection-row-actions .btn-sm:not(.btn-forget) {
-      display: none;
-    }
-    /* Name card: stack title + hint vertically on narrow screens */
-    .name-card-header { flex-direction: column; gap: var(--space-1); }
-    #meetingNameInput { min-width: 0; flex: 1; }
-    /* Show connected checkmark and push Forget to the right */
-    .conn-check {
-      display: inline-block;
-      color: var(--accent);
-      font-size: var(--text-sm);
-      flex-shrink: 0;
-      margin: 0 var(--space-1);
-    }
-    .btn-forget { margin-left: var(--space-1); }
-  }
-
-  @media (hover: hover) {
-    .btn-sm.btn-forget:hover {
-      border-color: var(--danger);
-      color: var(--danger);
-    }
   }
   .week-dot {
     width: 5px; height: 5px; border-radius: 50%;
@@ -3217,90 +3175,9 @@
   }
   .habit-add-btn:hover { opacity: var(--opacity-hover); }
 
-  /* AI section: no top divider — it follows the connections container directly */
-  #aiConfigSection { border-top: none; padding-top: var(--space-3); margin-top: var(--space-4); }
 
-  /* Connected check — mobile-only indicator */
-  .conn-check { display: none; }
 
-  /* ── AI Assistant ─ */
-  /* Key input inside a connection-row-actions — compact inline entry */
-  .connection-row-actions .ai-key-input {
-    width: 140px;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    padding: 5px var(--space-2);
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    color: var(--text);
-    letter-spacing: 0.04em;
-    outline: none;
-    transition: border-color var(--dur-fast);
-  }
-  .connection-row-actions .ai-key-input:focus { border-color: var(--muted); }
-  .connection-row-actions .ai-key-input::placeholder { color: var(--muted); opacity: 0.7; }
-  /* Name chips — multi-alias input in AI config */
-  /* Your name card — B2: title + hint inline, chip list below */
-  /* Same card, title and status tokens as a connection row. */
-  .name-card {
-    margin: var(--space-2) 0;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-  }
-  .conn-default { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-2); }
-  .name-card-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-  }
 
-  .name-chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
-    min-height: 28px;
-  }
-  .name-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    /* Neutral chip: the reason-chip tokens, not an accent fill. */
-    min-height: 32px;
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--text);
-  }
-  .name-chip-remove {
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
-    padding: 0 0 0 var(--space-1);
-    font-size: var(--text-xs);
-    line-height: 1;
-  }
-  .name-chip-remove:hover { color: var(--text); }
-  #meetingNameInput {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    background: none;
-    border: none;
-    outline: none;
-    color: var(--text);
-    letter-spacing: 0.04em;
-    padding: 3px 0;
-    min-width: 80px;
-  }
-  #meetingNameInput::placeholder { color: var(--muted); opacity: 0.7; }
 
 
   /* ── Shared components ─ */
