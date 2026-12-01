@@ -154,14 +154,25 @@ for (let i = 0; i < 4; i++) {
 assert.equal(new Set(seen).size, 4, 'four days use four different actions');
 console.log('  ✓ choose() rotates through the whole set before repeating');
 
-// A task the AI wrote wins over an offline fallback for the same day
+// Keep the existing AI and explicit-change priorities. Exhausted fallbacks
+// stay settled even when a stale provisional copy is replayed.
 const occ = (actionId, createdAt) => ({ habitId: 'habit_x', day: '2026-11-10', actionId, text: actionId, createdAt, updatedAt: createdAt, state: 'active', edited: false });
 const k = key('habit_x', '2026-11-10');
 const early = { configs: {}, occurrences: { [k]: occ('a1', '2026-11-10T03:00:00.000Z') } };
 const wrote = { configs: {}, occurrences: { [k]: occ('ai', '2026-11-10T03:05:00.000Z') } };
 assert.equal(merge(early, wrote).occurrences[k].actionId, 'ai');
 assert.equal(merge(wrote, early).occurrences[k].actionId, 'ai');
-console.log('  ✓ merge() keeps the AI-written task over a fallback');
+const exhausted = { configs: {}, occurrences: { [k]: { ...occ('a2', '2026-11-10T03:10:00.000Z'), finalized: true } } };
+for (const [a, b] of [[early, exhausted], [exhausted, early]]) {
+  assert.equal(merge(a, b).occurrences[k].actionId, 'a1');
+  assert.equal(merge(a, b).occurrences[k].finalized, true);
+}
+assert.equal(merge(wrote, exhausted).occurrences[k].actionId, 'ai');
+assert.equal(merge(exhausted, wrote).occurrences[k].actionId, 'ai');
+const checked = { configs: {}, occurrences: { [k]: { ...early.occurrences[k], edited: true } } };
+assert.equal(merge(wrote, checked).occurrences[k].actionId, 'a1');
+assert.equal(merge(checked, wrote).occurrences[k].actionId, 'a1');
+console.log('  ✓ merge() preserves checked fallbacks, prefers AI over automatic fallbacks, and keeps an exhausted retry budget');
 
 // ── signals: learned from behaviour, no note required ─────────────────────────
 const DAY = '2026-11-26';

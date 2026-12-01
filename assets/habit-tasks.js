@@ -4,6 +4,8 @@
   const policy = Today.use('habit-task-policy');
   const STORAGE = 'today_habit_tasks_v1';
   let ready = false, running = false, again = false;
+  const tried = new Set(), drafting = new Set(), freshAttempts = new Map();
+  const FRESH_RETRY_DELAYS = [0, 1000, 3000];
   const read = () => policy.clean(safeJSON(STORAGE, {}));
   function persist(value, changed = true) {
     localStorage.setItem(STORAGE, JSON.stringify(value));
@@ -12,6 +14,7 @@
   const nowStamp = () => new Date().toISOString();
   const allTasks = () => [...manualTasks, ...soonTasks, ...pastTasks];
   const current = task => task?.habitTask?.day === _habitTodayISO();
+  const canWrite = () => navigator.onLine && Today.use('connections')._aiIsConfigured();
   function merge(remote) {
     const before = read(), merged = policy.merge(before, remote);
     const changed = JSON.stringify(before) !== JSON.stringify(merged);
@@ -91,6 +94,7 @@
     if (!task?.habitTask) return;
     const { habitId, day } = task.habitTask;
     writeCompletion(habitId, day, done, nextOperation(habitId, day, task.id), task);
+    if (done) protectCheckedFallback(task);
     Today.use('habits')._saveHabits(); _saveDone();
     if (!habitEditMode) Today.use('habits').renderHabits();
   }
@@ -99,9 +103,20 @@
     if (!task) return;
     const wasDone = doneIds.has(task.id);
     writeCompletion(habitId, day, done, nextOperation(habitId, day, task.id), task);
+    if (done) protectCheckedFallback(task);
     _saveDone(); Today.use('habits')._saveHabits();
     if (done && !wasDone) _memoryOnTaskComplete(task.text, task.id);
     Today.use('connections').renderManual(); updateStats();
+  }
+  function protectCheckedFallback(task) {
+    const { habitId, day } = task.habitTask, state = read();
+    const o = state.occurrences[policy.key(habitId, day)];
+    if (o?.state !== 'active' || o.edited || o.actionId === 'ai' || state.configs[habitId]?.mode !== 'fresh') return;
+    // Checking the fallback makes it the task the person acted on. Sync it as an
+    // explicit choice, even if a different device generates an AI suggestion.
+    o.edited = true;
+    o.updatedAt = nowStamp();
+    persist(state);
   }
   function reconcileCompletions(state) {
     let changed = false;
@@ -128,9 +143,13 @@
     if (!ready || document.hidden) return;
     if (running) { again = true; return; }
     running = true;
+    const drafts = [];
     try {
       let state = read(); const day = _habitTodayISO();
-      const pending = habitsList.filter(h => !h.archived && state.configs[h.id]?.enabled && !state.occurrences[policy.key(h.id, day)]);
+      const pending = habitsList.filter(h => {
+        const id = policy.key(h.id, day);
+        return !h.archived && state.configs[h.id]?.enabled && !state.occurrences[id] && !drafting.has(id);
+      });
       let snapshot = null;
       if (pending.some(h => state.configs[h.id].calendarTiming || state.configs[h.id].calendarTitles)) {
         const captured = JSON.stringify(state.configs);
@@ -178,18 +197,33 @@
       for (const habit of habitsList) {
         const c = state.configs[habit.id]; if (habit.archived || !c?.enabled) continue;
         const id = policy.key(habit.id, day), taskId = policy.taskId(habit.id, day);
+        const existing = allTasks().find(t => t.id === taskId);
         let o = state.occurrences[id];
+        const isNew = !o;
         if (!o) {
+          if (drafting.has(id)) continue;
           const recent = Object.values(state.occurrences).filter(x => x.habitId === habit.id && x.day < day)
             .sort((a, b) => b.day.localeCompare(a.day)).map(x => x.actionId);
           const action = policy.choose(c, day, snapshot, Date.now(), recent), at = nowStamp();
-          o = state.occurrences[id] = { habitId: habit.id, day, actionId: action.id, text: action.text, createdAt: at, updatedAt: at, state: 'active', edited: false, basis: policy.basis(habit, c) };
+          o = { habitId: habit.id, day, actionId: action.id, text: action.text, createdAt: at, updatedAt: at, state: 'active', edited: false,
+            basis: policy.basis(habit, c), load: dayLoad.load, loadSource: dayLoad.source };
         }
         if (day === _habitTodayISO() && (!o.load || (o.loadSource !== 'full' && dayLoad.source === 'full'))) {
           o.load = dayLoad.load; o.loadSource = dayLoad.source;
         }
+        if (!drafting.has(id) && c.mode === 'fresh' && o.state === 'active' && !o.edited && !o.finalized && o.actionId !== 'ai' &&
+            (!o.basis || o.basis === policy.basis(habit, c)) && !deleted.has(taskId) && !doneIds.has(taskId) &&
+            !(habitCompletions[habit.id] || []).includes(day) && (!existing || (!isNew && existing.habitTask))) {
+          if ((freshAttempts.get(id) || 0) >= FRESH_RETRY_DELAYS.length) {
+            o.finalized = true;
+            o.updatedAt = nowStamp();
+          } else if (canWrite()) {
+            drafts.push([habit, o]);
+            if (isNew) continue;
+          }
+        }
+        state.occurrences[id] = o;
         if (o.state !== 'active' || deleted.has(taskId)) continue;
-        const existing = allTasks().find(t => t.id === taskId);
         if (existing) { existing.text = o.text; continue; }
         if ((habitCompletions[habit.id] || []).includes(day)) continue;
         manualTasks.push({ id: taskId, text: o.text, createdAt: Date.parse(o.createdAt), habitTask: { habitId: habit.id, day } });
@@ -202,8 +236,9 @@
         if (tasksChanged) { Today.use('connections').renderManual(); renderSoon(); renderPast(); updateStats(); }
         if (completionsChanged && !habitEditMode) Today.use('habits').renderHabits();
       }
+      for (const [habit, fallback] of drafts) void draftFresh(habit, fallback).catch(() => {});
     } finally { running = false; if (again) { again = false; schedule(); } }
-    void write().catch(() => {});
+    void refreshSets().catch(() => {});
   }
   // Aggregates only: carried-over count, calendar busy hours, yesterday's habits.
   function readLoad(day) {
@@ -264,48 +299,80 @@
     if (texts.length < 3) throw new Error('invalid');
     return texts.map(text => ({ id: 'set_' + crypto.randomUUID().slice(0, 8), text, days: [], keywords: '', minutes: 0 }));
   }
-  // One attempt per habit/day/mode in this page session; failure keeps the fallback.
-  const tried = new Set();
-  let writing = false;
-  async function write() {
+  async function requestFresh(habit, fallback, state, c) {
+    const { day } = fallback;
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const sig = policy.signals({ habit, habits: habitsList, day, completions: habitCompletions, events: habitEvents,
+        occurrences: state.occurrences, note: c.note || '', today: fallback.load });
+      const data = await ask(FRESH_RULES, { habit: habit.name, note: c.note || '', earlier: earlier(state, habit.id, day),
+        size: sig.size, today: sig.today, usually: sig.usually, after: sig.after, lately: sig.lately, heavyDays: sig.heavyDays,
+        ownWay: sig.ownWay, goal: sig.goal, avoid: sig.avoid, recentPractice: sig.recentPractice }, controller.signal);
+      const text = clip(data?.text);
+      // Rules 35: a task never says always/never about the person or praises character.
+      if (!controller.signal.aborted && text && text.length <= 70 && !/\byou (?:always|never)\b|\bgood instinct\b/i.test(text)) {
+        return { actionId: 'ai', text, size: sig.size };
+      }
+    } catch { /* A failed request can be retried while the source still matches. */ }
+    finally {
+      clearTimeout(timer);
+    }
+  }
+  // New online tasks stay off the list during retries. A fallback already shown
+  // offline remains visible until it can be upgraded or the retry budget is spent.
+  async function draftFresh(habit, fallback) {
+    const { day } = fallback, id = policy.key(habit.id, day), taskId = policy.taskId(habit.id, day);
     const connections = Today.use('connections');
-    if (writing || !ready || document.hidden || !navigator.onLine || !connections._aiIsConfigured()) return;
-    writing = true;
+    const state = read(), c = state.configs[habit.id];
+    const source = freshSource(state, habit, day);
+    const provider = connections._aiGetProvider(), apiKey = connections._aiGetKey();
+    const sameSource = latest => {
+      const owner = habitsList.find(h => h.id === habit.id && !h.archived);
+      return owner && day === _habitTodayISO() && source === freshSource(latest, owner, day) &&
+        connections._aiIsConfigured() && provider === connections._aiGetProvider() && apiKey === connections._aiGetKey() &&
+        !doneIds.has(taskId) && !_getDeletedIds().some(x => x.id === taskId) &&
+        !allTasks().some(t => t.id === taskId && (!latest.occurrences[id] || !t.habitTask));
+    };
+    let suggestion, attempts = freshAttempts.get(id) || 0;
+    drafting.add(id);
+    try {
+      while (attempts < FRESH_RETRY_DELAYS.length && !document.hidden && canWrite()) {
+        const delay = FRESH_RETRY_DELAYS[attempts];
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (document.hidden || !canWrite() || !sameSource(read())) break;
+        freshAttempts.set(id, ++attempts);
+        suggestion = await requestFresh(habit, fallback, state, c);
+        if (suggestion) break;
+      }
+      const latest = read(), previous = latest.occurrences[id];
+      if (!sameSource(latest)) {
+        // Reconcile a new fallback against the current config when the draft no longer applies.
+        if (!previous) freshAttempts.set(id, FRESH_RETRY_DELAYS.length);
+        return;
+      }
+      const finalized = !!suggestion || attempts === FRESH_RETRY_DELAYS.length;
+      if ((!previous && !navigator.onLine) || finalized) {
+        const at = nowStamp();
+        latest.occurrences[id] = { ...fallback, ...previous, ...suggestion, createdAt: previous?.createdAt || at, updatedAt: at,
+          ...(finalized ? { finalized: true } : {}) };
+        persist(latest);
+      }
+    } finally {
+      drafting.delete(id);
+      schedule();
+    }
+  }
+  let refreshingSets = false;
+  async function refreshSets() {
+    if (refreshingSets || document.hidden || !canWrite()) return;
+    refreshingSets = true;
     try {
       const day = _habitTodayISO();
       for (const habit of habitsList.filter(h => !h.archived)) {
-        let state = read(); const c = state.configs[habit.id]; if (!c?.enabled) continue;
-        const attempt = habit.id + '::' + day + '::' + c.mode; if (tried.has(attempt)) continue;
-        const taskId = policy.taskId(habit.id, day), o = state.occurrences[policy.key(habit.id, day)];
-        if (c.mode === 'fresh') {
-          if (!o || o.state !== 'active' || o.edited || o.actionId === 'ai' || doneIds.has(taskId) || (habitCompletions[habit.id] || []).includes(day)) continue;
-          tried.add(attempt);
-          try {
-            const source = freshSource(state, habit, day);
-            const provider = connections._aiGetProvider(), apiKey = connections._aiGetKey();
-            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
-            let data, size;
-            try {
-              const sig = policy.signals({ habit, habits: habitsList, day, completions: habitCompletions, events: habitEvents,
-                occurrences: state.occurrences, note: c.note || '', today: o.load || null });
-              data = await ask(FRESH_RULES, { habit: habit.name, note: c.note || '', earlier: earlier(state, habit.id, day),
-                size: sig.size, today: sig.today, usually: sig.usually, after: sig.after, lately: sig.lately, heavyDays: sig.heavyDays,
-                ownWay: sig.ownWay, goal: sig.goal, avoid: sig.avoid, recentPractice: sig.recentPractice }, controller.signal);
-              size = sig.size;
-            } finally { clearTimeout(timer); }
-            const text = clip(data.text); if (!text || text.length > 70) continue;
-            // Rules 35: a task never says always/never about the person or praises character.
-            if (/\byou (?:always|never)\b|\bgood instinct\b/i.test(text)) continue;
-            state = read(); const now = state.occurrences[policy.key(habit.id, day)];
-            const owner = habitsList.find(h => h.id === habit.id && !h.archived);
-            if (!owner || document.hidden || !connections._aiIsConfigured() || provider !== connections._aiGetProvider() || apiKey !== connections._aiGetKey() ||
-                source !== freshSource(state, owner, day) || !now || now.state !== 'active' || now.edited || now.actionId === 'ai' ||
-                doneIds.has(taskId) || (habitCompletions[habit.id] || []).includes(day) || day !== _habitTodayISO()) continue;
-            Object.assign(now, { actionId: 'ai', text, updatedAt: nowStamp(), basis: policy.basis(owner, c), size }); persist(state);
-            const task = allTasks().find(t => t.id === taskId);
-            if (task) { task.text = text; _saveManual(); Today.use('connections').renderManual(); }
-          } catch { /* Offline or no AI: today keeps its fallback task. */ }
-        } else if (c.refreshedAt && Date.now() - Date.parse(c.refreshedAt) > 7 * 86400000) {
+        const c = read().configs[habit.id];
+        if (!c?.enabled || c.mode !== 'set') continue;
+        const attempt = habit.id + '::' + day + '::set';
+        if (!tried.has(attempt) && c.refreshedAt && Date.now() - Date.parse(c.refreshedAt) > 7 * 86400000) {
           tried.add(attempt);
           try {
             const actions = await makeSet(habit, c);
@@ -314,7 +381,7 @@
           } catch { /* The current set keeps rotating. */ }
         }
       }
-    } finally { writing = false; }
+    } finally { refreshingSets = false; }
   }
   function schedule() { void reconcile().catch(error => { console.error('Habit daily tasks:', error); }); }
   function setReady() { ready = true; schedule(); }
@@ -324,5 +391,8 @@
     setInterval(() => { if (!document.hidden) schedule(); }, 60000);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
-  window.addEventListener('online', schedule);
+  window.addEventListener('online', () => {
+    // Dropbox resumes habit generation after its reconnect merge.
+    if (!localStorage.getItem('dropbox_token')) schedule();
+  });
 })();

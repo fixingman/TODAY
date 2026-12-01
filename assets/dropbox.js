@@ -2151,6 +2151,14 @@
           await dropboxBackup(true);
           Today.use('connections').renderManual(); // always re-render after reconnect merge — DOM may be stale
           updateStats();
+        } else if (token && Today.has('habit-tasks')) {
+          // Give a suggestion from another device a chance to arrive before
+          // retrying AI for the fallback shown while this device was offline.
+          _refreshSyncCache();
+          await syncDropbox();
+        }
+        if (token && Today.has('habit-tasks')) {
+          void Today.use('habit-tasks').reconcile().catch(error => console.error('Habit daily tasks:', error));
         }
 
         // Refresh Trello so cached tasks get replaced with fresh data

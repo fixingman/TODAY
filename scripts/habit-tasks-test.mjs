@@ -75,7 +75,7 @@ browser = await puppeteer.launch({
 });
 
 /** Open a fresh page, seed localStorage, wait for boot and lazy modules. */
-async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFreshDeadline = false } = {}) {
+async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFreshDeadline = false, offlineAtBoot = false } = {}) {
   const page = await browser.newPage();
   // ai: a reply object for /.netlify/functions/ai-assist; requests are recorded in window.__aiBodies.
   if (ai) {
@@ -99,6 +99,9 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
     }
     window.Date = FixtureDate;
   }, FIXTURE_NOW);
+  if (offlineAtBoot) await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+  });
   if (captureFreshDeadline) await page.evaluateOnNewDocument(() => {
     const original = window.setTimeout;
     window.setTimeout = (callback, delay, ...args) => {
@@ -108,6 +111,8 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
   });
   await page.evaluateOnNewDocument(
     (habits, htRaw, extra) => {
+      if (sessionStorage.getItem('habit-task-fixture-seeded')) return;
+      sessionStorage.setItem('habit-task-fixture-seeded', 'true');
       localStorage.clear();
       localStorage.setItem('splash_shown_at', String(Date.now()));
       localStorage.setItem('today_habits', JSON.stringify(habits));
@@ -485,8 +490,27 @@ try {
   {
     const seed = structuredClone(HT_SEED);
     Object.assign(seed.configs.habit_a, { mode: 'fresh', note: 'Evenings only' });
+    let start, release, calls = 0;
+    const started = new Promise(resolve => start = resolve), delayed = new Promise(resolve => release = resolve);
     const { page } = await openPage({ htSeed: seed, extraSeed: { today_ai_provider: 'claude', today_ai_key_claude: 'test-key' },
-      ai: body => (globalThis.__lastAi = body, { text: 'Read one chapter before dinner' }) });
+      ai: async body => {
+        if (!body.systemPrompt?.startsWith("Write today's single task for one habit.")) return {};
+        calls++;
+        globalThis.__lastAi = body;
+        start();
+        await delayed;
+        return { text: 'Read one chapter before dinner' };
+      } });
+    await started;
+    await expectAll('no provisional task during a slow AI request', await page.evaluate(async id => {
+      await Today.use('habit-tasks').reconcile();
+      return {
+        noRow: !document.querySelector(`.task[data-taskid="${CSS.escape(id)}"]`),
+        noTask: !manualTasks.some(t => t.id === id),
+        noSavedOccurrence: !Today.use('habit-tasks').read().occurrences[id.replace('habit_task_', '')],
+      };
+    }, TASK_ID));
+    release();
     await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read one chapter before dinner', { timeout: 8000 }, TASK_ID);
     const sent = JSON.parse(globalThis.__lastAi.messages[0].content);
     await expectAll('fresh task written by AI', await page.evaluate((id, key) => ({
@@ -499,8 +523,15 @@ try {
       sparse: sent.size === 'practice' && sent.lately === 'unknown' && sent.heavyDays === 'unknown' && sent.usually === null && sent.after === null && sent.recentPractice.length === 0,
       loadStored: await page.evaluate(key => ['light', 'normal', 'heavy'].includes(Today.use('habit-tasks').read().occurrences[key]?.load), TASK_ID.replace('habit_task_', '')),
     });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read one chapter before dinner', { timeout: 5000 }, TASK_ID);
+    await page.evaluate(async () => {
+      window.__fixtureTimeShift = 8 * 60 * 60 * 1000;
+      await Today.use('habit-tasks').reconcile();
+    });
+    if (calls !== 1) await fail('reopening later must keep the original AI task', { calls });
     await page.close();
-    ok('fresh mode replaces the fallback with an AI-written task; request adds only bounded same-habit guidance; sparse history stays baseline');
+    ok('fresh mode publishes the AI task directly and keeps it later the same day; request adds only bounded same-habit guidance');
   }
 
   // Current-source evidence and delayed replies use the real writer, not a mock policy.
@@ -539,62 +570,169 @@ try {
     let release, started, calls=0;
     const ready=new Promise(resolve=>started=resolve), delayed=new Promise(resolve=>release=resolve);
     const { page }=await openPage({htSeed:seed,extraSeed:{today_ai_provider:'claude',today_ai_key_claude:'test-key',today_habit_completions:{habit_a:completions}},
-      ai:async()=>{calls++;started();await delayed;return {text:'A stale suggestion must never replace this'};}});
+      ai:async body=>{
+        if (!body.systemPrompt?.startsWith("Write today's single task for one habit.")) return {};
+        if (++calls > 1) return {text:'The next habit day has its own task'};
+        started(); await delayed; return {text:'A stale suggestion must never replace this'};
+      }});
     await ready;
-    await page.evaluate((change,id,day,previous)=>{
+    await page.evaluate((change,day,previous)=>{
       const api=Today.use('habit-tasks');
       if(change==='setup'){const state=api.read();state.configs.habit_a.note='Maintain only';localStorage.setItem('today_habit_tasks_v1',JSON.stringify(state));}
       if(change==='rename')habitsList[0].name='Renamed habit';
       if(change==='archive')habitsList[0].archived=true;
       if(change==='disabled'){const state=api.read();state.configs.habit_a.enabled=false;localStorage.setItem('today_habit_tasks_v1',JSON.stringify(state));}
       if(change==='habit-day')window.__fixtureTimeShift=24*60*60*1000;
-      if(change==='completed')api.fromHabit('habit_a',day,true);
+      if(change==='completed')Today.use('habits').toggleHabitDone('habit_a');
       if(change==='uncheck-history')habitEvents['habit_a::'+previous]={type:'uncheck',at:new Date().toISOString()};
       if(change==='provider-key')localStorage.setItem('today_ai_key_claude','different-test-key');
-      if(change==='detach')api.detach(manualTasks.find(t=>t.id===id));
-    },change,TASK_ID,TODAY,completions[0]);
+      if(change==='detach') {
+        const at = new Date().toISOString();
+        api.merge({ occurrences: {
+          ['habit_a::'+day]: { habitId: 'habit_a', day, actionId: 'ai', text: 'A detached task',
+            createdAt: at, updatedAt: at, state: 'detached', edited: true },
+        } });
+      }
+    },change,TODAY,completions[0]);
     release();
     await page.waitForNetworkIdle({idleTime:100,timeout:5000});
-    await expectAll('late '+change+' reply is discarded',await page.evaluate(id=>({
-      unchanged:manualTasks.find(t=>t.id===id)?.text==='Read for 20 minutes',
-      noAI:Today.use('habit-tasks').read().occurrences[id.replace('habit_task_','')]?.actionId!=='ai',
-    }),TASK_ID));
-    if(calls!==1)await fail('stale request is not automatically retried',{change,calls});
+    const fallbackExpected = ['setup','rename','uncheck-history','provider-key'].includes(change);
+    await expectAll('late '+change+' reply is discarded',await page.evaluate((id, fallbackExpected)=>({
+      correctTask: manualTasks.find(t=>t.id===id)?.text === (fallbackExpected ? 'Read for 20 minutes' : undefined),
+      noStaleText: Today.use('habit-tasks').read().occurrences[id.replace('habit_task_','')]?.text !== 'A stale suggestion must never replace this',
+    }),TASK_ID,fallbackExpected));
+    if (change === 'habit-day') {
+      await page.waitForFunction(() => manualTasks.some(t => t.habitTask?.day === _habitTodayISO() && t.text === 'The next habit day has its own task'), { timeout: 5000 });
+    }
+    if (calls !== (change === 'habit-day' ? 2 : 1)) await fail('fresh requests happen once per habit day', { change, calls });
     await page.close();
   }
   ok('setup/owner/archive/disable/day changes, completion, historical uncheck, AI-key changes and detachment discard late responses without retries');
 
-  // Invalid/overlong prose and an expired request must keep the approved fallback.
+  // Invalid/overlong prose exhausts the retry budget before the fallback appears.
   for (const reply of [{text:'x'.repeat(71)}, {text:42}, {content:'not JSON'}, null]) {
     const { seed }=progressionSeed(); let calls=0;
     const { page }=await openPage({htSeed:seed,extraSeed:{today_ai_provider:'claude',today_ai_key_claude:'test-key'},
-      ai:()=>{calls++;return reply;}});
-    await page.waitForNetworkIdle({idleTime:100,timeout:5000});
+      ai:body=>{
+        if (body.systemPrompt?.startsWith("Write today's single task for one habit.")) calls++;
+        return reply;
+      }});
+    await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 8000 }, TASK_ID);
     await expectAll('invalid AI result keeps fallback',await page.evaluate(id=>({
       fallback:manualTasks.find(t=>t.id===id)?.text==='Read for 20 minutes',
       noAI:Today.use('habit-tasks').read().occurrences[id.replace('habit_task_','')]?.actionId!=='ai',
     }),TASK_ID));
     await page.evaluate(()=>Today.use('habit-tasks').reconcile());
-    if(calls!==1)await fail('invalid result must not trigger automatic retries',{reply,calls});
+    if(calls!==3)await fail('invalid results get three attempts before the fallback',{reply,calls});
     await page.close();
   }
   {
-    const { seed }=progressionSeed(); let release, started;
+    const { seed }=progressionSeed(); let release, started, calls = 0;
     const ready=new Promise(resolve=>started=resolve), delayed=new Promise(resolve=>release=resolve);
     const { page }=await openPage({htSeed:seed,captureFreshDeadline:true,extraSeed:{today_ai_provider:'claude',today_ai_key_claude:'test-key'},
-      ai:async()=>{started();await delayed;return {text:'This response arrived after the deadline'};}});
+      ai:async body=>{
+        if (!body.systemPrompt?.startsWith("Write today's single task for one habit.")) return {};
+        if (++calls === 1) {
+          started();
+          await delayed;
+          return {text:'This response arrived after the deadline'};
+        }
+        return {};
+      }});
     await ready;
     await page.waitForFunction(()=>typeof window.__expireFreshRequest==='function');
     await page.evaluate(()=>window.__expireFreshRequest());
     release();
-    await page.waitForNetworkIdle({idleTime:100,timeout:5000});
-    await expectAll('deadline abort keeps fallback',await page.evaluate(id=>({
-      fallback:manualTasks.find(t=>t.id===id)?.text==='Read for 20 minutes',
-      noAI:Today.use('habit-tasks').read().occurrences[id.replace('habit_task_','')]?.actionId!=='ai',
-    }),TASK_ID));
+    await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 8000 }, TASK_ID);
+    if (calls !== 3) await fail('a timeout should retry before publishing the fallback', { calls });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 5000 }, TASK_ID);
+    await page.waitForNetworkIdle({ idleTime: 100, timeout: 5000 });
+    await expectAll('a timed-out fallback stays after reload', await page.evaluate(id => ({
+      fallback: manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes',
+      finalized: Today.use('habit-tasks').read().occurrences[id.replace('habit_task_', '')]?.finalized === true,
+    }), TASK_ID));
+    if (calls !== 3) await fail('reopening must not retry a finalized fallback', { calls });
     await page.close();
   }
-  ok('nontext, malformed and overlong replies, plus the actual 12-second abort callback, retain the fallback without retries');
+  ok('invalid replies and a 12-second timeout are retried before the fallback is shown and saved');
+
+  for (const checked of [false, true]) {
+    const { seed } = progressionSeed();
+    let calls = 0;
+    const { page } = await openPage({ htSeed: seed, offlineAtBoot: true,
+      extraSeed: { today_ai_provider: 'claude', today_ai_key_claude: 'test-key' },
+      ai: body => {
+        if (!body.systemPrompt?.startsWith("Write today's single task for one habit.")) return {};
+        return ++calls === 3 ? { text: 'A fresh task after reconnecting' } : {};
+      } });
+    await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 5000 }, TASK_ID);
+    await page.evaluate((checked, id) => {
+      if (checked) toggleDone(id);
+      window.__fixtureTimeShift = 8 * 60 * 60 * 1000;
+      delete navigator.onLine;
+      window.dispatchEvent(new Event('online'));
+    }, checked, TASK_ID);
+    if (!checked) {
+      await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'A fresh task after reconnecting', { timeout: 8000 }, TASK_ID);
+    }
+    await expectAll('offline fallback upgrades only when still untouched', await page.evaluate((id, checked) => {
+      const coordinator = Today.use('habit-tasks'), key = id.replace('habit_task_', '');
+      if (checked) {
+        const o = coordinator.read().occurrences[key];
+        coordinator.merge({ occurrences: { [key]: { ...o, edited: false, actionId: 'ai', text: 'A task from another device' } } });
+      }
+      return {
+        oneTask: manualTasks.filter(t => t.id === id).length === 1,
+        text: manualTasks.find(t => t.id === id)?.text === (checked ? 'Read for 20 minutes' : 'A fresh task after reconnecting'),
+        completion: doneIds.has(id) === checked,
+      };
+    }, TASK_ID, checked));
+    if (calls !== (checked ? 0 : 3)) await fail('reconnecting retries only an untouched fallback', { checked, calls });
+    await page.close();
+  }
+  ok('reconnecting retries an untouched offline fallback and preserves a checked fallback through sync');
+
+  {
+    const { seed } = progressionSeed();
+    let calls = 0;
+    const { page } = await openPage({ htSeed: seed, offlineAtBoot: true,
+      extraSeed: { today_ai_provider: 'claude', today_ai_key_claude: 'test-key' },
+      ai: body => {
+        if (body.systemPrompt?.startsWith("Write today's single task for one habit.")) calls++;
+        return { text: 'A duplicate suggestion from this device' };
+      } });
+    await page.waitForFunction(id => manualTasks.some(t => t.id === id), { timeout: 5000 }, TASK_ID);
+    await page.evaluate(id => {
+      const key = id.replace('habit_task_', '');
+      const state = Today.use('habit-tasks').read();
+      const remote = { habit_tasks_v1: { occurrences: {
+        [key]: { ...state.occurrences[key], actionId: 'ai', text: 'Read a passage from the novel' },
+      } } };
+      const fetchOriginal = window.fetch;
+      window.fetch = async (url, options) => {
+        if (url === 'https://content.dropboxapi.com/2/files/download') {
+          await new Promise(resolve => { window.__releaseDropboxPull = resolve; });
+          return Response.json(remote);
+        }
+        if (url === 'https://content.dropboxapi.com/2/files/upload') return Response.json({ rev: 'test-upload' });
+        return fetchOriginal(url, options);
+      };
+      localStorage.setItem('dropbox_token', 'test-token');
+      localStorage.removeItem('last_successful_backup');
+      delete navigator.onLine;
+      window.dispatchEvent(new Event('online'));
+    }, TASK_ID);
+    await page.waitForFunction(() => typeof window.__releaseDropboxPull === 'function', { timeout: 5000 });
+    await page.waitForNetworkIdle({ idleTime: 100, timeout: 5000 });
+    if (calls !== 0) await fail('habit generation must wait for the Dropbox reconnect pull', { calls });
+    await page.evaluate(() => window.__releaseDropboxPull());
+    await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read a passage from the novel', { timeout: 5000 }, TASK_ID);
+    await page.waitForNetworkIdle({ idleTime: 100, timeout: 5000 });
+    if (calls !== 0) await fail('a synced AI task needs no local retry', { calls });
+    await page.close();
+    ok('Dropbox reconnect restores the other device’s AI suggestion before local retry');
+  }
 
   // ── 15. A varied set: prepare, remove, add your own; save keeps the set and the avoid list ──
   {

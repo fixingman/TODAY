@@ -37,6 +37,7 @@
       result.occurrences[id] = { habitId: raw.habitId, day: raw.day, actionId: text(raw.actionId, 100),
         text: text(raw.text, 500), createdAt: raw.createdAt, updatedAt: stamp(raw.updatedAt) || raw.createdAt,
         state: raw.state, edited: raw.edited === true, basis: text(raw.basis, 1200),
+        ...(raw.finalized === true ? { finalized: true } : {}),
         ...(LOADS.includes(raw.load) ? { load: raw.load, loadSource: raw.loadSource === 'full' ? 'full' : 'partial' } : {}),
         ...(SIZES.includes(raw.size) ? { size: raw.size } : {}),
         ...(REASONS.includes(raw.dismissReason) ? { dismissReason: raw.dismissReason } : {}),
@@ -52,7 +53,7 @@
       const current = a.occurrences[id];
       if (!current) { result.occurrences[id] = incoming; continue; }
       // Automatic choices are first-write-wins; explicit changes are LWW.
-      // A task the AI wrote beats an offline fallback for the same day.
+      // Keep the original sync preference for AI over an automatic fallback.
       // Expiry is automatic (a day passing), so it never outranks a change the person made.
       const explicit = o => o.edited || ['dismissed', 'detached'].includes(o.state) || !!o.dismissReason;
       const explicitA = explicit(current), explicitB = explicit(incoming);
@@ -69,6 +70,8 @@
       const rank = o => [o.loadSource === 'full' ? 0 : 1, o.createdAt, LOADS.indexOf(o.load)];
       const best = loaded.sort((x, y) => { const a = rank(x), b = rank(y); return a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2]; })[0];
       winner = { ...winner };
+      // A replay of a provisional fallback must not reopen the retries.
+      if (!wroteA && !wroteB && (current.finalized || incoming.finalized)) winner.finalized = true;
       delete winner.load; delete winner.loadSource;
       if (best) Object.assign(winner, { load: best.load, loadSource: best.loadSource });
       result.occurrences[id] = winner;
