@@ -81,6 +81,8 @@ try {
   console.log('  ✓ real boot with suspended frame polling: old observer times out, all five startup prerequisites become ready; held boot and missing owner still fail within their deadlines');
 
   const old=await gatedApp();
+  // Habits' styles first, so the open runs at once (as after the idle warm-up) and reaches the uncached node.
+  await old.evaluate(()=>Today.use('styles').load('habits'));
   await assert.rejects(old.evaluate(()=>Today.use('sidebar').open('habits')),/classList/,'The original module-only entry reaches an uncached DOM reference');
   await old.close();
   const ready=await gatedApp();

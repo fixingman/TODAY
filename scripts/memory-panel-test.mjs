@@ -147,6 +147,8 @@ async function openPage() {
     () => typeof Today?.use('memory').toggle === 'function' && document.getElementById('memoryPanel'),
     { timeout: 15000 }
   );
+  // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('connections') && Today.use('styles').ready('habits'), { timeout: 15000 });
   await page.evaluate(() => {
     _saveMemory = () => { window.__memoryTest.saveCalls++; };
   });

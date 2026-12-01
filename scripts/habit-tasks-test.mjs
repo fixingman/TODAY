@@ -136,6 +136,8 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
           typeof Today?.use('habits')._saveHabits === 'function',
     { timeout: 15000 },
   );
+  // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('habits'), { timeout: 15000 });
   // Silence side-effects.
   await page.evaluate(() => {
     window.dropboxAutoSave = () => {};

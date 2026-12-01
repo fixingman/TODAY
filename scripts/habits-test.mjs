@@ -97,6 +97,8 @@ async function openPage(now = FIXTURE_NOW) {
     () => !document.body.hasAttribute('data-booting') && performance.getEntriesByName('today:interactive').length > 0 && typeof Today?.use('habits')._saveHabits === 'function',
     { timeout: 15000 }
   );
+  // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('habits'), { timeout: 15000 });
   await page.evaluate(()=>Today.use('sidebar').open('habits'));
   await page.evaluate(() => {
     window.dropboxAutoSave = () => {};

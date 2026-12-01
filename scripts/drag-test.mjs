@@ -71,6 +71,8 @@ try {
     && document.getElementById('manualList')
     && document.getElementById('trelloList')
 , { timeout: 15000 });
+  // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
+  await page.waitForFunction(() => Today.use('styles').ready('habits'), { timeout: 15000 });
 
   await page.evaluate(()=>Today.use('sidebar').open('habits'));
 
