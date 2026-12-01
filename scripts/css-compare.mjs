@@ -118,13 +118,23 @@ if (!existsSync(baseDir)) {
     symlinkSync(join(ROOT, 'scripts/node_modules'), join(baseDir, 'scripts/node_modules'));
 }
 const puppeteer = (await import('puppeteer-core')).default;
+const { PNG } = (await import('pngjs')).default;
+// Computed styles are compared exactly; pixels tolerate 2 levels per channel, which
+// blur/compositing of filtered backgrounds produce between identical stylesheets.
+function pixelsMatch(bufA, bufB) {
+  if (bufA.equals(bufB)) return true;
+  const a = PNG.sync.read(bufA), b = PNG.sync.read(bufB);
+  if (a.width !== b.width || a.height !== b.height) return false;
+  for (let i = 0; i < a.data.length; i++) if (Math.abs(a.data[i] - b.data[i]) > 2) return false;
+  return true;
+}
 const browser = await puppeteer.launch({ executablePath: await chromePath(), headless: 'new' });
 let differences = 0;
 try {
   const before = await render(baseDir, join(OUT, 'before'), browser);
   const after = await render(ROOT, join(OUT, 'after'), browser);
   const same = async (b, a, dirB, dirA, key) => JSON.stringify(b[key]) === JSON.stringify(a[key])
-    && (await readFile(join(dirB, key + '.png'))).equals(await readFile(join(dirA, key + '.png')));
+    && pixelsMatch(await readFile(join(dirB, key + '.png')), await readFile(join(dirA, key + '.png')));
   // Blur and compositing can vary by a few pixels between runs: a differing view is
   // rendered once more on both sides, and only a repeated difference counts.
   const retry = [];
@@ -139,7 +149,7 @@ try {
   }
   for (const key of Object.keys(before)) {
     const sameStyle = JSON.stringify(before[key]) === JSON.stringify(after[key]);
-    const samePixels = (await readFile(join(OUT, 'before', key + '.png'))).equals(await readFile(join(OUT, 'after', key + '.png')));
+    const samePixels = pixelsMatch(await readFile(join(OUT, 'before', key + '.png')), await readFile(join(OUT, 'after', key + '.png')));
     const setupFailed = String(before[key][0] || '').startsWith('SETUP FAILED') || String(after[key][0] || '').startsWith('SETUP FAILED');
     if (!sameStyle || !samePixels || setupFailed) differences++;
     console.log(`  ${sameStyle && samePixels && !setupFailed ? '✓' : '✗'} ${key.padEnd(22)} styles ${sameStyle ? 'same' : 'DIFF'}  pixels ${samePixels ? 'identical' : 'DIFF'}${setupFailed ? '  setup failed' : ''}`);

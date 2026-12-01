@@ -61,6 +61,9 @@ Each fixture owns its output directories and cleanup. Tests must not depend on e
 
 Use `npm run release:publish --prefix scripts -- FULL_SHA [--master] [--suites name,name] [--run RUN_ID]` after reviewing and committing the candidate on dev or in your detached worktree. It validates locally, pushes dev and waits quietly. Only an authorised `--master` request invokes exact-SHA full proof/preflight, normal promotion and master CI. Add `CI-Validation: full` before committing a new master candidate. Default local validation is smoke-test, design-lint and ci-plan-test on every publish; `--suites` adds the affected suites. `release:cut` lints the About copy it writes and refuses on failure. The command preserves existing work, refuses stale/dirty/mismatched candidates and keeps raw logs with one `.context/publish-*/receipt.json`. Resume using the same SHA/run rather than starting duplicate CI. The existing status/preflight/dispatch commands remain authoritative; no background publishing service is enabled.
 
+**CSS changes (CSS architecture review, 2026-11-30):** before publishing any change that moves or restructures CSS, run `node scripts/css-compare.mjs --base origin/dev`; it must print `CSS COMPARE: IDENTICAL` (rest screens, capture UI, focus on a task and a habit, Explore, triage bar and sheet, reduced motion, phone voice pill). Lazily loaded stylesheets go through `Today.use('styles').load(name)` and must be in `sw.js` `CACHE_APP_SHELL` (service-worker-test checks); design lint covers `assets/*.css`.
+
+
 Netlify’s deploy skip check compares `CACHED_COMMIT_REF` with `COMMIT_REF`, not just `HEAD^` with `HEAD`: a validation-only promotion can contain earlier app changes that production has not built. Missing/equal/invalid baselines must build. Verify the public production version/source after promotion separately from GitHub CI. The actual ignore command has a real-Git regression in `netlify-security-test`.
 
 ## Product acceptance and maintenance
