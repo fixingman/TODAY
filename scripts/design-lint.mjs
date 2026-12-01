@@ -413,6 +413,90 @@ if (!styleBlocks.length) fail('no <style> blocks found — extraction regex may 
   }
 }
 
+// ── CSS rules (shared by checks 10–11) ───────────────────────────────────────
+// Splits each style block into { selector, body } rules, descending into @media /
+// @supports and skipping @keyframes steps and other at-rule heads.
+const cssRules = [];
+for (const block of styleBlocks) {
+  const stack = []; let start = 0;
+  for (let i = 0; i < block.text.length; i++) {
+    const c = block.text[i];
+    if (c === '{') { stack.push({ head: block.text.slice(start, i).trim(), at: start }); start = i + 1; }
+    else if (c === '}') {
+      const open = stack.pop(); const body = block.text.slice(start, i).trim(); start = i + 1;
+      if (!open || open.head.startsWith('@') || /[{}]/.test(body)) continue;
+      if (stack.some(s => s.head.startsWith('@keyframes'))) continue;
+      const lead = block.text.slice(open.at).search(/\S/);
+      cssRules.push({ block, selector: open.head.replace(/\s+/g, ' '), body, where: at(block, open.at + Math.max(lead, 0)) });
+    }
+  }
+}
+
+// ── Check 10: CSS ownership (CSS architecture review, T5) ───────────────────
+// A screen's styles live in the file of the screen that renders the markup. Each
+// feature file lists the class/id tokens it owns; a rule using one of those tokens
+// anywhere else (the page's inline styles or another feature file) fails, so a
+// screen's styles cannot drift back into index.html or be split across files.
+// Shell pieces that are on screen at start (the Explore sheet and scrim, the
+// meeting pill on the main list) stay inline and are listed as exceptions.
+// When a screen moves to its own file, add its entry here in the same change.
+{
+  const OWNERS = {
+    'assets/capture.css': {
+      own: [/^#voicePill$/, /^\.voice-pill/, /^#voiceCapturePill$/, /^\.vc-/, /^#meetingOverlay$/, /^#meetingItems$/, /^\.meeting-/],
+      except: [/^\.meeting-pill-/, /^\.meeting-name-prompt/],
+    },
+    'assets/exploration.css': {
+      own: [/^\.ex-/],
+      except: [/^\.ex-(sheet|scrim|hide|open|closing|task-active|view)\b/],
+    },
+    'assets/memory-view.css': { own: [/^#memory(Content|Kept|Coverage|Footer)$/] },
+    'assets/sidebar.css': { own: [/^\.ht-/] },
+  };
+  const ownerOf = token => Object.entries(OWNERS)
+    .find(([, o]) => o.own.some(r => r.test(token)) && !(o.except || []).some(r => r.test(token)))?.[0];
+  const missingFiles = Object.keys(OWNERS).filter(f => !styleBlocks.some(b => b.file === f));
+  if (missingFiles.length) fail(`CSS ownership map names missing file(s): ${missingFiles.join(', ')}`);
+  const hits = [];
+  for (const rule of cssRules) {
+    for (const token of new Set(rule.selector.match(/[.#][a-zA-Z][\w-]*/g) || [])) {
+      const owner = ownerOf(token);
+      if (owner && owner !== rule.block.file) hits.push(`${rule.where}: ${token} belongs in ${owner} (${rule.selector.slice(0, 70)})`);
+    }
+  }
+  if (hits.length) {
+    fail(`${hits.length} CSS rule(s) outside the file that owns their screen (move them, or add a shell exception in the ownership map):`);
+    for (const h of hits) console.error('    ' + h);
+  } else ok(`CSS ownership: ${Object.keys(OWNERS).length} feature files, no owned selector elsewhere`);
+}
+
+// ── Check 11: CSS ceilings (CSS architecture review, T5) ────────────────────
+// Counts that may only fall: rules with an #id selector (specificity that invites
+// overrides), !important, and repeated rule bodies (3+ identical declarations under
+// another selector: copies drift apart). Above a ceiling fails; below it fails too,
+// asking for the ceiling to be lowered in the same change, so a gain cannot be lost.
+{
+  const CEILINGS = { idRules: 174, important: 28, repeatedBodies: 27 };
+  const seen = new Map();
+  let idRules = 0, important = 0, repeatedBodies = 0;
+  for (const block of styleBlocks) important += (block.text.match(/!important/g) || []).length;
+  for (const rule of cssRules) {
+    if (/#[a-zA-Z]/.test(rule.selector)) idRules++;
+    const decl = rule.body.split(';').map(d => d.trim().replace(/\s+/g, ' ')).filter(Boolean).sort();
+    if (decl.length < 3) continue;
+    const key = decl.join(';');
+    if (seen.has(key)) repeatedBodies++; else seen.set(key, rule.where);
+  }
+  const counts = { idRules, important, repeatedBodies };
+  for (const [name, ceiling] of Object.entries(CEILINGS)) {
+    const n = counts[name];
+    if (n > ceiling) fail(`CSS ceiling: ${name} ${n} > ${ceiling} — don't add more; reuse a class or a shared rule`);
+    else if (n < ceiling) fail(`CSS ceiling: ${name} fell to ${n} — lower CEILINGS.${name} in scripts/design-lint.mjs to ${n}`);
+  }
+  if (Object.entries(CEILINGS).every(([k, c]) => counts[k] === c))
+    ok(`CSS ceilings held: ${idRules} #id rules, ${important} !important, ${repeatedBodies} repeated bodies`);
+}
+
 console.log('');
 if (failures) {
   console.error(`✗ DESIGN LINT FAILED — ${failures} check(s) failed${warnings ? `, ${warnings} warning(s)` : ''}`);

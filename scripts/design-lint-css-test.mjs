@@ -1,6 +1,7 @@
 // Design lint must cover assets/*.css, not only inline <style> (CSS architecture
-// review R1, 2026-11-30: a raw colour added to capture.css used to pass).
-import { mkdtempSync, cpSync, appendFileSync, rmSync } from 'node:fs';
+// review R1, 2026-11-30: a raw colour added to capture.css used to pass), and the
+// T5 ownership map and ceilings hold.
+import { mkdtempSync, cpSync, appendFileSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,5 +26,22 @@ try {
   assert.notEqual(result.status, 0, 'a raw motion value in a CSS file fails');
   assert.match(result.stderr + result.stdout, /assets\/exploration\.css:\d+/);
   console.log('  ✓ design lint checks assets/*.css: raw colours and motion values fail with file:line');
+  cpSync(join(ROOT, 'assets/exploration.css'), join(fixture, 'assets/exploration.css'));
+  // T5: a screen's rule outside its own file fails, naming the owner.
+  appendFileSync(join(fixture, 'assets/exploration.css'), '\n.meeting-item { gap: var(--space-2); }\n');
+  result = lint(fixture);
+  assert.notEqual(result.status, 0, 'a capture rule in exploration.css fails');
+  assert.match(result.stderr, /assets\/exploration\.css:\d+: \.meeting-item belongs in assets\/capture\.css/);
+  cpSync(join(ROOT, 'assets/exploration.css'), join(fixture, 'assets/exploration.css'));
+  // T5: ceilings fail both ways — a new #id rule, and a removed one not yet ratcheted.
+  appendFileSync(join(fixture, 'assets/capture.css'), '\n#voicePill .lint-probe { opacity: 1; }\n');
+  result = lint(fixture);
+  assert.match(result.stderr, /CSS ceiling: idRules \d+ > \d+/, 'a new #id rule breaks the ceiling');
+  cpSync(join(ROOT, 'assets/capture.css'), join(fixture, 'assets/capture.css'));
+  const css = readFileSync(join(ROOT, 'assets/memory-view.css'), 'utf8');
+  writeFileSync(join(fixture, 'assets/memory-view.css'), css.replace(/#memoryCoverage > summary\s*\{[^}]*\}/, ''));
+  result = lint(fixture);
+  assert.match(result.stderr, /CSS ceiling: idRules fell to \d+ — lower CEILINGS\.idRules/, 'a fall asks for the ceiling to be lowered');
+  console.log('  ✓ ownership: an owned selector outside its file fails; ceilings fail on a rise and ask to ratchet on a fall');
 } finally { rmSync(fixture, { recursive: true, force: true }); }
 console.log('\n✓ DESIGN LINT CSS TEST PASSED');

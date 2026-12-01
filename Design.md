@@ -68,6 +68,29 @@ The canonical tokens live in `:root` in `index.html`; this index and `memory/des
 
 → Full contracts, task row spec, accessibility contract: `memory/design/Components.md`
 
+### CSS structure
+Where a style goes (CSS architecture review, 2026-11-30):
+
+| Layer | Holds | Lives |
+|---|---|---|
+| Tokens | custom properties only | `:root` inline in `index.html` (first paint) |
+| Base | reset, type, app shell, anything on screen at start | inline in `index.html` |
+| Shared components | pieces two or more screens use (buttons, rows, panels, memory items, dream rows) | a marked "Shared components" section, inline in `index.html` (started with the first screen move; until then these rules sit in the main inline block) |
+| Features | everything one screen owns, incl. its phone, focus and reduced-motion variants | one lazy file per screen in `assets/` (`capture.css`, `exploration.css`, `memory-view.css`; `sidebar.css` is the older start-up file) |
+
+- **Ownership follows the screen that renders the markup**, not the module that writes it. A screen's selectors live only in its file; a selector two feature files need moves to the shared section, never into both.
+- **Feature files load through one loader:** `await Today.use('styles').load(name)` before the screen shows. If the file fails, the screen stays hidden (and capture does not record). No ad-hoc `<link>` tags.
+- **Load order decides ties.** Feature files load after the inline styles, so an equal-specificity rule moved out wins where it used to lose. Move a screen's state rules (`.focusing …`, `body.ex-open …`, media queries) together with it, and prove the move with the comparison script.
+- **Every CSS file is precached** (`CACHE_APP_SHELL` in `sw.js`) and is linted like inline styles.
+- **PiP windows keep their own inline `<style>`**: a separate document cannot inherit page CSS (see Tokens.md, PiP Window Tokens).
+- **No `@layer` yet**: unlayered styles beat layered ones and `!important` reverses inside layers; revisit once most CSS is in files.
+
+Enforced by `scripts/design-lint.mjs`:
+- **Ownership map** (`OWNERS`): an owned token used in any other file fails. A screen moving to its own file adds its entry in the same change; shell pieces that stay inline are listed as exceptions.
+- **Ceilings** (`CEILINGS`): `#id` rules, `!important`, repeated rule bodies (3+ identical declarations). Above the ceiling fails; below it fails until the ceiling is lowered to the new count, so the numbers only fall.
+
+**Moving CSS:** run `node scripts/css-compare.mjs` (25 views: every screen on desktop and phone, capture, focus on a task and a habit, Explore beside the list, triage bar and sheet, reduced motion) and ship only on `✓ CSS COMPARE: IDENTICAL`. One screen per release.
+
 ### Motion rules
 - **Looping animations → WAAPI only** (`_breathe` / `_pulseComplete`). CSS animations restart from keyframe 0 on `display` toggle — that is a guaranteed flash (BUG-028, four sub-fixes).
 - **One-shots → CSS is correct** (slide-in, tag shimmer, completion pop).

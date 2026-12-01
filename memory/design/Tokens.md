@@ -2,6 +2,8 @@
 
 > `index.html` → `:root` is authoritative. This reference documents the canonical values and aliases; it does not define a second palette.
 
+> Tokens stay inline in `index.html` so the first frame is styled; feature stylesheets in `assets/*.css` use them and never define their own (design lint checks those files too). The one exception is PiP, below. Where each style goes: Design.md → CSS structure.
+
 ---
 
 ## Colors
