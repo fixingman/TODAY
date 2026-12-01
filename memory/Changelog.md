@@ -2,6 +2,22 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Copied style rules for the same piece are now one rule (engineering, app v3.17.15 unchanged)
+
+CSS architecture T8. No visible change.
+
+- Seven rules that were copies for the same piece become one rule each: the focus-mode
+  recede for section headers and the Habits panel header; the Gmail and agent focus
+  cards' meta line, action row and small links; the fade under the header and under
+  pinned section headers; the quiet week blocks (today's nudge, noticed); the two
+  Connections card titles.
+- Design lint ceilings drop to 173 `#id` rules, 27 `!important`, 20 repeated bodies.
+- The other 20 repeats are coincidences (hover states and different components that
+  happen to share three declarations); merging them would tie unrelated pieces together,
+  so they stay, and the ceiling stops them growing.
+- css-compare gains a `focus-cards` view (Gmail and agent card pieces, week blocks).
+  41 views identical vs dev.
+
 ## Links open in system browser when running as installed desktop PWA (app v3.17.15)
 
 Can (2026-12-01). External link clicks in standalone/window-controls-overlay mode now escape the PWA window. `platform.js` registers a capture-phase click listener (runs only in standalone mode) that intercepts `<a href>` clicks on external origins, prevents default, and calls `window.open(url, '_blank', 'noopener,noreferrer')` so Chrome routes them to the system browser. Same-origin navigation is unaffected. The OAuth calendar popup (which uses `window.open` directly, not `<a>` tags) is unaffected.
