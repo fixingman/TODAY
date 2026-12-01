@@ -56,6 +56,30 @@ const VIEWS = [
   ['triage-bar', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('triage').checkTriageBar()); }, { hour: 21 }],
   ['triage-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); }); }, { hour: 21 }],
   ['reduced-motion', [DESKTOP, PHONE], sidebar('memory'), { reducedMotion: true }],
+  // Habits in the states the seed does not reach: done today, edit mode with its daily
+  // task links, the add row, drag states, and the daily-task editor.
+  ['habits-states', [DESKTOP, PHONE], async page => {
+    await sidebar('habits')(page);
+    await page.waitForSelector('.habit[data-habit-id="habit_s"] .habit-check', { timeout: 8000 });
+    await page.evaluate(() => {
+      // Done state without the completion celebration (random particles).
+      document.querySelector('.habit[data-habit-id="habit_s"]').classList.add('done-today');
+      document.getElementById('habitAddRow')?.classList.add('open');
+      const r = document.querySelector('.habit[data-habit-id="habit_r"]'); r?.classList.add('drag-over');
+      document.getElementById('habitEmpty')?.classList.add('show');
+    });
+  }],
+  ['habits-edit', [DESKTOP, PHONE], async page => {
+    await sidebar('habits')(page);
+    await page.waitForSelector('#habitEditBtn', { timeout: 8000 });
+    await page.evaluate(() => Today.use('habits').toggleHabitEditMode?.() ?? document.getElementById('habitEditBtn').click());
+  }],
+  ['habit-editor', [DESKTOP, PHONE], async page => {
+    await sidebar('habits')(page);
+    await page.waitForSelector('.habit[data-habit-id="habit_s"]', { timeout: 8000 });
+    await page.evaluate(async () => { await import('/assets/habit-task-policy.js'); await import('/assets/habit-tasks.js'); await import('/assets/habit-task-editor.js'); Today.use('habit-task-editor').open('habit_s'); });
+    await page.waitForSelector('.ht-editor', { timeout: 8000 });
+  }],
   // The Connections panel mounted inside Explore (its connections view).
   ['explore-connections', [DESKTOP, PHONE], async page => {
     await sidebar('explore')(page);
@@ -142,7 +166,7 @@ async function render(root, dir, browser, only = null) {
         for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
         if (hour != null) Date.prototype.getHours = function() { return hour; };
         window.requestIdleCallback = () => 0; // idle warm-ups would differ between runs
-      }, { seed: SEED, hour: opts.hour ?? null });
+      }, { seed: SEED, hour: opts.hour ?? 12 }); // noon unless a view asks for evening: the 8pm bar must not depend on when this runs
       await page.evaluateOnNewDocument(loadCaptureSource);
       await page.goto(origin, { waitUntil: 'networkidle0' });
       await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), { timeout: 15000 });

@@ -9,7 +9,7 @@ import { chromePath } from './test-browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.png':'image/png' };
-let failCapture = 0, failTriage = 0, delayTriage = 0, failConn = 0, delayConn = 0; const hits = {};
+let failCapture = 0, failTriage = 0, delayTriage = 0, failConn = 0, delayConn = 0, failHabits = 0, delayHabits = 0; const hits = {};
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (path === '/') path = '/index.html';
   // Count the page's stylesheet requests only; the service worker's install precache fetches too.
@@ -19,6 +19,8 @@ const server = createServer(async (req, res) => {
   if (path === '/assets/triage.css' && delayTriage) await new Promise(r => setTimeout(r, delayTriage));
   if (path === '/assets/connections.css' && failConn > 0) { failConn--; res.writeHead(500); return res.end(); }
   if (path === '/assets/connections.css' && delayConn) await new Promise(r => setTimeout(r, delayConn));
+  if (path === '/assets/habits.css' && failHabits > 0) { failHabits--; res.writeHead(500); return res.end(); }
+  if (path === '/assets/habits.css' && delayHabits) await new Promise(r => setTimeout(r, delayHabits));
   try { const body = await readFile(join(ROOT, path)); res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 });
@@ -95,5 +97,22 @@ try {
   assert.equal(order.indexOf('capture') < order.indexOf('exploration') && order.indexOf('triage') < order.indexOf('capture'), true, 'fixed order: ' + order.join(','));
   assert.equal(hits['/assets/connections.css'], 2, 'one failed request, one retry, no duplicate from the double click');
   console.log('  ✓ Connections: stays closed when its styles fail, waits on an early open, files keep a fixed cascade order');
+
+  // Habits opens through the sidebar, which waits for a panel's registered styles.
+  const habitsOpen = () => page.evaluate(() => Today.use('sidebar').isOpen('habits') && !!document.getElementById('habitList'));
+  failHabits = 1;
+  await page.evaluate(() => Today.use('sidebar').open('habits'));
+  await page.waitForFunction(() => !document.getElementById('habitsStyles'), { timeout: 5000 });
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(await habitsOpen(), false, 'a failed load keeps Habits closed');
+  delayHabits = 600;
+  await page.evaluate(() => { Today.use('sidebar').open('habits'); Today.use('sidebar').open('habits'); });
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(await habitsOpen(), false, 'Habits waits for its styles');
+  await page.waitForFunction(() => Today.use('sidebar').isOpen('habits') && !!document.getElementById('habitList'), { timeout: 5000 });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('habitList')).display), 'flex', 'Habits opens styled');
+  assert.equal(hits['/assets/habits.css'], 2, 'one failed request, one retry, no duplicate from the double tap');
+  await page.evaluate(() => Today.use('sidebar').close(true));
+  console.log('  ✓ Habits: stays closed when its styles fail, waits on an early open (double tap opens once), opens styled');
 } finally { await browser.close(); server.close(); }
 console.log('\n✓ STYLES LOADER TEST PASSED');

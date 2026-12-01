@@ -1211,11 +1211,6 @@
   @media (prefers-reduced-motion: reduce) {
     .btn-icon-week, .btn-icon-habits, .btn-icon-version, .btn-icon-attention { color: var(--accent); }
   }
-  .habit-countdown {
-    font-size: var(--text-sm);
-    color: var(--muted);
-    letter-spacing: 0.04em;
-  }
 
   /* Subheader */
   .subheader {
@@ -1971,7 +1966,6 @@
   }
 
   .task { position: relative; }
-  .habit { position: relative; }
   .task.dragging,
   .habit.dragging  { opacity: 0.4; background: var(--surface2); border-color: var(--border); cursor: grabbing; }
   .task.drag-over,
@@ -3025,85 +3019,12 @@
     height: 100dvh;
   }
 
-  /* ── Component: Habits Panel ─ */
-  .habit-list { display: flex; flex-direction: column; gap: 2px; touch-action: pan-y; overscroll-behavior: contain; }
 
-  .habit {
-    display: grid;
-    grid-template-columns: 18px minmax(0, 1fr) var(--space-8);
-    grid-template-areas: 'check name strength' '. history history';
-    align-items: center;
-    gap: calc(var(--space-2) - var(--space-1) / 2) var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-lg);
-    border: 1px solid transparent;
-    transition: background var(--dur-fast), border-color var(--dur-fast);
-  }
-  @media (hover: hover) {
-    .habit:hover { background: var(--surface2); border-color: var(--border); }
-  }
 
-  /* Edit mode: persistent surface on each row so editable state is obvious */
-  .habit.editing { background: var(--surface2); border-color: transparent; }
-  @media (hover: hover) {
-    .habit.editing:hover { background: var(--surface2); border-color: var(--border); }
-  }
-  /* Edit rows hold only the name field and its actions, across the full row width. */
-  .habit.habit.editing { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name'; }
-  .habit.editing .habit-check, .habit.editing .habit-history, .habit.editing .habit-streak { display: none; }
 
-  .habit-check {
-    width: 18px; height: 18px; flex-shrink: 0;
-    border-radius: var(--radius-md); border: 1.5px solid var(--control-border);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: background var(--dur-fast), border-color var(--dur-fast);
-    background: transparent; position: relative; padding: 0;
-    appearance: none;
-  }
-  .habit-check::after { content: ''; position: absolute; inset: -16px -16px -16px -8px; }
-  .habit-check:hover { border-color: var(--accent); background: var(--accent-dim); }
-  .habit.done-today .habit-check { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  .habit-check svg { display: none; }
-  .habit.done-today .habit-check svg { display: block; }
-  .habit.done-today .habit-name,
-  .habit.done-today .habit-check { opacity: var(--opacity-dim); }
 
-  .habit-body { min-width: 0; }
-  .habit-name {
-    font-size: var(--text-task); color: var(--text);
-    word-break: break-word; overflow-wrap: break-word; line-height: 1.4;
-  }
 
-  .habit-check { grid-area: check; }
-  .habit-body { grid-area: name; }
-  .habit-history { grid-area: history; display: flex; align-items: center; min-width: 0; padding-inline-end: var(--space-1); }
-  .habit-week { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; justify-content: space-between; }
-  .habit-week.short-history { flex: 0 1 auto; margin-inline-start: auto; justify-content: flex-start; }
-  .habit-streak { grid-area: strength; justify-self: end; }
-  .habit-head { flex-wrap: nowrap; }
-  .habit-head-actions { margin-inline-start: auto; display: flex; gap: var(--space-1); }
-  .habit-head-actions .ex-hide { margin: 0; }
-  .habit-head .habit-countdown { white-space: nowrap; letter-spacing: normal; }
-  .habit-countdown-short { display: none; }
-  @media (max-width: 600px) {
-    .habit-list { gap: calc(var(--space-1) * 1.5); }
-    .habit { padding: var(--space-2); grid-template-columns: 18px minmax(0, 1fr) 205px var(--space-8); grid-template-areas: 'check name history strength'; gap: var(--space-2); }
-    .habit-history { padding-inline-end: 0; }
-    .habit-check::after { inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); }
-    #habitsPanel { overflow: visible; }
-    #habitsPanel .sb-inline { position: static; width: 100%; max-width: none; height: auto; border: 0; }
-    #habitsPanel .sb-inline::before { display: none; }
-    #habitsPanel .habit-head { padding: 0 0 var(--space-2); }
-    #habitsContent { overflow: visible; padding: var(--space-3) 0 0; }
-  }
-  @media (max-width: 360px) {
-    .habit-head { gap: var(--space-1); }
-    .habit-head-actions { gap: 0; }
-    .habit-countdown-full { display: none; }
-    .habit-countdown-short { display: inline; }
-  }
   @media (max-width: 480px) {
-    .habit { grid-template-columns: 18px minmax(0, 1fr) 65px var(--space-8); }
     /* Tighter panel padding — gives back ~16px per side on narrow screens */
     .config-panel { padding: var(--space-3); }
     /* Tighter section dividers — reclaims vertical space across 3–4 boundaries */
@@ -3119,61 +3040,13 @@
   .week-dot.is-today { outline: 1.5px solid var(--muted); outline-offset: 2px; }
   .week-dot.filled.is-today { outline-color: var(--accent); }
 
-  .habit-streak {
-    width: var(--space-8); flex-shrink: 0;
-    display: flex; align-items: center; justify-content: flex-end;
-    position: relative;
-  }
-  .habit-streak::after {
-    content: ''; position: absolute; inset: -16px -8px -16px 0;
-  }
   .streak-label { font-size: var(--text-xs); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }
   .streak-label.hot { color: var(--accent); }
 
-  /* Same field as the add-habit input: 44px, surface, control border, large radius. */
-  .habit-edit-input {
-    display: block; width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; margin: 0;
-    padding: 0 var(--space-3); background: var(--surface);
-    border: 1px solid var(--control-border); border-radius: var(--radius-lg);
-    color: var(--text); font-family: var(--font-mono); font-size: var(--text-task);
-    outline: none; transition: border-color var(--dur-fast);
-  }
-  .habit-edit-input:focus { border-color: var(--accent); }
-  .habit-edit-input::placeholder { color: var(--muted); }
   /* Rule 5c: 16px on phones, or iOS zooms on focus (this rule follows the shared one, so repeat it). */
-  @media (max-width: 600px) { .habit-edit-input { font-size: var(--text-lg); } }
 
-  .habit-empty { padding: var(--space-3) var(--space-4); color: var(--muted); font-size: var(--text-sm2); letter-spacing: 0.04em; display: none; }
-  .habit-empty.show { display: block; }
 
-  /* btn-ghost active state for habits toggles */
-  #habitNewBtn.active, #habitEditBtn.active {
-    color: var(--accent);
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
 
-  .habit-add-row {
-    display: none; gap: var(--space-2); margin-top: var(--space-3);
-    animation: fadeIn var(--dur-base) var(--ease-out);
-  }
-  .habit-add-row.open { display: flex; }
-  .habit-input {
-    flex: 1; min-width: 0; background: var(--surface2);
-    border: 1px solid var(--control-border); border-radius: var(--radius-lg);
-    padding: var(--space-3); color: var(--text);
-    font-family: var(--font-mono); font-size: var(--text-lg);
-    outline: none; transition: border-color var(--dur-fast);
-  }
-  .habit-input::placeholder { color: var(--muted); }
-  .habit-input:focus { border-color: var(--accent); }
-  .habit-add-btn {
-    background: var(--accent); border: none; border-radius: var(--radius-lg);
-    color: var(--bg); font-family: var(--font-display); font-weight: 700;
-    font-size: var(--text-base); padding: 0 var(--space-4); cursor: pointer;
-    transition: opacity var(--dur-fast); letter-spacing: 0.04em; white-space: nowrap;
-  }
-  .habit-add-btn:hover { opacity: var(--opacity-hover); }
 
 
 

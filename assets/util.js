@@ -421,7 +421,7 @@ if (typeof module === 'object' && module.exports) module.exports = {
   // Cascade order of the lazy files, fixed regardless of which loads first: a file that
   // overrides another screen's styles at equal specificity (Explore restyling the
   // Connections panel it mounts) must come after it. Unlisted files go last.
-  const ORDER = ['connections', 'memory-view', 'triage', 'capture', 'exploration'];
+  const ORDER = ['connections', 'habits', 'memory-view', 'triage', 'capture', 'exploration'];
   const rank = name => { const i = ORDER.indexOf(name); return i < 0 ? ORDER.length : i; };
   const id = name => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) + 'Styles';
   function load(name) {

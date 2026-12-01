@@ -534,8 +534,13 @@
       Today.use('sidebar').register('habits', {
         mount: _mountHabits,
         unmount() { _stopHistoryFit(); Today.use('connections').syncActiveButtons(); },
-        label: 'Habits', icon: '◎', order: 3, mobileHost: 'habitsPanel',
+        label: 'Habits', icon: '◎', order: 3, mobileHost: 'habitsPanel', styles: 'habits',
       });
+      // habits.css warms at idle so Habits opens at once (CSS architecture T7).
+      document.addEventListener('today:boot-ready', () => {
+        const warm = () => Today.use('styles').load('habits').catch(() => {});
+        if (window.requestIdleCallback) requestIdleCallback(warm); else setTimeout(warm, 0);
+      }, { once: true });
       Today.ui.register('click', 'habits.toggle', toggleHabits);
       Today.ui.register('click', 'habits.add', addHabit);
       Today.ui.register('click', 'habits.daily-task', (_event, button) => {

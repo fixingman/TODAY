@@ -47,6 +47,7 @@ const CACHE_APP_SHELL = [
   '/assets/triage.js',
   '/assets/sidebar.js',
   '/assets/sidebar.css',
+  '/assets/habits.css',
   '/assets/connections.css',
   '/assets/memory-panel.js',
   '/assets/memory-view.js',

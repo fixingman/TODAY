@@ -413,7 +413,7 @@ export const GROUPS = {
   },
   "habits": {
     "files": [
-      "assets/habits.js"
+      "assets/habits.js", "assets/habits.css"
     ],
     "suites": [
       "habits-test"

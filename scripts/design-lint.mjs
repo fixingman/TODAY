@@ -467,14 +467,19 @@ for (const block of styleBlocks) {
       // Explore restyles the panel it mounts in its own sheet (scoped under .ex-content).
       guests: ['assets/exploration.css'],
     },
-    'assets/sidebar.css': { own: [/^\.ht-/] },
+    'assets/habits.css': {
+      own: [/^\.ht-/, /^\.habit/, /^#habit/],
+      // Explore and focus mode mention a habit while Habits is closed; their rules stay inline.
+      guests: ['assets/exploration.css'],
+    },
   };
   const ownerOf = token => Object.entries(OWNERS)
     .find(([, o]) => o.own.some(r => r.test(token)) && !(o.except || []).some(r => r.test(token)))?.[0];
   const missingFiles = Object.keys(OWNERS).filter(f => !styleBlocks.some(b => b.file === f));
   if (missingFiles.length) fail(`CSS ownership map names missing file(s): ${missingFiles.join(', ')}`);
   // Rules that deliberately span every screen (one property for all text inputs).
-  const SPANNING = [/^\.add-task-input, \.habit-input, \.habit-edit-input, \.ai-key-input,/];
+  const SPANNING = [/^\.add-task-input, \.habit-input, \.habit-edit-input, \.ai-key-input,/,
+    /\.task\b.*\.habit\b|\.habit\b.*\.task\b/, /\.focusing|focus-locked|\.ex-sheet/];
   const hits = [];
   for (const rule of cssRules) {
     if (rule.block.file === 'index.html' && SPANNING.some(r => r.test(rule.selector))) continue;

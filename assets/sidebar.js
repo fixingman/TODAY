@@ -123,12 +123,25 @@ function startHabitsAtTop(){
 function register(id,adapter){registry.set(id,adapter);}
 const pointerPane=x=>x>=innerWidth-root.offsetWidth?'sidebar':'tasks';
 function prepare(id,label,cancel){
+  styleWait=null;
   const wasOpen=!!active&&!closing;
   generation++;closing=false;getRoot();if(active&&!pending){document.dispatchEvent(new CustomEvent('today:sidebar-unmount',{detail:getContent()}));registry.get(active)?.unmount?.();}returnFocus ||= document.activeElement;active=id;pending=cancel;pane='sidebar';root.hidden=false;root.setAttribute('aria-label',label);root.setAttribute('aria-busy','true');
   const content=getContent();content.className='';content.replaceChildren();surface(true);followPointer();if(wasOpen)root.classList.remove('entering','leaving');else motion('entering');return content;
 }
+// A panel registered with `styles` opens only once that stylesheet is in (CSS
+// architecture T7): at once when warmed, otherwise after it loads. A newer open or a
+// close in the meantime wins; if it cannot load the panel stays closed with a message.
+let styleWait=null;
 function open(id,ctx){
   const panel=registry.get(id);if(!panel)return;
+  if(panel.styles&&!Today.use('styles').ready(panel.styles)){
+    if(styleWait===id)return;
+    const wait=styleWait=id;
+    Today.use('styles').load(panel.styles).then(()=>{if(styleWait===wait){styleWait=null;open(id,ctx);}},
+      ()=>{if(styleWait===wait){styleWait=null;_logSyncError(panel.label,'Could not open '+panel.label+'. Try again.');}});
+    return;
+  }
+  styleWait=null;
   if(active===id&&!pending&&!ctx&&!closing){close();return;}
   const wasOpen=!!active&&!closing;generation++;closing=false;getRoot();if(pending&&active!==id)pending();if(wasOpen)root.classList.remove('entering','leaving');
   if(!wasOpen)returnFocus=document.activeElement;
@@ -142,6 +155,7 @@ function open(id,ctx){
   sync();
 }
 function close(immediate=false){
+  styleWait=null;
   if(!active)return;
   closing=true;const scroll=inline()?window.scrollY:null,id=active,token=++generation,cancel=pending;if(!cancel)document.dispatchEvent(new CustomEvent('today:sidebar-unmount',{detail:getContent()}));document.body.classList.add('ex-closing');
   const finish=()=>{
