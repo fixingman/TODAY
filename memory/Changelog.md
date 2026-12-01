@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Verify the emotional tone prompt in the dream browser test (engineering, app v3.17.14 unchanged)
+
+Update the browser fixture to check that the AI reading request distinguishes feelings in the dream from waking reactions, keeps inferences tentative, and ends with one open question. The test still checks the exact retelling sent, provider selection, capture, display, and private storage. This repairs the stale wording assertion that failed in dev CI run 46730653129.
+
 ## Keep emotional tone in dream readings (app v3.17.14)
 
 The retelling keeps the speaker's words for feelings and distinguishes feelings during the dream from reactions on waking. The reading ties feelings to specific moments, keeps inferences tentative, and ends with an open question about the dreamer's own associations. Symbols remain grounded in concrete images. The private file and synced index formats are unchanged. DreamBank and meeting extraction unit tests cover the existing request and storage paths.
