@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 185 | ⏳ Verify | Wait for AI before showing the online habit task. | v3.17.13 |
 | 184 | ⏳ Verify | v3.17.11 regressions: capture.css beat the inline phone position for #voicePill, and Memory's dream rows depended on capture.css. | v3.17.12 |
 | 183 | ⏳ Verify | Desktop error indicator has a 12px hit target and no painted content under border-box sizing. | v3.17.5 |
 | 182 | ⏳ Verify | A second tap on the already-chosen landed / not really answer removed the vote, so repeated votes looked like nothing happened. | v3.17.4 |
@@ -39,6 +40,12 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-185 — Fresh habit task changes after appearing in Today
+
+The list used to render the saved action before calling AI, even with a healthy connection. The online path now shows the AI result or, after three failed attempts, the saved action. Offline access still shows the action immediately. Browser fixtures verify the normal online path and disconnected recovery. Verify in regular use on the deployed version.
 
 ---
 
