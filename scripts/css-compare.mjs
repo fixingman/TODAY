@@ -1,0 +1,152 @@
+// CSS refactor proof (CSS architecture review R2, 2026-11-30). Renders the same views
+// from a base revision and from this checkout, then compares pixels and the computed
+// style of every visible element. Any difference fails. Run before every CSS move:
+//   node scripts/css-compare.mjs [--base origin/dev]
+// Views: every main screen at rest, the capture UI, and the mode states whose rules
+// cross screens (focus on a task and a habit, Explore beside the list, the 8pm triage
+// bar and sheet, reduced motion, the phone voice pill above a home bar).
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { existsSync, symlinkSync, rmSync } from 'node:fs';
+import { extname, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { chromePath } from './test-browser.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const base = process.argv[process.argv.indexOf('--base') + 1] && process.argv.includes('--base')
+  ? process.argv[process.argv.indexOf('--base') + 1] : 'origin/dev';
+const OUT = join(ROOT, '.context/css-compare', new Date().toISOString().replace(/[:.]/g, '-'));
+const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml' };
+
+const DESKTOP = { width: 1200, height: 900 };
+const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
+const SEED = {
+  today_manual: [{ id: 'm1', text: 'Reply to Maria about the contract' }, { id: 'm2', text: 'Water the plants' }, { id: 'm3', text: 'Book the dentist' }],
+  today_habits: [{ id: 'habit_s', name: 'Stretch' }, { id: 'habit_r', name: 'Read' }],
+};
+// Older base revisions name the capture loader differently.
+const loadCaptureSource = `window.loadCapture = async () => { try {
+  if (Today.has('styles')) await Today.use('styles').load('capture');
+  else if (Today.has('capture-styles')) await Today.use('capture-styles').load();
+} catch {} };`;
+const sidebar = name => async page => { await page.evaluate(n => Today.use('sidebar').open(n), name); };
+const VIEWS = [
+  ['main', [DESKTOP, PHONE], null],
+  ['connections', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('connections').toggleConfig()); }],
+  ['memory', [DESKTOP, PHONE], sidebar('memory')],
+  ['habits', [DESKTOP, PHONE], sidebar('habits')],
+  ['explore', [DESKTOP, PHONE], sidebar('explore')],
+  ['about', [DESKTOP, PHONE], sidebar('about')],
+  ['capture-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(async () => {
+    await loadCapture();
+    const ov = document.getElementById('meetingOverlay'); ov.hidden = false; ov.classList.remove('hidden'); ov.classList.add('visible');
+  }); }],
+  ['voice-pill', [PHONE], async page => { await page.evaluate(async () => {
+    await loadCapture();
+    const vp = document.getElementById('voicePill'); vp.hidden = false; vp.classList.add('show', 'visible');
+  }); }],
+  ['focus-task', [DESKTOP], async page => { await page.click('.task[data-taskid="m1"] .task-text'); }],
+  ['focus-habit', [DESKTOP], async page => {
+    await sidebar('habits')(page);
+    await page.waitForSelector('.habit[data-habit-id="habit_s"] .habit-name', { timeout: 5000 });
+    await page.click('.habit[data-habit-id="habit_s"] .habit-name');
+  }],
+  ['triage-bar', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('triage').checkTriageBar()); }, { hour: 21 }],
+  ['triage-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); }); }, { hour: 21 }],
+  ['reduced-motion', [DESKTOP, PHONE], sidebar('memory'), { reducedMotion: true }],
+];
+
+async function render(root, dir, browser, only = null) {
+  const server = createServer(async (q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html';
+    try { const b = await readFile(join(root, p)); r.writeHead(200, { 'Content-Type': MIME[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }
+    catch { r.writeHead(404); r.end(); } });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const origin = `http://127.0.0.1:${server.address().port}`, styles = {};
+  await mkdir(dir, { recursive: true });
+  try {
+    for (const [name, viewports, setup, opts = {}] of VIEWS) for (const vp of viewports) {
+      const key = `${name}-${vp.width}`;
+      if (only && !only.includes(key)) continue;
+      const context = await browser.createBrowserContext();
+      const page = await context.newPage();
+      await page.setViewport(vp);
+      if (opts.reducedMotion) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.evaluateOnNewDocument(({ seed, hour }) => {
+        localStorage.clear(); localStorage.setItem('splash_shown_at', String(Date.now()));
+        for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
+        if (hour != null) Date.prototype.getHours = function() { return hour; };
+        window.requestIdleCallback = () => 0; // idle warm-ups would differ between runs
+      }, { seed: SEED, hour: opts.hour ?? null });
+      await page.evaluateOnNewDocument(loadCaptureSource);
+      await page.goto(origin, { waitUntil: 'networkidle0' });
+      await page.waitForFunction(() => !document.body.hasAttribute('data-booting'), { timeout: 15000 });
+      try { if (setup) await setup(page); } catch (error) { styles[key] = ['SETUP FAILED: ' + error.message]; }
+      // Settle: no requests in flight, every stylesheet parsed, fonts ready, finite
+      // animations finished, two frames painted (reduced motion has nothing to wait on,
+      // so without the network wait a lazy stylesheet could still be loading).
+      await page.waitForNetworkIdle({ idleTime: 300, timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => [...document.querySelectorAll('link[rel=stylesheet]')].every(l => l.sheet), { timeout: 8000 }).catch(() => {});
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), { timeout: 8000 }).catch(() => {});
+      // Freeze what is live by design so only CSS differences remain: looping animations
+      // go to their start, the running focus timer's progress and digits are masked.
+      await page.evaluate(() => {
+        for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; }
+        for (const el of document.querySelectorAll('#focusFill, #focusTime')) { el.style.setProperty('visibility', 'hidden', 'important'); el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('opacity', '1', 'important'); el.textContent = el.id === 'focusTime' ? '00:00' : el.textContent; }
+      });
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.screenshot({ path: join(dir, key + '.png') });
+      styles[key] ??= await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && !['focusFill', 'focusTime'].includes(e.id)).map(e => {
+        const c = getComputedStyle(e);
+        return [e.tagName, e.id, e.className?.baseVal ?? e.className, c.display, c.position, c.top, c.bottom, c.margin, c.padding,
+          c.fontSize, c.color, c.backgroundColor, c.opacity, c.transform, c.filter, c.gridTemplateColumns, c.gap, c.zIndex].join('|');
+      }));
+      await context.close();
+    }
+  } finally { server.close(); }
+  await writeFile(join(dir, 'styles.json'), JSON.stringify(styles));
+  return styles;
+}
+
+const sha = execFileSync('git', ['-C', ROOT, 'rev-parse', base], { encoding: 'utf8' }).trim();
+const baseDir = join(tmpdir(), 'today-css-base-' + sha.slice(0, 8));
+if (!existsSync(baseDir)) {
+  execFileSync('git', ['-C', ROOT, 'worktree', 'add', '--detach', baseDir, sha], { stdio: 'ignore' });
+  if (existsSync(join(ROOT, 'scripts/node_modules')) && !existsSync(join(baseDir, 'scripts/node_modules')))
+    symlinkSync(join(ROOT, 'scripts/node_modules'), join(baseDir, 'scripts/node_modules'));
+}
+const puppeteer = (await import('puppeteer-core')).default;
+const browser = await puppeteer.launch({ executablePath: await chromePath(), headless: 'new' });
+let differences = 0;
+try {
+  const before = await render(baseDir, join(OUT, 'before'), browser);
+  const after = await render(ROOT, join(OUT, 'after'), browser);
+  const same = async (b, a, dirB, dirA, key) => JSON.stringify(b[key]) === JSON.stringify(a[key])
+    && (await readFile(join(dirB, key + '.png'))).equals(await readFile(join(dirA, key + '.png')));
+  // Blur and compositing can vary by a few pixels between runs: a differing view is
+  // rendered once more on both sides, and only a repeated difference counts.
+  const retry = [];
+  for (const key of Object.keys(before)) if (!await same(before, after, join(OUT, 'before'), join(OUT, 'after'), key)) retry.push(key);
+  if (retry.length) {
+    const b2 = await render(baseDir, join(OUT, 'before-retry'), browser, retry), a2 = await render(ROOT, join(OUT, 'after-retry'), browser, retry);
+    for (const key of retry) if (await same(b2, a2, join(OUT, 'before-retry'), join(OUT, 'after-retry'), key)) {
+      before[key] = b2[key]; after[key] = a2[key];
+      for (const side of ['before', 'after']) await writeFile(join(OUT, side, key + '.png'), await readFile(join(OUT, side + '-retry', key + '.png')));
+      console.log(`  ↻ ${key} matched on retry (render noise)`);
+    }
+  }
+  for (const key of Object.keys(before)) {
+    const sameStyle = JSON.stringify(before[key]) === JSON.stringify(after[key]);
+    const samePixels = (await readFile(join(OUT, 'before', key + '.png'))).equals(await readFile(join(OUT, 'after', key + '.png')));
+    const setupFailed = String(before[key][0] || '').startsWith('SETUP FAILED') || String(after[key][0] || '').startsWith('SETUP FAILED');
+    if (!sameStyle || !samePixels || setupFailed) differences++;
+    console.log(`  ${sameStyle && samePixels && !setupFailed ? '✓' : '✗'} ${key.padEnd(22)} styles ${sameStyle ? 'same' : 'DIFF'}  pixels ${samePixels ? 'identical' : 'DIFF'}${setupFailed ? '  setup failed' : ''}`);
+  }
+} finally {
+  await browser.close();
+  try { execFileSync('git', ['-C', ROOT, 'worktree', 'remove', '--force', baseDir], { stdio: 'ignore' }); } catch { rmSync(baseDir, { recursive: true, force: true }); }
+}
+console.log(`\n${differences ? '✗ CSS COMPARE FOUND ' + differences + ' DIFFERENCE(S)' : '✓ CSS COMPARE: IDENTICAL'} vs ${base} (${sha.slice(0, 8)}) — screenshots in ${OUT}`);
+process.exitCode = differences ? 1 : 0;
