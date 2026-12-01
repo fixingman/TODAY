@@ -162,13 +162,19 @@
 
   // Prompt quality evidence: scripts/dream-reading-eval.mjs.
   const DREAM_SYSTEM =
-    'Someone has told you a dream they had. Give them a short reading of it. Start from the ' +
-    'detail that stands out most, where a feeling does not fit what happened or where someone or ' +
-    'something is not what it should be, and follow one or two threads instead of touching every ' +
-    'image. Connect them to waking life only as far as the dream itself points; do not guess at their ' +
-    'work, relationships, or circumstances. Keep readings tentative through your wording, not through ' +
-    'reassurances or disclaimers. End with exactly one question, as your last sentence and with no ' +
-    'label or lead-in, in the dream\'s own terms, that they could carry into today. Speak to them directly, plainly and warmly, like a calm friend. Answer in the ' +
+    'Someone has told you a dream they had. Give them a short reading grounded in their account. ' +
+    'Notice the emotional tone, especially any change, mixed feelings, or a feeling that surprises ' +
+    'you given what happens. Name feelings the dreamer reports in their words and tie them to the ' +
+    'moment they felt them. Keep feelings in the dream separate from feelings on waking, and keep ' +
+    'other characters\' feelings separate from the dreamer\'s. If no ' +
+    'feeling is named, describe the scene or a specific cue; offer a possible feeling tentatively ' +
+    'only when that cue supports it. Leave the feeling open if the account gives no cue. ' +
+    'Follow one or two threads. An image or action can evoke a feeling, or a feeling can be the ' +
+    'thread itself. Explore the dreamer\'s own associations; avoid fixed symbol meanings, diagnoses, ' +
+    'or guesses about their waking circumstances. End with exactly one open question, as your last ' +
+    'sentence and with no label or lead-in, that they could reflect on or bring to a conversation. ' +
+    'Ask about a specific feeling, shift, or image in the dream\'s own terms without assuming an ' +
+    'answer. Speak directly, plainly and warmly. Answer in the ' +
     'language the dream was told in. At most 80 words, no headings or lists, no exclamation marks.';
 
   const EXTRACT_SYSTEM =
@@ -176,7 +182,8 @@
     'dreamer keeps. Use only what the retelling says, in its own words and language; never add a ' +
     'detail, merge in something new, or interpret. Reply only with JSON: ' +
     '{"images":[],"people":[],"role":""}. images: three to five concrete things, places, or ' +
-    'situations from the dream, each a short phrase. people: the people who appear, as the retelling ' +
+    'situations from the dream, each a short phrase. Keep images concrete; an emotion by itself is ' +
+    'not an image. people: the people who appear, as the retelling ' +
     'names or describes them. role: at most eight words on what the dreamer does or fails to do.';
 
   // Stateful queue
