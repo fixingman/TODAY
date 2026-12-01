@@ -368,6 +368,8 @@ try {
         localStorage.setItem('today_ai_key_claude', 'test-key');
         localStorage.setItem('today_ai_provider', 'claude');
         localStorage.setItem('calendar_refresh_token', 'fictional-calendar');
+        const voice = { empty: null, stale: 'butler', populated: 'wizard' }[calendarState];
+        if (voice) localStorage.setItem('today_nudge_voice', voice);
         manualTasks = [
           { id: 'manual_' + (now - 10 * D), text: 'Prepare snacks for Tuesday', focusSessions: 1 },
           { id: 'manual_' + (now - 11 * D), text: 'Compare rail passes', focusSessions: 0, revived: true },
@@ -405,6 +407,9 @@ try {
           personalContextPreserved: facts.includes('Synthetic confirmed practical-task pattern.')
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
           companionFramePreserved: req.systemPrompt?.includes('a friend noticing, not a coach'),
+          morningVoiceApplied: voice ? req.systemPrompt?.includes('Write as ' +
+            (voice === 'butler' ? 'an attentive, quietly witty butler' : 'a kindly wizard'))
+            : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('simple quiet morning note'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'
             && !('thinking' in req) && !('model' in req),

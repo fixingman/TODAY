@@ -17,6 +17,11 @@
 .connection-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-2); }
 .connection-row:last-child { margin-bottom: 0; }
 .connections-grid + .connection-row { margin-top: var(--space-3); }
+.connection-row.nudge-voice-row { margin-top: var(--space-2); flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.connection-row.nudge-voice-row .connection-row-info { flex: 1 1 calc(var(--space-8) * 4); flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.connection-row.nudge-voice-row label { margin-bottom: 0; }
+.nudge-voice-row select { min-height: var(--space-8); max-width: 100%; padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--bg); border: 1px solid var(--control-border); border-radius: var(--radius-md); cursor: pointer; }
+.nudge-voice-row select:focus-visible { outline: 2px solid var(--highlight-ui); outline-offset: 2px; }
 .connection-row-info { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; flex: 1; }
 .connection-row-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; white-space: nowrap; }
 .connection-row-title.connected { color: var(--accent); }

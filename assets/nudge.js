@@ -120,7 +120,20 @@ window._startNudge = (function() {
       if (text.trim().split(/\s+/).length > 30) return 'rejected-length';
       return 'accepted';
     }
+    const NUDGE_VOICE_DIRECTION = Object.freeze({
+      butler: 'Write as an attentive, quietly witty butler. Use composed phrasing, a touch of ceremony and dry understatement about the situation. Leave the choice with the person.',
+      wizard: 'Write as a kindly wizard who sees a little magic in ordinary things. Use a storyteller’s rhythm and, when it fits, one vivid magical image that makes the observation clearer. Keep the real situation plain.',
+    });
+
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true) {
+      if (canShorten) {
+        const voice = Today.use('connections')._getNudgeVoice();
+        const direction = NUDGE_VOICE_DIRECTION[voice];
+        if (direction) {
+          body = { ...body, systemPrompt: body.systemPrompt + '\n\n' + direction
+            + ' Keep the original reading grounded, calm and brief. Preserve its facts and uncertainty. Use humor about the situation only when welcome.' };
+        }
+      }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), _REQUEST_TIMEOUT_MS);
       let result, text;

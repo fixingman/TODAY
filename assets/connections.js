@@ -700,6 +700,14 @@
 
     // AI config panel
 
+    const NUDGE_VOICE_KEY = 'today_nudge_voice';
+    const NUDGE_VOICES = new Set(['quiet-friend', 'butler', 'wizard']);
+
+    function _getNudgeVoice() {
+      const saved = localStorage.getItem(NUDGE_VOICE_KEY);
+      return NUDGE_VOICES.has(saved) ? saved : 'quiet-friend';
+    }
+
     function _aiRenderConfig() {
       const container = document.getElementById('aiProviderRows');
       if (!container) return;
@@ -746,6 +754,8 @@
       container.innerHTML =
         _providerRow('gemini', 'Gemini Flash', 'Free tier', 'https://aistudio.google.com/apikey', 'Get free key →', hasGemini) +
         _providerRow('claude', 'Claude Sonnet', 'Paid API', 'https://platform.claude.com/login', 'Get key →', hasClaude);
+      const nudgeVoice = document.getElementById('nudgeVoice');
+      if (nudgeVoice) nudgeVoice.value = _getNudgeVoice();
 
       // Show "Your name" card only once both AI keys are saved
       const nameWrap = document.getElementById('meetingNameWrap');
@@ -891,6 +901,7 @@
         _aiGetKey,
         _aiIsConfigured,
         _aiRenderConfig,
+        _getNudgeVoice,
         // Loads the existing opt-in reader; never changes credentials or consent.
         calendarForNudge: _loadCalendar,
       });
@@ -910,6 +921,9 @@
         _loadCalendar().then(calendar => calendar.refresh(true)).catch(() => {});
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
+      Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
+        if (NUDGE_VOICES.has(select.value)) localStorage.setItem(NUDGE_VOICE_KEY, select.value);
+      });
       Today.ui.register('click', 'connections.ai-clear', (_event, button) => clearAIKey(button.dataset.provider));
       Today.ui.register('input', 'connections.ai-input', (_event, input) => _aiUpdateConnectBtn(input.dataset.provider));
       Today.ui.register('keydown', 'connections.ai-key', (event, input) => {

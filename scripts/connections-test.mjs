@@ -405,14 +405,25 @@ try {
       await new Promise(r => setTimeout(r, 80)); // wait for deferred _aiRenderConfig
       const rows = document.getElementById('aiProviderRows');
       const html = rows ? rows.innerHTML : '';
+      const voice = document.getElementById('nudgeVoice');
+      const defaultsToFriend = voice.value === 'quiet-friend' && voice.selectedOptions[0].textContent === 'Buddie';
+      voice.value = 'wizard';
+      voice.dispatchEvent(new Event('change', { bubbles: true }));
+      Today.use('connections')._aiRenderConfig();
+      const choiceSurvivesRender = voice.value === 'wizard' && localStorage.getItem('today_nudge_voice') === 'wizard';
+      localStorage.setItem('today_nudge_voice', 'unknown');
+      Today.use('connections')._aiRenderConfig();
       return {
         rowsPresent: html.trim().length > 0,
         hasGemini:   html.includes('gemini') || html.includes('Gemini'),
         hasClaude:   html.includes('claude') || html.includes('Claude'),
+        defaultsToFriend,
+        choiceSurvivesRender,
+        unknownFallsBack: voice.value === 'quiet-friend',
       };
     });
     await expectAll('_aiRenderConfig renders provider rows', { ...result, noErrors: errors.length === 0 });
-    ok('_aiRenderConfig: renders Gemini and Claude rows into #aiProviderRows');
+    ok('_aiRenderConfig: renders provider rows and restores the saved morning nudge voice');
     await page.close();
   }
 
