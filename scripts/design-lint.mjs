@@ -13,11 +13,12 @@
 // Run from repo root:  node scripts/design-lint.mjs
 // ~1s. No dependencies.
 
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// TODAY_LINT_ROOT lets the regression test lint a fixture copy.
+const ROOT = process.env.TODAY_LINT_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = await readFile(join(ROOT, 'index.html'), 'utf8');
 const localRuntimeScriptPaths = [...src.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)]
   .map(match => match[1].split(/[?#]/)[0])
@@ -67,7 +68,17 @@ const uiSrc = scanSrc.replace(/(?<![:/])\/\/[^\n]*/g, blank);
 // source), and comment-stripping first prevents a "<style>" mention inside an
 // HTML comment from being mistaken for a real opening tag.
 const styleBlocks = [...scanSrc.matchAll(/<style>([\s\S]*?)<\/style>/g)]
-  .map(m => ({ text: m[1], offset: m.index + '<style>'.length }));
+  .map(m => ({ text: m[1], offset: m.index + '<style>'.length, src, file: 'index.html' }));
+// Separate stylesheets (assets/*.css) get the same checks as inline styles (CSS
+// architecture review R1, 2026-11-30): moving CSS out of the page must not move it
+// out of the guardrails.
+const cssFiles = (await readdir(join(ROOT, 'assets'))).filter(f => f.endsWith('.css')).sort();
+for (const f of cssFiles) {
+  const text = await readFile(join(ROOT, 'assets', f), 'utf8');
+  styleBlocks.push({ text: text.replace(/\/\*[\s\S]*?\*\//g, blank), offset: 0, src: text, file: 'assets/' + f });
+  runtimeSources.push({ name: 'assets/' + f, text });
+}
+const at = (block, index) => `${block.file}:${lineOf(block.src, block.offset + index)}`;
 
 if (!styleBlocks.length) fail('no <style> blocks found — extraction regex may be broken');
 
@@ -90,16 +101,16 @@ if (!styleBlocks.length) fail('no <style> blocks found — extraction regex may 
       // url(#fragment) refs (SVG filters/gradients) aren't colors.
       const precedingText = stripped.slice(Math.max(0, m.index - 5), m.index);
       if (/url\($/.test(precedingText)) continue;
-      hexHits.push({ value: m[0], line: lineOf(src, block.offset + m.index) });
+      hexHits.push({ value: m[0], line: at(block, m.index) });
     }
     const rgbaRe = /rgba?\([^)]*\)/g;
     while ((m = rgbaRe.exec(stripped))) {
-      hexHits.push({ value: m[0], line: lineOf(src, block.offset + m.index) });
+      hexHits.push({ value: m[0], line: at(block, m.index) });
     }
   }
   if (hexHits.length) {
     fail(`${hexHits.length} hardcoded color(s) outside :root (Rule 19 — tokenize instead):`);
-    for (const h of hexHits.slice(0, 15)) console.error(`    line ${h.line}: ${h.value}`);
+    for (const h of hexHits.slice(0, 15)) console.error(`    ${h.line}: ${h.value}`);
     if (hexHits.length > 15) console.error(`    ...and ${hexHits.length - 15} more`);
   } else {
     ok('no hardcoded hex/rgba outside :root');
@@ -112,7 +123,7 @@ if (!styleBlocks.length) fail('no <style> blocks found — extraction regex may 
   for (const block of styleBlocks) {
     const re = /transition\s*:\s*all\b/g;
     let m;
-    while ((m = re.exec(block.text))) hits.push(lineOf(src, block.offset + m.index));
+    while ((m = re.exec(block.text))) hits.push(at(block, m.index));
   }
   if (hits.length) {
     fail(`${hits.length} "transition: all" (use specific properties): lines ${hits.join(', ')}`);
@@ -175,13 +186,13 @@ if (!styleBlocks.length) fail('no <style> blocks found — extraction regex may 
     const re = /var\(\s*--([a-zA-Z0-9-]+)/g;
     let m;
     while ((m = re.exec(block.text))) {
-      if (!used.has(m[1])) used.set(m[1], lineOf(src, block.offset + m.index));
+      if (!used.has(m[1])) used.set(m[1], at(block, m.index));
     }
   }
   const undef = [...used.entries()].filter(([name]) => !defined.has(name));
   if (undef.length) {
     fail(`${undef.length} undefined CSS var(s) referenced:`);
-    for (const [name, line] of undef) console.error(`    line ${line}: var(--${name})`);
+    for (const [name, line] of undef) console.error(`    ${line}: var(--${name})`);
   } else {
     ok(`no undefined CSS vars (${defined.size} tokens defined, all references resolve)`);
   }
