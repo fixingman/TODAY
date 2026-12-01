@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Keep emotional tone in dream readings (app v3.17.14)
+
+The retelling keeps the speaker's words for feelings and distinguishes feelings during the dream from reactions on waking. The reading ties feelings to specific moments, keeps inferences tentative, and ends with an open question about the dreamer's own associations. Symbols remain grounded in concrete images. The private file and synced index formats are unchanged. DreamBank and meeting extraction unit tests cover the existing request and storage paths.
+
 ## The Connections panel's styles live in their own file (engineering, app v3.17.13 unchanged)
 
 CSS architecture T7, third screen (Connections). No visible change.
