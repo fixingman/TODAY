@@ -450,7 +450,11 @@ for (const block of styleBlocks) {
       own: [/^\.ex-/],
       except: [/^\.ex-(sheet|scrim|hide|open|closing|task-active|view)\b/],
     },
-    'assets/memory-view.css': { own: [/^#memory(Content|Kept|Coverage|Footer)$/] },
+    'assets/memory-view.css': {
+      own: [/^#memory(Content|Kept|Coverage|Footer)$/, /^\.memory-/, /^\.reflection-(reading|feedback-manage|wording|reaction)$/, /^\.dream-recurrence/],
+      // Rows and actions Explore shares stay inline under "Shared components".
+      except: [/^\.memory-(type-name|item|item-text|item-btn)$/],
+    },
     'assets/sidebar.css': { own: [/^\.ht-/] },
   };
   const ownerOf = token => Object.entries(OWNERS)

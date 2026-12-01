@@ -56,6 +56,23 @@ const VIEWS = [
   ['triage-bar', [DESKTOP, PHONE], async page => { await page.evaluate(() => Today.use('triage').checkTriageBar()); }, { hour: 21 }],
   ['triage-sheet', [DESKTOP, PHONE], async page => { await page.evaluate(() => { Today.use('triage').checkTriageBar(); Today.use('triage').triageExpand(); }); }, { hour: 21 }],
   ['reduced-motion', [DESKTOP, PHONE], sidebar('memory'), { reducedMotion: true }],
+  // Every Memory row, action and reflection state, injected with the real classes so a
+  // CSS move is checked even where the seed has no memories, dreams or reflections.
+  ['memory-rows', [DESKTOP, PHONE], async page => { await sidebar('memory')(page); await page.evaluate(() => {
+    const root = document.getElementById('memoryKept') || document.getElementById('memoryContent');
+    const row = (inner, cls = '') => `<div class="memory-item ${cls}">${inner}</div>`;
+    root.insertAdjacentHTML('afterbegin',
+      `<div class="memory-type-block"><div class="memory-type-header"><span class="memory-type-name">Probe</span><button class="memory-item-btn">show all</button></div>` +
+      row('<span class="memory-item-new"></span><span class="memory-item-text">A kept line</span><button class="memory-item-btn" data-today-click="memory.item-revoke">dismiss</button>') +
+      row('<span class="memory-item-text"><span class="dream-recurrence"><span class="dream-recurrence-label">twice this month</span></span></span><button class="memory-item-btn" data-today-click="dream.memory-open">read</button><button class="memory-item-btn" data-today-click="dream.memory-delete">delete</button>', 'memory-item--active') +
+      row('<button class="memory-item-text reflection-reading">A reading</button>', 'memory-item--extra') +
+      `<div class="nudge-react open reflection-reaction"><button class="nudge-react-btn on">yes</button><button class="nudge-react-btn">no</button></div>` +
+      `<p class="memory-empty">Nothing yet</p><p class="memory-pending">Reading</p>` +
+      `<details class="reflection-feedback-manage" open><summary>Manage</summary><span class="memory-item-text">long-long-long-long-long-long-long-long-long-long-long-long-long-long-word</span></details>` +
+      `<details class="reflection-wording" open><summary>Wording</summary><div class="nudge-react reflection-reaction"><button class="nudge-react-btn">a</button></div></details>` +
+      `<div class="memory-confirm-actions"><span class="memory-confirm-msg">Sure?</span><button class="memory-conn-link">Connections</button></div></div>` +
+      `<div class="memory-footer"><button class="memory-clear-btn">Clear</button><button class="memory-clear-btn memory-clear-confirm">Confirm</button></div>`);
+  }); }],
 ];
 
 async function render(root, dir, browser, only = null) {
