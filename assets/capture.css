@@ -1,5 +1,5 @@
 /* TODAY — voice note pill, quick-capture pill and the meeting/dream review sheet.
-   Loaded by util.js _captureStyles(): at idle after start, and awaited before any
+   Loaded by Today.use('styles').load('capture') (util.js): at idle after start, and awaited before any
    of these shows. Their markup carries the hidden attribute until then. */
 /* ── Voice note pill (v2.24.0) — mobile quick-capture ── */
 #voicePill {

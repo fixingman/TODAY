@@ -80,7 +80,7 @@
       outcomes:_memoryOutcomePatterns,inferences:_memoryShownInferences,live:_hypoLive,computed:rows=>{_computedPatterns=rows;}};}
     async function prepareMemory(){
       if(!viewLoading)viewLoading=import('/assets/memory-view.js').then(async()=>{
-        if(!document.getElementById('memoryViewStyles'))await new Promise((resolve,reject)=>{const css=document.createElement('link');css.id='memoryViewStyles';css.rel='stylesheet';css.href='/assets/memory-view.css';css.onload=resolve;css.onerror=()=>{css.remove();reject(new Error('memory-styles'));};document.head.append(css);});
+        await Today.use('styles').load('memory-view');
         memoryView=Today.use('memory-view');memoryView.configure(viewOptions());return memoryView;
       }).catch(error=>{viewLoading=null;throw error;});
       return viewLoading;

@@ -18,7 +18,7 @@
   let suggestionMessage = '', correctionTarget = null, correctionText = '', setupQuestion = '', historyWindow = 24, navigation = 0;
   let taskPending = null, liveSources = [], sourceGeneration = 0, pendingSources = [], pivotText = '';
   let offlineWaiting = false; // the document could not open only because the device was offline
-  let replyFailure = '', recovery = '', retryReading = false, stylesLoading = null, arrivalMotion = null;
+  let replyFailure = '', recovery = '', retryReading = false, arrivalMotion = null;
   const dataContext=()=>Today.use('exploration-context');
   let visitStart = 0, sourceWindow = 6, browseWindow = 12, usedWindow = 12, sourceQuery = '', shownPrompt = '', turnCount = 0;
   let pendingObservation = null, awaitingReply = false, thinkingMotion = [];
@@ -27,11 +27,7 @@
   const sidebar = () => Today.use('sidebar');
   // CSS loader only — root is set in mount() when sidebar activates Explore.
   function ensureRoot() {
-    stylesLoading ||= new Promise((resolve,reject)=>{
-      const style = document.createElement('link'); style.id = 'explorationStyles'; style.rel = 'stylesheet'; style.href = '/assets/exploration.css';
-      style.onload=resolve;style.onerror=()=>{style.remove();stylesLoading=null;reject(new Error('exploration-styles'));};document.head.append(style);
-    });
-    return stylesLoading;
+    return Today.use('styles').load('exploration');
   }
   document.addEventListener('today:sidebar-unmount',event=>{if(root&&event.detail===root){opened=false;epoch++;controller?.abort();abortAI();}});
   const validSession = token => opened && token === epoch && activeGrant === grant();

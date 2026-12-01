@@ -10,7 +10,7 @@
     if (started) return;
     started = true;
     // Warm the capture styles off the start-up path.
-    const warm = () => Today.use('capture-styles').load();
+    const warm = () => Today.use('styles').load('capture').catch(() => {});
     if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 5000 }); else setTimeout(warm, 2000);
 
     // ── Meeting mode (v2.22.0 desktop, v2.28.0 mobile) ────────────────────────────
@@ -327,13 +327,21 @@
       // without it a second tap opens a parallel stream that is never released.
       if (_mtg || _meetingStarting) return;
       _meetingStarting = true;
-      Today.use('capture-styles').load(); // the review sheet's styles, ready long before the meeting ends
+      // The review sheet's styles; a meeting never starts if they can't load (no unstyled sheet later).
+      const styles = Today.use('styles').load('capture');
+      styles.catch(() => {}); // awaited below; a mic refusal returns first
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
         _meetingStarting = false;
         _logSyncError('Meeting', 'Mic access declined — enable it in the browser site settings');
+        return;
+      }
+      try { await styles; } catch (e) {
+        stream.getTracks().forEach(t => t.stop());
+        _meetingStarting = false;
+        _logSyncError('Meeting', 'Could not load the meeting screen. Try again.');
         return;
       }
       _meetingStarting = false;
@@ -873,7 +881,8 @@
     async function _voiceNoteStart() {
       if (_vn || _vnStarting) return;
       _vnStarting = true;
-      const styles = Today.use('capture-styles').load();
+      const styles = Today.use('styles').load('capture');
+      styles.catch(() => {}); // awaited below; a mic refusal returns first
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -881,7 +890,8 @@
         _vnStarting = false;
         return;
       }
-      await styles; // the voice pill shows below
+      // The voice pill shows below; never record without it.
+      try { await styles; } catch (e) { stream.getTracks().forEach(t => t.stop()); _vnStarting = false; return; }
 
       const mimeType = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
       const recorder = new MediaRecorder(stream, { mimeType });

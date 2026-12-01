@@ -66,12 +66,12 @@ window._startVoiceCapture = (function() {
       }
 
       // Unhide only once its styles are in; when already loaded this is the next microtask.
-      Today.use('capture-styles').load().then(() => {
+      Today.use('styles').load('capture').then(() => {
         if (pill.dataset.state !== state) return;
         pill.hidden = false;
         pill.setAttribute('aria-hidden', 'false');
         requestAnimationFrame(() => pill.classList.add('visible'));
-      });
+      }).catch(() => {}); // no styles, no pill: never shown unstyled
       const dot = pill.querySelector('.vc-dot');
       if (state === 'listening' && dot && !dot.getAnimations().length) {
         _breathe(dot, _KF_BREATHE_SMALL, 2400);

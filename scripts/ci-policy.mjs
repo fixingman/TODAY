@@ -33,6 +33,7 @@ export const SUITE = [
   "release-cut-test",
   "dead-code-test",
   "design-lint-css-test",
+  "styles-loader-test",
   "browser-fixture-test",
   "ci-tooling-test",
   "performance-harness-test",
@@ -376,7 +377,8 @@ export const GROUPS = {
     ],
     "suites": [
       "meeting-test",
-      "meeting-extract-unit-test"
+      "meeting-extract-unit-test",
+      "styles-loader-test"
     ],
     "dependents": [
       "voice",

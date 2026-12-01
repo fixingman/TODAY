@@ -410,18 +410,27 @@ if (typeof module === 'object' && module.exports) module.exports = {
   _AI_SURFACES,
 };
 
-// Capture UI styles (voice note, quick capture, meeting/dream review) live in
-// assets/capture.css. One shared load; callers await it before showing that UI.
-// A failed load resolves anyway so recording never blocks on a stylesheet.
+// One loader for every lazily loaded stylesheet (CSS architecture review, 2026-11-30).
+// load('capture') → /assets/capture.css, link id captureStyles. One promise per file;
+// on failure it rejects and forgets, so the next call retries. Callers must not show
+// the styled UI unless the promise resolved.
 (() => {
-  let loading = null;
-  const load = () => loading ||= new Promise(resolve => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = '/assets/capture.css'; link.id = 'captureStyles';
-    link.onload = () => resolve(true);
-    link.onerror = () => { link.remove(); loading = null; resolve(false); };
-    document.head.append(link);
-  });
+  const loads = new Map();
+  const id = name => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) + 'Styles';
+  function load(name) {
+    if (!/^[a-z][a-z-]*$/.test(name)) return Promise.reject(new Error('bad stylesheet name'));
+    if (loads.has(name)) return loads.get(name);
+    const promise = new Promise((resolve, reject) => {
+      const existing = document.getElementById(id(name));
+      if (existing?.sheet) { resolve(); return; }
+      const link = existing || Object.assign(document.createElement('link'), { id: id(name), rel: 'stylesheet', href: `/assets/${name}.css` });
+      link.addEventListener('load', () => resolve(), { once: true });
+      link.addEventListener('error', () => { link.remove(); loads.delete(name); reject(new Error(name + '-styles')); }, { once: true });
+      if (!existing) document.head.append(link);
+    });
+    loads.set(name, promise);
+    return promise;
+  }
   // util.js is also loaded outside the app (unit tests in Node), where Today does not exist.
-  if (typeof Today === 'object') Today.define('capture-styles', { load });
+  if (typeof Today === 'object') Today.define('styles', { load });
 })();
