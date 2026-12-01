@@ -443,9 +443,14 @@ try {
         onlyQueueAndIndex: holders.every(k => k === 'today-dream-queue' || k === 'today_memory'),
         noRetellingInMemory: !memoryText.includes('floor was water. I felt calm'),
         twoRequests: t.aiRequests.length === 2,
-        readingPrompt: /do not guess at their/.test(readReq.systemPrompt) && /At most 80 words/.test(readReq.systemPrompt) && /exactly one question, as your last sentence and with no label/.test(readReq.systemPrompt)
-          && !/just woken up/.test(readReq.systemPrompt) && readReq.messages?.[0]?.content === dream
+        readingRequest: readReq.messages?.[0]?.content === dream
           && readReq.provider === 'claude' && readReq.apiKey === 'claude-key',
+        readingTracksFeelings: /emotional tone/.test(readReq.systemPrompt)
+          && /feelings in the dream separate from feelings on waking/.test(readReq.systemPrompt),
+        readingStaysTentative: /possible feeling tentatively/.test(readReq.systemPrompt)
+          && /avoid fixed symbol meanings, diagnoses, or guesses about their waking circumstances/.test(readReq.systemPrompt),
+        readingFormat: /At most 80 words/.test(readReq.systemPrompt)
+          && /exactly one open question, as your last sentence and with no label/.test(readReq.systemPrompt),
         extractPrompt: /Reply only with JSON/.test(extractReq.systemPrompt) && extractReq.messages?.[0]?.content === dream,
         datedToday: entry.night === _localISO() && entry.lang === 'en' && !('nightCertainty' in entry),
         grounded: JSON.stringify(row.images) === JSON.stringify(['grandmother\'s kitchen', 'floor was water']) && row.role === 'stands calmly on water',
