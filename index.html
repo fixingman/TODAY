@@ -13,7 +13,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>TODAY</title>
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/assets/sidebar.css">
 <link rel="preload" as="font" type="font/woff2" crossorigin
       href="/fonts/syne/syne-v24-latin_latin-ext-800.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin
@@ -29,6 +28,15 @@
 <meta name="twitter:description" content="Your focused daily task list.">
 <meta name="twitter:image" content="https://today-here.netlify.app/assets/today-og.png">
 <style>
+  /* ── Panel swap (was assets/sidebar.css; inline since 2026-12-01 to save a
+     render-blocking request; kept first so its place in the cascade is unchanged) ── */
+  @keyframes exViewIn {
+    from { opacity: 0; transform: translateY(var(--motion-rise)); }
+    to   { opacity: 1; transform: none; }
+  }
+  .ex-view-in { animation: exViewIn var(--dur-fast) var(--ease-out) both; }
+  @media (prefers-reduced-motion: reduce) { .ex-view-in { animation: none; } }
+
   /* ── Self-hosted fonts — privacy-safe, SW-cacheable, works offline ── */
   /* @font-face must use raw string names — CSS variables are not resolved here */
   @font-face {

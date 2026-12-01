@@ -136,7 +136,6 @@ export const GROUPS = {
       "assets/runtime.js",
       "netlify/prepare-security-headers.mjs",
       "assets/sidebar.js",
-      "assets/sidebar.css",
       "assets/util.js"
     ],
     "suites": ["sidebar-test", "netlify-security-test"],

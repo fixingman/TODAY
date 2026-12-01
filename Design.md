@@ -76,7 +76,7 @@ Where a style goes (CSS architecture review, 2026-11-30):
 | Tokens | custom properties only | `:root` inline in `index.html` (first paint) |
 | Base | reset, type, app shell, anything on screen at start | inline in `index.html` |
 | Shared components | pieces two or more screens use (buttons, rows, panels, memory items, dream rows) | the marked "Shared components" section, inline in `index.html` (started with the Memory move: Memory and Explore rows and actions) |
-| Features | everything one screen owns, incl. its phone, focus and reduced-motion variants | one lazy file per screen in `assets/` (`capture.css`, `exploration.css`, `memory-view.css`, `triage.css`, `connections.css`, `habits.css`; `sidebar.css` keeps only the shared panel-swap animation) |
+| Features | everything one screen owns, incl. its phone, focus and reduced-motion variants | one lazy file per screen in `assets/` (`capture.css`, `exploration.css`, `memory-view.css`, `triage.css`, `connections.css`, `habits.css`; the shared panel-swap animation is inline) |
 
 - **Ownership follows the screen that renders the markup**, not the module that writes it. A screen's selectors live only in its file; a selector two feature files need moves to the shared section, never into both.
 - **Feature files load through one loader:** `await Today.use('styles').load(name)` before the screen shows. If the file fails, the screen stays hidden (and capture does not record). No ad-hoc `<link>` tags.
