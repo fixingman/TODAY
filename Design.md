@@ -89,6 +89,7 @@ Where a style goes (CSS architecture review, 2026-11-30):
 
 Enforced by `scripts/design-lint.mjs`:
 - **Ownership map** (`OWNERS`): an owned token used in any other file fails. A screen moving to its own file adds its entry in the same change; shell pieces that stay inline are listed as exceptions.
+- **Copies:** two rules styling the same piece share one rule (a selector list). Rules that only happen to share declarations stay separate; merging them would tie unrelated pieces together.
 - **Ceilings** (`CEILINGS`): `#id` rules, `!important`, repeated rule bodies (3+ identical declarations). Above the ceiling fails; below it fails until the ceiling is lowered to the new count, so the numbers only fall.
 
 **Moving CSS:** run `node scripts/css-compare.mjs` (25 views: every screen on desktop and phone, capture, focus on a task and a habit, Explore beside the list, triage bar and sheet, reduced motion) and ship only on `✓ CSS COMPARE: IDENTICAL`. One screen per release.

@@ -11,7 +11,7 @@
 .connections-grid.stacked { grid-template-columns: 1fr; }
 .connection-card { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); display: flex; flex-direction: column; }
 .connection-card-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-2); }
-.connection-card-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; }
+.connection-card-title, .connection-expanded-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; }
 .connection-card-hint { font-size: var(--text-xs); color: var(--muted); margin-bottom: var(--space-4); line-height: 1.5; flex: 1; }
 .connection-card .btn-primary { align-self: flex-start; }
 .connection-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-2); }
@@ -32,7 +32,6 @@
 .connection-row-actions .btn-sm._pwa-revealed { background: none; border-color: transparent; color: var(--text); cursor: default; pointer-events: none; }
 .connection-expanded { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-2); }
 .connection-expanded-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); }
-.connection-expanded-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; }
 .connection-expanded-status { font-size: var(--text-xs); color: var(--accent); letter-spacing: 0.04em; }
 .connection-expanded select { width: 100%; font-family: var(--font-mono); font-size: var(--text-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); cursor: pointer; transition: border-color var(--dur-fast); }
 .connection-expanded select:hover { border-color: var(--muted); }

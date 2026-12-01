@@ -80,6 +80,15 @@ const VIEWS = [
     await page.evaluate(async () => { await import('/assets/habit-task-policy.js'); await import('/assets/habit-tasks.js'); await import('/assets/habit-task-editor.js'); Today.use('habit-task-editor').open('habit_s'); });
     await page.waitForSelector('.ht-editor', { timeout: 8000 });
   }],
+  // Focus-card pieces Gmail and the agent share (meta line, action row, small links),
+  // and the week blocks, injected with the real classes.
+  ['focus-cards', [DESKTOP, PHONE], async page => { await page.evaluate(() => {
+    const host = document.getElementById('manualList') || document.body;
+    host.insertAdjacentHTML('afterbegin',
+      '<div class="focus-gmail-block"><div class="focus-gmail-meta">Gmail · 2h</div><div class="focus-gmail-actions"><a class="focus-gmail-open" href="#">open</a><button class="focus-gmail-draft-btn">draft</button></div></div>' +
+      '<div class="focus-agent-block"><div class="focus-agent-meta">Agent · now</div><div class="focus-agent-actions"><a class="focus-agent-call" href="#">call</a></div></div>' +
+      '<div id="todayNudgeBlock"><span class="week-label">Today</span></div><div id="noticedBlock"><span class="week-label">Noticed</span><div class="week-summary">a</div><div class="week-summary">b</div></div>');
+  }); }],
   // The Connections panel mounted inside Explore (its connections view).
   ['explore-connections', [DESKTOP, PHONE], async page => {
     await sidebar('explore')(page);

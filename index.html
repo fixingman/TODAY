@@ -166,12 +166,8 @@
       opacity: var(--opacity-recede-done) !important;
       filter: url(#noise) blur(10px);
     }
-    .focusing .section-header {
-      transition: opacity var(--dur-exit) var(--ease-std), filter calc(var(--dur-exit) / 2) var(--ease-std) var(--dur-exit);
-      opacity: var(--opacity-recede-chrome) !important;
-      filter: url(#noise) blur(6px);
-    }
-    /* Habits panel header recedes too */
+    /* Section headers, and the Habits panel header, recede alike */
+    .focusing .section-header,
     .focusing .config-panel:not(:has(.habit.focused)) {
       transition: opacity var(--dur-exit) var(--ease-std), filter calc(var(--dur-exit) / 2) var(--ease-std) var(--dur-exit);
       opacity: var(--opacity-recede-chrome) !important;
@@ -512,7 +508,8 @@
     flex-direction: column;
     gap: var(--space-2);
   }
-  .focus-gmail-meta {
+  .focus-gmail-meta,
+  .focus-agent-meta {
     font-size: var(--text-xs);
     color: var(--muted);
     letter-spacing: 0.02em;
@@ -531,7 +528,8 @@
     overflow: hidden;
     font-style: italic;
   }
-  .focus-gmail-actions {
+  .focus-gmail-actions,
+  .focus-agent-actions {
     display: flex;
     gap: var(--space-3);
     align-items: center;
@@ -564,7 +562,8 @@
   .gmail-wording-panel { flex-basis: 100%; min-width: 0; }
   .focus-gmail-thread, .focus-gmail-draft { min-width: 0; overflow-wrap: anywhere; }
   .focus-gmail-actions .focus-gmail-draft-btn,
-  .focus-gmail-actions .focus-gmail-open { min-height: 24px; display: inline-flex; align-items: center; }
+  .focus-gmail-actions .focus-gmail-open,
+  .focus-agent-call { min-height: 24px; display: inline-flex; align-items: center; }
   .focus-gmail-draft-label { transition: opacity var(--dur-fast) var(--ease-std); }
   .focus-gmail-draft-label.changing { opacity: 0; }
   .focus-gmail-draft {
@@ -617,11 +616,6 @@
     gap: var(--space-2);
     overflow-wrap: anywhere;
   }
-  .focus-agent-meta {
-    font-size: var(--text-xs);
-    color: var(--muted);
-    letter-spacing: 0.02em;
-  }
   .focus-agent-icon {
     margin-right: var(--space-1);
     opacity: var(--opacity-muted);
@@ -634,10 +628,6 @@
     color: var(--text-dim, var(--muted));
     line-height: 1.5;
   }
-  .focus-agent-actions {
-    margin-top: var(--space-1);
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
-  }
   .focus-agent-link, .focus-agent-feedback {
     font-size: var(--text-xs);
     color: var(--highlight-ui);
@@ -646,7 +636,6 @@
     letter-spacing: 0.02em;
   }
   .focus-agent-link:hover { opacity: 1; }
-  .focus-agent-call { display: inline-flex; align-items: center; min-height: 24px; }
   .focus-agent-feedback {
     font-family: inherit; background: none; border: 0; padding: 0;
     cursor: pointer; min-height: 24px;
@@ -1109,8 +1098,10 @@
   body .sticky-header[data-focus-outside] { visibility: hidden; filter: none; transition: none; }
   .sticky-header [data-focus-outside] { visibility: hidden; }
   
-  /* Fade gradient below header — content softens before clipping */
-  .sticky-header::after {
+  /* Fade gradient below the header and pinned section headers — content softens
+     and dissolves under them instead of clipping at a hard edge */
+  .sticky-header::after,
+  .section-header::after {
     content: '';
     position: absolute;
     bottom: -10px;
@@ -1277,18 +1268,6 @@
     background: var(--bg);
   }
 
-  /* Fade gradient below section headers — same softening as .sticky-header::after,
-     so tasks dissolve under the pinned label instead of clipping at a hard edge */
-  .section-header::after {
-    content: '';
-    position: absolute;
-    bottom: -10px;
-    left: 0;
-    right: 0;
-    height: 10px;
-    background: linear-gradient(to bottom, var(--bg), transparent);
-    pointer-events: none;
-  }
 
   /* Touch cannot lift rows above the fade via hover; clip the gradient instead. */
   @media (hover: none) {
@@ -2556,21 +2535,16 @@
   }
   /* Sibling of #sundayBlock — same shell, quieter: the day's nudge line resurfaced.
      Plain border, no tint, muted label — reference, not announcement. */
-  #todayNudgeBlock {
-    margin-bottom: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-  }
-  #todayNudgeBlock .week-label { color: var(--muted); }
-  /* Same quiet shell as #todayNudgeBlock — what TODAY has noticed, delta-gated
-     (v2.35.0, Personalization.md G3). Hidden when nothing is newsworthy. */
+  #todayNudgeBlock,
   #noticedBlock {
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
   }
+  #todayNudgeBlock .week-label { color: var(--muted); }
+  /* #noticedBlock shares that shell: what TODAY has noticed, delta-gated
+     (v2.35.0, Personalization.md G3). Hidden when nothing is newsworthy. */
   #noticedBlock .week-label { color: var(--muted); }
   #noticedBlock .week-summary + .week-summary { margin-top: 2px; }
   .week-label { font-size: var(--text-micro); color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 3px; }
