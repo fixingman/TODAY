@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.18.0 (engineering, app v3.18.0 unchanged)
+
+Can asked to push to master (2026-12-02). Master is at v3.17.6. The first full candidate (3b2fef6d, v3.17.15) passed full CI but was no longer the dev head when it finished (v3.18.0 landed); Can chose to promote dev including v3.18.0. This engineering cut requests `CI-Validation: full` on the dev head (4f4330b5), whose own dev run failed once in `task-actions-test` (undo toast row not rendered; passes locally on that commit).
+
 ## Choose a voice for morning nudges (app v3.18.0)
 
 Connections saves the morning nudge voice on the device. The default uses the original writer instructions. The Butler and Wizard add instructions about how to express the reading. Browser coverage checks the setting and the outgoing morning requests.
