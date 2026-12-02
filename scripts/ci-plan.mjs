@@ -1,6 +1,6 @@
 // Deterministic change selection. The full runner remains the release authority.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, writeFileSync, mkdirSync, lstatSync, realpathSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync, lstatSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SUITE, EXCLUDED, GROUPS, BASE, DOC_BASE } from './ci-policy.mjs';
@@ -211,6 +211,40 @@ export function pageStyleScope(before, after) {
   return files.size ? [...files].sort() : null;
 }
 
+// ── Test and tool changes ────────────────────────────────────────────────────
+// Editing a test can only change that test; editing a dev tool can only change the
+// tests that load it. So scripts/*.mjs changes run the suites whose test file reaches
+// the changed file through static imports or by spawning it, not every suite. The
+// scripts that select, run or record tests (and anything they load) stay full, as
+// do package files, workflows and anything new or removed.
+const RUNNER_CORE = ['ci-plan.mjs', 'ci-policy.mjs', 'css-owners.mjs', 'test-all.mjs', 'ci-execution.mjs', 'ci-shards.mjs',
+  'ci-final.mjs', 'ci-invariants.mjs', 'release-evidence.mjs', 'test-browser.mjs', 'browser-fixture.mjs',
+  'install-ci-browser.mjs'];
+let scriptGraph = null;
+function scriptUsers(root) {
+  if (scriptGraph?.root === root) return scriptGraph.users;
+  const dir = join(root, 'scripts'), users = new Map();
+  let names = [];
+  try { names = readdirSync(dir).filter(name => name.endsWith('.mjs')); } catch { names = []; }
+  for (const name of names) {
+    let text = ''; try { text = readFileSync(join(dir, name), 'utf8'); } catch { continue; }
+    const used = new Set([...text.matchAll(/(?:from|import\()\s*['"]\.\/([\w.-]+\.mjs)['"]/g)].map(m => m[1]));
+    for (const m of text.matchAll(/['"`](?:scripts\/)?([\w.-]+\.mjs)['"`]/g)) if (m[1] !== name && names.includes(m[1])) used.add(m[1]);
+    for (const dep of used) { if (!users.has(dep)) users.set(dep, new Set()); users.get(dep).add(name); }
+  }
+  scriptGraph = { root, users, names };
+  return users;
+}
+// Suites to run for a changed script, or null for a full run.
+export function scriptScope(path, root = ROOT) {
+  const name = path.slice('scripts/'.length);
+  if (!/^[\w.-]+\.mjs$/.test(name) || !existsSync(join(root, path))) return null;
+  const users = scriptUsers(root), seen = new Set([name]), queue = [name];
+  while (queue.length) for (const user of users.get(queue.shift()) || []) if (!seen.has(user)) { seen.add(user); queue.push(user); }
+  if ([...seen].some(file => RUNNER_CORE.includes(file))) return null;
+  return SUITE.filter(suite => seen.has(suite + '.mjs'));
+}
+
 export function planChanges(changes, { fallback = [], sources = {}, base = null, head = null, source = 'fixture' } = {}) {
   const reasons = [...fallback], selected = new Set(BASE), groups = new Set(), entries = [];
   let full = reasons.length > 0, performance = full;
@@ -248,6 +282,14 @@ export function planChanges(changes, { fallback = [], sources = {}, base = null,
         continue;
       }
       const classification = classifyPath(path);
+      const scripted = (classification.kind === 'test' || classification.kind === 'tooling') && path === change.path && !change.oldPath
+        && path.startsWith('scripts/') ? scriptScope(path) : null;
+      if (scripted) {
+        entries.push({ path, kind: 'script', suites: scripted });
+        scripted.forEach(suite => selected.add(suite));
+        reasons.push(`${path}: ${scripted.length ? 'suites that load it: ' + scripted.join(', ') : 'no suite loads it'}`);
+        continue;
+      }
       entries.push({ path, stage: change.stage || null, ...classification });
       if (['documentation','prototype'].includes(classification.kind)) continue;
       if (classification.kind === 'unknown') { full = true; performance = true; reasons.push(`${path}: ${classification.reason}`); continue; }

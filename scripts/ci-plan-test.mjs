@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { SUITE, GROUPS, DOC_BASE } from './ci-policy.mjs';
+import { SUITE, GROUPS, DOC_BASE, BASE } from './ci-policy.mjs';
 import { auditPolicy, auditConsumers, trackedPaths, classifyPath, metadata, planChanges, collectChanges, createRepoPlan } from './ci-plan.mjs';
 import { executionPolicy } from './ci-execution.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,7 +61,24 @@ for(const suite of ['assistant-test','suggestion-outcomes-test','focus-test','dr
 const calendar=planChanges([change('assets/calendar-nudge-policy.js')]);
 for(const suite of ['calendar-test','calendar-nudge-policy-unit-test','nudge-test','nudge-feedback-test','nudge-delivery-test','about-test','connections-test']) assert.ok(calendar.suites.includes(suite),suite);
 assert.ok(calendar.suites.length < SUITE.length);
-assert.ok(planChanges([change('scripts/gmail-test.mjs')]).suites.includes('gmail-feedback-test'));
+// Test and tool changes run the suites that load them; the test runner and selector stay full.
+{
+  const own = planChanges([change('scripts/gmail-test.mjs')]);
+  assert.equal(own.mode, 'selected'); assert.ok(own.suites.includes('gmail-test'));
+  assert.ok(!own.suites.includes('gmail-feedback-test'), 'a test edit runs that test, not its group');
+  const tool = planChanges([change('scripts/release-cut.mjs')]);
+  for (const suite of ['release-cut-test', 'release-publish-test']) assert.ok(tool.suites.includes(suite), 'release-cut.mjs runs ' + suite);
+  assert.ok(tool.suites.length < 20, 'a tool runs the suites that load it: ' + tool.suites.length);
+  const lint = planChanges([change('scripts/design-lint.mjs')]);
+  assert.ok(lint.suites.includes('design-lint-css-test') && lint.suites.includes('design-lint'));
+  assert.deepEqual([...planChanges([change('scripts/css-compare.mjs')]).suites].sort(), [...BASE].sort(), 'a manual tool runs only the base checks');
+  for (const core of ['scripts/ci-plan.mjs', 'scripts/ci-policy.mjs', 'scripts/css-owners.mjs', 'scripts/test-all.mjs', 'scripts/test-browser.mjs',
+    'scripts/browser-fixture.mjs', 'scripts/ci-shards.mjs', 'scripts/release-evidence.mjs', 'scripts/package.json'])
+    assert.equal(planChanges([change(core)]).mode, 'full', core + ' stays full');
+  assert.equal(planChanges([change('scripts/not-a-real-tool.mjs')]).mode, 'full', 'a missing or new script stays full');
+  assert.equal(planChanges([{ path: 'scripts/gmail-test.mjs', oldPath: 'scripts/old-gmail-test.mjs' }]).mode, 'full', 'renames stay full');
+  assert.equal(planChanges([change('assets/triage.js')]).mode, 'full', 'app JavaScript boundaries are unchanged');
+}
 assert.deepEqual(planChanges([change('docs/ci-efficiency-plan.md')]).suites,DOC_BASE);
 for (const path of trackedPaths(ROOT).filter(path => path.startsWith('life-skill/'))) {
   const plan = planChanges([change(path)]);
@@ -109,10 +126,12 @@ for(const path of ['scripts/performance-budgets.json','scripts/ci-policy.mjs','.
 }
 const renamed=planChanges([{path:'README.md',oldPath:'assets/gmail.js'}]);
 assert.ok(renamed.suites.includes('gmail-test'),'rename cannot disguise a runtime deletion as prose');
-for(const [name,group] of Object.entries(GROUPS)) for(const suite of group.suites) {
- const result=planChanges([change('scripts/'+suite+'.mjs')]);
+// Dependents describe code: a group's code change runs its consumers' suites. (A test
+// edit runs that test only; it cannot break a consumer.)
+for(const [name,group] of Object.entries(GROUPS)) for(const path of group.files.filter(path=>!STYLE_SCOPES[path])) {
+ const result=planChanges([change(path)]);
  for(const dependent of group.dependents||[]) for(const dependentSuite of GROUPS[dependent].suites)
-   assert.ok(result.suites.includes(dependentSuite),`${suite}: reviewed dependent ${dependentSuite}`);
+   assert.ok(result.suites.includes(dependentSuite),`${path}: reviewed dependent ${dependentSuite}`);
 }
 console.log('  ✓ full inventory/dependencies and literal-only metadata guards');
 
