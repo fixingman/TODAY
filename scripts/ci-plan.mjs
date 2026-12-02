@@ -4,6 +4,7 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync, lstatSync, realpath
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SUITE, EXCLUDED, GROUPS, BASE, DOC_BASE } from './ci-policy.mjs';
+import { STYLE_SCOPES, STYLE_SUITES, MARKUP_SCOPES, ownerOf } from './css-owners.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNERS = new Map(Object.entries(GROUPS).flatMap(([name, group]) => group.files.map(path => [path, name])));
 const suiteOwner = new Map(Object.entries(GROUPS).flatMap(([name, group]) => group.suites.map(suite => [suite, name])));
@@ -112,6 +113,104 @@ export function metadata(source, path) {
   return { version: rows[0][2], normalized: source.replace(matches[0][0], 'const CHANGELOG = __CI_METADATA__;').replace(hours[0][0], 'const DEV_HOURS = __CI_METADATA__;') };
 }
 
+// ── Contextual style selection ───────────────────────────────────────────────
+// A screen's stylesheet can only style that screen (design-lint ownership), so a
+// change to it runs the suites of the screens that show its markup plus the style
+// checks, instead of every suite. index.html is read by location: a changed line in
+// a rule whose selectors all name owned tokens, or inside a screen's markup
+// (MARKUP_SCOPES), maps to that screen's file; anything else (scripts, head, shared
+// styles, a rule spanning screens) stays a full run.
+const blankLine = line => !line.trim() || /^\s*(\/\*.*\*\/|<!--.*-->)\s*$/.test(line);
+function changedLines(before, after) {
+  const a = before.split('\n'), b = after.split('\n');
+  let start = 0; while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length, endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+  const n = endA - start, m = endB - start;
+  if (n * m > 4e6) return null; // too large to place reliably: full run
+  const lcs = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    lcs[i][j] = a[start + i] === b[start + j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+  const removed = [], added = [];
+  for (let i = 0, j = 0; i < n || j < m;) {
+    if (i < n && j < m && a[start + i] === b[start + j]) { i++; j++; }
+    else if (j < m && (i === n || lcs[i][j + 1] >= lcs[i + 1][j])) added.push(start + j++);
+    else removed.push(start + i++);
+  }
+  return { a, b, removed, added };
+}
+export function pageMap(lines) {
+  const region = new Array(lines.length).fill('head'), rules = [], scopes = [];
+  let mode = 'head', styleStart = -1, body = false;
+  lines.forEach((line, i) => {
+    if (/<body\b/.test(line)) body = true;
+    if (mode === 'head' && /<style>/.test(line)) { mode = 'style'; styleStart = i; region[i] = 'style'; if (!/<\/style>/.test(line)) return; }
+    if (mode === 'head' && /<script\b/.test(line) && !/<\/script>/.test(line)) { mode = 'script'; region[i] = 'script'; return; }
+    if (mode === 'style') { region[i] = 'style'; if (/<\/style>/.test(line)) { rules.push(...cssRuleLines(lines, styleStart, i)); mode = 'head'; } return; }
+    if (mode === 'script') { region[i] = 'script'; if (/<\/script>/.test(line)) mode = 'head'; return; }
+    region[i] = /<script\b|<style>/.test(line) ? 'script' : body ? 'markup' : 'head';
+  });
+  for (const [id, file] of Object.entries(MARKUP_SCOPES)) {
+    const at = lines.findIndex(line => new RegExp(`\\bid="${id}"`).test(line));
+    if (at < 0) continue;
+    const tag = lines[at].match(new RegExp(`<([a-z]+)[^>]*\\bid="${id}"`))?.[1];
+    if (!tag) continue;
+    let depth = 0;
+    for (let i = at; i < lines.length; i++) {
+      const text = i === at ? lines[i].slice(lines[i].search(new RegExp(`<${tag}[^>]*\\bid="${id}"`))) : lines[i];
+      depth += (text.match(new RegExp(`<${tag}\\b`, 'g')) || []).length - (text.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+      if (depth <= 0) { scopes.push({ from: at, to: i, file }); break; }
+    }
+  }
+  return { region, rules, scopes };
+}
+function cssRuleLines(lines, from, to) {
+  const out = [], stack = [];
+  let head = '', headStart = from;
+  for (let i = from; i <= to; i++) {
+    const text = lines[i].replace(/\/\*.*?\*\//g, '').replace(/<\/?style>/g, '');
+    for (const c of text) {
+      if (c === '{') { stack.push({ head: head.trim(), start: headStart }); head = ''; headStart = i; }
+      else if (c === '}') { const open = stack.pop(); if (open && !open.head.startsWith('@')) out.push({ from: open.start, to: i, selector: open.head }); head = ''; headStart = i; }
+      else { if (!head.trim() && c.trim()) headStart = i; head += c; }
+    }
+    head += ' ';
+  }
+  return out;
+}
+function styleFilesFor(selector) {
+  const files = new Set();
+  for (const part of selector.split(',')) {
+    const owned = (part.match(/[.#][a-zA-Z][\w-]*/g) || []).map(ownerOf).filter(Boolean);
+    if (!owned.length) return null; // this part styles something no screen owns
+    owned.forEach(file => files.add(file));
+  }
+  return files.size ? files : null;
+}
+export function lineFiles(map, lines, i) {
+  if (blankLine(lines[i])) return new Set();
+  if (map.region[i] === 'style') {
+    const rule = map.rules.filter(r => r.from <= i && i <= r.to).sort((x, y) => (x.to - x.from) - (y.to - y.from))[0];
+    return rule ? styleFilesFor(rule.selector.replace(/\s+/g, ' ')) : null;
+  }
+  if (map.region[i] === 'markup') {
+    const scope = map.scopes.filter(s => s.from <= i && i <= s.to).sort((x, y) => (x.to - x.from) - (y.to - y.from))[0];
+    return scope && scope.from < i && i < scope.to ? new Set([scope.file]) : null;
+  }
+  return null;
+}
+export function pageStyleScope(before, after) {
+  const diff = changedLines(before, after);
+  if (!diff) return null;
+  const maps = { a: pageMap(diff.a), b: pageMap(diff.b) }, files = new Set();
+  for (const [side, indexes] of [['a', diff.removed], ['b', diff.added]]) for (const i of indexes) {
+    const found = lineFiles(maps[side], diff[side], i);
+    if (!found) return null;
+    found.forEach(file => files.add(file));
+  }
+  return files.size ? [...files].sort() : null;
+}
+
 export function planChanges(changes, { fallback = [], sources = {}, base = null, head = null, source = 'fixture' } = {}) {
   const reasons = [...fallback], selected = new Set(BASE), groups = new Set(), entries = [];
   let full = reasons.length > 0, performance = full;
@@ -134,6 +233,19 @@ export function planChanges(changes, { fallback = [], sources = {}, base = null,
           selected.add('about-test'); selected.add('service-worker-test');
           continue;
         }
+      }
+      // A screen's stylesheet, or index.html lines owned by screens: those screens only.
+      const styleFiles = STYLE_SCOPES[path] && path === change.path && !change.oldPath ? [path]
+        : path === 'index.html' && path === change.path && !change.oldPath && typeof change.before === 'string' && typeof change.after === 'string'
+          ? pageStyleScope(metadata(change.before, path)?.normalized ?? change.before, metadata(change.after, path)?.normalized ?? change.after) : null;
+      if (styleFiles) {
+        entries.push({ path, kind: 'styles', files: styleFiles });
+        for (const file of styleFiles) for (const name of STYLE_SCOPES[file]) {
+          groups.add(name); reasons.push(`${name}: styles in ${path === file ? file : path + ' owned by ' + file}`);
+          GROUPS[name].suites.forEach(suite => selected.add(suite));
+        }
+        STYLE_SUITES.forEach(suite => selected.add(suite));
+        continue;
       }
       const classification = classifyPath(path);
       entries.push({ path, stage: change.stage || null, ...classification });

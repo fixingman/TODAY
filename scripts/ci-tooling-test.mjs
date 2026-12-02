@@ -71,6 +71,7 @@ try {
   const runner = readFileSync(join(DIR, 'test-all.mjs'), 'utf8');
   writeFileSync(join(scripts, 'ci-policy.mjs'), `export const SUITE=['design-lint','fixture-test']; export const EXCLUDED={}; export const NON_TEST_SUITE=new Set(['design-lint']); export const GROUPS={fixture:{files:[],suites:SUITE}}; export const BASE=SUITE; export const DOC_BASE=SUITE;`);
   writeFileSync(join(scripts, 'ci-plan.mjs'), readFileSync(join(DIR, 'ci-plan.mjs')));
+  writeFileSync(join(scripts, 'css-owners.mjs'), readFileSync(join(DIR, 'css-owners.mjs')));
   writeFileSync(join(scripts, 'test-all.mjs'), runner);
   writeFileSync(join(scripts, 'design-lint.mjs'), '');
   for (const mode of ['pass', 'flaky', 'fail', 'large-fail']) {
@@ -162,6 +163,7 @@ try {
   rmSync(eventPath);
   console.log('  ✓ actual CI entry point propagates failures; master, release, shadow and rollback execute the full inventory');
   writeFileSync(join(scripts, 'ci-plan.mjs'), readFileSync(join(DIR, 'ci-plan.mjs')));
+  writeFileSync(join(scripts, 'css-owners.mjs'), readFileSync(join(DIR, 'css-owners.mjs')));
   console.log('  ✓ selected execution is explicit; shadow executes all and retains failures outside selection; invalid modes fail');
 
   writeFileSync(join(scripts, 'unlisted-test.mjs'), '');
@@ -273,7 +275,7 @@ try {
   // Exercise the real plan -> worker -> downloaded-artifact layout -> merge commands.
   for (const size of [36, 2]) {
     const project=join(fixture,'shard-project-'+size);mkdirSync(join(project,'scripts'),{recursive:true});
-    for(const name of ['ci-shards','ci-execution','ci-plan','ci-final','ci-policy','release-evidence','test-all'])
+    for(const name of ['ci-shards','ci-execution','ci-plan','css-owners','ci-final','ci-policy','release-evidence','test-all'])
       writeFileSync(join(project,'scripts',name+'.mjs'),readFileSync(join(DIR,name+'.mjs')));
     const names=['design-lint',...Array.from({length:size-1},(_,i)=>'fixture-'+i+'-test')];
     writeFileSync(join(project,'scripts/ci-policy.mjs'),`export const SUITE=${JSON.stringify(names)};export const EXCLUDED={};export const NON_TEST_SUITE=new Set(['design-lint']);export const GROUPS={tooling:{files:[],suites:SUITE,full:true}};export const BASE=SUITE;export const DOC_BASE=SUITE;`);

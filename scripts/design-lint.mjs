@@ -13,6 +13,7 @@
 // Run from repo root:  node scripts/design-lint.mjs
 // ~1s. No dependencies.
 
+import { OWNERS as CSS_OWNERS } from './css-owners.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -441,38 +442,7 @@ for (const block of styleBlocks) {
 // meeting pill on the main list) stay inline and are listed as exceptions.
 // When a screen moves to its own file, add its entry here in the same change.
 {
-  const OWNERS = {
-    'assets/capture.css': {
-      own: [/^#voicePill$/, /^\.voice-pill/, /^#voiceCapturePill$/, /^\.vc-/, /^#meetingOverlay$/, /^#meetingItems$/, /^\.meeting-/],
-      except: [/^\.meeting-pill-/, /^\.meeting-name-prompt/],
-    },
-    'assets/exploration.css': {
-      own: [/^\.ex-/],
-      except: [/^\.ex-(sheet|scrim|hide|open|closing|task-active|view)\b/],
-    },
-    'assets/memory-view.css': {
-      own: [/^#memory(Content|Kept|Coverage|Footer)$/, /^\.memory-/, /^\.reflection-(reading|feedback-manage|wording|reaction)$/, /^\.dream-recurrence/],
-      // Rows and actions Explore shares stay inline under "Shared components".
-      except: [/^\.memory-(type-name|item|item-text|item-btn)$/],
-    },
-    'assets/triage.css': {
-      own: [/^#triage(Overlay|Title|List|Complete|Summary|Reflection|UndoBtn|Countdown)$/, /^\.triage-/,
-        /^\.reflection-(intro|consent|question|feeling|confirmed|choice)/],
-      // The bar, its buttons and the reason rows the task list reuses stay inline.
-      except: [/^\.triage-(btn|msg|reason-row|reason-btn)$/],
-    },
-    'assets/connections.css': {
-      own: [/^\.offline-banner/, /^\.connections?-/, /^#(pwaInstallSection|aiConfigSection|meetingNameInput)$/,
-        /^\.conn-(check|default)$/, /^\.btn-forget$/, /^\.name-(card|chip)/],
-      // Explore restyles the panel it mounts in its own sheet (scoped under .ex-content).
-      guests: ['assets/exploration.css'],
-    },
-    'assets/habits.css': {
-      own: [/^\.ht-/, /^\.habit/, /^#habit/],
-      // Explore and focus mode mention a habit while Habits is closed; their rules stay inline.
-      guests: ['assets/exploration.css'],
-    },
-  };
+  const OWNERS = CSS_OWNERS;
   const ownerOf = token => Object.entries(OWNERS)
     .find(([, o]) => o.own.some(r => r.test(token)) && !(o.except || []).some(r => r.test(token)))?.[0];
   const missingFiles = Object.keys(OWNERS).filter(f => !styleBlocks.some(b => b.file === f));

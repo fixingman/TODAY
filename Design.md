@@ -87,7 +87,7 @@ Where a style goes (CSS architecture review, 2026-11-30):
 - **PiP windows keep their own inline `<style>`**: a separate document cannot inherit page CSS (see Tokens.md, PiP Window Tokens).
 - **No `@layer` yet**: unlayered styles beat layered ones and `!important` reverses inside layers; revisit once most CSS is in files.
 
-Enforced by `scripts/design-lint.mjs`:
+Enforced by `scripts/design-lint.mjs` (ownership map in `scripts/css-owners.mjs`, which also tells CI which screen's tests a style change needs):
 - **Ownership map** (`OWNERS`): an owned token used in any other file fails. A screen moving to its own file adds its entry in the same change; shell pieces that stay inline are listed as exceptions.
 - **Copies:** two rules styling the same piece share one rule (a selector list). Rules that only happen to share declarations stay separate; merging them would tie unrelated pieces together.
 - **Ceilings** (`CEILINGS`): `#id` rules, `!important`, repeated rule bodies (3+ identical declarations). Above the ceiling fails; below it fails until the ceiling is lowered to the new count, so the numbers only fall.

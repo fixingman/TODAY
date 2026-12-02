@@ -1,3 +1,5 @@
+import { STYLE_SCOPES, STYLE_SUITES } from './css-owners.mjs';
+import { readFileSync as readPage } from 'node:fs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,10 +21,41 @@ for (const group of Object.values(GROUPS)) for (const path of group.files) {
   const plan = planChanges([change(path)]);
   for (const suite of group.suites) assert.ok(plan.suites.includes(suite), path + ': own suite ' + suite);
   assert.ok(plan.suites.length > 0); assert.equal(new Set(plan.suites).size,plan.suites.length);
-  if (group.full) assert.equal(plan.mode,'full',path);
+  if (group.full && !STYLE_SCOPES[path]) assert.equal(plan.mode,'full',path);
 }
 for (const path of ['assets/new-module.js','scripts/unregistered-test.mjs','netlify/functions/new.js']) assert.equal(planChanges([change(path)]).mode,'full',path);
 for (const path of ['assets/dropbox.js','assets/util.js','assets/runtime.js','sw.js','index.html','scripts/package-lock.json','.github/workflows/test.yml']) assert.deepEqual(planChanges([change(path)]).suites,SUITE,path);
+// Contextual style selection: a screen's stylesheet, or index.html lines a screen owns,
+// run that screen's suites and the style checks; everything else in index.html stays full.
+{
+  const conn = planChanges([change('assets/connections.css')]);
+  assert.equal(conn.mode, 'selected');
+  for (const suite of ['connections-test', 'exploration-test', ...STYLE_SUITES]) assert.ok(conn.suites.includes(suite), 'connections.css runs ' + suite);
+  assert.ok(conn.suites.length < 25, 'connections.css runs a small set: ' + conn.suites.length);
+  const page = readPage(new URL('../index.html', import.meta.url), 'utf8');
+  const edit = (from, to) => { assert.ok(page.includes(from), 'fixture anchor: ' + from); return planChanges([{ path: 'index.html', before: page, after: page.replace(from, to) }]); };
+  // Markup inside the Connections panel.
+  const markup = edit('<option value="wizard">The Wizard</option>', '<option value="wizard">The Wizard</option>\n          <option value="poet">The Poet</option>');
+  assert.equal(markup.mode, 'selected', 'markup inside #configPanel');
+  assert.ok(markup.suites.includes('connections-test') && markup.suites.includes('exploration-test'));
+  // An inline rule whose selectors all belong to one screen (memory rows shared with Explore are not owned: full).
+  // A rule that names only one screen's tokens (inserted at the end of the inline styles).
+  const ownedRule = edit('</style>', '  .ht-probe .habit-check { opacity: 1; }\n</style>');
+  assert.equal(ownedRule.mode, 'selected', 'an inline rule naming only habit tokens');
+  assert.ok(ownedRule.suites.includes('habits-test') && ownedRule.suites.includes('focus-test'));
+  // Markup inside the evening review sheet.
+  const sheet = edit('<div class="triage-complete-msg">All sorted</div>', '<div class="triage-complete-msg">All sorted.</div>');
+  assert.equal(sheet.mode, 'selected', 'markup inside #triageOverlay');
+  assert.ok(sheet.suites.includes('triage-test') && sheet.suites.includes('reflections-test'));
+  // The element's own opening line is not inside it (its attributes can affect the page).
+  assert.equal(edit('<section class="config-panel" id="configPanel"', '<section class="config-panel open" id="configPanel"').mode, 'full');
+  const spanning = edit('.add-task-input, .habit-input, .habit-edit-input, .ai-key-input,', '.add-task-input, .habit-input, .habit-edit-input, .ai-key-input, .probe-input,');
+  assert.equal(spanning.mode, 'full', 'a rule spanning screens stays full');
+  assert.equal(planChanges([{ path: 'index.html', before: page, after: page.replace('</body>', '<script>window.probe=1</script>\n</body>') }]).mode, 'full', 'a script change stays full');
+  const outside = planChanges([{ path: 'index.html', before: page, after: page.replace('<title>TODAY</title>', '<title>TODAY!</title>') }]);
+  assert.equal(outside.mode, 'full', 'head changes stay full');
+  assert.equal(planChanges([change('index.html')]).mode, 'full', 'without before/after text index.html stays full');
+}
 const assistant=planChanges([change('assets/suggestion-policy.js')]);
 for(const suite of ['assistant-test','suggestion-outcomes-test','focus-test','dropbox-test','gmail-feedback-test','drag-test']) assert.ok(assistant.suites.includes(suite),suite);
 const calendar=planChanges([change('assets/calendar-nudge-policy.js')]);
