@@ -18,17 +18,21 @@ function fixture(options={}) {
   git(['remote','add','origin',`https://github.com/${REPOSITORY}.git`]);git(['add','.']);git(['commit','--quiet','-m','base']);
   const base=git(['rev-parse','HEAD']);writeFileSync(join(root,'candidate.txt'),'reviewed');git(['add','candidate.txt']);
   git(['commit','--quiet','-m','candidate',...(options.noTrailer?[]:['-m','CI-Validation: full'])]);const sha=git(['rev-parse','HEAD']);
-  const state={dev:options.resume?sha:base,master:base,clock:0,discoveryMisses:options.discoveryMisses||0,calls:[],notes:[],pushes:[],watches:[]};
+  const state={dev:options.resume?sha:base,master:base,clock:0,discoveryMisses:options.discoveryMisses||0,calls:[],notes:[],pushes:[],watches:[],
+    apiFailures:options.apiFailures||0,watchDrops:options.watchDrops||0,fetchFailures:options.fetchFailures||0,pushFailures:options.pushFailures||0};
   const runData=branch=>({id:branch==='dev'?11:22,run_attempt:1,head_sha:sha,head_branch:branch,workflow_id:WORKFLOW_ID,path:WORKFLOW,
     repository:{full_name:REPOSITORY},head_repository:{full_name:REPOSITORY},event:'push',
     status:state[branch+'Done']||options.completed?'completed':'in_progress',
     conclusion:options.cancelled?'cancelled':options.ciFailure||options.masterCiFailure&&branch==='master'?'failure':'success',html_url:`https://github.com/${REPOSITORY}/actions/runs/${branch==='dev'?11:22}`});
   const backend=async(binary,args,settings)=>{
     state.calls.push([binary,args]);const pass=stdout=>({status:0,stdout,stderr:''});
+    const outage=text=>{writeFileSync(settings.logPath,text);return {status:1,stdout:'',stderr:text};};
     if(binary==='git') {
+      if(args[0]==='fetch'&&state.fetchFailures-->0)return outage('fatal: unable to access: Failed to connect to github.com port 443');
       if(args[0]==='fetch')return pass('');
       if(args[0]==='ls-remote')return pass(`${state.dev}\trefs/heads/dev\n${state.master}\trefs/heads/master\n`);
       if(args[0]==='push') {
+        if(state.pushFailures-->0)return outage('error: RPC failed; HTTP 500');
         assert.equal(args[1],'origin');assert.equal(args.length,3);assert.ok(!args.some(arg=>arg.includes('force')));
         const [pushed,ref]=args[2].split(':');assert.equal(pushed,sha);assert.ok(['refs/heads/dev','refs/heads/master'].includes(ref));
         const branch=ref.split('/').at(-1);state.pushes.push(branch);state[branch]=sha;return pass('');
@@ -50,10 +54,14 @@ function fixture(options={}) {
     assert.equal(binary,'gh');
     if(args[0]==='run') {
       assert.deepEqual(args.slice(0,2),['run','watch']);assert.deepEqual(args.slice(3),['--interval','60','--exit-status']);assert.equal(settings.long,true);
-      state.watches.push(Number(args[2]));const branch=args[2]==='11'?'dev':'master';state[branch+'Done']=true;
+      state.watches.push(Number(args[2]));const branch=args[2]==='11'?'dev':'master';
+      if(state.watchDrops-->0)return outage('failed to get jobs: HTTP 500 (https://api.github.com/...)');
+      state[branch+'Done']=true;
       options.afterWatch?.({state,root,git,branch});return {...pass(''),...(options.ciFailure||options.masterCiFailure&&branch==='master'?{status:1}:{})};
     }
-    assert.deepEqual(args.slice(0,3),['api','--hostname','github.com']);const path=args[3];assert.ok(path.startsWith('repos/'+REPOSITORY+'/actions/'));
+    assert.deepEqual(args.slice(0,3),['api','--hostname','github.com']);const path=args[3];
+    if(options.apiNotFound)return outage('gh: Not Found (HTTP 404)');
+    if(state.apiFailures-->0)return outage('gh: Server Error (HTTP 502)');assert.ok(path.startsWith('repos/'+REPOSITORY+'/actions/'));
     if(path.includes('/workflows/')) {
       const branch=new URL('https://fixture.invalid/'+path).searchParams.get('branch');
       if(options.invalidRunList)return pass('{}');
@@ -116,6 +124,26 @@ try {
     const f=fixture({afterValidate:({state})=>{state.dev='b'.repeat(40);}});await assert.rejects(()=>execute(f),/Dev advanced/);assert.deepEqual(f.state.pushes,[]);
   }
   console.log('  ✓ dirty/index/untracked state, merge state, wrong or multiple push URLs, local failures/timeouts and dev races stop before publication');
+
+  // Brief GitHub or network outages on reads are retried; a dropped CI watch is resumed.
+  {
+    const f=fixture({apiFailures:2,watchDrops:2,fetchFailures:1});await execute(f);
+    assert.deepEqual(f.state.pushes,['dev'],'published after the outages');
+    assert.equal(f.state.watches.length,3,'watch resumed twice, then completed');
+    assert.ok(f.state.notes.some(n=>/retrying/.test(n))&&f.state.notes.some(n=>/Resuming/.test(n)));
+  }
+  // Limits and non-retries: a long outage still stops; a push is never retried;
+  // a non-transient GitHub error stops at once; a failed run still fails after a resumed watch.
+  {
+    const f=fixture({apiFailures:9});await assert.rejects(()=>execute(f),/GitHub command failed/);
+    const g=fixture({watchDrops:9});await assert.rejects(()=>execute(g),/resume later with --run 11/);
+    const h=fixture({pushFailures:1});await assert.rejects(()=>execute(h),/Git command failed/);
+    assert.equal(h.state.calls.filter(([b,a])=>b==='git'&&a[0]==='push').length,1,'push attempted once');
+    const i=fixture({apiNotFound:true});await assert.rejects(()=>execute(i),/GitHub command failed/);
+    assert.equal(i.state.calls.filter(([b,a])=>b==='gh').length,1,'a 404 is not retried');
+    const j=fixture({watchDrops:1,ciFailure:true});await assert.rejects(()=>execute(j),/CI failed/);
+  }
+  console.log('  ✓ brief GitHub/network outages on reads retry and a dropped CI watch resumes; long outages, pushes, 404s and failed runs still stop');
 
   for(const options of [
     {ciFailure:true},{cancelled:true,completed:true},{invalidRunList:true},{preflightFailure:true},{badProof:{ready:false}},{badProof:{runId:99}},

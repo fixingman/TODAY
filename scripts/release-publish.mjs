@@ -94,16 +94,33 @@ export function createPublisherIO(root,{run=runCommand,pause=ms=>new Promise(r=>
   const directory=mkdtempSync(join(root,'.context/publish-')),receipt=join(directory,'receipt.json');
   let state={schema:1,startedAt:new Date().toISOString()},sequence=0;
   const save=patch=>{state={...state,...(patch.phase==='stopped'?{stoppedAfter:state.phase}:{}),...patch};const temp=receipt+'.tmp';writeFileSync(temp,JSON.stringify(state,null,2)+'\n');renameSync(temp,receipt);};
-  const command=async(binary,args,long=false)=>{
+  const attempt=async(binary,args,long)=>{
     const logPath=join(directory,String(++sequence).padStart(3,'0')+'-'+(binary==='git'?'git':binary==='gh'?'github':'local')+'.log');
     const result=await run(binary,args,{cwd:root,logPath,long});
-    requireValue(result.status===0&&!result.signal&&!result.timedOut,`${binary==='git'?'Git':binary==='gh'?'GitHub':'Local check'} command failed; publication stopped. Log: ${logPath}`);
-    return result.stdout||'';
+    let log='';try{log=readFileSync(logPath,'utf8');}catch{}
+    return {result,logPath,ok:result.status===0&&!result.signal&&!result.timedOut,text:(result.stdout||'')+(result.stderr||'')+log};
   };
-  const git=args=>command('git',args);
-  const api=async path=>JSON.parse(await command('gh',['api','--hostname','github.com',`repos/${REPOSITORY}/${path}`]));
+  // Read-only GitHub and network reads (API GETs, fetch, ls-remote) retry a brief
+  // GitHub or network outage: HTTP 5xx/429, timeouts, refused or reset connections.
+  // Writes (push) and every other failure stop at once, as before.
+  const RETRY_WAITS=[15000,30000,60000];
+  const transient=text=>/HTTP (?:5\d\d|429)|\b50[0234]\b|timed? ?out|Could not resolve host|Failed to connect|Connection (?:refused|reset|timed out)|connection reset|TLS handshake|unexpected EOF|EOF occurred|Couldn't connect to server|SSL_ERROR|RPC failed/i.test(text);
+  const command=async(binary,args,long=false,{retry=false}={})=>{
+    for(let tries=0;;tries++) {
+      const done=await attempt(binary,args,long);
+      if(done.ok)return done.result.stdout||'';
+      if(retry&&tries<RETRY_WAITS.length&&transient(done.text)) {
+        note(`GitHub did not answer (${binary} ${args[0]}); retrying in ${RETRY_WAITS[tries]/1000}s.`);
+        await pause(RETRY_WAITS[tries]);continue;
+      }
+      requireValue(false,`${binary==='git'?'Git':binary==='gh'?'GitHub':'Local check'} command failed; publication stopped. Log: ${done.logPath}`);
+    }
+  };
+  const git=(args,options)=>command('git',args,false,options);
+  const read={retry:true};
+  const api=async path=>JSON.parse(await command('gh',['api','--hostname','github.com',`repos/${REPOSITORY}/${path}`],false,read));
   const refs=async()=>{
-    const rows=(await git(['ls-remote','--heads','origin','dev','master'])).trim().split('\n').map(row=>row.split(/\s+/));
+    const rows=(await git(['ls-remote','--heads','origin','dev','master'],read)).trim().split('\n').map(row=>row.split(/\s+/));
     const result=Object.fromEntries(rows.map(([sha,ref])=>[ref?.replace('refs/heads/',''),sha]));
     requireValue(validSha(result.dev)&&validSha(result.master),'Missing trusted dev/master refs');return result;
   };
@@ -126,7 +143,7 @@ export function createPublisherIO(root,{run=runCommand,pause=ms=>new Promise(r=>
         const urls=(await git(args)).trim().split('\n');requireValue(urls.length===1&&allowed.includes(urls[0]),'Origin fetch/push destination is not the single trusted repository');
       }
     },
-    fetch:()=>git(['fetch','origin','dev','master']),refs,
+    fetch:()=>git(['fetch','origin','dev','master'],read),refs,
     assertAncestor:(base,sha)=>git(['merge-base','--is-ancestor',base,sha]),
     message:sha=>git(['show','-s','--format=%B',sha]),
     validate:suites=>command(process.execPath,[join(root,'scripts/workspace-tools.mjs'),'fresh','--suites',suites.join(',')],true),
@@ -147,7 +164,15 @@ export function createPublisherIO(root,{run=runCommand,pause=ms=>new Promise(r=>
       } while(!selected);
       note(`${branch==='dev'?'Dev':'Master'} CI: ${selected.html_url}`);
       save({[branch+'Run']:selected.id,[branch+'Url']:selected.html_url,phase:branch+'-ci-waiting'});
-      if(selected.status!=='completed')await command('gh',['run','watch',String(selected.id),'--interval','60','--exit-status'],true);
+      // The watch only waits; the run's own conclusion (read below) decides. A watch
+      // that drops out while the run is still going is resumed (GitHub 5xx, network).
+      for(let resumes=0;selected.status!=='completed';resumes++) {
+        const watched=await attempt('gh',['run','watch',String(selected.id),'--interval','60','--exit-status'],true);
+        selected=checkPublishRun(await api(`actions/runs/${selected.id}`),branch,sha);
+        if(selected.status==='completed'||watched.ok)break;
+        requireValue(resumes<3,`Watching CI kept failing while the run was still going; resume later with --run ${selected.id}. Log: ${watched.logPath}`);
+        note(`Lost the CI watch; the run is still going. Resuming in ${RETRY_WAITS[resumes]/1000}s.`);await pause(RETRY_WAITS[resumes]);
+      }
       const done=checkPublishRun(await api(`actions/runs/${selected.id}`),branch,sha);
       requireValue(done.status==='completed'&&done.conclusion==='success','CI failed, was cancelled, or remains incomplete; publication stopped');
       note(`${branch==='dev'?'Dev':'Master'} CI passed.`);return done;
