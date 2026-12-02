@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Choose a voice for morning nudges (app v3.18.0)
+
+Connections saves the morning nudge voice on the device. The default uses the original writer instructions. The Butler and Wizard add instructions about how to express the reading. Browser coverage checks the setting and the outgoing morning requests.
+
 ## Full validation for the master promotion of v3.17.15 (engineering, app v3.17.15 unchanged)
 
 Can asked to push to master (2026-12-02). Master is at v3.17.6; this engineering cut requests `CI-Validation: full` on the dev head (4a7da2fb) before the exact-SHA fast-forward.
