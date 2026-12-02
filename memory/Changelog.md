@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.17.15 (engineering, app v3.17.15 unchanged)
+
+Can asked to push to master (2026-12-02). Master is at v3.17.6; this engineering cut requests `CI-Validation: full` on the dev head (4a7da2fb) before the exact-SHA fast-forward.
+
 ## The panel-switch animation is inline, one less request before the first frame (engineering, app v3.17.15 unchanged)
 
 `assets/sidebar.css` held only the panel-switch fade (`exViewIn`, `.ex-view-in` and its
