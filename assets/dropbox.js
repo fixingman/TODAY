@@ -635,6 +635,14 @@
         // stat_last_visit intentionally excluded — it's local device state, meaningless on another device
         // Reflections — opt-in evening feelings; today_reflection_intro_seen_at intentionally excluded (local-only)
         ...Today.use('reflections')._reflectionBackupFields(),
+        // Task enrichment cache — synced so enrichment done on one device is free on others.
+        // MAX by fetchedAt per entry; _getCache() validates text/boardId/TTL on read.
+        task_enrichments: Object.fromEntries(
+          Object.keys(localStorage)
+            .filter(k => k.startsWith('agent_enrichment_'))
+            .map(k => [k.slice('agent_enrichment_'.length), safeJSON(k, null)])
+            .filter(([, v]) => v !== null)
+        ),
       };
 
       try {
@@ -1754,6 +1762,22 @@
 
       updateStats();
       if (Today.has('habit-tasks') && Today.use('habit-tasks').merge(data.habit_tasks_v1)) _changed = true;
+
+      // Enrichment cache — MAX by fetchedAt; existing local entry wins if it's newer
+      if (data.task_enrichments && typeof data.task_enrichments === 'object') {
+        let _enrichChanged = false;
+        for (const [id, entry] of Object.entries(data.task_enrichments)) {
+          if (!entry || typeof entry.fetchedAt !== 'number') continue;
+          const key = 'agent_enrichment_' + id;
+          const local = safeJSON(key, null);
+          if (!local || entry.fetchedAt > local.fetchedAt) {
+            localStorage.setItem(key, JSON.stringify(entry));
+            _enrichChanged = true;
+          }
+        }
+        if (_enrichChanged && window._agentRestoreAllIndicators) window._agentRestoreAllIndicators();
+      }
+
       return _changed;
     }
 
@@ -1954,6 +1978,16 @@
           // habitsList/habitCompletions) that's empty on a fresh device until now.
           if (typeof checkSundayNudge === 'function') checkSundayNudge();
           if (typeof checkHabitNudge === 'function') checkHabitNudge();
+          // Enrichment cache — MAX by fetchedAt; existing local entry wins if it's newer
+          if (data.task_enrichments && typeof data.task_enrichments === 'object') {
+            for (const [id, entry] of Object.entries(data.task_enrichments)) {
+              if (!entry || typeof entry.fetchedAt !== 'number') continue;
+              const key = 'agent_enrichment_' + id;
+              const local = safeJSON(key, null);
+              if (!local || entry.fetchedAt > local.fetchedAt) localStorage.setItem(key, JSON.stringify(entry));
+            }
+            if (window._agentRestoreAllIndicators) window._agentRestoreAllIndicators();
+          }
           if (window._dbxSetRev) window._dbxSetRev(downloadedRev);
           dropboxShowMsg('Restore complete ✓', 'success');
         }
