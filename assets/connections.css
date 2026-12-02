@@ -17,11 +17,12 @@
 .connection-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-2); }
 .connection-row:last-child { margin-bottom: 0; }
 .connections-grid + .connection-row { margin-top: var(--space-3); }
-.connection-row.nudge-voice-row { margin-top: var(--space-2); flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-.connection-row.nudge-voice-row .connection-row-info { flex: 1 1 calc(var(--space-8) * 4); flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-.connection-row.nudge-voice-row label { margin-bottom: 0; }
-.nudge-voice-row select { min-height: var(--space-8); max-width: 100%; padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--bg); border: 1px solid var(--control-border); border-radius: var(--radius-md); cursor: pointer; }
-.nudge-voice-row select:focus-visible { outline: 2px solid var(--highlight-ui); outline-offset: 2px; }
+/* The voice row follows the AI provider rows, whose last row has no bottom margin;
+   its hint may wrap under the title rather than run past the card. */
+.connection-row.nudge-voice-row { margin-top: var(--space-2); }
+.nudge-voice-row .connection-row-info { flex-wrap: wrap; row-gap: var(--space-1); }
+.nudge-voice-row .connection-row-status { white-space: normal; }
+.connection-row.nudge-voice-row label { margin-bottom: 0; } /* beats Explore's .ex-content label spacing */
 .connection-row-info { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; flex: 1; }
 .connection-row-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; white-space: nowrap; }
 .connection-row-title.connected { color: var(--accent); }
@@ -57,7 +58,7 @@
     gap: var(--space-2);
   }
   .connection-row-actions { width: 100%; }
-  .connection-row-actions .ai-key-input { flex: 1; }
+  .connection-row-actions :is(.ai-key-input, select) { flex: 1; }
   /* Connected rows: stay as a single row — name left, check + forget right */
   .connection-row.connected {
     flex-direction: row;
@@ -96,7 +97,8 @@
 .conn-check { display: none; }
 /* ── AI Assistant ─ */
 /* Key input inside a connection-row-actions — compact inline entry */
-.connection-row-actions .ai-key-input {
+/* A choice in a row (morning nudge voice) uses the key input's control shape. */
+.connection-row-actions :is(.ai-key-input, select) {
   width: 140px;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -109,7 +111,13 @@
   outline: none;
   transition: border-color var(--dur-fast);
 }
-.connection-row-actions .ai-key-input:focus { border-color: var(--muted); }
+.connection-row-actions :is(.ai-key-input, select):focus { border-color: var(--muted); }
+.connection-row-actions select { cursor: pointer; }
+.connection-row-actions select:hover { border-color: var(--muted); }
+.connection-row-actions select:focus-visible { outline: 2px solid var(--highlight-ui); outline-offset: 2px; }
+/* Phones: 16px so iOS does not zoom the page on focus (the shared all-inputs rule in
+   index.html loses to the more specific row rule above, so it is restated here). */
+@media (max-width: 600px) { .connection-row-actions :is(.ai-key-input, select) { font-size: var(--text-lg); } }
 .connection-row-actions .ai-key-input::placeholder { color: var(--muted); opacity: 0.7; }
 /* Name chips — multi-alias input in AI config */
 /* Your name card — B2: title + hint inline, chip list below */
