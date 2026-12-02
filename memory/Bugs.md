@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 186 | ⏳ Verify | The voice dropdown had its own style and layout; on phones the row showed a large empty gap. | v3.18.2 |
 | 185 | ⏳ Verify | Wait for AI before showing the online habit task. | v3.17.13 |
 | 184 | ⏳ Verify | v3.17.11 regressions: capture.css beat the inline phone position for #voicePill, and Memory's dream rows depended on capture.css. | v3.17.12 |
 | 183 | ⏳ Verify | Desktop error indicator has a 12px hit target and no painted content under border-box sizing. | v3.17.5 |
@@ -40,6 +41,18 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-186 — Morning nudge voice row looks broken on desktop and phone
+
+On phones the row's title block, sized for the side-by-side layout, became a fixed height when the row stacked (row 194px tall, blank space above the dropdown). On desktop the dropdown was bigger, brighter and placed differently from the key input and buttons beside it.
+
+Fixed: the dropdown sits in the row's actions like every other control and shares the AI key input's shape and tokens; the hint wraps under the title instead of running off the card; spacing above the row restored; Explore's larger controls apply to it too.
+
+Also on phones: the AI key fields and the dropdown were 10–11px, under the 16px that stops iOS zooming the page on focus (the shared all-inputs rule lost to a more specific row rule). Both are now 16px.
+
+css-compare: only the six Connections views change. connections-test (no blank space in rows at 320–1440px) passes.
 
 ---
 

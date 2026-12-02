@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning nudge voice row fits the Connections panel on desktop and phone (app v3.18.2)
+
+Ships BUG-nudge-voice-row-layout.
+
 ## Undo toast countdown and hover pause are tested; the triage accessibility check waits for the settled sheet (engineering, app v3.18.1 unchanged)
 
 - task-actions-test: new check that the undo toast hides after its 5 s countdown, that
