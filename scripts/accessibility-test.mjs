@@ -248,6 +248,13 @@ try {
   const triageFirstAction = await page.evaluate(() => document.activeElement?.classList.contains('triage-header-btn'));
   if (!triageFirstAction) fail('Tab from the triage heading did not reach Keep all');
   ok('triage opens on its heading; Enter is harmless and Tab reaches the first action');
+  // Audit the settled sheet: its title, Keep all and list fade in ~200 ms after it
+  // opens, and a half-faded button reads as low contrast on a busy machine.
+  await page.waitForFunction(() => {
+    const panel = document.getElementById('triagePanel');
+    return panel && !panel.classList.contains('triage-morph-active')
+      && document.getElementById('triageOverlay').getAnimations({ subtree: true }).every(a => a.playState !== 'running');
+  }, { timeout: 5000 });
   await audit(page, 'triage dialog passes axe', '#triageOverlay');
   const triageModal = await page.evaluate(() => document.getElementById('triagePanel').getAttribute('aria-modal') === 'true' && document.activeElement.closest('#triageOverlay'));
   if (!triageModal) fail('triage dialog did not receive modal focus');

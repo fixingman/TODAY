@@ -320,6 +320,44 @@ try {
       await page.close();
     }
 
+    // 9b. The undo toast counts down 5 s, pauses while the pointer is on it, and
+    //     resumes with the time that was left. Page timers run 10x faster here.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const realTimeout = window.setTimeout;
+        const wait = ms => new Promise(r => realTimeout(r, ms));
+        window.setTimeout = (fn, ms = 0, ...a) => realTimeout(fn, ms / 10, ...a);
+        const toast = document.getElementById('undoToast'), countdown = document.getElementById('undoCountdown');
+        const showing = () => toast.classList.contains('show') && !toast.hidden;
+        const removeAndWait = async id => {
+          Today.use('connections').renderManual();
+          Today.use('task-actions').deleteManual(id);
+          for (let t = 0; t < 3000 && !showing(); t += 20) await wait(20);
+          return showing();
+        };
+        // No hover: gone after the 5 s countdown (500 ms here).
+        const shownAfterDelete = await removeAndWait('task_1');
+        await wait(700);
+        const goneAfterCountdown = !showing();
+        // Hover: stays past the countdown while hovered, then resumes on leave.
+        const shownAgain = await removeAndWait('task_2');
+        toast.dispatchEvent(new MouseEvent('mouseenter'));
+        const countdownPaused = countdown.style.animationPlayState === 'paused';
+        await wait(800);
+        const stillShownWhileHovered = showing();
+        toast.dispatchEvent(new MouseEvent('mouseleave'));
+        const resumed = countdown.style.animationPlayState === 'running';
+        await wait(700);
+        const goneAfterLeave = !showing();
+        window.setTimeout = realTimeout;
+        return { shownAfterDelete, goneAfterCountdown, shownAgain, countdownPaused, stillShownWhileHovered, resumed, goneAfterLeave };
+      });
+      await expectAll('undo toast countdown pauses on hover', { ...result, noErrors: errors.length === 0 });
+      ok('undo toast: hides after its 5 s countdown; hover pauses it and the countdown bar; leaving resumes it');
+      await page.close();
+    }
+
     // 10. updateStats reflects correct counts in the DOM and refreshes the favicon.
     {
       const { page, errors } = await openPage();
