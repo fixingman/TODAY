@@ -324,9 +324,16 @@ try {
         const at80 = sample();
         await wait(90);
         const at170 = sample();
-        await wait(100);
+        // DAY's fade is measured on its own clock, not the wall clock: a slow CI
+        // machine can deliver the next timer late or skip frames, which said nothing
+        // about the animation. Wait until DAY's fade is a fifth of the way in (or
+        // give up after a second), then check its opacity actually moved.
+        const dayFade = () => wordDay.getAnimations()[0];
+        for (let waited = 0; waited < 1000 && !((dayFade()?.effect?.getComputedTiming().progress ?? 0) >= 0.2); waited += 10) await wait(10);
         const at270 = sample();
-        await wait(210);
+        // Then wait for both fades to finish (same reason: their clock, not ours).
+        await Promise.all([wordTo, wordDay].flatMap(el => el.getAnimations().map(a => a.finished.catch(() => {}))));
+        await wait(20);
         const final = sample();
         return {
           start, at80, at170, at270, final,

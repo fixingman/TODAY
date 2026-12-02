@@ -231,6 +231,10 @@ try {
         const nudge = document.getElementById('dayNudge');
         const seen = [];
         new MutationObserver(() => seen.push(nudge.textContent)).observe(nudge, { childList: true, subtree: true, characterData: true });
+        // Page time runs 10x faster here: the AI line, the 5s wait cap and these
+        // checks keep their order and proportions, without waiting real seconds.
+        const _realTimeout = window.setTimeout;
+        window.setTimeout = (fn, ms = 0, ...args) => _realTimeout(fn, ms / 10, ...args);
         window.fetch = () => new Promise(r =>
           setTimeout(() => r({ ok: true, json: async () => ({ content: 'slow AI response' }) }), 2000)
         );
@@ -238,6 +242,7 @@ try {
         await new Promise(r => setTimeout(r, 1200));
         const hiddenWhileWaiting = !nudge.classList.contains('show') && !nudge.textContent.includes('still here from yesterday');
         await new Promise(r => setTimeout(r, 1100));
+        window.setTimeout = _realTimeout;
         return {
           hiddenWhileWaiting,
           aiShown: nudge.classList.contains('visible') && nudge.textContent.includes('slow AI response'),
@@ -256,6 +261,10 @@ try {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
         localStorage.setItem('today_ai_key_claude', 'test-key'); localStorage.setItem('today_ai_provider', 'claude');
         const nudge = document.getElementById('dayNudge');
+        // Page time runs 10x faster here: the AI line, the 5s wait cap and these
+        // checks keep their order and proportions, without waiting real seconds.
+        const _realTimeout = window.setTimeout;
+        window.setTimeout = (fn, ms = 0, ...args) => _realTimeout(fn, ms / 10, ...args);
         window.fetch = () => new Promise(r =>
           setTimeout(() => r({ ok: true, json: async () => ({ content: 'too late' }) }), 8000)
         );
@@ -263,6 +272,7 @@ try {
         await new Promise(r => setTimeout(r, 4500));
         const stillWaitingAt4500 = !nudge.classList.contains('show');
         await new Promise(r => setTimeout(r, 1000));
+        window.setTimeout = _realTimeout;
         return {
           stillWaitingAt4500,
           fallbackAtCap: nudge.classList.contains('show') && nudge.textContent.includes('still here from yesterday'),

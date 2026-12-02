@@ -1,6 +1,7 @@
 // Run design lint and every local *-test.mjs suite except explicitly credentialed live tests.
 // Usage: node scripts/test-all.mjs
-import { spawnSync } from 'child_process';
+import { spawnSync, spawn } from 'child_process';
+import { availableParallelism } from 'os';
 import { existsSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, rmSync, readFileSync, openSync, closeSync, statSync, createReadStream } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -17,8 +18,8 @@ const value = flag => args.includes(flag) ? args[args.indexOf(flag) + 1] : null;
 for (let i = 0; i < args.length; i++) {
   if (args.indexOf(args[i]) !== i) throw new Error('Duplicate runner argument: ' + args[i]);
   if (['--shadow','--changed'].includes(args[i])) continue;
-  if (['--base','--suites'].includes(args[i]) && args[i + 1] && !args[i + 1].startsWith('--')) { i++; continue; }
-  throw new Error('Usage: test-all.mjs [--shadow | --changed | --suites names] [--base ref]');
+  if (['--base','--suites','--jobs'].includes(args[i]) && args[i + 1] && !args[i + 1].startsWith('--')) { i++; continue; }
+  throw new Error('Usage: test-all.mjs [--shadow | --changed | --suites names] [--base ref] [--jobs n]');
 }
 if (['--shadow','--changed','--suites'].filter(flag => args.includes(flag)).length > 1) throw new Error('Choose one execution mode');
 if (args.includes('--base') && !args.some(arg=>['--shadow','--changed'].includes(arg))) throw new Error('--base requires --shadow or --changed');
@@ -30,6 +31,14 @@ const selected = requested ? ALL_SUITES.filter(name => requested.includes(name))
 const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
 
 const SUITE_TIMEOUT_MS = 120000;
+// --jobs n (or TODAY_TEST_JOBS) runs suites side by side for quick local feedback:
+// each suite starts its own server on a free port and its own browser. Default is
+// one at a time: measured 2026-12-02, 4 jobs halved a full run (591s → 291s) but on a
+// busy machine each of four runs flaked a different animation/timing suite, and a
+// flake fails the gate. Timing suites always run alone, after the rest.
+const JOBS = Math.max(1, Math.min(availableParallelism(), Number(value('--jobs') || process.env.TODAY_TEST_JOBS || 1)));
+const RUN_ALONE = new Set(['splash-test', 'performance-harness-test', 'performance-test', 'focus-test',
+  'platform-test', 'triage-test', 'day-lifecycle-test', 'accessibility-test', 'sidebar-test']);
 const ROOT = join(DIR, '..');
 const LOG_DIR = join(ROOT, '.context', 'ci-test-results');
 const SUMMARY_PATH = join(LOG_DIR, 'summary.json');
@@ -155,9 +164,15 @@ async function runSuite(name, attempt, suite) {
   try {
     // Spool directly to disk: spawnSync's default maxBuffer would truncate a
     // noisy suite and kill it before its real exit/timeout could be observed.
-    result = spawnSync(process.execPath, [join(DIR, `${name}.mjs`)], {
-      stdio: ['ignore',fd,fd], encoding:'utf8',
-      timeout:SUITE_TIMEOUT_MS, killSignal:'SIGTERM',
+    result = await new Promise(resolve => {
+      const child = spawn(process.execPath, [join(DIR, `${name}.mjs`)], { stdio: ['ignore', fd, fd] });
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, SUITE_TIMEOUT_MS);
+      child.on('error', error => { clearTimeout(timer); resolve({ status: null, signal: null, error }); });
+      child.on('exit', (status, signal) => {
+        clearTimeout(timer);
+        resolve({ status, signal, error: timedOut ? Object.assign(new Error('spawn timeout'), { code: 'ETIMEDOUT' }) : undefined });
+      });
     });
   } finally {closeSync(fd);}
   const outputBytes=statSync(path).size;
@@ -178,10 +193,7 @@ async function runSuite(name, attempt, suite) {
   return passed;
 }
 
-for (const name of SUITE) {
-  const suite = { name, status: 'running', attempts: [] };
-  report.suites.push(suite);
-  report.executedSuites.push(name);
+async function runOne(name, suite) {
   if (await runSuite(name, 'first', suite)) {
     suite.status = 'passed';
     log(`  ✓ ${name}`);
@@ -196,6 +208,15 @@ for (const name of SUITE) {
   report.counts[suite.status]++;
   saveReport();
 }
+// Report order stays the suite order, whatever finishes first.
+const entries = SUITE.map(name => { const suite = { name, status: 'queued', attempts: [] }; report.suites.push(suite); report.executedSuites.push(name); return [name, suite]; });
+report.jobs = JOBS;
+if (JOBS > 1) log(`Running ${SUITE.length} suites, ${JOBS} at a time (timing suites alone at the end).`);
+const queue = entries.filter(([name]) => JOBS === 1 || !RUN_ALONE.has(name));
+await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => {
+  for (let next; (next = queue.shift());) { next[1].status = 'running'; await runOne(...next); }
+}));
+if (JOBS > 1) for (const [name, suite] of entries.filter(([name]) => RUN_ALONE.has(name))) { suite.status = 'running'; await runOne(name, suite); }
 
 const { passed, flaky, failed, total } = report.counts;
 report.status = flaky || failed ? 'failed' : 'passed';

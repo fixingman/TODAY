@@ -301,8 +301,12 @@ try {
       const result = await page.evaluate(async () => {
         Today.use('connections').renderManual(); // ensure DOM has .task[data-taskid="task_1"]
         Today.use('task-actions').deleteManual('task_1');
-        await new Promise(r => setTimeout(r, _motionDuration('--dur-slow') + 100)); // row exit + buffer
-        const toastShows  = document.getElementById('undoToast').classList.contains('show');
+        // Wait for the outcome, not a fixed time: the row exit runs on animation
+        // frames, which a slow CI machine can deliver late (v3.18.0 dev CI).
+        const toast = document.getElementById('undoToast');
+        for (let waited = 0; waited < 3000 && !(toast.classList.contains('show') && !manualTasks.find(t => t.id === 'task_1')); waited += 20) await new Promise(r => setTimeout(r, 20));
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); // toast laid out before measuring
+        const toastShows  = toast.classList.contains('show');
         const taskGone    = !manualTasks.find(t => t.id === 'task_1');
         const toastRect = document.getElementById('undoToast').getBoundingClientRect();
         const toastCentred = Math.abs(toastRect.x + toastRect.width / 2 - document.documentElement.clientWidth / 2) <= 1;

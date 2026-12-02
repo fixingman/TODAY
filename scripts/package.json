@@ -14,6 +14,7 @@
     "visual": "node visual-test.mjs",
     "visual:update": "node visual-test.mjs --update",
     "test:changed": "node test-all.mjs --changed",
+    "test:quick": "node test-all.mjs --changed --jobs 4",
     "test:ci": "node ci-execution.mjs --run",
     "test:policy": "node ci-execution.mjs",
     "test:release": "node test-all.mjs && node performance-test.mjs --no-audit-check",
