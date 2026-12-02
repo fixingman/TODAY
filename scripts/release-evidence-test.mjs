@@ -219,7 +219,7 @@ try {
   writeFileSync(join(root, 'index.html'), 'modified'); assert.throws(() => describeCandidate(root, candidate), /modified/);
   assert.throws(() => describeCandidate(root, sha), /exact candidate/);
   // Execute the real CLI fallback/final-check path in a disposable Git checkout.
-  for (const name of ['release-status', 'release-evidence', 'ci-final', 'ci-policy', 'ci-plan'])
+  for (const name of ['release-status', 'release-evidence', 'ci-final', 'ci-policy', 'ci-plan', 'css-owners'])
     writeFileSync(join(root, `scripts/${name}.mjs`), readFileSync(join(ROOT, `scripts/${name}.mjs`)));
   const wrong = '0'.repeat(40), childEnv = { ...process.env, GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/master',
     GITHUB_SHA: wrong, GITHUB_WORKFLOW_SHA: wrong, CI_RELEASE_REUSE: 'true', GITHUB_OUTPUT: join(root, '.context/outputs.txt') };
