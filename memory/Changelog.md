@@ -2,6 +2,19 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Two flaky tests wait for the real outcome; nudge test faster; optional parallel local runs (engineering, app v3.18.1 unchanged)
+
+- splash-test: the DAY fade is checked on the animation's own clock (wait until it is a
+  fifth in, then for both fades to finish) instead of fixed 270 ms / 480 ms marks, which
+  failed on a slow CI runner (dev run 46667552391). A fade that does nothing still fails.
+- task-actions-test: delete + undo waits for the toast and the removed row (up to 3 s)
+  instead of a fixed row-exit time, which failed twice on v3.18.0 dev CI.
+- nudge-test: the two AI wait-cap tests run page timers 10x faster with the same order
+  and proportions (47 s → 40 s). A wrong cap (1 s instead of 5 s) still fails.
+- test-all: `--jobs n` / `npm run test:quick` run suites side by side; timing suites run
+  alone afterwards. Default stays one at a time: 4 jobs halved a full run (591 s → 291 s)
+  but on a busy machine each of four runs flaked a different timing suite. CI unchanged.
+
 ## Task enrichment cache syncs across devices via Dropbox (app v3.18.1)
 
 Can (2026-12-02). `dropbox.js` now includes all `agent_enrichment_*` localStorage entries in the backup payload as `task_enrichments`. Both `mergeRemoteData` and `dropboxRestore` apply entries using MAX-by-`fetchedAt` merge: newer entry wins, absent local always writes. `_agentRestoreAllIndicators()` is called after import so indicator dots repaint immediately. Validation (taskText match, boardId match, TTL) stays in the existing `_getCache()` read guard. Net result: enrich once on any device, all others get the card at no extra API cost.
