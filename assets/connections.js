@@ -701,11 +701,33 @@
     // AI config panel
 
     const NUDGE_VOICE_KEY = 'today_nudge_voice';
+    const NUDGE_VOICE_AT_KEY = 'today_nudge_voice_at';
     const NUDGE_VOICES = new Set(['quiet-friend', 'butler', 'wizard']);
 
     function _getNudgeVoice() {
       const saved = localStorage.getItem(NUDGE_VOICE_KEY);
       return NUDGE_VOICES.has(saved) ? saved : 'quiet-friend';
+    }
+
+    function _nudgeVoiceBackup() {
+      const voice = localStorage.getItem(NUDGE_VOICE_KEY);
+      if (!NUDGE_VOICES.has(voice)) return null;
+      const at = Number(localStorage.getItem(NUDGE_VOICE_AT_KEY));
+      // Choices saved before sync are eligible, but rank below a dated choice.
+      return { voice, at: Number.isSafeInteger(at) && at >= 0 ? at : 0 };
+    }
+
+    function _mergeNudgeVoice(remote) {
+      const local = _nudgeVoiceBackup();
+      if (!NUDGE_VOICES.has(remote?.voice) || !Number.isSafeInteger(remote.at) || remote.at < 0) return !!local;
+      // An identical timestamp needs the same winner on both devices.
+      if (local && (local.at > remote.at || (local.at === remote.at && local.voice > remote.voice))) return true;
+      if (local?.at === remote.at && local.voice === remote.voice) return false;
+      localStorage.setItem(NUDGE_VOICE_KEY, remote.voice);
+      localStorage.setItem(NUDGE_VOICE_AT_KEY, String(remote.at));
+      const select = document.getElementById('nudgeVoice');
+      if (select) select.value = remote.voice;
+      return false;
     }
 
     function _aiRenderConfig() {
@@ -902,6 +924,8 @@
         _aiIsConfigured,
         _aiRenderConfig,
         _getNudgeVoice,
+        _nudgeVoiceBackup,
+        _mergeNudgeVoice,
         // Loads the existing opt-in reader; never changes credentials or consent.
         calendarForNudge: _loadCalendar,
       });
@@ -922,7 +946,11 @@
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
       Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
-        if (NUDGE_VOICES.has(select.value)) localStorage.setItem(NUDGE_VOICE_KEY, select.value);
+        if (!NUDGE_VOICES.has(select.value)) return;
+        const at = Math.max(Date.now(), (_nudgeVoiceBackup()?.at ?? 0) + 1);
+        localStorage.setItem(NUDGE_VOICE_KEY, select.value);
+        localStorage.setItem(NUDGE_VOICE_AT_KEY, String(at));
+        dropboxAutoSave();
       });
       Today.ui.register('click', 'connections.ai-clear', (_event, button) => clearAIKey(button.dataset.provider));
       Today.ui.register('input', 'connections.ai-input', (_event, input) => _aiUpdateConnectBtn(input.dataset.provider));

@@ -91,6 +91,63 @@ async function openPage(extraSeed, owner = browser, beforeReady) {
 }
 
 try {
+  if (!PRE_EXTRACTION) {
+    const sender = await browser.createBrowserContext();
+    const receiver = await browser.createBrowserContext();
+    try {
+      const a = await openPage(null, sender);
+      const b = await openPage({today_nudge_voice:'butler'}, receiver);
+      await a.page.evaluate(() => {
+        localStorage.setItem('dropbox_token', 'fictional-token');
+        window.__voiceUploads = [];
+        const fetchOther = window.fetch;
+        window.fetch = (input, options) => {
+          if (String(input).endsWith('/2/files/upload')) {
+            __voiceUploads.push(JSON.parse(options.body));
+            return Promise.resolve(new Response('{"rev":"voice-rev"}'));
+          }
+          return fetchOther(input, options);
+        };
+        window.__selectVoice = value => {
+          const select = document.getElementById('nudgeVoice');
+          select.value = value;
+          select.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+        __selectVoice('wizard');
+      });
+      await a.page.waitForFunction(() => __voiceUploads.length === 1);
+      const wizardBackup = await a.page.evaluate(() => __voiceUploads[0].nudge_voice);
+      const remoteApplied = await b.page.evaluate(preference => {
+        mergeRemoteData({nudge_voice:preference});
+        return Today.use('connections')._getNudgeVoice() === 'wizard' &&
+          document.getElementById('nudgeVoice').value === 'wizard';
+      }, wizardBackup);
+      await a.page.evaluate(() => __selectVoice('quiet-friend'));
+      await a.page.waitForFunction(() => __voiceUploads.length === 2);
+      const buddieBackup = await a.page.evaluate(() => __voiceUploads[1].nudge_voice);
+      const retained = await b.page.evaluate(({older,newer}) => {
+        mergeRemoteData({nudge_voice:newer});
+        mergeRemoteData({nudge_voice:older});
+        mergeRemoteData({nudge_voice:{voice:'invalid',at:newer.at+1}});
+        mergeRemoteData({});
+        const connections = Today.use('connections');
+        return connections._getNudgeVoice() === 'quiet-friend' &&
+          connections._nudgeVoiceBackup().at === newer.at &&
+          document.getElementById('nudgeVoice').value === 'quiet-friend';
+      }, {older:wizardBackup,newer:buddieBackup});
+      await expectAll('two-device nudge voice', {
+        remoteApplied,
+        retained,
+        wizardUploaded:wizardBackup?.voice === 'wizard',
+        buddieUploaded:buddieBackup?.voice === 'quiet-friend' && buddieBackup.at > wizardBackup.at,
+        noErrors:!a.errors.length && !b.errors.length,
+      });
+      ok('nudge voice syncs between devices, including a return to Buddie');
+    } finally {
+      await sender.close();
+      await receiver.close();
+    }
+  }
   // Hold real boot while suspending only the driver's animation-frame observer.
   {
     const owner = { newPage: async () => {

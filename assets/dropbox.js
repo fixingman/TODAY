@@ -620,6 +620,7 @@
         // Day review + AI nudge — sync so morning nudge shows consistently across devices.
         // Fill-if-empty on merge: first device to compute wins for the day.
         day_review:   safeJSON('today_day_review', null),
+        nudge_voice:  Today.use('connections')._nudgeVoiceBackup(),
         // AI-generated text fields — driven by _AI_SURFACES (util.js). Remote-always-wins
         // so one device's generated line becomes the canonical text everywhere (BUG-057).
         // week_reflection_policy is a meta/validation field, not AI-generated — stays manual.
@@ -1070,7 +1071,7 @@
     }
 
     function mergeRemoteData(data) {
-      let _changed = false;
+      let _changed = Today.use('connections')._mergeNudgeVoice(data.nudge_voice);
       const remoteTasks     = Array.isArray(data.manual_tasks)  ? data.manual_tasks  : [];
       const remoteDone      = Array.isArray(data.done_ids)      ? data.done_ids      : [];
       const remoteDeleted   = Array.isArray(data.deleted_ids)   ? data.deleted_ids   : [];
@@ -1841,6 +1842,7 @@
 
         } else {
           // Manual restore — full overwrite, exactly what the user expects
+          Today.use('connections')._mergeNudgeVoice(data.nudge_voice);
           manualTasks = Array.isArray(data.manual_tasks) ? data.manual_tasks : [];
           doneIds     = new Set(Array.isArray(data.done_ids) ? data.done_ids : []);
           localStorage.setItem('today_manual',        JSON.stringify(manualTasks));
