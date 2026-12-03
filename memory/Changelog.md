@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Prepare an opt-in morning nudge observation trial (app v3.18.4)
+
+Add a local test switch for verified task relationships. The picker prioritises time clashes and passes over simple restatements. Buddie calls out clear pickup and closing conflicts in plain language. Missed feedback follows the same pair of tasks through timing rephrases while the weekday, clocks and qualifiers agree. Changed timing is reconsidered. The trial is off by default.
+
 ## Sync the morning nudge voice between devices (app v3.18.3)
 
 Back up the last selected voice with its timestamp. A newer choice wins, including an explicit return to Buddie. Older backups and unknown voice values preserve the current preference. The browser test checks the actual autosave payload and applies it in a separate device context.
