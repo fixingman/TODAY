@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -116,7 +117,7 @@ try {
   const path = join(dir, 'PRIVATE_PATH_CANARY.json');
   writeFileSync(path, JSON.stringify(privateData));
   const before = readFileSync(path, 'utf8');
-  const cli = (...args) => spawnSync(process.execPath, [resolve('scripts/reflection-episode-experiment.mjs'), ...args], { encoding: 'utf8' });
+  const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('./reflection-episode-experiment.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
   const success = cli('--backup', path, '--today', today);
   assert.equal(success.status, 0, success.stderr);
   assert.ok(!success.stdout.includes('CANARY'));
@@ -130,7 +131,7 @@ try {
   const missingFile = cli('--backup', join(dir, 'PRIVATE_MISSING_CANARY'), '--today', today);
   assert.equal(missingFile.status, 1);
   assert.ok(!missingFile.stderr.includes('CANARY'));
-  const link = join(dir, 'repo-link.json'); symlinkSync(resolve('scripts/package.json'), link);
+  const link = join(dir, 'repo-link.json'); symlinkSync(fileURLToPath(new URL('./package.json', import.meta.url)), link);
   assert.match(cli('--backup', link, '--today', today).stderr, /outside the repository/, 'Symlinks cannot bypass repository input exclusion');
   assert.equal(cli('--backup', path, '--today', today, '--upload').status, 1);
 } finally { rmSync(dir, { recursive: true, force: true }); }

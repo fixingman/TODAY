@@ -30,7 +30,6 @@ const plan = mode === 'full' || requested ? null : createRepoPlan(join(DIR, '..'
 const selected = requested ? ALL_SUITES.filter(name => requested.includes(name)) : plan?.suites || ALL_SUITES;
 const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
 
-
 const SUITE_TIMEOUT_MS = 120000;
 // --jobs n (or TODAY_TEST_JOBS) runs suites side by side for quick local feedback:
 // each suite starts its own server on a free port and its own browser. Default is

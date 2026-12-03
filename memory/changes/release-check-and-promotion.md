@@ -12,3 +12,5 @@ title: Release notes are checked before the tests; promoting to master writes it
   hand-written note and an extra commit. On an unpublished plain cut it re-cuts with
   `CI-Validation: full`; on a cut that already has it, it does nothing.
 - `release-cut-test` covers both.
+- `reflection-episode-test` found its helper relative to the current folder, so it failed
+  under `npm run … --prefix scripts`; it now finds it from its own location.
