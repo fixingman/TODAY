@@ -84,3 +84,22 @@ assert.ok(120*256+64<=32768,'all existing rows plus the watermark fit the approv
 console.log('  ✓ pool wording merges independently, null-clear wins ties, source/expiry/clear fences hold and added metadata is bounded');
 
 console.log('✓ SYNC MERGE UNIT TEST PASSED');
+
+{
+  const {mergeObservationChoice,normalizeObservationChoices}=context.api;
+  const legacy={surface:'morning nudge',date:'2026-11-23',text:'A scheduled pickup follows the cutoff.'};
+  const tag={key:'a'.repeat(64),reading:'b'.repeat(64)};
+  const tagged={...legacy,observationChoice:tag,reactedAt:'2026-11-23T09:00:00.000Z',reaction:'missed'};
+  const cleared={...legacy,reactedAt:'2026-11-23T10:00:00.000Z'};
+  const json=value=>JSON.parse(JSON.stringify(value));
+  assert.deepEqual(json(mergeObservationChoice(cleared,tagged,cleared)),tag);
+  assert.deepEqual(json(mergeObservationChoice(cleared,cleared,tagged)),tag);
+  assert.equal(mergeObservationChoice({...legacy,text:'Different reading'},tagged),null);
+  const conflict={...tagged,observationChoice:{...tag,key:'c'.repeat(64)}};
+  const unknown=mergeObservationChoice(tagged,conflict,tagged);
+  assert.deepEqual(json(unknown),{key:null});
+  assert.deepEqual(json(mergeObservationChoice(tagged,{...tagged,observationChoice:unknown},tagged)),{key:null});
+  const memory={spokenLines:[{...tagged}],clearedAt:'2026-11-23T11:00:00.000Z'};
+  normalizeObservationChoices(memory);
+  assert.equal(memory.spokenLines[0].observationChoice,undefined);
+}

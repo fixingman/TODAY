@@ -607,7 +607,8 @@
         habit_tasks_v1:        Today.has('habit-tasks') ? Today.use('habit-tasks').read() : {},
         deleted_habit_ids:    safeJSON('today_deleted_habit_ids', []),
         // Memory — AI's learned patterns and moments
-        memory:               Today.use('sync-merge').normalizePoolWording(safeJSON('today_memory', null)),
+        memory:               Today.use('sync-merge').normalizeObservationChoices(
+          Today.use('sync-merge').normalizePoolWording(safeJSON('today_memory', null))),
         // Triage history — AI learns from past decisions
         triage_history:       safeJSON('today_triage_history', []),
         // Triage dismissed — synced so triage doesn't re-prompt on other devices
@@ -938,15 +939,26 @@
           // date-only stamps sort before any same-day timestamp.
           const i = appMemory.spokenLines.findIndex(x => x.date + '|' + x.surface === key);
           const mine = appMemory.spokenLines[i];
-          const base=String(l.reactedAt || '') > String(mine.reactedAt || '') ? l : mine;
+          const remoteStamp=String(l.reactedAt || ''), localStamp=String(mine.reactedAt || '');
+          let base=remoteStamp > localStamp ? l : mine;
+          const observationChoice = _poolMerge.mergeObservationChoice(base,mine,l);
+          // Keep the existing clock for all readings. For the same tagged reading
+          // only, an equal-time explicit clear also beats an older-format vote.
+          if (observationChoice && l.text === mine.text && l.kind === mine.kind &&
+              remoteStamp === localStamp && _poolMerge.poolWordingTime(remoteStamp) &&
+              !!l.reaction !== !!mine.reaction) base = l.reaction ? mine : l;
           const wording=_poolMerge.mergePoolWording(base,mine,l,_poolClear);
           appMemory.spokenLines[i]={...base};
           if (wording) appMemory.spokenLines[i].wording=wording;else delete appMemory.spokenLines[i].wording;
+          if (observationChoice) appMemory.spokenLines[i].observationChoice = observationChoice;
+          else delete appMemory.spokenLines[i].observationChoice;
+
         }
         appMemory.spokenLines.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
         appMemory.spokenLines = appMemory.spokenLines.slice(-120);
       }
       _poolMerge.normalizePoolWording(appMemory);
+      _poolMerge.normalizeObservationChoices(appMemory);
       document.dispatchEvent(new Event('today:pool-wording-change'));
 
       // wins, so a "bring back" on one device is not undone by the other's stale

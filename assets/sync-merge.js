@@ -176,7 +176,38 @@
     });
     return memory;
   }
+  function observationTag(row) {
+    const tag = row?.observationChoice;
+    if (row?.surface !== 'morning nudge' || row.kind ||
+        typeof row.text !== 'string' || row.text.length > 200 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(row.date ?? '') || !tag) return null;
+    if (tag.key === null) return {key:null};
+    if (!/^[a-f0-9]{64}$/.test(tag.key ?? '') || !/^[a-f0-9]{64}$/.test(tag.reading ?? '')) return null;
+    return {key:tag.key, reading:tag.reading};
+  }
+  function mergeObservationChoice(base, ...rows) {
+    if (!base) return null;
+    const tags = rows.filter(row => row?.surface === base.surface && row.date === base.date &&
+      row.text === base.text && !row.kind && !base.kind).map(observationTag).filter(Boolean);
+    if (!tags.length) return null;
+    // Once replicas disagree, later legacy copies cannot restore attribution.
+    if (tags.some(tag => tag.key === null) ||
+        new Set(tags.map(tag => JSON.stringify(tag))).size > 1) return {key:null};
+    return tags[0];
+  }
+  function normalizeObservationChoices(memory) {
+    const rows = memory?.spokenLines;
+    if (!Array.isArray(rows)) return memory;
+    const clear = typeof memory.clearedAt === 'string' ? memory.clearedAt.slice(0,10) : '';
+    for (const [index,row] of rows.entries()) {
+      if (!row || typeof row !== 'object') continue;
+      const tag = index >= rows.length-120 && (!clear || row.date > clear) ? observationTag(row) : null;
+      if (tag) row.observationChoice = tag;
+      else delete row.observationChoice;
+    }
+    return memory;
+  }
   const api = { mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed,
-    poolWriters, poolReadingKey, poolReadingTag, poolWordingTime, poolWordingEvent, mergePoolWording, normalizePoolWording };
+    poolWriters, poolReadingKey, poolReadingTag, poolWordingTime, poolWordingEvent, mergePoolWording, normalizePoolWording, mergeObservationChoice, normalizeObservationChoices };
   if (global.Today) global.Today.define('sync-merge', api);
 })(window);

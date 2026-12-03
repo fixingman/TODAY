@@ -470,10 +470,17 @@ window._startNudge = (function() {
               _scheduleNudgeRetry(state);
             }
           }),
-          fallbackMsg: msg,
+          fallbackMsg: _nudgeTrialEnabled() ? 'Good morning.' : msg,
           isCurrent, isAIValid,
           onAccept: text => {
             if (typeof _memoryRecordSpokenLine === 'function') _memoryRecordSpokenLine('morning nudge',text,_nudgeKind);
+            if (poolResult?.observationChoice) {
+              const row = _memoryLineFor('morning nudge', _localISO());
+              if (row?.text === text) {
+                row.observationChoice = poolResult.observationChoice;
+                _saveMemory();
+              }
+            }
             poolResult?.adopt?.();
           },
           onShow: (text, isAI) => {
@@ -611,6 +618,56 @@ window._startNudge = (function() {
       } catch { return false; }
     }
 
+    function _nudgeTrialEnabled() {
+      return localStorage.getItem('today_nudge_trial') === '1' &&
+        Today.use('connections')._aiGetProvider() === 'claude';
+    }
+
+    async function _fetchNudgeTrial(key, state, epoch, feedbackPolicy) {
+      const tasks = () => _currentMorningTasks().map(({id, text}) => ({id, text}));
+      const input = tasks();
+      if (input.length < 2) return {status:'no-supported-reading', retryable:false};
+      const snapshot = JSON.stringify(input);
+      const connections = Today.use('connections');
+      const voice = connections._getNudgeVoice();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const current = () => !controller.signal.aborted && epoch === _nudgeEpoch &&
+        state.date === _localISO() && new Date().getHours() < 12 && _nudgeTrialEnabled() &&
+        voice === connections._getNudgeVoice() && snapshot === JSON.stringify(tasks());
+      try {
+        await import('./nudge-trial.js');
+        const trial = Today.use('nudge-trial');
+        if (!current()) return {status:'stale-request', retryable:false};
+        const response = await fetch('/.netlify/functions/ai-assist', {
+          method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
+          body:JSON.stringify({provider:'claude', apiKey:key, surface:'daily-nudge',
+            systemPrompt:trial.pickerPrompt, messages:[{role:'user', content:snapshot}]}),
+        });
+        if (!response.ok) return {status:'http-error', retryable:false};
+        const data = await response.json();
+        if (!current()) return {status:'stale-request', retryable:false};
+        const picked = trial.select(data,input,appMemory.spokenLines,state.date,voice,feedbackPolicy.fingerprint);
+        if (!picked || _responseVerdict(picked.text) !== 'accepted') {
+          return {status:'no-supported-reading', retryable:false};
+        }
+        const history = () => JSON.stringify([appMemory.clearedAt, appMemory.spokenLines
+          .filter(row => row?.observationChoice)
+          .map(({date,text,reaction,reactedAt,observationChoice}) => [date,text,reaction,reactedAt,observationChoice])]);
+        const before = history();
+        return {
+          status:'accepted', text:picked.text,
+          current:() => current() && before === history(),
+          observationChoice:{key:picked.key,
+            reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,picked.text,picked.key]))},
+        };
+      } catch (_) {
+        return {status:controller.signal.aborted?'request-timeout':'trial-unavailable', retryable:false};
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function _fetchDayNudgeAI(review, carriedOver, cards, state, allowCalendar = true) {
       try {
         const key = Today.use('connections')._aiGetKey();
@@ -627,6 +684,9 @@ window._startNudge = (function() {
         if (support && !_calendarSupportStillCurrent(support)) support = null;
         if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
           return { status: 'stale-request', retryable: false };
+        if (!support && feedbackPolicy && _nudgeTrialEnabled()) {
+          return _fetchNudgeTrial(key, state, epoch, feedbackPolicy);
+        }
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const streak = parseInt(localStorage.getItem('stat_streak') || '1');
         const todayStr = _localISO();
