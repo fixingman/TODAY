@@ -159,6 +159,7 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   };
   if (check) {
     const { notes } = readNotes();
+    if (!notes.length) { log('No release notes yet.'); return 0; }
     const { changes, bugSlugs } = checkNotes(notes);
     log(`Notes OK: ${changes.length} change note(s)${bugSlugs.size ? `, ${bugSlugs.size} bug note(s)` : ''}.`);
     return 0;

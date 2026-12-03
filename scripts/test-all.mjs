@@ -30,17 +30,6 @@ const plan = mode === 'full' || requested ? null : createRepoPlan(join(DIR, '..'
 const selected = requested ? ALL_SUITES.filter(name => requested.includes(name)) : plan?.suites || ALL_SUITES;
 const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
 
-// Release notes are checked before any suite runs, so a format problem costs seconds,
-// not a full test run. Only when this checkout has notes (work in progress may not).
-if (mode === 'selected' && !process.env.GITHUB_ACTIONS) {
-  const notesDir = join(DIR, '..', 'memory', 'changes');
-  const files = existsSync(notesDir) ? readdirSync(notesDir).filter(f => f.endsWith('.md') && f !== 'README.md') : [];
-  if (files.length) {
-    const { parseNote, checkNotes } = await import('./release-cut.mjs');
-    try { checkNotes(files.map(f => parseNote(f, readFileSync(join(notesDir, f), 'utf8')))); }
-    catch (error) { console.error('✗ Release note: ' + error.message + '\n  Fix it (npm run release:check --prefix scripts), then run the tests.'); process.exit(1); }
-  }
-}
 
 const SUITE_TIMEOUT_MS = 120000;
 // --jobs n (or TODAY_TEST_JOBS) runs suites side by side for quick local feedback:
