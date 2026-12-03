@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Sync the morning nudge voice between devices (app v3.18.3)
+
+Back up the last selected voice with its timestamp. A newer choice wins, including an explicit return to Buddie. Older backups and unknown voice values preserve the current preference. The browser test checks the actual autosave payload and applies it in a separate device context.
+
 ## Release notes are checked before the tests; promoting to master writes its own note (engineering, app v3.18.2 unchanged)
 
 - `npm run release:check --prefix scripts` (`release:cut -- --check`) reads the notes
