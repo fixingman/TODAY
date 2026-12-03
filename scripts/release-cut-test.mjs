@@ -74,7 +74,7 @@ console.log('  ✓ versions follow the Rules table; bug numbers continue after t
 assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [], maxBug: 1 }), /Nothing to release/);
 assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [bug], maxBug: 1 }), /change note/);
 assert.throws(() => cut({ index: index(), sw: sw('3.10.2'), changelog, bugs, notes: [fix, bug], maxBug: 1 }), /sw\.js/);
-assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [note('a.md', 'bump: patch\ntitle: BUG-{missing}\nabout: a')], maxBug: 1 }), /Unknown bug note/);
+assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [note('a.md', 'bump: patch\ntitle: BUG-{missing}\nabout: a')], maxBug: 1 }), /BUG-\{missing\} names no bug note/);
 assert.match(cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [note('a.md', 'bump: none\ntitle: Docs', 'Write `BUG-{slug}` for a new bug.')], maxBug: 1 }).changelog, /Write `BUG-\{slug\}` for a new bug\./, 'code spans are documentation');
 console.log('  ✓ cut writes three double-quoted entries, SW, changelog and bug rows/details; engineering notes leave the app version alone');
 
@@ -134,6 +134,39 @@ try {
   assert.throws(() => main(['--fast'], c, quiet), /Unknown option/);
   assert.equal(main(['--full'], c, quiet), 0);
   assert.match(run(c, 'log', '-1', '--format=%B'), /\nRelease-Cut: v3\.10\.5\nCI-Validation: full$/);
+
+  // Promotion: --full on the published dev head with no notes writes its own note;
+  // a second --full on that cut is a no-op; an unpublished plain cut is re-cut with --full.
+  {
+    const p = session('p');
+    assert.equal(main([], p, quiet), 0); assert.match(logs.at(-1), /already a current cut/, 'plain cut on dev: nothing to do');
+    assert.equal(main(['--full'], p, quiet), 0);
+    const message = run(p, 'log', '-1', '--format=%B');
+    assert.match(message, /^release: v3\.10\.5 \(engineering\) — Full validation for the master promotion of v3\.10\.5\n\nRelease-Cut: v3\.10\.5\nCI-Validation: full$/);
+    assert.equal(run(p, 'rev-parse', 'HEAD~1'), run(p, 'rev-parse', 'origin/dev'), 'one commit on top of dev');
+    assert.equal(main(['--full'], p, quiet), 0); assert.match(logs.at(-1), /already a current cut/);
+    const q = session('q'); work(q, 'tidy', 'bump: none\ntitle: Tidy');
+    assert.equal(main([], q, quiet), 0); assert.doesNotMatch(run(q, 'log', '-1', '--format=%B'), /CI-Validation/);
+    assert.equal(main(['--full'], q, quiet), 0); assert.match(logs.join('\n'), /cut it again with --full/);
+    assert.match(run(q, 'log', '-1', '--format=%B'), /^release: v3\.10\.5 \(engineering\) — Tidy\n[\s\S]*CI-Validation: full$/);
+    console.log('  ✓ --full promotes the published dev head with its own note, and re-cuts an unpublished plain cut with full validation');
+  }
+
+  // --check: reads notes only; the two problems a cut would hit late are reported now.
+  {
+    const chk = session('chk'); const before = run(chk, 'rev-parse', 'HEAD');
+    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ⏳ Verify\nsummary: s\n---\n');
+    assert.throws(() => main(['--check'], chk, quiet), /add the detail below the front matter/);
+    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ⏳ Verify\nsummary: s\n---\nDetail.\n');
+    assert.throws(() => main(['--check'], chk, quiet), /Bug notes need a change note/);
+    writeFileSync(join(chk, `${NOTES}/lone-fix.md`), '---\nbump: patch\ntitle: Fix (BUG-{lone-bugg})\nabout: Fixed.\n---\nShips it.\n');
+    assert.throws(() => main(['--check'], chk, quiet), /BUG-\{lone-bugg\} names no bug note/);
+    writeFileSync(join(chk, `${NOTES}/lone-fix.md`), '---\nbump: patch\ntitle: Fix (BUG-{lone-bug})\nabout: Fixed.\n---\nShips it.\n');
+    assert.equal(main(['--check'], chk, quiet), 0); assert.match(logs.at(-1), /Notes OK: 1 change note\(s\), 1 bug note\(s\)/);
+    assert.throws(() => main(['--check', '--full'], chk, quiet), /Unknown option/);
+    assert.equal(run(chk, 'rev-parse', 'HEAD'), before, '--check commits nothing');
+    console.log('  ✓ --check reports a missing body, a bug without its change note and a mistyped BUG reference, without fetching or committing');
+  }
 
   // Dev hours: each cut adds agent-active time since the ledger's `through` and updates About.
   {

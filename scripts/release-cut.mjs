@@ -12,14 +12,17 @@ export const NOTES = 'memory/changes';
 const BUMPS = ['none', 'patch', 'minor', 'major'];
 const STATUSES = ['⏳ Verify', '🔧 Local', '🚫 Rejected', '🔍 Open'];
 const FIELDS = { change: ['bump', 'title', 'about'], bug: ['bug', 'status', 'summary'] };
-export const HELP = `Usage: npm run release:cut --prefix scripts [-- --dry-run] [--full]
+export const HELP = `Usage: npm run release:cut --prefix scripts [-- --dry-run] [--full | --check]
 
 Run in your own clean worktree after committing your work and its note in ${NOTES}/.
 Fetches dev, drops an earlier unpublished cut of yours, rebases onto dev, then turns
 every note into one release commit: version, About CHANGELOG, sw.js, memory/Changelog.md
 and new Bugs.md entries. Prints the commit to publish with release:publish.
 --full adds CI-Validation: full, so the dev push runs every suite and the
-performance gate: the proof release:publish --master needs.
+performance gate: the proof release:publish --master needs. With no notes (promoting
+what dev already has), it writes the promotion note itself.
+--check only reads the notes and reports format problems; nothing is fetched or
+written (also: npm run release:check --prefix scripts).
 `;
 
 const fail = message => { throw Error(message); };
@@ -81,10 +84,25 @@ export function currentVersion(index) {
 }
 
 // Pure: apply notes to the four shared files.
-export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
+// Rules across notes, checked by --check before any test run and again at cut time.
+export function checkNotes(notes) {
   if (!notes.length) fail(`Nothing to release: no notes in ${NOTES}/`);
+  const changes = notes.filter(n => n.kind === 'change'), bugSlugs = new Set(notes.filter(n => n.kind === 'bug').map(n => n.slug));
+  if (!changes.length) fail(`Bug notes need a change note that ships them: add ${NOTES}/<topic>.md with bump/title (see ${NOTES}/README.md)`);
+  for (const note of notes) for (const text of [note.title, note.about, note.body, note.summary].filter(Boolean))
+    for (const [ref, slug] of text.split(/`[^`\n]*`/).join(' ').matchAll(/BUG-\{([a-z0-9-]+)\}/g))
+      if (!bugSlugs.has(slug)) fail(`${note.slug}.md: ${ref} names no bug note (expected ${NOTES}/${slug}.md)`);
+  return { changes, bugSlugs };
+}
+// The note --full writes when promoting what dev already has.
+export function promotionNote(version) {
+  return { slug: 'master-promotion', kind: 'change', bump: 'none', title: `Full validation for the master promotion of v${version}`,
+    body: `Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.` };
+}
+
+export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
+  checkNotes(notes);
   const changes = notes.filter(n => n.kind === 'change'), newBugs = notes.filter(n => n.kind === 'bug');
-  if (!changes.length) fail('Bug notes need a change note that ships them');
   const current = currentVersion(index);
   const bump = changes.map(n => n.bump).reduce((a, b) => BUMPS.indexOf(b) > BUMPS.indexOf(a) ? b : a, 'none');
   const version = nextVersion(current, bump), appChanged = bump !== 'none';
@@ -131,9 +149,20 @@ export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
 const TRAILER = /^Release-Cut: v\d+\.\d+\.\d+$/m;
 export function main(args, root = ROOT, { log = console.log, now = () => Date.now(), measure = measureDevHours } = {}) {
   if (args[0] === '--help') { log(HELP); return 0; }
-  const dry = args.includes('--dry-run'), full = args.includes('--full');
-  const unknown = args.filter(a => a !== '--dry-run' && a !== '--full');
-  if (unknown.length || new Set(args).size !== args.length) fail('Unknown option: ' + args.join(' '));
+  const dry = args.includes('--dry-run'), full = args.includes('--full'), check = args.includes('--check');
+  const unknown = args.filter(a => !['--dry-run', '--full', '--check'].includes(a));
+  if (unknown.length || new Set(args).size !== args.length || (check && args.length > 1)) fail('Unknown option: ' + args.join(' '));
+  const readNotes = () => {
+    const dir = join(root, NOTES);
+    const files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.md') && f !== 'README.md').sort() : [];
+    return { files, notes: files.map(f => parseNote(f, readFileSync(join(dir, f), 'utf8'))) };
+  };
+  if (check) {
+    const { notes } = readNotes();
+    const { changes, bugSlugs } = checkNotes(notes);
+    log(`Notes OK: ${changes.length} change note(s)${bugSlugs.size ? `, ${bugSlugs.size} bug note(s)` : ''}.`);
+    return 0;
+  }
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   if (git('status', '--porcelain', '--untracked-files=no')) fail('Commit your work first; release:cut needs a clean worktree');
   for (const marker of ['MERGE_HEAD', 'rebase-merge', 'rebase-apply'])
@@ -142,10 +171,17 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   const base = git('rev-parse', 'origin/dev');
   // A cut that dev has moved past is stale: drop it (its notes come back) and cut again.
   // The worktree is clean (checked above), so dropping our own commit loses nothing.
-  if (TRAILER.test(git('show', '-s', '--format=%B', 'HEAD'))) {
-    if (git('merge-base', 'HEAD', base) === base) { log(`HEAD is already a current cut: ${git('rev-parse', 'HEAD')}`); return 0; }
-    git('reset', '--hard', 'HEAD~1');
-    log('Dropped an earlier unpublished cut; cutting again on current dev.');
+  const headMessage = git('show', '-s', '--format=%B', 'HEAD'), head = git('rev-parse', 'HEAD');
+  if (TRAILER.test(headMessage)) {
+    const current = git('merge-base', 'HEAD', base) === base;
+    const fullAlready = /^CI-Validation: full$/m.test(headMessage);
+    // A published cut (dev itself) stays; --full on top of it is a master promotion.
+    if (current && head === base && full && !fullAlready) { /* fall through: promotion cut below */ }
+    else if (current && (!full || fullAlready)) { log(`HEAD is already a current cut: ${head}`); return 0; }
+    else {
+      git('reset', '--hard', 'HEAD~1');
+      log(current ? 'Dropped your unpublished cut to cut it again with --full.' : 'Dropped an earlier unpublished cut; cutting again on current dev.');
+    }
   }
   if (git('merge-base', 'HEAD', base) !== base) {
     try { git('rebase', base); } catch {
@@ -153,10 +189,10 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
       fail('Your commits conflict with dev. Rebase onto origin/dev by hand, then run release:cut again');
     }
   }
-  const dir = join(root, NOTES);
-  const files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.md') && f !== 'README.md').sort() : [];
-  const notes = files.map(f => parseNote(f, readFileSync(join(dir, f), 'utf8')));
+  const { files, notes } = readNotes();
   const read = p => readFileSync(join(root, p), 'utf8');
+  // Promoting what dev already has: --full with no notes writes its own note.
+  if (full && !notes.length) notes.push(promotionNote(currentVersion(read('index.html'))));
   const maxBug = highestBug(read('memory/Bugs.md'), read('memory/archive/Bugs-archive.md'), git('log', base, '-n', '400', '--format=%B'));
   const out = cut({ index: read('index.html'), sw: read('sw.js'), changelog: read('memory/Changelog.md'), bugs: read('memory/Bugs.md'), notes, maxBug });
   // Dev hours: every cut adds the agent-active time since the last cut (memory/dev-hours.json).
@@ -186,7 +222,7 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   }
   if (out.devHours) writeFileSync(join(root, LEDGER), JSON.stringify(out.devHours, null, 2) + '\n');
   git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md', ...(out.devHours ? [LEDGER] : []));
-  git('rm', '-q', '--', ...files.map(f => `${NOTES}/${f}`));
+  if (files.length) git('rm', '-q', '--', ...files.map(f => `${NOTES}/${f}`));
   const message = [`release: ${tag} — ${out.titles.join('; ')}`, '',
     ...(bugsLine ? [`Bugs: ${bugsLine}`, ''] : []), `Release-Cut: v${out.version}`, ...(full ? ['CI-Validation: full'] : [])].join('\n');
   execFileSync('git', ['commit', '-q', '-F', '-'], { cwd: root, input: message });

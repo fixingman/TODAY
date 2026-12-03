@@ -19,6 +19,7 @@
     "test:policy": "node ci-execution.mjs",
     "test:release": "node test-all.mjs && node performance-test.mjs --no-audit-check",
     "release:cut": "bash dev.sh cut",
+    "release:check": "bash dev.sh cut --check",
     "release:publish": "bash dev.sh publish",
     "release:status": "node release-status.mjs status",
     "release:preflight": "node release-status.mjs preflight",

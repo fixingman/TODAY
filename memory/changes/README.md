@@ -30,4 +30,12 @@ summary: One line for the status table.
 Report, root cause, fix and how it was verified.
 ```
 
+A bug note always ships with a change note that names it as `BUG-{slug}`.
+
+Check notes as you write them: `npm run release:check --prefix scripts` (also run first
+by `test:changed`, so a format problem fails in seconds, not after the tests).
+
+Promoting dev to master needs no note: `release:cut -- --full` on the published dev head
+writes its own full-validation note.
+
 Status changes to existing bugs (verifying, archiving) are ordinary edits.
