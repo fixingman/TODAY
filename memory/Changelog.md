@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Make morning nudge trial fixtures deterministic (engineering, app v3.18.4 unchanged)
+
+Build the trial tasks from one clock sample to keep IDs distinct across clock ticks. Prepare the vote and stubbed response before allowing generation. Assert the settled reading and retain the observed nudge and generation status on failure.
+
 ## Prepare an opt-in morning nudge observation trial (app v3.18.4)
 
 Add a local test switch for verified task relationships. The picker prioritises time clashes and passes over simple restatements. Buddie calls out clear pickup and closing conflicts in plain language. Missed feedback follows the same pair of tasks through timing rephrases while the weekday, clocks and qualifiers agree. Changed timing is reconsidered. The trial is off by default.
