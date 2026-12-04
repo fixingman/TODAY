@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Add a device-local switch for the morning nudge trial (app v3.18.6)
+
+Add an opt-in switch next to the morning nudge voice. It uses the existing device-local preference and Claude requirement. The Connections test covers enabling, restoring and disabling the preference.
+
 ## Full validation for the master promotion of v3.18.5 (engineering, app v3.18.5 unchanged)
 
 Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
