@@ -406,6 +406,15 @@ try {
       const rows = document.getElementById('aiProviderRows');
       const html = rows ? rows.innerHTML : '';
       const voice = document.getElementById('nudgeVoice');
+      const trial = document.getElementById('nudgeTrial');
+      const trialDefaultsOff = !trial.checked;
+      trial.click();
+      const trialEnabled = localStorage.getItem('today_nudge_trial') === '1';
+      Today.use('connections')._aiRenderConfig();
+      const trialSurvivesRender = trial.checked;
+      trial.click();
+      Today.use('connections')._aiRenderConfig();
+      const trialTurnsOff = !trial.checked && localStorage.getItem('today_nudge_trial') === null;
       const defaultsToFriend = voice.value === 'quiet-friend' && voice.selectedOptions[0].textContent === 'Buddie';
       voice.value = 'wizard';
       voice.dispatchEvent(new Event('change', { bubbles: true }));
@@ -417,6 +426,7 @@ try {
         rowsPresent: html.trim().length > 0,
         hasGemini:   html.includes('gemini') || html.includes('Gemini'),
         hasClaude:   html.includes('claude') || html.includes('Claude'),
+        trialDefaultsOff, trialEnabled, trialSurvivesRender, trialTurnsOff,
         defaultsToFriend,
         choiceSurvivesRender,
         unknownFallsBack: voice.value === 'quiet-friend',

@@ -619,8 +619,8 @@ window._startNudge = (function() {
     }
 
     function _nudgeTrialEnabled() {
-      return localStorage.getItem('today_nudge_trial') === '1' &&
-        Today.use('connections')._aiGetProvider() === 'claude';
+      const connections = Today.use('connections');
+      return connections._getNudgeTrial() && connections._aiGetProvider() === 'claude';
     }
 
     async function _fetchNudgeTrial(key, state, epoch, feedbackPolicy) {

@@ -168,7 +168,7 @@ No worked output examples or new signal-priority ordering. The ordinary base ins
 
 ### Opt-in task connections trial
 
-With `today_nudge_trial=1` on a Claude-connected device, eligible ordinary mornings can try `assets/nudge-trial.js`. The observation pool and qualified Calendar support keep priority. The trial sends only IDs and text for two to six open manual tasks in a single request with a 4.5-second limit. TODAY checks source quotes, timing and order, prefers verified clashes, and rejects simple dependency repeats. It phrases the selected facts in the existing voice. An unsupported, stale or slow result falls back to the greeting.
+Enable **Try task-clash nudges** in Connections on a device with Claude as its default AI. Eligible ordinary mornings can then try `assets/nudge-trial.js`. The observation pool and qualified Calendar support keep priority. The trial sends only IDs and text for two to six open manual tasks in a single request with a 4.5-second limit. TODAY checks source quotes, timing and order, prefers verified clashes, and rejects simple dependency repeats. It phrases the selected facts in the existing voice. An unsupported, stale or slow result falls back to the greeting.
 
 The saved reading carries a hashed connection key. For timing clashes it uses the two task IDs, weekday, both normalized clocks and their qualifiers. Changing “Fri 18:00” to “Friday at 6pm” keeps the vote, while a changed deadline creates a fresh connection. Dependency matching tolerates case and punctuation edits. For 14 days, Missed skips the matching connection, Landed prefers it among the same kind, and clearing removes its influence. The opt-in flag is device-local. Reading attribution follows the existing Dropbox memory sync.
 
