@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.18.5 (engineering, app v3.18.5 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Keep mobile task rows evenly spaced (BUG-187) (app v3.18.5)
 
 On touch screens, remove hidden enhancement markers and Pomodoro counts from layout. Keep the 24px email button without increasing the line height, and keep completed tasks' visible counts. The Gmail browser suite checks the gap for short and wrapped titles and verifies the email card still opens.
