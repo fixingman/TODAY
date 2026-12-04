@@ -473,6 +473,9 @@
     line-height: inherit;
     min-width: var(--space-6);
     min-height: var(--space-6);
+    /* Keep the tap target while letting it extend into the row's padding. */
+    margin-block: calc(-1 * var(--space-1));
+    vertical-align: middle;
     pointer-events: auto;
     cursor: pointer;
   }
@@ -1780,6 +1783,10 @@
   /* Touch has no absolute copy button, so reclaim its reserved text padding. */
   @media (hover: none) {
     .task-text { padding-right: 0; }
+    /* Hover-only details must not leave an invisible line on touch screens. */
+    .task .agent-indicator,
+    .task .session-count:not(.has-sessions),
+    .task:not(.done) .session-count { display: none; }
   }
 
   .badge {

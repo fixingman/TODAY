@@ -831,7 +831,7 @@ try {
         localStorage.clear();
         for (const [k, v] of Object.entries({ splash_shown_at: String(Date.now()), today_ai_provider: 'claude', today_ai_key_claude: 'fictional-key',
           gmail_access_token: 'fictional-access', gmail_refresh_token: 'fictional-refresh', gmail_token_expiry: String(Date.now() + 3600000) })) localStorage.setItem(k, v);
-        localStorage.setItem('today_manual', JSON.stringify([{ id: 'manual_1700000000001', text: 'Pay rent' }, { id: 'manual_1700000000002', text: 'Water the plants' }]));
+        localStorage.setItem('today_manual', JSON.stringify([{ id: 'manual_1700000000001', text: 'Pay rent', focusSessions: 1 }, { id: 'manual_1700000000002', text: 'Water the plants' }]));
         localStorage.setItem('gmail_enrichment_manual_1700000000001', JSON.stringify({ taskText: 'Pay rent', ownerPolicy: 'owner-v2', connectionKey: grant,
           matchPolicy: 'judge-v1', fetchedAt: Date.now(), threadId: 'landlord', subject: 'Rent for December', from: 'Lena <lena@example.test>',
           replyFrom: 'Lena <lena@example.test>', date: 'Mon, 5 Oct 2026 10:00:00 +0200', snippet: 'The rent of 9500 kr is due on 28 Nov', detail: 'Rent 9500 kr due 28 Nov' }));
@@ -847,6 +847,23 @@ try {
         const button = task().querySelector('button.gmail-indicator'), rect = button.getBoundingClientRect();
         const out = { noHover: !matchMedia('(hover: hover)').matches, label: button.getAttribute('aria-label'), expandedBefore: button.getAttribute('aria-expanded'),
           target: rect.width >= 24 && rect.height >= 24, opacity: Number(getComputedStyle(button).opacity) };
+        const row = task(), title = row.querySelector('.task-text').firstChild;
+        const tail = row.querySelector('.task-tail'), originalTitle = title.textContent;
+        const count = tail.querySelector('.session-count.has-sessions');
+        const agent = document.createElement('span');
+        agent.className = 'agent-indicator';
+        agent.textContent = '↗';
+        tail.before(agent);
+        out.hiddenDetails = !!count && count.getClientRects().length === 0 && agent.getClientRects().length === 0;
+        out.rowHeights = [originalTitle, 'Pay the rent for December before the office closes'].map(text => {
+          title.textContent = text;
+          button.remove();
+          const plain = row.getBoundingClientRect().height;
+          tail.before(button);
+          return [plain, row.getBoundingClientRect().height];
+        });
+        title.textContent = originalTitle;
+        agent.remove();
         button.click();
         for (let i = 0; i < 100 && !document.querySelector('.gmail-card-row .focus-gmail-thread'); i++) await turn();
         const card = document.querySelector('.gmail-card-row');
@@ -869,6 +886,9 @@ try {
       }).then(result => ({ ...result, errors }));
     } finally { await context.close(); }
   })();
+  assert(phone.hiddenDetails && phone.rowHeights[1][0] > phone.rowHeights[0][0]
+      && phone.rowHeights.every(([plain, enhanced]) => Math.abs(plain - enhanced) < 1),
+    'phone: hidden details and the Gmail tap target do not add height to short or wrapped task titles', phone);
   assert(phone.noHover && phone.label === 'Show email context' && phone.expandedBefore === 'false' && phone.target && phone.opacity > 0
       && phone.afterTask && phone.visible && phone.detail === 'Rent 9500 kr due 28 Nov' && phone.expanded === 'true' && phone.notToggled
       && phone.draft && phone.reject && phone.link?.endsWith('#all/landlord') && phone.reanchored && phone.closed && phone.closedForSuggestion
