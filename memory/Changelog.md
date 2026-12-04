@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Keep mobile task rows evenly spaced (BUG-187) (app v3.18.5)
+
+On touch screens, remove hidden enhancement markers and Pomodoro counts from layout. Keep the 24px email button without increasing the line height, and keep completed tasks' visible counts. The Gmail browser suite checks the gap for short and wrapped titles and verifies the email card still opens.
+
 ## Make morning nudge trial fixtures deterministic (engineering, app v3.18.4 unchanged)
 
 Build the trial tasks from one clock sample to keep IDs distinct across clock ticks. Prepare the vote and stubbed response before allowing generation. Assert the settled reading and retain the observed nudge and generation status on failure.

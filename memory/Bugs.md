@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 187 | ⏳ Verify | Hidden task details and the email arrow no longer add extra height on mobile. | v3.18.5 |
 | 186 | ⏳ Verify | The voice dropdown had its own style and layout; on phones the row showed a large empty gap. | v3.18.2 |
 | 185 | ⏳ Verify | Wait for AI before showing the online habit task. | v3.17.13 |
 | 184 | ⏳ Verify | v3.17.11 regressions: capture.css beat the inline phone position for #voicePill, and Memory's dream rows depended on capture.css. | v3.17.12 |
@@ -41,6 +42,12 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-187 — Extra gap around task details on mobile
+
+An invisible Pomodoro count could wrap onto an extra line; the email button could also increase line height on its own. Browser regression tests cover both. Verify on installed iOS in regular use.
 
 ---
 
