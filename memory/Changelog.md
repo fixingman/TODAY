@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Keep the morning nudge voice selector aligned in narrow desktop windows (app v3.18.7)
+
+Let the voice control use its own full row when the docked Connections panel is too narrow for the label and control side by side. Keep the native select and cover the narrow layout in a standalone Chromium app window.
+
 ## Add a device-local switch for the morning nudge trial (app v3.18.6)
 
 Add an opt-in switch next to the morning nudge voice. It uses the existing device-local preference and Claude requirement. The Connections test covers enabling, restoring and disabling the preference.
