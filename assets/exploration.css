@@ -186,6 +186,16 @@
 .ex-connections-view .connection-row-actions .btn-sm { min-height: var(--space-8); font-size: var(--text-sm2); border-color: var(--control-border); }
 .ex-connections-view .connection-row-actions .ai-key-input { min-width: 0; flex: 1 1 calc(var(--space-20) * 2); }
 .ex-connections-view .connection-row-actions select { min-height: var(--space-8); font-size: var(--text-sm2); }
+@media (min-width: 601px) {
+  /* Desktop app windows can dock Connections into a much narrower column than the viewport. */
+  .ex-connections-view .connection-row.nudge-voice-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+  .ex-connections-view .nudge-voice-row .connection-row-title { white-space: normal; }
+  .ex-connections-view .nudge-voice-row .connection-row-actions,
+  .ex-connections-view .nudge-voice-row select { width: 100%; }
+}
 .ex-connections-view .conn-check { display: none; }
 .ex-connections-view #aiConfigSection > .config-title { font-family: var(--font-mono); font-size: var(--text-sm2); color: var(--muted); }
 .ex-connections-view .name-card-header { flex-wrap: wrap; }

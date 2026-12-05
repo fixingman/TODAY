@@ -318,6 +318,31 @@ async function checkDesktopAppHeader() {
     assert.ok(blocked.contrast<=1,'a wrong-mode opaque underlay must defeat the pixel guard despite correct computed styles');
     await blocker.evaluate(node=>node.remove());
     await paintedPair('glass-restored-after-control',true);
+    await page.setViewport({width:640,height:800});
+    await page.click('#trelloBtn');
+    await page.waitForSelector('#exConnections',{visible:true});
+    await page.click('#exConnections');
+    await page.waitForSelector('#exConnectionsMount #nudgeVoice',{visible:true});
+    const voice = await page.$('#nudgeVoice');
+    await voice.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+    const narrow = await voice.evaluate(node=>{
+      const row = node.closest('.nudge-voice-row'), box = row.getBoundingClientRect();
+      const bounds = node.getBoundingClientRect();
+      const label = row.querySelector('label').getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      return bounds.top >= label.bottom && Math.abs(bounds.left-left)<1 && Math.abs(bounds.right-right)<1;
+    });
+    assert.ok(narrow,'the voice selector fills its own row in a narrow desktop app window');
+    assert.ok(await voice.evaluate(node=>{
+      const r = node.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === node;
+    }),'the selector remains hit-testable after scrolling into view');
+    await page.select('#nudgeVoice','wizard');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('today_nudge_voice')),'wizard','selection saves the voice');
+    ok('real desktop standalone: narrow voice selector fits and saves');
+
     assert.deepEqual(errors,[],'desktop app-window lifecycle must not throw');
     ok('real desktop standalone mode: pinned glass survives Focus, resize and sidebar; rendered pixels reject the old opaque rule and an opaque underlay');
   } finally {await appBrowser.close();}
