@@ -1,5 +1,5 @@
 {
-  "hours": 548.1947,
-  "through": "2026-12-05T01:12:11.824Z",
+  "hours": 549.2444,
+  "through": "2026-12-06T16:57:12.250Z",
   "method": "Agent-active time from local Claude Code and Codex session logs on TODAY; stretches split at 15 idle minutes; parallel sessions counted once; no multiplier (Can, 2026-11-29). 501h (Nov 10) + 32h measured to 2026-11-29. Updated by release:cut via scripts/dev-hours.mjs."
 }

@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Wait until startup accepts clicks to show the error dot (BUG-183) (app v3.18.8)
+
+The desktop dot could appear during startup while the document was still inert. Keep recording errors and reveal the dot when startup enables input. Verified in standalone Chromium with a startup error and real pointer clicks after initialization.
+
 ## Keep the morning nudge voice selector aligned in narrow desktop windows (app v3.18.7)
 
 Let the voice control use its own full row when the docked Connections panel is too narrow for the label and control side by side. Keep the native select and cover the narrow layout in a standalone Chromium app window.
