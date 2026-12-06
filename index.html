@@ -921,6 +921,8 @@
     display: none;
   }
   #errorIndicator.open { opacity: 1; }
+  /* Startup disables input on the body. Reveal queued errors when clicks work. */
+  body[data-booting] #errorIndicator { visibility: hidden; }
   /* The dot's pulse is WAAPI (error-monitor.js): the dot is display-toggled. */
   @media (min-width: 640px) {
     #errorIndicator {

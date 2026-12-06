@@ -208,6 +208,16 @@ async function checkDesktopAppHeader() {
     // The app target exists before its document commits; storage is denied until the real origin loads.
     await page.waitForFunction(u=>location.href===u&&document.readyState!=='loading',{timeout:15000},url);
     await page.evaluate(()=>{localStorage.clear();localStorage.setItem('splash_shown_at',String(Date.now()));});
+    await page.evaluateOnNewDocument(()=>{
+      const boot=new MutationObserver(()=>{
+        if(!document.body?.hasAttribute('data-booting'))return;
+        boot.disconnect();
+        _logSyncError('Fixture','Fictional desktop error');
+        const dot=document.getElementById('errorIndicator');
+        window.startupErrorDot={inert:document.body.inert,visibility:getComputedStyle(dot).visibility};
+      });
+      boot.observe(document,{subtree:true,attributes:true,attributeFilter:['data-booting']});
+    });
     await page.reload({waitUntil:'load',timeout:15000});
     await page.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&performance.getEntriesByName('today:interactive').length>0,{timeout:15000});
     const modes=await page.evaluate(()=>({standalone:matchMedia('(display-mode: standalone)').matches,
@@ -216,7 +226,8 @@ async function checkDesktopAppHeader() {
     assert.deepEqual(modes,{standalone:true,wco:false,browser:false,hover:true,fine:true},'fixture must use real non-WCO desktop standalone predicates');
     // Measure the rendered border-box, not CSS width plus borders. Use actual
     // pointer clicks in the transparent hit area as well as the painted center.
-    await page.evaluate(()=>_logSyncError('Fixture','Fictional desktop error'));
+    assert.deepEqual(await page.evaluate(()=>window.startupErrorDot),{inert:true,visibility:'hidden'},
+      'startup errors are recorded while the dot waits for input to be enabled');
     const errorTarget=await page.$eval('#errorIndicator',dot=>{
       const r=dot.getBoundingClientRect(),s=getComputedStyle(dot);
       return {x:r.x,y:r.y,width:r.width,height:r.height,
