@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Bring verified task clashes into the regular morning nudge (app v3.18.10)
+
+Retire the Claude-only task-clash picker. Compare explicit pickup or availability times with cutoffs for the same item in the regular verified observation selection. Preserve the morning voice setting and existing feedback records. Guard ambiguous, stale and resolved task pairs in the evidence and browser checks. Wait for the Habits panel close control in the sidebar focus check.
+
 ## Ground morning nudges in recorded work (app v3.18.9)
 
 Build candidate observations from typed current tasks and fresh Trello records, with source checks and repeat suppression through the existing observation-choice attribution. Keep the existing observation pool, Calendar and Sunday ownership. Remove aggregate carryover from ordinary AI context and guard tested unsupported time, age and waiting claims. Use a separately checked alternate from the same ordinary response when the primary makes an unsupported inference. Keep Calendar wording within its recorded gap comparison. Use verified observation IDs and local recovery when the evidence supports a reading but the model wording misses. Prefer previously unheard decisions and questions before simple recaps, and avoid repeating unchanged recent observations. Use explicit criteria for choices and avoid resurfacing unchanged alternatives after superficial edits. The nudge suite covers the evidence rules, source changes, fallback delivery and votes.
