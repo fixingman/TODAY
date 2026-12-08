@@ -122,7 +122,7 @@ assert.equal(broadAllows("Print the agenda before the meeting catches you — it
   [{text:'Print the next meeting agenda'}],now),false);
 const unrelated = [{id:'send',text:'Send the draft card to Noor'},
   {id:'choice',text:'Choose between paper tags and wooden tags'}];
-const makeChoices = (tasks,history=[])=>ordinaryChoices({tasks,cards:[],now,today,fingerprint,history});
+const makeChoices = (tasks,history=[],clock=now)=>ordinaryChoices({tasks,cards:[],now:clock,today,fingerprint,history});
 const fresh = makeChoices(unrelated);
 assert.deepEqual(offeredOrdinary(fresh.cards).map(card=>card.kind),['choice']);
 assert.equal(chosenOrdinary(fresh.cards,{observation:'task-0'}).kind,'choice');
@@ -157,4 +157,34 @@ const heard = {...priorChoice,text:original.line,
 assert.equal(chosenOrdinary(makeChoices([rearranged],[heard]).cards,null).kind,'orientation');
 assert.equal(chosenOrdinary(makeChoices([{...rearranged,text:'Pick between metal or bamboo, aiming to make the frame lighter'}],[heard]).cards,null).kind,'decision-aim');
 assert.equal(chosenOrdinary(makeChoices([{...finish,text:'Compare wax with oil'}, {id:'other',text:'Check whether the clips fit the narrow rail'}]).cards,null).kind,'question');
-console.log('97 typed state, freshness, novelty and broad fallback checks passed.');
+
+const pickup = {id:'pickup',text:'Pick up exhibition prints Fri 18:00'};
+const cutoff = {id:'cutoff',text:'The only drop-off for exhibition prints closes Fri 17:00'};
+const clashesFor = (tasks, clock=now, history=[]) => makeChoices(tasks,history,clock).cards;
+const clash = (left,right,clock=now) => clashesFor([left,right],clock).find(row=>row.kind==='timing-conflict');
+const timing = clash(pickup,cutoff);
+assert.equal(timing.line,'For “exhibition prints” on Friday, the cutoff is 17:00 and pickup is at 18:00.');
+assert.equal(clash({...pickup,text:'Collect the exhibition prints on Friday at 6pm'},cutoff).key,timing.key);
+assert.notEqual(clash(pickup,{...cutoff,text:'The only drop-off for exhibition prints closes Fri 17:30'}).key,timing.key);
+assert.match(clash({id:'available',text:'Proofs are available at 16:00 today'},
+  {id:'courier',text:'Courier cutoff for proofs at 15:00 today'}).line,/cutoff is 15:00 and availability is at 16:00/);
+assert.match(clash({id:'cables',text:'Collect cables Thursday after 5pm'},
+  {id:'courier',text:'Cables go with courier, last pickup Thursday 4pm'}).line,/cutoff is 16:00 and pickup is after 17:00/);
+assert.equal(clash({...pickup,text:'Maybe pick up exhibition prints Fri 18:00'},cutoff),undefined);
+assert.equal(clash({...pickup,text:'Pick up exhibition prints next Fri 18:00'},cutoff),undefined);
+assert.equal(clash({...pickup,text:'Pick up exhibition prints Thu 18:00'},cutoff),undefined);
+assert.equal(clash({...pickup,text:'Pick up exhibition prints Fri 16:00'},cutoff),undefined);
+assert.equal(clash({...pickup,text:'Pick up exhibition prints Fri 17:00'},cutoff),undefined);
+assert.equal(clash({...pickup,text:'Pick up exhibition photos Fri 18:00'},cutoff),undefined);
+assert.equal(clash(pickup,{...cutoff,text:'Confirm the drop-off for exhibition prints closes Fri 17:00'}),undefined);
+assert.equal(clash(pickup,cutoff,+new Date(2026,11,11,17,1)),undefined);
+assert.equal(clash(pickup,cutoff,+new Date(2026,11,12,9)),undefined);
+assert.ok(!clashesFor([pickup,cutoff,{...pickup,id:'pickup-2',text:'Collect exhibition prints Fri 19:00'}])
+  .some(row=>row.kind==='timing-conflict'));
+const trialText = 'The drop-off closes before your pickup.';
+for (const key of [timing.key,timing.legacyKey]) {
+  const trialHistory = [{date:'2026-12-06',surface:'morning nudge',text:trialText,reaction:'missed',
+    observationChoice:{key,reading:fingerprint(JSON.stringify(['2026-12-06',trialText,key]))}}];
+  assert.equal(clashesFor([pickup,cutoff],now,trialHistory).find(row=>row.kind==='timing-conflict').repeated,true);
+}
+console.log('Typed state, timing clashes, freshness, novelty and broad fallback checks passed.');

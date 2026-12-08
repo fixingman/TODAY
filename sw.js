@@ -29,7 +29,6 @@ const CACHE_APP_SHELL = [
   '/assets/enrichment-feedback.js',
   '/assets/reflections.js',
   '/assets/feedback-policy.js',
-  '/assets/nudge-trial.js',
   '/assets/pool-wording.js',
   '/assets/reflection-wording.js',
   '/assets/trello.js',

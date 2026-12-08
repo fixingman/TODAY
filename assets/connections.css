@@ -20,12 +20,9 @@
 /* The voice row follows the AI provider rows, whose last row has no bottom margin;
    its hint may wrap under the title rather than run past the card. */
 .connection-row.nudge-voice-row { margin-top: var(--space-2); }
-:is(.nudge-voice-row, .nudge-trial-row) .connection-row-info { flex-wrap: wrap; row-gap: var(--space-1); }
-:is(.nudge-voice-row, .nudge-trial-row) .connection-row-status { white-space: normal; }
-.connection-row:is(.nudge-voice-row, .nudge-trial-row) label { margin-bottom: 0; } /* beats Explore's .ex-content label spacing */
-.nudge-trial-row { gap: var(--space-3); }
-.nudge-trial-row label, .nudge-trial-control { cursor: pointer; }
-.nudge-trial-control { margin: 0; font-size: var(--text-lg); accent-color: var(--accent); }
+.nudge-voice-row .connection-row-info { flex-wrap: wrap; row-gap: var(--space-1); }
+.nudge-voice-row .connection-row-status { white-space: normal; }
+.connection-row.nudge-voice-row label { margin-bottom: 0; } /* beats Explore's .ex-content label spacing */
 .connection-row-info { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; flex: 1; }
 .connection-row-title { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--text); letter-spacing: 0.04em; white-space: nowrap; }
 .connection-row-title.connected { color: var(--accent); }

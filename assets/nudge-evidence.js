@@ -102,10 +102,76 @@ const shortSubject = text => {
   return subject && subject.split(/\s+/).length<=12 ? subject : '';
 };
 
-const morningPriority = {'decision-aim':0,choice:1,question:1,continuity:2,review:2,tentative:3,recipient:4,comparison:4,listed:5,orientation:6};
+const clashDays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const clashDay = '(today|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
+const clashClock = '(\\d{1,2}(?::[0-5]\\d)?(?:\\s*[ap]m)?)';
+const clashQualifier = '(after|before|by|at)';
+const clashDayFirst = new RegExp('^(.+?)\\s+(?:'+clashQualifier+'\\s+)?(?:on\\s+)?'+clashDay+'\\s+(?:'+clashQualifier+'\\s+)?'+clashClock+'\\.?$', 'i');
+const clashClockFirst = new RegExp('^(.+?)\\s+(?:'+clashQualifier+'\\s+)?'+clashClock+'\\s+(?:on\\s+)?'+clashDay+'\\.?$', 'i');
+
+function clashTask(task, index) {
+  const text = clean(task.text);
+  if (!task.id || !text || /\b(?:maybe|around|roughly|try|might|could|if|unless|no|not|never|optional|cancelled|canceled|next|last week|this week|every)\b|\?|~|\d+ish\b/i.test(text)) return null;
+  const dayFirst = clashDayFirst.exec(text);
+  const clockFirst = dayFirst ? null : clashClockFirst.exec(text);
+  if (!dayFirst && !clockFirst || dayFirst?.[2] && dayFirst[4]) return null;
+  const head = (dayFirst || clockFirst)[1];
+  const qualifier = (dayFirst?.[2] || dayFirst?.[4] || clockFirst?.[2] || 'at').toLowerCase();
+  const day = (dayFirst?.[3] || clockFirst[4]).toLowerCase().slice(0,3);
+  const clock = dayFirst?.[5] || clockFirst[3];
+  const [,hour,minute,period] = /^(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])m)?$/i.exec(clock);
+  const h = Number(hour), m = Number(minute || 0);
+  if (period ? h<1 || h>12 : !minute || h>23) return null;
+  const hours = period ? h%12 + (period.toLowerCase()==='p' ? 12 : 0) : h;
+  const label = String(hours).padStart(2,'0')+':'+String(m).padStart(2,'0');
+
+  const pickup = /^(?:collect|pick up) (.+)$/i.exec(head);
+  const available = /^(.+?)(?: is| are)? (?:available|ready)$/i.exec(head);
+  const closing = /^(?:the (?:only )?)?(?:drop-off|courier pickup) for (.+) closes$/i.exec(head);
+  const courier = /^(?:courier cutoff for|last (?:courier )?pickup for) (.+)$/i.exec(head)
+    ?? /^(.+?)(?: (?:go|goes) with (?:the )?courier)?, (?:courier cutoff|last (?:courier )?pickup)$/i.exec(head);
+  const sending = /^(?:send|submit|ship|deliver|drop off) (.+)$/i.exec(head);
+  const start = ['at','after'].includes(qualifier) ? pickup || available : null;
+  const end = qualifier==='at' ? closing || courier : ['by','before'].includes(qualifier) ? sending || courier : null;
+  const subject = (start || end)?.[1].trim().replace(/^the /i,'');
+  if (!subject || subject.length>48 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}'’ -]*$/u.test(subject)) return null;
+  return {id:task.id, index, text, subject, day, minute:hours*60+m, label, qualifier,
+    role:start ? pickup ? 'pickup' : 'availability' : 'cutoff'};
+}
+
+function taskClashes(tasks, now, fingerprint) {
+  const grouped = new Map(), date = new Date(now);
+  const todayIndex = (date.getDay()+6)%7;
+  const clock = date.getHours()*60+date.getMinutes();
+  for (const [index, task] of tasks.entries()) {
+    const time = clashTask(task,index);
+    if (!time) continue;
+    const identity = JSON.stringify([normalize(time.subject),time.day]);
+    if (!grouped.has(identity)) grouped.set(identity,[]);
+    grouped.get(identity).push(time);
+  }
+  const clashes = [];
+  for (const pair of grouped.values()) {
+    if (pair.length!==2) continue;
+    const start = pair.find(time=>time.role!=='cutoff'), end = pair.find(time=>time.role==='cutoff');
+    if (!start || !end || start.id===end.id || start.minute<=end.minute) continue;
+    const dayIndex = start.day==='tod' ? todayIndex : clashDays.findIndex(day=>day.toLowerCase().startsWith(start.day));
+    if (dayIndex<todayIndex || dayIndex===todayIndex && end.minute<=clock) continue;
+    const when = start.day==='tod' ? 'today' : 'on '+clashDays[dayIndex];
+    const kind = 'timing-conflict';
+    const key = fingerprint?.(JSON.stringify([kind,start.id,end.id,[start.day,start.minute,start.qualifier,end.day,end.minute,end.qualifier]]));
+    const legacyKey = fingerprint?.(JSON.stringify({kind,
+      prerequisite:{id:start.id,text:start.text},dependent:{id:end.id,text:end.text}}));
+    const line = 'For “'+start.subject+'” '+when+', the cutoff is '+end.label+' and '+start.role+' is '+start.qualifier+' '+start.label+'.';
+    clashes.push({kind,id:'clash-'+start.index+'-'+end.index,basis:start.text+' / '+end.text,line,key,legacyKey});
+  }
+  return clashes;
+}
+
+const morningPriority = {'timing-conflict':0,'decision-aim':1,choice:2,question:2,continuity:3,review:3,tentative:4,recipient:5,comparison:5,listed:6,orientation:7};
 
 function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerprint}) {
-  const proposals = [];
+  const proposals = taskClashes(tasks,now,fingerprint);
   const add = (kind, id, basis, line, source=id, signal=normalize(basis)) => {
     const key = fingerprint?.(JSON.stringify(['ordinary-observation',kind,source,signal]));
     proposals.push({kind,id,basis,line,key});
@@ -161,7 +227,7 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
     if ([...words].some(word=>seen.has(word))) sharedTerm = true;
     for (const word of words) seen.add(word);
   }
-  const bounded = meaningful.some(row=>['decision-aim','choice','question','comparison','tentative'].includes(row.kind))
+  const bounded = meaningful.some(row=>['timing-conflict','decision-aim','choice','question','comparison','tentative'].includes(row.kind))
     || tasks.some(task=>timingStatus(task.text,now))
     || (tasks.length>1 && (sharedTerm || meaningful.some(row=>row.kind==='recipient')));
   // A quiet line can acknowledge having a list without claiming that the day
@@ -171,9 +237,11 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
   const spoken = history.filter(row=>row?.surface==='morning nudge' && typeof row.text==='string'
     && row.date<today && Date.parse(today)-Date.parse(row.date)<=(row.reaction==='missed'?14:7)*DAY);
   for (const card of recognizable) {
-    card.repeated = spoken.some(row=>normalize(row.text)===normalize(card.line) ||
-      (card.key && row.observationChoice?.key===card.key
-        && row.observationChoice.reading===fingerprint(JSON.stringify([row.date,row.text,card.key]))));
+    card.repeated = spoken.some(row=>{
+      const key = row.observationChoice?.key;
+      return normalize(row.text)===normalize(card.line) || Boolean(key && (key===card.key || key===card.legacyKey)
+        && row.observationChoice.reading===fingerprint(JSON.stringify([row.date,row.text,key])));
+    });
   }
   recognizable.sort((left,right)=>Number(left.repeated)-Number(right.repeated)
     || morningPriority[left.kind]-morningPriority[right.kind]);

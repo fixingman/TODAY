@@ -700,12 +700,6 @@
 
     // AI config panel
 
-    const NUDGE_TRIAL_KEY = 'today_nudge_trial';
-
-    function _getNudgeTrial() {
-      return localStorage.getItem(NUDGE_TRIAL_KEY) === '1';
-    }
-
     const NUDGE_VOICE_KEY = 'today_nudge_voice';
     const NUDGE_VOICE_AT_KEY = 'today_nudge_voice_at';
     const NUDGE_VOICES = new Set(['quiet-friend', 'butler', 'wizard']);
@@ -784,8 +778,6 @@
         _providerRow('claude', 'Claude Sonnet', 'Paid API', 'https://platform.claude.com/login', 'Get key →', hasClaude);
       const nudgeVoice = document.getElementById('nudgeVoice');
       if (nudgeVoice) nudgeVoice.value = _getNudgeVoice();
-      const nudgeTrial = document.getElementById('nudgeTrial');
-      if (nudgeTrial) nudgeTrial.checked = _getNudgeTrial();
 
       // Show "Your name" card only once both AI keys are saved
       const nameWrap = document.getElementById('meetingNameWrap');
@@ -932,7 +924,6 @@
         _aiIsConfigured,
         _aiRenderConfig,
         _getNudgeVoice,
-        _getNudgeTrial,
         _nudgeVoiceBackup,
         _mergeNudgeVoice,
         // Loads the existing opt-in reader; never changes credentials or consent.
@@ -954,10 +945,6 @@
         _loadCalendar().then(calendar => calendar.refresh(true)).catch(() => {});
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
-      Today.ui.register('change', 'connections.nudge-trial', (_event, input) => {
-        if (input.checked) localStorage.setItem(NUDGE_TRIAL_KEY, '1');
-        else localStorage.removeItem(NUDGE_TRIAL_KEY);
-      });
       Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
         if (!NUDGE_VOICES.has(select.value)) return;
         const at = Math.max(Date.now(), (_nudgeVoiceBackup()?.at ?? 0) + 1);

@@ -250,7 +250,6 @@ export const GROUPS = {
     "files": [
       "assets/calendar.js",
       "assets/calendar-nudge.js",
-      "assets/nudge-trial.js",
       "assets/calendar-nudge-policy.js"
     ],
     "suites": [

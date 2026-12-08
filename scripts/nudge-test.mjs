@@ -368,133 +368,54 @@ try {
       ok('task-reading: "not really" lines steer the next line (wording only, never the reason); ordinary readings survive without a contrast keyword');
     }
 
-    // Opt-in trial uses the real browser request and delivery path.
-    for (const trialCase of ['conflict', 'quiet', 'stale', 'legacy-miss', 'legacy-clear',
-      'buddie', 'reworded-miss', 'changed-deadline', 'resolved', 'qualified-pickup',
-      'recap', 'uncertain', 'unconfirmed-deadline', 'send-by', 'timeout']) {
-      const {page,errors}=await openPage();
-      const result=await page.evaluate(async trialCase=>{
-        await Promise.all([import('/assets/feedback-policy.js'),import('/assets/nudge-trial.js')]);
-        const date=_localISO();
-        const fp=Today.use('feedback-policy').fingerprint;
-        localStorage.setItem('today_nudge_voice','wizard');
-        // One clock sample keeps IDs unique even when the clock ticks during fixture construction.
-        const taskStamp=Date.now();
-        manualTasks=[
-          {id:'manual_'+taskStamp,text:'collect cables Thursday after 5pm'},
-          {id:'manual_'+(taskStamp-1),text:'cables go with courier, last pickup Thursday 4pm'},
-          {id:'manual_'+(taskStamp-2),text:'send the agenda after Jo checks the agenda'},
-          {id:'manual_'+(taskStamp-3),text:'ask Jo to check agenda'},
+    for (const scenario of ['clash','edited','different-item']) {
+      const {page,errors} = await openPage();
+      const result = await page.evaluate(async scenario => {
+        const date = _localISO(), now = Date.now();
+        const cutoffItem = scenario==='different-item' ? 'plates' : 'proofs';
+        manualTasks = [
+          {id:'manual_'+now,text:'Collect proofs after 16:00 today'},
+          {id:'manual_'+(now-1),text:'Courier cutoff for '+cutoffItem+' at 15:00 today'},
         ];
         doneIds.clear(); pastTasks=[]; trelloTasks=[];
         appMemory.spokenLines=[]; appMemory.taskOutcomes=[];
-        if (trialCase.startsWith('legacy-')) {
-          const previous=new Date();previous.setDate(previous.getDate()-1);
-          const day=_localISO(previous);
-          const key=fp(JSON.stringify({kind:'timing-conflict',prerequisite:manualTasks[0],dependent:manualTasks[1]}));
-          const text='The cable pickup is after the courier cutoff.';
-          const reading=fp(JSON.stringify([day,text,key]));
-          const base={date:day,text,surface:'morning nudge'};
-          const missed={...base,reaction:'missed',reactedAt:day+'T10:00:00.000Z'};
-          appMemory.spokenLines.push({...base,observationChoice:{key,reading}});
-          mergeRemoteData({memory:{spokenLines:[missed]}});
-          if (trialCase==='legacy-clear') {
-            mergeRemoteData({memory:{spokenLines:[{...base,reactedAt:missed.reactedAt}]}});
-            mergeRemoteData({memory:{spokenLines:[missed]}});
-          }
-        }
-        const isPrints = ['buddie','reworded-miss','changed-deadline','resolved','qualified-pickup','uncertain','unconfirmed-deadline'].includes(trialCase);
-        if (isPrints) {
-          manualTasks[0].text='Pick up exhibition prints Fri 18:00';
-          manualTasks[1].text='The only drop-off for exhibition prints closes Fri 17:00';
-          localStorage.setItem('today_nudge_voice','quiet-friend');
-        }
-        if (trialCase==='recap') {
-          manualTasks[2].text='Publish the volunteer manual after proofreading it';
-          manualTasks[3].text='Proofread the volunteer manual';
-        }
-        const fixture = tasks => {
-          const ref=index=>({id:tasks[index].id,quote:tasks[index].text});
-          const timing={kind:'timing-conflict',anchor:isPrints?'prints':trialCase==='send-by'?'receipts':'cables',prerequisite:ref(0),dependent:ref(1)};
-          const dependency={kind:'dependency',anchor:trialCase==='recap'?'manual':'agenda',prerequisite:ref(3),dependent:ref(2)};
-          if (['resolved','qualified-pickup','uncertain','unconfirmed-deadline'].includes(trialCase)) return [timing];
-          if (trialCase==='recap') return [dependency];
-          return [dependency,timing];
-        };
-        if (['reworded-miss','changed-deadline','resolved'].includes(trialCase)) {
-          const previous=new Date();previous.setDate(previous.getDate()-1);
-          const day=_localISO(previous);
-          const pick=Today.use('nudge-trial').select({candidates:fixture(manualTasks)},manualTasks,[],day,'quiet-friend',fp);
-          appMemory.spokenLines.push({date:day,text:pick.text,surface:'morning nudge',observationChoice:{
-            key:pick.key,reading:fp(JSON.stringify([day,pick.text,pick.key])),
-          }});
-          _memoryReactToLine('morning nudge',day,'missed');
-          manualTasks[0].text='Collect the exhibition prints on Friday at 6pm';
-          if (trialCase==='changed-deadline') manualTasks[1].text='The only drop-off for exhibition prints closes Friday at 17:30';
-          if (trialCase==='resolved') manualTasks[0].text='Collect exhibition prints Fri 4pm';
-        }
-        if (trialCase==='qualified-pickup') manualTasks[0].text='Collect exhibition prints Friday after 6pm';
-        if (trialCase==='uncertain') manualTasks[0].text='Pick up exhibition prints next Fri 18:00';
-        if (trialCase==='unconfirmed-deadline') manualTasks[1].text='Confirm the drop-off for exhibition prints closes Fri 17:00';
-        if (trialCase==='send-by') {
-          manualTasks[0].text='Sort workshop receipts on Mon at 17:30';
-          manualTasks[1].text='Send the sorted workshop receipts to finance by Monday 4pm';
-          localStorage.setItem('today_nudge_voice','quiet-friend');
-        }
-        const calls=[];
-        let abortObserved=false;
-        window.fetch=async (url,options)=>{
-          const body=JSON.parse(options.body);
-          calls.push(body);
-          const tasks=JSON.parse(body.messages[0].content);
-          if (trialCase==='timeout') return new Promise((_, reject)=>{
-            options.signal.addEventListener('abort',()=>{
-              abortObserved=true;
-              reject(options.signal.reason);
-            },{once:true});
-          });
-          const candidates=trialCase==='quiet'?[]:fixture(tasks);
-          if (trialCase==='stale') manualTasks[0].text='Changed task while the picker was running';
-          return {ok:true,json:async()=>({candidates})};
-        };
         localStorage.setItem('today_nudge_trial','1');
-        localStorage.setItem('today_ai_key_claude','fictional-key');
-        localStorage.setItem('today_ai_provider','claude');
+        localStorage.setItem('today_nudge_voice','wizard');
+        localStorage.setItem('today_ai_key_gemini','fictional-key');
+        localStorage.setItem('today_ai_provider','gemini');
         localStorage.removeItem('day_nudge_dismissed_'+date);
-        checkDayNudge();
-        await __nudgeTestWait(()=>calls.length>0 && Today.use('nudge').generationAudit().status!=='started' &&
-          document.getElementById('dayNudge').classList.contains('visible'),'trial nudge settled');
-        const text=document.querySelector('#dayNudge .nudge-text')?.textContent;
-        const row=appMemory.spokenLines.find(r=>r.date===date && r.surface==='morning nudge');
-        const cached=localStorage.getItem('day_nudge_ai_'+date);
-        const expected = {
-          buddie:'The only drop-off for exhibition prints closes Friday at 17:00, before your 18:00 pickup.',
-          'changed-deadline':'The only drop-off for exhibition prints closes Friday at 17:30, before your 18:00 pickup.',
-          'qualified-pickup':'The only drop-off for exhibition prints closes Friday at 17:00. Your pickup is after 18:00.',
-          'send-by':'“Send the sorted workshop receipts to finance” is due by Monday at 16:00. “Sort workshop receipts” is planned for 17:30.',
-        }[trialCase];
-        let correctReading;
-        if (expected) correctReading=text===expected;
-        else if (['legacy-miss','reworded-miss'].includes(trialCase)) correctReading=text?.includes('“send the agenda” depends on');
-        else if (['conflict','legacy-clear'].includes(trialCase)) {
-          correctReading=text?.includes('The last pickup is Thursday at 16:00. “collect cables” is planned for after 17:00.');
-        } else correctReading=null;
-        return {
-          singlePickerRequest:calls.length===1 && calls[0].surface==='daily-nudge' &&
-            calls[0].systemPrompt.includes('clear timing conflicts first') &&
-            !calls[0].messages[0].content.includes('About you'),
-          correctDelivery:correctReading===null ? text==='Good morning.' && !cached && !row
-            : correctReading && cached===text && row?.text===text && !!row.observationChoice?.reading,
-          aborted:trialCase!=='timeout' || abortObserved,
-          uniqueTaskIds: new Set(manualTasks.map(task=>task.id)).size===manualTasks.length,
-          observed: {text,cached,attributed:!!row?.observationChoice?.reading,
-            status:Today.use('nudge').generationAudit().status},
+        const calls = [];
+        window.fetch = async (_url, options) => {
+          const body = JSON.parse(options.body);
+          calls.push(body);
+          if (scenario==='edited') manualTasks[0] = {...manualTasks[0],text:'Collect proofs at 13:00 today'};
+          return {ok:true,json:async()=>scenario==='different-item'
+            ? {content:'The proof collection is its own item on your list.'}
+            : {observation:'clash-0-1',reading:'The courier will wait for you.'}};
         };
-      },trialCase);
-      await expectAll('opt-in trial '+trialCase,{...result,noErrors:errors.length===0});
+        checkDayNudge();
+        await __nudgeTestWait(()=>calls.length>0 && Today.use('nudge').generationAudit().status!=='started','morning choice settled');
+        const reading = Today.use('nudge').currentLine();
+        const records = appMemory.spokenLines.filter(row=>row.surface==='morning nudge' && row.date===date);
+        const isPicker = calls[0].messages[0].content.includes('single key observation');
+        if (scenario==='clash') {
+          Today.use('sidebar').open('about');
+          await Today.use('about').renderInfoStats();
+          document.querySelector('#todayNudgeBlock [data-react="landed"]')?.click();
+        }
+        return {
+          regularRoute: calls.length===1 && calls[0].provider==='gemini' && calls[0].surface==='daily-nudge'
+            && calls[0].systemPrompt.includes('a kindly wizard') && isPicker===(scenario!=='different-item'),
+          delivered: scenario==='edited' ? !reading && records.length===0 : scenario==='different-item'
+            ? reading==='The proof collection is its own item on your list.' && records.length===1
+            : reading==='For “proofs” today, the cutoff is 15:00 and pickup is after 16:00.' && records.length===1,
+          oneVote: scenario!=='clash' || records[0]?.observationChoice?.reading && records[0]?.reaction==='landed',
+        };
+      },scenario);
+      await expectAll('verified task timing '+scenario,{...result,noErrors:errors.length===0});
       await page.close();
     }
-    ok('opt-in picker prioritises clashes, preserves votes through rewording, and validates delivery and timeouts');
+    ok('regular writer verifies same-item timing, fences edits and saves one vote with a former trial preference');
 
     for (const scenario of ['accepted','edited','already-spoken','expired','tentative','waiting','carryover','unsupplied-opening','last-minute-guess','alternate','alternate-unfounded','primary-kept','selection','bad-selection','selection-edited','selection-unreadable','selection-repeated','decision-aim','typed-fallback']) {
       const {page,errors}=await openPage();
