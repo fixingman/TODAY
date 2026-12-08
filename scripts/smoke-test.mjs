@@ -476,8 +476,8 @@ try {
     };
     const isVisible = () => getComputedStyle(document.getElementById('connectionsPrivacyNote')).display !== 'none';
     const open = async () => {
+      await Today.use('styles').load('connections');
       Today.use('connections').toggleConfig();
-      await new Promise(resolve => setTimeout(resolve, 10));
     };
     const close = () => {
       if (document.getElementById('configPanel').classList.contains('open')) Today.use('connections').toggleConfig();
