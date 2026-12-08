@@ -111,7 +111,10 @@ try{
  await page.evaluate(()=>{const sb=Today.use('sidebar');sb.open('habits');window.__oldClose=sb.close();sb.open('about');});
  await page.evaluate(()=>__oldClose);assert.equal(await page.evaluate(()=>Today.use('sidebar').isOpen('about')),true,'An old close must not unmount a new panel');
  await page.evaluate(()=>Today.use('sidebar').close(true));
- await page.click('#habitsBtn');await page.click('[data-sidebar-close]');await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden);
+ await page.click('#habitsBtn');
+ await page.waitForSelector('#sidebarRoot [data-sidebar-close]',{visible:true});
+ await page.click('#sidebarRoot [data-sidebar-close]');
+ await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'habitsBtn','Close returns focus to the opener');
  // Openers sit on the Today side of the boundary. On every panel, including Explore, the
  // side under the cursor owns input from the moment the panel opens: capture stays without
