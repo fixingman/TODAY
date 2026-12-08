@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const {select,timingStatus,broadAllows,wordingAllows} = require('../../assets/nudge-evidence.js');
+const {fingerprint} = require('../../assets/feedback-policy.js');
+
+const now = +new Date(2026,11,7,9), day=86400000, today='2026-12-07';
+const make = (...tasks)=>({tasks,now,today,fingerprint});
+const focus = {id:'a',text:'Sketch entryway shelves',focusSessions:2,lastActive:now-day};
+const actual = select(make(focus));
+assert.equal(actual.kind,'focus');
+assert.equal(select(make({...focus,lastActive:undefined})),null);
+assert.equal(select(make({...focus,lastActive:now-5*day})),null);
+assert.equal(select(make({...focus,lastActive:now+1})),null);
+assert.equal(select(make({...focus,focusSessions:0})),null);
+const prev = {surface:'morning nudge',date:'2026-12-06',text:'You have given the shelves some focus.'};
+prev.observationChoice = {key:actual.key,reading:fingerprint(JSON.stringify([prev.date,prev.text,actual.key]))};
+assert.equal(select({...make(focus),history:[prev]}),null);
+assert.equal(select({...make({...focus,focusSessions:3}),history:[prev]}).kind,'focus');
+assert.equal(select({...make(focus),history:[{...prev,text:'Different text'}]}).kind,'focus');
+const returned = {id:'b',text:'Choose backing for woven hanging',returnedFrom:'soon',zoneChangedAt:new Date(now-day).toISOString()};
+assert.equal(select(make(returned)).kind,'return');
+assert.equal(select(make({...returned,returnedFrom:undefined,revived:true})),null);
+assert.equal(select(make({...returned,zoneChangedAt:new Date(now-4*day).toISOString()})),null);
+assert.equal(select(make(returned,focus)).kind,'return');
+assert.equal(select(make(focus,{...focus,id:'c',text:'Review layout'})),null);
+const send = {id:'send',text:'Send the access map to Noor'}, depend = {id:'need',text:'Noor needs the access map to write the guide'};
+assert.equal(select(make(send,depend)).kind,'handoff');
+assert.equal(select(make(send,{...depend,text:'Lee needs the access map to write the guide'})),null);
+assert.equal(select(make(send,{...depend,text:'Noor needs the gallery photo to write the guide'})),null);
+const cards=[{id:'card',text:'Check display stands',checklist:{done:2,total:3}}];
+assert.equal(select({...make(),cards,freshCards:true}).kind,'checklist');
+assert.equal(select({...make(),cards,freshCards:false}),null);
+const expired={text:'Finish the flyer needs 30 uninterrupted minutes; send before 08:00.'};
+const conditional={text:'Maybe check the draft before 14:00.'};
+assert.match(timingStatus(expired.text,now),/passed/);
+assert.match(timingStatus(conditional.text,now),/tentative/);
+assert.equal(timingStatus('Check the draft before 15:00 tomorrow',now),'');
+assert.equal(broadAllows('The flyer needs your attention before 08:00 today.',[expired],now),false);
+assert.equal(broadAllows('The draft is due before 14:00.',[conditional],now),false);
+assert.equal(broadAllows('Alex is waiting on you.',[],now),false);
+assert.equal(broadAllows('That work carried over from yesterday.',[],now),false);
+assert.equal(broadAllows('The draft has a deadline at 15:00.',[{text:'Send draft before 15:00 today'}],now),true);
+assert.equal(wordingAllows('You put focus time into the entryway shelves today.',actual),false);
+assert.equal(wordingAllows('You have already given the entryway shelves some focus time.',actual),true);
+const choice = select(make({id:'goal',text:'Choose fabric for kitchen blinds, aiming to filter afternoon glare'}));
+assert.equal(wordingAllows('The kitchen blinds choice is about filtering afternoon glare.',choice),true);
+assert.equal(wordingAllows('Robin needs the access map, so send it to them.',select(make(send,depend))),false);
+assert.equal(broadAllows('Two sessions already planned for the note.',[focus],now),false);
+assert.equal(broadAllows('It carried over once already.',[focus],now),false);
+const binder = select(make({id:'binder',text:'Pick a binder for the sheet music, aiming to keep loose pages in order'}));
+assert.equal(wordingAllows('The binder choice is about keeping loose pages in order.',binder),false);
+assert.equal(wordingAllows('The binder has a stated purpose: keep loose pages in order.',binder),true);
+assert.equal(wordingAllows('Noor needs the access map: send it to them.',select(make(send,depend))),false);
+assert.equal(broadAllows('The storage task and the reminder are the same thread.',[
+  {text:'Review painting storage'},{text:'Send painting class reminder to Sam'},
+],now),false);
+const calendar = require('../../assets/calendar-nudge-policy.js');
+assert.equal(calendar.writerTextIsBounded({label:'letter draft',deadlineLabel:'13:30',durationMinutes:35},
+  'Your morning looks open around the letter draft, though the gaps before 13:30 are shorter than they first appear.'),false);
+const notes=[{text:'Maybe review the score by 11:30'}];
+assert.equal(require('../../assets/nudge-evidence.js').alternateAllows('You must read the score before lunch.',notes,now),false);
+assert.equal(require('../../assets/nudge-evidence.js').alternateAllows('The score is on your list, with time to see what it needs.',notes,now),true);
+assert.equal(require('../../assets/nudge-evidence.js').alternateAllows('The score is due at 11:30.',notes,now),false);
+assert.equal(select(make({id:'goal',text:'Pick the print colour, aiming for legibility outdoors'})).kind,'choice');
+assert.equal(broadAllows('A quick send to Ren.',[{text:'Send photo to Ren'}],now),false);
+assert.equal(broadAllows('Check the lamp before anything else today.',[{text:'Check the lamp'}],now),false);
+assert.equal(calendar.writerTextIsBounded({label:'garden layout',deadlineLabel:'14:30',durationMinutes:40},
+  'Your calendar looks tight before 14:30, worth spotting the gap early for garden layout.'),false);
+assert.equal(broadAllows('The lamp socket check comes before envelopes today.',[
+  {text:'Verify the lamp socket type'},{text:'Buy envelopes'},
+],now),false);
+assert.equal(calendar.writerTextIsBounded({label:'transcript edit',deadlineLabel:'14:00',durationMinutes:40},
+  "Your calendar's tighter than usual before 14:00, so the 40 uninterrupted minutes for the transcript edit might take some finding."),false);
+assert.equal(broadAllows('Lamp socket first, then envelopes.',[{text:'Check lamp socket'},{text:'Buy envelopes'}],now),false);
+assert.equal(broadAllows('The lamp socket needs checking before envelopes can wait any longer.',[
+  {text:'Verify the lamp socket type'},{text:'Buy envelopes'},
+],now),false);
+assert.equal(broadAllows('There is no clock pushing you yet.',[{text:'Maybe check the quote before 14:00'}],now),false);
+assert.equal(calendar.writerTextIsBounded({label:'transcript edit',deadlineLabel:'14:00',durationMinutes:40},
+  'Your calendar looks tight before 14:00, but the 40 minutes the transcript edit needs is still yours to find.'),false);
+assert.equal(calendar.writerTextIsBounded({label:'transcript edit',deadlineLabel:'14:00',durationMinutes:40},
+  'The recorded Calendar gaps are shorter than the uninterrupted stretch transcript edit calls for.'),true);
+assert.equal(broadAllows("Finding the extension cord and buying labels could be one errand trip if you're heading out today.",[
+  {text:'Find the extension cord'},{text:'Buy more labels'},
+],now),false);
+assert.equal(broadAllows('Sorting the spare screws stands on its own today, no bigger project attached.',[
+  {text:'Maybe give the framing plan 20 minutes before 15:10'},{text:'Sort the spare screws'},
+],now),false);
+assert.equal(calendar.writerTextIsBounded({label:'cover layout',deadlineLabel:'14:45',durationMinutes:40},
+  "Today's a tighter fit than it looks — the 40 uninterrupted minutes cover layout needs may be the harder part to find."),false);
+const {ordinaryChoices,offeredOrdinary,chosenOrdinary,qualifiedLine} = require('../../assets/nudge-evidence.js');
+const list = (tasks,extra={})=>ordinaryChoices({tasks:tasks.map(text=>({text})),cards:[],now,...extra});
+const separate = list(['Check floor tile samples','Send the floor plan to Lou']);
+assert.equal(separate.bounded,true);
+assert.equal(chosenOrdinary(separate.cards,{observation:'task-1',reading:'Lou is waiting.'}).line,
+  'Your list names Lou as the recipient for the floor plan.');
+assert.equal(chosenOrdinary(separate.cards,{observation:'not-a-real-id'}).id,'task-1');
+assert.ok(!separate.cards.some(card=>card.line.includes('waiting')));
+assert.equal(list(['Find the extension cord','Buy more labels']).bounded,false);
+const tentative = list(['Maybe review the cabinet by 14:30']);
+assert.equal(tentative.cards[0].kind,'tentative');
+assert.ok(!tentative.cards[0].line.includes('14:30'));
+assert.equal(list(['Send report before 08:15']).cards[0].kind,'orientation');
+assert.equal(list(['Choose between the dark trim and the white trim']).cards[0].kind,'choice');
+assert.equal(list(['Check whether the bulb is a short fitting']).cards[0].kind,'question');
+assert.equal(list([],{review:{done:2}}).cards[0].kind,'review');
+assert.equal(chosenOrdinary(list([]).cards,null),null);
+assert.equal(qualifiedLine(actual),'You have already given “Sketch entryway shelves” some recorded focus.');
+assert.equal(wordingAllows('Noor needs the access map this morning.',select(make(send,depend))),false);
+assert.equal(calendar.fallbackLine({label:'Transcript edit',kind:'recorded-timing-clash',availability:'unknown'}),
+  'Before the deadline, the recorded Calendar gaps are shorter than the uninterrupted stretch “Transcript edit” calls for.');
+assert.equal(calendar.fallbackLine({label:'Transcript edit',availability:'unknown'}),'');
+const uninterrupted = list(['Table layout needs 30 uninterrupted minutes; send before 14:15.']);
+assert.equal(uninterrupted.cards[0].line,'“Table layout” calls for an uninterrupted stretch.');
+assert.equal(uninterrupted.bounded,false);
+assert.ok(!list(['Maybe the layout needs 30 uninterrupted minutes.']).cards.some(card=>card.kind==='continuity'));
+assert.equal(list(Array.from({length:6},(_,index)=>'Fictional task '+index)).cards.at(-1).kind,'orientation');
+assert.equal(broadAllows('Table layout needs 30 clear minutes before 14:15 today — worth blocking that stretch early.',
+  [{text:'Table layout needs 30 uninterrupted minutes; send before 14:15.'}],now),false);
+assert.equal(broadAllows("Print the agenda before the meeting catches you — it's a small thing that's easy to leave until the last minute.",
+  [{text:'Print the next meeting agenda'}],now),false);
+const unrelated = [{id:'send',text:'Send the draft card to Noor'},
+  {id:'choice',text:'Choose between paper tags and wooden tags'}];
+const makeChoices = (tasks,history=[])=>ordinaryChoices({tasks,cards:[],now,today,fingerprint,history});
+const fresh = makeChoices(unrelated);
+assert.deepEqual(offeredOrdinary(fresh.cards).map(card=>card.kind),['choice']);
+assert.equal(chosenOrdinary(fresh.cards,{observation:'task-0'}).kind,'choice');
+const priorLine = fresh.cards[0].line;
+const priorChoice={surface:'morning nudge',date:'2026-12-06',text:priorLine};
+assert.equal(chosenOrdinary(makeChoices(unrelated,[priorChoice]).cards,null).kind,'recipient');
+assert.equal(chosenOrdinary(makeChoices(unrelated,[{...priorChoice,surface:'Sunday reflection'}]).cards,null).kind,'choice');
+const tag=fresh.cards[0].key;
+const reworded={...priorChoice,text:'Paper or wooden tags is an open choice.'};
+reworded.observationChoice={key:tag,reading:fingerprint(JSON.stringify([reworded.date,reworded.text,tag]))};
+assert.equal(chosenOrdinary(makeChoices([...unrelated].reverse(),[reworded]).cards,null).kind,'recipient');
+assert.equal(chosenOrdinary(makeChoices([unrelated[0],{...unrelated[1],text:'Choose between paper tags and glass tags'}],[reworded]).cards,null).kind,'choice');
+assert.equal(chosenOrdinary(makeChoices(unrelated,[{...priorChoice,date:'2026-11-27',reaction:'missed'}]).cards,null).kind,'recipient');
+assert.equal(chosenOrdinary(makeChoices(unrelated,[{...priorChoice,date:'2026-11-27',reaction:'landed'}]).cards,null).kind,'choice');
+assert.equal(chosenOrdinary(makeChoices(unrelated,fresh.cards.map(card=>({...priorChoice,text:card.line}))).cards,null).kind,'orientation');
+assert.equal(chosenOrdinary(list(['Compare the green label with the gold label']).cards,null).kind,'comparison');
+assert.equal(chosenOrdinary(list(['Check if the lamp base takes a small socket']).cards,null).kind,'question');
+const finish = {id:'finish',text:'Compare wax with oil, aiming for durability outdoors.'};
+const aim = makeChoices([finish]).cards[0];
+assert.equal(aim.kind,'decision-aim');
+assert.equal(aim.line,'For wax versus oil, your stated aim is durability outdoors.');
+assert.equal(makeChoices([{...finish,text:'Compare Wax against Oil, aiming for durability outdoors'}]).cards[0].key,aim.key);
+assert.notEqual(makeChoices([{...finish,text:'Compare wax with oil, aiming for easy cleaning.'}]).cards[0].key,aim.key);
+assert.notEqual(makeChoices([{...finish,text:'Compare oil against wax, aiming for durability outdoors.'}]).cards[0].key,aim.key);
+const pair = {id:'trim',text:'Choose between wood and metal, aiming to make the frame lighter.'};
+assert.equal(select(make(pair)),null);
+const original = makeChoices([pair]).cards[0];
+const rearranged = {...pair,text:'Pick between metal or wood, aiming to make the frame lighter'};
+assert.equal(makeChoices([rearranged]).cards[0].key,original.key);
+const heard = {...priorChoice,text:original.line,
+  observationChoice:{key:original.key,reading:fingerprint(JSON.stringify([priorChoice.date,original.line,original.key]))}};
+assert.equal(chosenOrdinary(makeChoices([rearranged],[heard]).cards,null).kind,'orientation');
+assert.equal(chosenOrdinary(makeChoices([{...rearranged,text:'Pick between metal or bamboo, aiming to make the frame lighter'}],[heard]).cards,null).kind,'decision-aim');
+assert.equal(chosenOrdinary(makeChoices([{...finish,text:'Compare wax with oil'}, {id:'other',text:'Check whether the clips fit the narrow rail'}]).cards,null).kind,'question');
+console.log('97 typed state, freshness, novelty and broad fallback checks passed.');

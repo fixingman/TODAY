@@ -114,18 +114,30 @@ function writerContext(evidence) {
   });
 }
 
+function fallbackLine(evidence) {
+  if (!writerContext(evidence)) return '';
+  return 'Before the deadline, the recorded Calendar gaps are shorter than the uninterrupted stretch “'+evidence.label+'” calls for.';
+}
+
 const WRITER_INSTRUCTION = 'Calendar is optional support for the same task, not a separate message or an agenda. ' +
   'Use only the supported relationship if it adds a meaningful perspective; otherwise ignore it and write the ordinary morning line. ' +
   'If you use it, retain the task label so the person can identify the task. Keep the relationship tentative: recorded commitments are not attendance or actual availability. ' +
   'Do not add event details, counts, time slots, dependencies, urgency or advice about rescheduling. Never move or transfer the task’s deadline. ' +
-  'Acknowledge the person’s stated need without pressure or an attendance verdict. The choice stays theirs.';
+  'Acknowledge the person’s stated need without pressure or an attendance verdict. If you mention the Calendar, state that its recorded gaps are shorter than the task needs. Do not propose finding a slot the projection does not establish or compare this schedule with other days. The choice stays theirs.';
 
 function writerTextIsBounded(evidence, text) {
   if (!evidence || typeof text !== 'string' || !text.trim()) return false;
   // These are conservative negative checks, not a semantic correctness proof.
   // A line may ignore Calendar entirely; no sentence or forced template is added.
+  if (/\b(?:tighter|fuller|busier|lighter|more open|more packed) than usual\b|\btighter fit than it looks\b|\bharder part to find\b|\bworth claiming\b/i.test(text)) return false;
+  if (/\b(?:your|the) (?:morning|afternoon|day) (?:is|looks|seems) (?:wide )?open\b/i.test(text)) return false;
+  const usesCalendar = /\b(?:calendar|schedule|gaps?|fragmented|recorded commitments)\b/i.test(text);
+  // A schedule observation must carry the qualified comparison. A description
+  // of a tight calendar followed by planning advice does not convey it.
+  if (usesCalendar && !/\b(?:shorter (?:gaps?|intervals?|windows?)|(?:gaps?|intervals?|windows?)[^.!?]{0,60}\bshorter)\b/i.test(text)) return false;
   if (/\b(?:calendar|schedule|gaps?|uninterrupted|fragmented|recorded commitments)\b/i.test(text)) {
     if (!text.toLowerCase().includes(evidence.label.toLowerCase())) return false;
+    if (/\b(?:(?:look(?:ing)?|spot(?:ting)?|find(?:ing)?|claim(?:ing)?|grab(?:bing)?|reserv(?:e|ing)|block(?:ing)?(?: off)?) (?:for )?(?:an? |the |that |your )?(?:window|stretch|gap|[1-9]\d{0,2} minutes)|(?:day|morning|afternoon) fills (?:up|in))\b/i.test(text)) return false;
     if (/\b(?:free|available|availability|busy|packed|attend\w*|reschedul\w*|move|postpone|later|urgent|urgency|overdue|must|should|need to|have to|won.t fit|cannot fit|can.t fit)\b/i.test(text)) return false;
     const clocks = text.match(/\b\d{1,2}:\d{2}\b/g) || [];
     if (clocks.some(clock => clock !== evidence.deadlineLabel)) return false;
@@ -137,7 +149,7 @@ function writerTextIsBounded(evidence, text) {
 }
 
 const api = Object.freeze({ constraint, buildEvidence,
-  writerContext, writerInstruction: WRITER_INSTRUCTION, writerTextIsBounded });
+  writerContext, fallbackLine, writerInstruction: WRITER_INSTRUCTION, writerTextIsBounded });
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.Today.define('calendar-nudge-policy', api);
 })(typeof globalThis === 'object' ? globalThis : this);

@@ -368,6 +368,11 @@ try {
   });
   assert.equal(offlineCalendarPolicy, 45);
   console.log('  ✓ the lazy Calendar evidence policy loads from the service-worker cache offline');
+  assert.equal(await page.evaluate(async () => {
+    await import('/assets/nudge-evidence.js');
+    return typeof Today.use('nudge-evidence').ordinaryChoices;
+  }), 'function');
+  console.log('  ✓ the lazy morning evidence policy loads from the service-worker cache offline');
   assert.equal(await page.evaluate(async()=>{await import('/assets/reflection-wording.js');return typeof Today.use('reflection-wording').render;}),'function');
   console.log('  ✓ optional feeling-wording controls load from the service-worker cache offline');
   assert.equal(await page.evaluate(async()=>{await import('/assets/enrichment-feedback.js');return typeof Today.use('enrichment-feedback').create;}),'function');

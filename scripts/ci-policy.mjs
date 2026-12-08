@@ -233,7 +233,9 @@ export const GROUPS = {
   },
   "nudge": {
     "files": [
-      "assets/nudge.js"
+      "assets/nudge.js",
+      "assets/nudge-evidence.js",
+      "scripts/fixtures/nudge-evidence-checks.mjs"
     ],
     "suites": [
       "nudge-test",

@@ -138,6 +138,22 @@ Morning nudge strip (before noon) shows yesterday's review if available. Falls b
 
 **Two tracks since v2.80.0.** `_fetchDayNudgeAI` first calls `_fetchPoolNudge()` (Observation Pool, below). If a candidate survives the gate, the model receives *evidence + the code-owned supported insight only* — the facts table below is never sent, because selection and interpretation already happened in code. Otherwise the task-reading path below runs unchanged. Both outputs pass `_observationTextIsGrounded(text, 30)`; a rejected line falls back to the rule-based strip rather than showing a claim about who the user is. The shown line is recorded to `appMemory.spokenLines` — with its `kind` on the pool track, without one on the task-reading track. Candidates are rare by construction, so most mornings still take the task-reading path.
 
+### Typed morning observations
+
+With the task-clash trial off, the morning nudge can select a code-qualified observation from current manual or Trello records. Recent focus requires both an existing session count and recent task activity. A return from Soon requires the recorded source and a recent zone change. Explicit handoffs need two current tasks that name the same artifact and recipient. A stated choice must include its aim, and a checklist observation requires a same-day Trello cache. The existing Calendar and history adapters retain their projections. Sunday keeps its own policy.
+
+Only the selected observation and its limits go to the writer. Existing observation-choice attribution stores a fingerprint per accepted reading, with no new backup fields. Matching unchanged evidence is withheld for fourteen days and a pending candidate must still match the active snapshot. If there is no unique supported candidate, the ordinary reader remains available. It retains task, Trello, Soon, prior work and pattern input. Yesterday is projected as an aggregate without a carryover total. Tentative or passed clock times are labeled locally and the response checks known inferred deadline, waiting, and carryover claims. Ordinary generation can return an independent lower-scope alternate in the same response. Use it only when the primary is rejected and it clears both output checks. Those checks do not prove arbitrary free-text entailment.
+
+### Verified observations and fallbacks
+
+On an ordinary morning with a tentative or passed time, an explicit choice or question, or a plausible false link between current tasks, code builds a short list of observations from current records. The model can select an observation ID. It cannot provide replacement prose for that selection. An unknown ID or unreadable reply chooses the first eligible local observation. The source and account must still match before it is saved. The existing broad writer handles other mornings. When its two structured drafts make unsupported claims, the app can recover from the local list. An approved local line uses the normal strip, About and vote record.
+
+For those verified choices, unheard decisions and open questions rank ahead of timing, recipient reminders and list recaps. The reader offers only the strongest unheard group to the provider. A source-bound observation fingerprint and a legacy exact-line match suppress a duplicate for seven days, or fourteen if that line was marked “not really”. Changed evidence gets a different fingerprint. If the list only has repeats, prefer a quiet local orientation and keep a reading available. This uses the existing spoken-line attribution and adds no history field.
+
+A pair of named options with an explicit aim earns a more specific observation than a plain comparison. For this family, the fingerprint includes the options and the stated aim. Swapping the order of alternatives in a choice, or changing the choice verb, casing or final punctuation, does not re-open it. Changing an option or the stated aim can re-open it. A directional comparison preserves the order of its reference and subject.
+
+A wording failure does not invalidate current typed or Calendar evidence. The app can render a bounded sentence from that evidence without another provider request. If the Calendar evidence itself has changed, discard it and use the existing ordinary path. Transient failures keep the existing immediate strip fallback and retry policy. Sunday retains its separate eligibility.
+
 ### Facts sent to the AI (v2.43.x) — task-reading track
 
 | Block | Content |
