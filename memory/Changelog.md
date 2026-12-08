@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Ground morning nudges in recorded work (app v3.18.9)
+
+Build candidate observations from typed current tasks and fresh Trello records, with source checks and repeat suppression through the existing observation-choice attribution. Keep the existing observation pool, Calendar and Sunday ownership. Remove aggregate carryover from ordinary AI context and guard tested unsupported time, age and waiting claims. Use a separately checked alternate from the same ordinary response when the primary makes an unsupported inference. Keep Calendar wording within its recorded gap comparison. Use verified observation IDs and local recovery when the evidence supports a reading but the model wording misses. Prefer previously unheard decisions and questions before simple recaps, and avoid repeating unchanged recent observations. Use explicit criteria for choices and avoid resurfacing unchanged alternatives after superficial edits. The nudge suite covers the evidence rules, source changes, fallback delivery and votes.
+
 ## Wait until startup accepts clicks to show the error dot (BUG-183) (app v3.18.8)
 
 The desktop dot could appear during startup while the document was still inert. Keep recording errors and reveal the dot when startup enables input. Verified in standalone Chromium with a startup error and real pointer clicks after initialization.
