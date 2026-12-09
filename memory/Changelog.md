@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Give Space to Breathe on the active Focus row (app v3.18.12)
+
+Keep keyboard completion on the explicit checkbox and outside Focus. Return keyboard Focus exits to the list without a visible highlight. Outside Focus, keyboard completion advances to the next open row or the add field when the list is done. Cover pause, resume, completion and Tab in the browser fixture.
+
 ## Recover morning readings from verified facts (app v3.18.11)
 
 Keep valid task titles intact in the local sentence and apply the common safety and length checks. If that sentence cannot be used, recover with a different specific, current observation without sending another request. An empty, unreadable or rejected plain-text reply from the broad writer can also recover from a current specific fact. Cover the strip, About and a single feedback record in the browser fixture.
