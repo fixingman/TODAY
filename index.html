@@ -10,7 +10,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>TODAY</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" as="font" type="font/woff2" crossorigin
@@ -2728,9 +2728,9 @@
       display: none;
     }
     
-    /* iOS auto-zooms the page when a focused input's font-size is under 16px —
-       the viewport meta cannot prevent it without maximum-scale (an a11y cost).
-       Every focusable text input gets 16px (--text-lg) on mobile instead. */
+    /* iOS auto-zooms the page when a focused input's font-size is under 16px.
+       maximum-scale=1.0 is now in the viewport meta (pinch zoom disabled), but
+       keeping inputs at 16px still avoids the focus-zoom jolt. */
     .add-task-input, .habit-input, .habit-edit-input, .ai-key-input,
     #meetingNamePromptInput, #meetingNameInput {
       font-size: var(--text-lg);
