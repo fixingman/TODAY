@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Recover morning readings from verified facts (app v3.18.11)
+
+Keep valid task titles intact in the local sentence and apply the common safety and length checks. If that sentence cannot be used, recover with a different specific, current observation without sending another request. An empty, unreadable or rejected plain-text reply from the broad writer can also recover from a current specific fact. Cover the strip, About and a single feedback record in the browser fixture.
+
 ## Bring verified task clashes into the regular morning nudge (app v3.18.10)
 
 Retire the Claude-only task-clash picker. Compare explicit pickup or availability times with cutoffs for the same item in the regular verified observation selection. Preserve the morning voice setting and existing feedback records. Guard ambiguous, stale and resolved task pairs in the evidence and browser checks. Wait for the Habits panel close control in the sidebar focus check.
