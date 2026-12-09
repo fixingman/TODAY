@@ -634,10 +634,17 @@ window._startNudge = (function() {
     async function _fetchTypedNudge(key, state, card, evidence, feedbackPolicy, select, epoch) {
       const connections = Today.use('connections');
       const provider = connections._aiGetProvider(), voice = connections._getNudgeVoice();
-      let adopted = false;
+      let adopted = false, alternate = null;
+      const localLine = candidate => {
+        const line = evidence.qualifiedLine(candidate);
+        // Model inference checks can mistake words inside a source quote for a new claim.
+        return _responseVerdict(line)==='accepted' && !/[!\r\n]/.test(line) ? line : '';
+      };
+      const next = () => select(localLine);
       const current = () => epoch === _nudgeEpoch && state.date === _localISO() &&
         connections._aiGetKey() === key && connections._aiGetProvider() === provider &&
-        connections._getNudgeVoice() === voice && (adopted || select()?.key === card.key);
+        connections._getNudgeVoice() === voice &&
+        (adopted || select()?.key === card.key && (!alternate || next()?.key === alternate.key));
       const {kind,subject,facts,limits} = card;
       const response = await _requestNudgeAI({
         provider, apiKey:key,
@@ -648,14 +655,17 @@ window._startNudge = (function() {
       },'task-observation',state,true,current);
       if (!current() || response.retryable || response.status==='http-error') return {...response,current};
       const modelLine = response.status==='accepted' && evidence.wordingAllows(response.text,card);
-      const text = modelLine ? response.text : evidence.qualifiedLine(card);
-      if (_responseVerdict(text)!=='accepted' || !evidence.wordingAllows(text,card)) {
+      let text = modelLine ? response.text : localLine(card);
+      if (!text) {
         _generationEvent(state,'task-observation','rejected-observation-text');
-        return {status:'rejected-observation-text',retryable:false};
+        alternate = next();
+        if (!alternate) return {status:'rejected-observation-text',retryable:false};
+        text = localLine(alternate);
       }
       if (!modelLine) _generationEvent(state,'task-observation','local-observation');
+      const observationKey = (alternate || card).key;
       return {status:'accepted',text,retryable:false,current,observationChoice:{
-        key:card.key,reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,text,card.key])),
+        key:observationKey,reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,text,observationKey])),
       }, adopt:() => { adopted = true; }};
     }
 
@@ -674,19 +684,22 @@ window._startNudge = (function() {
         if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
-        const select = () => evidence.select({
+        const select = accept => evidence.select({
           tasks:_currentMorningTasks(),
           cards:trelloTasks.filter(task=>!doneIds.has(task.id)).slice(0,8),
           now:Date.now(),today:_localISO(),history:appMemory.spokenLines,
           freshCards:safeJSON('today_trello_cache',{})?.date === new Date().toDateString(),
           fingerprint:feedbackPolicy?.fingerprint,
-        });
+        },accept);
         const pool = allowCalendar ? _pickMorningPoolCandidate() : null;
         const typed = allowCalendar ? select() : null;
+        let typedFailure;
         if (typed && (typed.kind !== 'checklist' || !pool && !support)) {
-          return await _fetchTypedNudge(key,state,typed,evidence,feedbackPolicy,select,epoch);
+          const result = await _fetchTypedNudge(key,state,typed,evidence,feedbackPolicy,select,epoch);
+          if (result.status !== 'rejected-observation-text') return result;
+          typedFailure = result;
         }
-        const pooled = await _fetchPoolNudge(key, state, pool);
+        const pooled = typedFailure ? null : await _fetchPoolNudge(key, state, pool);
         if (pooled?.status === 'accepted' || pooled?.retryable || pooled?.status === 'http-error' || pooled?.status === 'stale-request') return pooled;
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const todayStr = _localISO();
@@ -803,12 +816,13 @@ window._startNudge = (function() {
           && Today.use('connections')._aiGetKey()===key
           && Today.use('connections')._aiGetProvider()===ordinaryBody.provider
           && JSON.stringify(matchingChoice())===JSON.stringify(listChoices.cards);
-        const chooseObservation = data => {
+        const chooseObservation = (data, specificOnly = false) => {
           if (!selectionIsCurrent()) return {status:'stale-request',retryable:false};
-          const valid = listChoices.cards.filter(card=>_responseVerdict(card.line)==='accepted');
+          const valid = listChoices.cards.filter(card=>_responseVerdict(card.line)==='accepted'
+            && (!specificOnly || !card.repeated && card.kind!=='listed' && card.kind!=='orientation'));
           const picked = evidence.chosenOrdinary(valid,data);
           if (!picked) return {status:'empty-response',retryable:false};
-          _generationEvent(state,'task','verified-observation');
+          _generationEvent(state,'task',specificOnly ? 'local-observation' : 'verified-observation');
           const observationChoice = picked.key ? {key:picked.key,
             reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,picked.line,picked.key]))} : undefined;
           return {status:'accepted',text:picked.line,retryable:false,current:selectionIsCurrent,observationChoice};
@@ -847,6 +861,10 @@ window._startNudge = (function() {
           'Prefer a stated choice, a separate commitment, or a tentative plan when worth noticing.\n' +
           JSON.stringify(evidence.offeredOrdinary(listChoices.cards).map(({id,kind,basis,line})=>({id,kind,basis,line})))
         }]} : { ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] };
+        if (typedFailure) {
+          const local = chooseObservation(null,true);
+          return local.status==='empty-response' ? typedFailure : local;
+        }
         let result = await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
           state,true,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
         if (result.status === 'accepted' && !evidence.broadAllows(result.text,morningTasks,Date.now())) {
@@ -870,9 +888,15 @@ window._startNudge = (function() {
             return _fetchDayNudgeAI(review, cards, state, false);
           }
         }
-        const unsuitable = result.status==='rejected-inferred-evidence' ||
-          canSelect && ['empty-response','unreadable-response','rejected-grounding'].includes(result.status);
-        if (!support && unsuitable && selectionIsCurrent()) return chooseObservation(null);
+        const rejectedDraft = result.status==='rejected-inferred-evidence';
+        const missingWording = ['empty-response','unreadable-response','rejected-grounding'].includes(result.status);
+        if (!support && (rejectedDraft || missingWording) && selectionIsCurrent()) {
+          // A broad reply without usable prose can still leave a specific fact
+          // worth showing. Keep a thin list quiet when it has no such fact.
+          const specificOnly = !canSelect && !rejectedDraft;
+          const local = chooseObservation(null,specificOnly);
+          if (!specificOnly || local.status!=='empty-response') return local;
+        }
         return result;
       } catch (e) {
         _generationEvent(state, 'generation', 'internal-error');

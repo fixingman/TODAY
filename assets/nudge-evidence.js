@@ -28,7 +28,7 @@ function decisionDetails(subject) {
   return {kind:purpose ? 'decision-aim' : kind,line,signal:[kind,options,normalize(purpose)]};
 }
 
-function select({tasks=[], cards=[], now, today, freshCards, history=[], fingerprint}) {
+function select({tasks=[], cards=[], now, today, freshCards, history=[], fingerprint}, accept = () => true) {
   if (typeof fingerprint !== 'function') return null;
   const candidates = [];
   const add = (kind, item, subject, facts, limits, signal) => {
@@ -37,7 +37,8 @@ function select({tasks=[], cards=[], now, today, freshCards, history=[], fingerp
       && row.date <= today && Date.parse(today)-Date.parse(row.date) <= 14*DAY
       && row.observationChoice?.key === key
       && row.observationChoice.reading === fingerprint(JSON.stringify([row.date,row.text,key])));
-    if (!repeated) candidates.push({kind,key,subject,facts,limits});
+    const candidate = {kind,key,subject,facts,limits};
+    if (!repeated && accept(candidate)) candidates.push(candidate);
   };
   for (const task of tasks) {
     const subject = clean(task.text);
@@ -265,7 +266,7 @@ function chosenOrdinary(cards, data) {
 }
 
 function qualifiedLine(card) {
-  const subject = shortSubject(card.subject);
+  const subject = clean(card.subject);
   if (!subject) return '';
   switch (card.kind) {
     case 'return': return '“'+subject+'” is back from Soon and on your list again.';

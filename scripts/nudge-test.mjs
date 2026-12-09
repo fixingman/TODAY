@@ -417,13 +417,21 @@ try {
     }
     ok('regular writer verifies same-item timing, fences edits and saves one vote with a former trial preference');
 
-    for (const scenario of ['accepted','edited','already-spoken','expired','tentative','waiting','carryover','unsupplied-opening','last-minute-guess','alternate','alternate-unfounded','primary-kept','selection','bad-selection','selection-edited','selection-unreadable','selection-repeated','decision-aim','typed-fallback']) {
+    for (const scenario of ['accepted','edited','already-spoken','expired','tentative','waiting','carryover','unsupplied-opening','last-minute-guess','alternate','alternate-unfounded','primary-kept','broad-empty','broad-rejected','broad-unreadable','selection','bad-selection','selection-edited','selection-unreadable','selection-repeated','decision-aim','typed-fallback','typed-quoted-today','typed-long-title','typed-next-record','typed-next-fact']) {
       const {page,errors}=await openPage();
       const result=await page.evaluate(async scenario=>{
         const date=_localISO(), now=Date.now();
         localStorage.setItem('today_ai_key_claude','test-key');
         localStorage.removeItem('day_nudge_dismissed_'+date);
-        const focus={id:'manual_'+now,text:'Sketch entryway shelves',focusSessions:1,lastActive:now-60000};
+        const title = {
+          'typed-quoted-today':'Sketch entryway shelves for today',
+          'typed-long-title':'Sketch the low oak shelves by the west wall and trace the trim edge',
+        }[scenario] ?? (['typed-next-fact','typed-next-record'].includes(scenario)
+          ? 'Sketch the low oak shelves by the west wall and trace the trim edge and add the depth and the height and the width to the last view on the next page'
+          : 'Sketch entryway shelves');
+        const focus={id:'manual_'+now,text:title,focusSessions:1,lastActive:now-60000};
+        const secondFocus={id:'manual_'+(now-1),text:'Plan cable routing',focusSessions:1,lastActive:now-60000};
+        if (scenario==='typed-next-record') Object.assign(focus,{returnedFrom:'soon',zoneChangedAt:new Date(now-60000).toISOString()});
         const samples={
           expired:['Flyer needs 30 uninterrupted minutes; send before 00:01.','Finish the flyer before 00:01 today.'],
           tentative:['Maybe review the draft before 14:00','The draft is due before 14:00.'],
@@ -436,6 +444,9 @@ try {
           alternate:['Review the score','The score carried over from yesterday.'],
           'alternate-unfounded':['Review the score','The score carried over from yesterday.'],
           'primary-kept':['Review the score','The score is here for a read whenever it suits you.'],
+          'broad-empty':['Booklet draft needs 35 uninterrupted minutes',''],
+          'broad-rejected':['Booklet draft needs 35 uninterrupted minutes',"You're the kind of person who avoids obligations."],
+          'broad-unreadable':['Booklet draft needs 35 uninterrupted minutes',''],
           selection:['Review painting storage','Sam is waiting for you.'],
           'bad-selection':['Review painting storage','Sam is waiting for you.'],
           'selection-edited':['Review painting storage','Sam is waiting for you.'],
@@ -444,10 +455,11 @@ try {
           'decision-aim':['Compare wax with oil, aiming for durability outdoors.','Wax is the faster option.'],
         };
         manualTasks=samples[scenario] ? [{id:'manual_'+now,text:samples[scenario][0]}] : [focus];
+        if (scenario==='typed-next-record') manualTasks.push(secondFocus);
         if (['selection','bad-selection','selection-edited','selection-unreadable'].includes(scenario)) {
           manualTasks.push({id:'manual_'+(now-1),text:'Send the painting class reminder to Sam'});
         }
-        if (scenario==='selection-repeated') {
+        if (scenario==='selection-repeated' || scenario==='typed-next-fact') {
           manualTasks.push({id:'manual_'+(now-1),text:'Check whether the clips fit the narrow rail'});
         }
         doneIds.clear(); pastTasks=[]; trelloTasks=[]; appMemory.taskOutcomes=[]; appMemory.spokenLines=[];
@@ -467,12 +479,12 @@ try {
           appMemory.spokenLines.push(row);
         }
         let call, requests=0;
-        const line=scenario==='typed-fallback' ? 'You put focus time into the entryway shelves today.' : samples[scenario]?.[1] ?? 'You have already given the entryway shelves some focus time.';
+        const line=scenario.startsWith('typed-') ? 'You put focus time into the entryway shelves today.' : samples[scenario]?.[1] ?? 'You have already given the entryway shelves some focus time.';
         window.fetch=async (_url,opts)=>{
           call=JSON.parse(opts.body);
           requests++;
           if (scenario==='selection-edited') manualTasks[0]={...manualTasks[0],text:'Check the sink tap'};
-          if (scenario==='selection-unreadable') return {ok:true,json:async()=>{throw new SyntaxError('Unreadable fixture');}};
+          if (['selection-unreadable','broad-unreadable'].includes(scenario)) return {ok:true,json:async()=>{throw new SyntaxError('Unreadable fixture');}};
           if (['selection','bad-selection','selection-edited','selection-repeated'].includes(scenario)) {
             return {ok:true,json:async()=>({observation:scenario==='bad-selection'?'invented-id':'task-0',
               reading:'Storage must be checked before the reminder goes to Sam.'})};
@@ -504,12 +516,19 @@ try {
           'last-minute-guess':'On your list this morning is “Print the next meeting agenda”.',
           alternate:'You have a score on the list, with room to decide what to make of it.',
           'alternate-unfounded':'On your list this morning is “Review the score”.',
+          'broad-empty':'“Booklet draft” calls for an uninterrupted stretch.',
+          'broad-rejected':'“Booklet draft” calls for an uninterrupted stretch.',
+          'broad-unreadable':'“Booklet draft” calls for an uninterrupted stretch.',
           selection:'Your list names Sam as the recipient for the painting class reminder.',
           'bad-selection':'Your list names Sam as the recipient for the painting class reminder.',
           'selection-unreadable':'Your list names Sam as the recipient for the painting class reminder.',
           'selection-repeated':'The question on your list is whether the clips fit the narrow rail.',
           'decision-aim':'For wax versus oil, your stated aim is durability outdoors.',
           'typed-fallback':'You have already given “Sketch entryway shelves” some recorded focus.',
+          'typed-quoted-today':'You have already given “Sketch entryway shelves for today” some recorded focus.',
+          'typed-long-title':'You have already given “Sketch the low oak shelves by the west wall and trace the trim edge” some recorded focus.',
+          'typed-next-record':'You have already given “Plan cable routing” some recorded focus.',
+          'typed-next-fact':'The question on your list is whether the clips fit the narrow rail.',
         }[scenario] ?? (['edited','selection-edited'].includes(scenario) ? null : line);
         if (!Today.use('sidebar').isOpen('about')) Today.use('sidebar').open('about');
         await Today.use('about').renderInfoStats();
@@ -519,9 +538,16 @@ try {
           scoped:!typed || !JSON.stringify(call.messages).includes(focus.id),
           delivery:current===expected,
           about:about===expected,
+          strip:!['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) ||
+            document.querySelector('#dayNudge .nudge-text')?.textContent===expected,
           oneSpoken:appMemory.spokenLines.filter(entry=>entry.date===date && entry.surface==='morning nudge').length===(expected?1:0),
           oneRequest:requests===1,
-          attributed:!['accepted','selection-repeated'].includes(scenario) || !!row?.observationChoice?.reading,
+          broadWriterUsed:!scenario.startsWith('broad-') || call.messages[0].content.includes('Return a JSON object with reading and alternate'),
+          attributed:!(['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) || ['accepted','selection-repeated'].includes(scenario))
+            || !!row?.observationChoice?.reading,
+          alternateAttributed:scenario!=='typed-next-record' || row?.observationChoice?.key===Today.use('nudge-evidence').select({
+            tasks:[secondFocus],now,today:date,fingerprint:Today.use('feedback-policy').fingerprint,
+          })?.key,
           repeatedNotOffered:scenario!=='selection-repeated' ||
             !call.messages[0].content.split('whose value is the exact ID of a listed option.').at(-1)
               .includes('Your list leaves a choice between paper tags and wooden tags.'),
