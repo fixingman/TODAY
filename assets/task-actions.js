@@ -88,9 +88,19 @@ window._startTaskActions = (function() {
         if (checkEl) {
           const id = checkEl.dataset.taskid;
           if (id) {
+            const row = checkEl.closest('.task[data-taskid]');
+            const keyboardCheck = e.detail === 0 && row?.contains(document.activeElement);
             // Focus mode owns completion teardown before the shared mutation path.
-            if (window._focusOnCheck && window._focusOnCheck(id)) return;
+            if (window._focusOnCheck && window._focusOnCheck(id, keyboardCheck)) return;
             toggleDone(id);
+            if (keyboardCheck && doneIds.has(id) && row.contains(document.activeElement)) {
+              const rows = [...row.parentElement.querySelectorAll('.task[data-taskid]')];
+              const index = rows.indexOf(row);
+              const nearest = [...rows.slice(index + 1), ...rows.slice(0, index).reverse()]
+                .find(item => !item.matches('.done,.removing') && !item.closest('[inert],[hidden]') &&
+                  item.getClientRects().length);
+              (nearest || document.getElementById('newTask'))?.focus();
+            }
           }
           return;
         }

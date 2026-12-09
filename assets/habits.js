@@ -371,7 +371,7 @@
       setTimeout(() => { check.style.opacity = ''; check.style.transition = ''; }, _motionDuration('--dur-exit') * 2);
     }
 
-    function toggleHabitDone(id) {
+    function toggleHabitDone(id, keyboardCheck = false) {
       if (!habitCompletions[id]) habitCompletions[id] = [];
       const today   = _habitTodayISO();
       const i       = habitCompletions[id].indexOf(today);
@@ -386,7 +386,7 @@
 
       // If this habit is currently in focus mode, close the UI cleanly — same
       // transition as checking a task during focus (log session, collapse timer).
-      if (isNowDone && window._focusOnCheck) window._focusOnCheck(id);
+      if (isNowDone && window._focusOnCheck) window._focusOnCheck(id, keyboardCheck);
 
       // Surgical DOM — never rebuild the list, just patch the affected row
       const el = document.querySelector('.habit[data-habit-id="' + id + '"]');
@@ -550,7 +550,7 @@
       });
       Today.ui.register('click', 'habits.new', toggleHabitInput);
       Today.ui.register('click', 'habits.edit', toggleHabitEditMode);
-      Today.ui.register('click', 'habits.toggle-done', (_event, button) => toggleHabitDone(button.dataset.habitId));
+      Today.ui.register('click', 'habits.toggle-done', (event, button) => toggleHabitDone(button.dataset.habitId, event.detail === 0));
       Today.ui.register('keydown', 'habits.input-key', handleHabitKey);
     }
 

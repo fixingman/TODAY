@@ -63,7 +63,7 @@ window._startFocus = (function() {
 
 
 
-  window._focusOnCheck = function(taskId) {
+  window._focusOnCheck = function(taskId, keyboardCheck = false) {
 
     if (taskId !== uiTaskId && (!taskStates[taskId] || taskStates[taskId].rem >= TOTAL)) return false;
     if (taskId !== uiTaskId && !taskStates[taskId]) return false;
@@ -87,7 +87,7 @@ window._startFocus = (function() {
       uiTaskEl.dataset.habitId === taskId
     );
     if (isUiEl) {
-      closeUI(true);
+      closeUI(true, keyboardCheck && uiTaskEl.contains(document.activeElement));
     } else {
 
       _trackFocusTime(taskId);
@@ -730,7 +730,8 @@ window._startFocus = (function() {
   }
 
 
-  function closeUI(doResetState) {
+  function closeUI(doResetState, returnToList = false) {
+    const returnList = returnToList ? uiTaskEl?.closest('[role="list"]') : null;
     clearTimeout(tickHandle);
     _resetCopyFeedback(uiTaskEl);
     timerEl.classList.remove('open');
@@ -864,6 +865,11 @@ window._startFocus = (function() {
     uiTaskEl = null;
     uiTaskId = null;
     window._focusUIActive = false;
+    if (returnList?.isConnected) {
+      returnList.tabIndex = -1;
+      returnList.setAttribute('data-focus-return', '');
+      returnList.focus({preventScroll:true});
+    }
     if (closingTaskId && window._a11yAnnounce) _a11yAnnounce('Focus ended.');
 
   }
@@ -1251,8 +1257,12 @@ window._startFocus = (function() {
     const inInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
     const onRow = active?.matches?.('.task[data-taskid],.habit[data-habit-id]');
     const onControl = active?.closest?.('button,a,[role="button"]');
-    if (e.code === 'Space' && !inInput && !onRow && !onControl) { e.preventDefault(); toggle(); }
-    if (e.code === 'Escape') { closeUI(false); }
+    if (e.code === 'Space' && !e.shiftKey && !e.altKey && !inInput &&
+        (!onRow || active === uiTaskEl) && !onControl) {
+      e.preventDefault();
+      if (!e.repeat) toggle();
+    }
+    if (e.code === 'Escape') { closeUI(false, true); }
   });
 
   //

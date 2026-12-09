@@ -578,13 +578,16 @@ try {
 
     // 5. Space to pause — #focusPaused gets class 'show'.
     {
-      const { page, errors } = await openPage();
+      const { page, errors } = await openPage({extraSeed:{today_manual:JSON.stringify([
+        {id:'manual_t1',text:'Write the tests'},
+        {id:'manual_t2',text:'Review the tests'},
+      ])}});
       await page.click('.task-text');
       await page.waitForFunction(
         () => document.querySelector('.focus-timer.open') !== null,
         { timeout: 3000 }
       );
-      await page.focus('#focusTime');
+      await page.focus('.task.focused');
       await page.keyboard.press('Space');
       // Allow one frame for setPaused to update the DOM
       await page.waitForFunction(
@@ -593,9 +596,30 @@ try {
       );
       const r = await page.evaluate(() => ({
         pausedLabelVisible: document.getElementById('focusPaused')?.classList.contains('show') === true,
+        taskStillOpen: !doneIds.has('manual_t1') && document.querySelector('.focus-timer.open') !== null,
       }));
       await expectAll('space to pause', { ...r, noErrors: !errors.length });
-      ok('space to pause: #focusPaused gets class "show"');
+      await page.focus('#focusTime');
+      await page.keyboard.press('Space');
+      await page.waitForFunction(()=>!document.getElementById('focusPaused')?.classList.contains('show'));
+      await page.focus('.task.focused .task-check');
+      await page.keyboard.press('Space');
+      await page.waitForFunction(()=>doneIds.has('manual_t1'));
+      await page.waitForFunction(()=>{
+        const complete = document.querySelector('.task.done[data-taskid="manual_t1"]');
+        return complete && !complete.classList.contains('focused') && !complete.contains(document.activeElement)
+          && document.activeElement.id === 'manualList'
+          && getComputedStyle(document.activeElement).outlineStyle === 'none';
+      });
+      await page.keyboard.press('Space');
+      await expectAll('Space after Focus leaves the next task open', {nextOpen:await page.evaluate(()=>!doneIds.has('manual_t2'))});
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(()=>document.querySelector('#manualList').contains(document.activeElement) &&
+        document.activeElement.id!=='manualList' && document.activeElement.matches(':focus-visible'));
+      await page.focus('.task[data-taskid="manual_t2"]');
+      await page.keyboard.press('Space');
+      await page.waitForFunction(()=>doneIds.has('manual_t2') && document.activeElement.id==='newTask');
+      ok('Space pauses and resumes Focus, then a keyboard check returns to the list without a highlight');
       await page.close();
     }
 
@@ -618,6 +642,7 @@ try {
       const r = await page.evaluate(() => ({
         timerClosed:    !document.querySelector('.focus-timer.open'),
         sessionCleared: localStorage.getItem('today_focus_session') === null,
+        neutralFocus: document.activeElement.id==='manualList' && getComputedStyle(document.activeElement).outlineStyle==='none',
       }));
       await expectAll('escape closes timer', { ...r, noErrors: !errors.length });
       ok('escape closes timer: .focus-timer.open gone, today_focus_session cleared');

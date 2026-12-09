@@ -140,7 +140,10 @@
     }
 
     if (e.key === ' ') {
+      if (e.defaultPrevented || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (window._focusUIActive && row.classList.contains('focused')) return;
       e.preventDefault();
+      if (e.repeat) return;
       const check = row.querySelector('.task-check,.habit-check');
       if (check) check.click();
     }

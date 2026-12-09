@@ -38,7 +38,7 @@
 - Delete button: `×`, appears on row hover (desktop), opacity 0→1
 - Link arrow: ↗ (`.task-link`) — opens `task.url` in new tab. Trello tasks get URL from API; manual tasks extract URL from input at creation. Title: "Open in Trello" or "Open link"
 - Done state: strikethrough and 25% row opacity to deliberately reduce completed-task noise; names/state remain available to assistive technology, but visible text/control contrast is an accepted exception
-- Keyboard: focus the row; Enter starts focus, Space toggles completion, Option+Up/Down reorders and persists
+- Keyboard: Enter starts Focus from a task row. Space toggles completion outside Focus and starts or ends Breathe on the active Focus row. Space on the checkbox toggles completion. A keyboard exit from Focus returns to the list without a highlighted row. A keyboard check outside Focus moves to the next open task, the previous open task if needed, or the add field. Option+Up/Down reorders and persists.
 - Completion particles receive checkbox client coordinates; the celebration canvas converts them to its backing-buffer coordinates so mobile viewport sizing cannot offset the visible burst
 - Runtime ownership: `assets/task-actions.js` owns delegated copy/check/delete activation, copy feedback, mutations, aggregate task stats, and the progress favicon. Re-rendered manual/Trello rows require no per-row listener rebinding.
 - Exploration keeps task connections inside its own views; it never appends an inline CTA to a daily task row.
