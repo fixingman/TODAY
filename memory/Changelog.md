@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Rebalance CI shards with current suite timings (engineering, app v3.18.12 unchanged)
+
+Use the median suite duration from four completed Linux dev runs that executed all 72 functional suites. Replaying a fifth run estimates 160 seconds for the slowest shard, down from 190 seconds. The change updates scheduling weights only.
+
 ## Give Space to Breathe on the active Focus row (app v3.18.12)
 
 Keep keyboard completion on the explicit checkbox and outside Focus. Return keyboard Focus exits to the list without a visible highlight. Outside Focus, keyboard completion advances to the next open row or the add field when the list is done. Cover pause, resume, completion and Tab in the browser fixture.
