@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## focus-test allows 30 s for a test page to start on a busy CI runner (engineering, app v3.19.1 unchanged)
+
+Dev CI run 48652220439 (the v3.19.1 master promotion) failed when the 21st focus-test
+page took over 15 s to start on a shared runner; the retry passed. First focus-test
+flake in 30 dev runs. Its three start-up waits (page load, app ready) now allow 30 s;
+a real start-up stall still fails, and app speed is gated separately by the
+performance budgets. Test-only change.
+
 ## Full validation for the master promotion of v3.19.1 (engineering, app v3.19.1 unchanged)
 
 Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
