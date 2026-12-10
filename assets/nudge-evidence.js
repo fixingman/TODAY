@@ -464,6 +464,9 @@ function wordingAllows(line, card) {
     const said = [card.when, card.clock, card.written].filter(Boolean).map(value=>value.toLowerCase());
     if (!said.some(value=>text.includes(value))) return false;
     if (/\b(?:first|should|must|urgent|urgently|hurry|asap|right away|immediately|priorit\w*|before anything|top of (?:the|your) list|order)\b|\bdon.t forget\b/i.test(line)) return false;
+    // Free time is unknown (2026-12-10 trial: "the morning remains entirely unclaimed"),
+    // and "has a due" reads as broken.
+    if (/\b(?:unclaimed|free|open|clear|empty|nothing else|all yours|plenty of time|time to spare)\b|\bhas a due\b/i.test(line)) return false;
   }
   return true;
 }

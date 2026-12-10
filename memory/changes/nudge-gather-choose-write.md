@@ -25,3 +25,9 @@ Eng review decisions R1–R7 (review record in architecture/AI.md):
   picks the deadline; picks the focus; slow AI shows the deadline). Existing nudge-test
   expectations updated where the approved flow changes request counts or the offering.
 - The live trial against the real model (R7) runs before this reaches Can's mornings.
+- Live trial (scripts/nudge-chooser-trial.mjs, real model via the local Claude login, 30
+  fictional mornings × current/new): on deadline mornings the new chooser picked the
+  deadline 11/12 and once preferred a timing clash; mornings without a deadline behaved
+  as before; a deadline a week away was not treated as one. Trial slips led to two
+  narrow deadline checks: no free-time claims ("unclaimed", "free", "nothing else") and
+  no "has a due". Rerun: Trello due today and the Dec 10 shape both name the deadline.

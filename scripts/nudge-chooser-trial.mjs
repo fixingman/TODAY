@@ -75,6 +75,7 @@ const MORNINGS = [
     { text:'Sketch the garden bench', focusSessions:1, lastActive:hour(12) } ] },
 ];
 const VOICES = ['quiet-friend', 'butler', 'wizard'];
+const ONLY = arg('only')?.split(',');
 
 const { handler } = require(join(ROOT, 'netlify/functions/ai-assist.js'));
 async function aiAssist(body) {
@@ -124,6 +125,8 @@ function serve(root) {
 async function runMorning(browser, origin, morning, voice) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
+  // Same time zone as the fictional clock, so due times and the morning hour read true.
+  await page.emulateTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   await installFixtureClock(page, NOW);
   const requests = [];
   await page.setRequestInterception(true);
@@ -138,21 +141,25 @@ async function runMorning(browser, origin, morning, voice) {
   });
   const tasks = morning.tasks.map((task, i) => ({ id:'manual_' + (NOW - (i + 2) * day), ...task }));
   await page.evaluateOnNewDocument(({ tasks, cards, voice }) => {
-    Date.prototype.getHours = function() { return 8; };
     localStorage.clear();
     localStorage.setItem('splash_shown_at', String(Date.now()));
     localStorage.setItem('today_manual', JSON.stringify(tasks));
     localStorage.setItem('today_done', '[]');
-    localStorage.setItem('today_ai_key_claude', 'trial');
+    // With Trello cards the key is added after the cards load, so the morning sees them.
+    if (!cards) localStorage.setItem('today_ai_key_claude', 'trial');
     localStorage.setItem('today_ai_provider', 'claude');
     localStorage.setItem('today_nudge_voice', voice);
     if (cards) localStorage.setItem('today_trello_cache', JSON.stringify({ date:new Date().toDateString(), tasks:cards }));
   }, { tasks, cards:morning.cards?.map((card, i) => ({ id:'card_' + i, ...card })) || null, voice });
   await page.goto(origin, { waitUntil:'domcontentloaded' });
   await page.waitForFunction(() => typeof checkDayNudge === 'function' && Today.use('nudge').memoryReady(), { timeout:20000 });
-  if (morning.cards) await page.evaluate(cards => { trelloTasks = cards; }, morning.cards.map((card, i) => ({ id:'card_' + i, ...card })));
-  // The app's own start-up run is the morning; the trial only waits for it.
-  await page.evaluate(() => { if (!Today.use('nudge').generationAudit().attempts) checkDayNudge(); });
+  if (morning.cards) await page.evaluate(cards => {
+    trelloTasks = cards;
+    localStorage.setItem('today_ai_key_claude', 'trial');
+    checkDayNudge();
+  }, morning.cards.map((card, i) => ({ id:'card_' + i, ...card })));
+  // Otherwise the app's own start-up run is the morning; the trial only waits for it.
+  else await page.evaluate(() => { if (!Today.use('nudge').generationAudit().attempts) checkDayNudge(); });
   await page.waitForFunction(() => {
     const audit = Today.use('nudge').generationAudit();
     return audit.attempts >= 1 && !['started', 'idle'].includes(audit.status);
@@ -175,7 +182,7 @@ const browser = await puppeteer.launch({ executablePath:await chromePath(), head
 const servers = { current:await serve(baseDir), new:await serve(ROOT) };
 const results = [];
 try {
-  for (const morning of MORNINGS) for (const voice of VOICES) {
+  for (const morning of MORNINGS.filter(m => !ONLY || ONLY.includes(m.id))) for (const voice of VOICES) {
     const row = { morning:morning.id, expect:morning.expect, voice };
     for (const [build, server] of Object.entries(servers)) {
       row[build] = await runMorning(browser, `http://127.0.0.1:${server.address().port}`, morning, voice);

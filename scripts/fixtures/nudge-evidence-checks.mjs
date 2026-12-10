@@ -250,6 +250,10 @@ for (const key of [timing.key,timing.legacyKey]) {
   assert.equal(wordingAllows('“Reset Claude” is on your list.',deadlineCard),false,'no stated time');
   for (const line of ['Do “Reset Claude” first, it is due tonight.','Don’t forget “Reset Claude” tonight.','“Reset Claude” is urgent tonight.','Put “Reset Claude” at the top of your list for tonight.'])
     assert.equal(wordingAllows(line,deadlineCard),false,line);
+  // Trial slips (2026-12-10): a free-time claim and "has a due" fall back to the plain line.
+  for (const line of ['“Reset Claude” waits until 10 PM tonight, sir — the morning, at least, remains entirely unclaimed.',
+    '“Reset Claude” has a due tonight at 10 PM.','“Reset Claude” is due tonight, so the day is free until then.'])
+    assert.equal(wordingAllows(line,deadlineCard),false,line);
   assert.equal(qualifiedLine(deadlineCard),'“Reset Claude” is due tonight at 10 PM.');
 }
 console.log('Typed state, timing clashes, freshness, novelty, broad fallback, deadline and gathering checks passed.');
