@@ -346,6 +346,14 @@ async function checkDesktopAppHeader() {
       return bounds.top >= label.bottom && Math.abs(bounds.left-left)<1 && Math.abs(bounds.right-right)<1;
     });
     assert.ok(narrow,'the voice selector fills its own row in a narrow desktop app window');
+    const fit = await voice.evaluate(node=>{
+      const key = document.querySelector('#exConnectionsMount .ai-key-input'), style = getComputedStyle(node);
+      return { height: node.getBoundingClientRect().height, keyHeight: key ? key.getBoundingClientRect().height : null,
+        arrowRoom: parseFloat(style.paddingRight), fontMatches: !key || style.fontSize === getComputedStyle(key).fontSize };
+    });
+    if (fit.keyHeight) assert.ok(Math.abs(fit.height - fit.keyHeight) < 1, `the voice selector matches the key field height (${fit.height} vs ${fit.keyHeight})`);
+    assert.ok(fit.fontMatches, 'the voice selector uses the key field text size');
+    assert.ok(fit.arrowRoom >= 20, 'the selector keeps room for its arrow inside the border: ' + fit.arrowRoom + 'px');
     assert.ok(await voice.evaluate(node=>{
       const r = node.getBoundingClientRect();
       return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === node;

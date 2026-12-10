@@ -185,7 +185,10 @@
 .ex-connections-view .connection-row .connection-row-actions { max-width: 100%; flex-wrap: wrap; margin-inline-start: auto; }
 .ex-connections-view .connection-row-actions .btn-sm { min-height: var(--space-8); font-size: var(--text-sm2); border-color: var(--control-border); }
 .ex-connections-view .connection-row-actions .ai-key-input { min-width: 0; flex: 1 1 calc(var(--space-20) * 2); }
-.ex-connections-view .connection-row-actions select { min-height: var(--space-8); font-size: var(--text-sm2); }
+/* Explore's dropdown matches its other fields (the key input above it): same padding,
+   type and height; the extra right padding keeps the browser's arrow off the border. */
+.ex-connections-view .connection-row-actions select { box-sizing: border-box; padding: var(--space-3); padding-inline-end: var(--space-6); font-size: var(--text-md); line-height: 1.6; min-height: calc(1.6em + var(--space-3) * 2 + 2px); background: var(--bg); }
+@media (max-width: 600px) { .ex-connections-view .connection-row-actions select { font-size: var(--text-lg); } } /* as Explore's fields: no iOS zoom */
 @media (min-width: 601px) {
   /* Desktop app windows can dock Connections into a much narrower column than the viewport. */
   .ex-connections-view .connection-row.nudge-voice-row {
