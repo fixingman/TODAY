@@ -62,6 +62,9 @@ browser = await puppeteer.launch({
 
 // openPage — emulates a desktop (hover:hover) or mobile (no hover) environment.
 // Seeds localStorage with a single manual task so the task list renders.
+// Page start-up on a shared CI runner can pass 15 s under load (dev CI 48652220439,
+// the 21st page in a loop); 30 s still fails a real start-up stall.
+const STARTUP_MS = 30000;
 async function openPage({ hoverHover = true, extraSeed = {}, pip = false, nativeTouch = false, clock } = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, hasTouch: nativeTouch });
@@ -134,7 +137,7 @@ async function openPage({ hoverHover = true, extraSeed = {}, pip = false, native
     ]));
     for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
   }, { seed: extraSeed, hoverHover, pip });
-  await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: STARTUP_MS });
   await waitForFonts(page);
   // Change only hardware predicates in this test page's real stylesheet rules.
   // Width, motion, selectors and declarations remain production CSS.
@@ -165,12 +168,12 @@ async function openPage({ hoverHover = true, extraSeed = {}, pip = false, native
             typeof window._tryRestoreFocusSession === 'function' &&
             typeof window._focusReanchor === 'function' &&
             !!document.getElementById('addTaskBar'),
-      { timeout: 15000 }
+      { timeout: STARTUP_MS }
     );
   } else {
     await page.waitForFunction(
       () => !!document.getElementById('addTaskBar'),
-      { timeout: 15000 }
+      { timeout: STARTUP_MS }
     );
   }
   await page.evaluate(() => {
