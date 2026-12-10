@@ -28,7 +28,8 @@ assert.ok(SHELL_PATHS.length > 10, 'sw.js must declare a non-trivial app shell')
 
 const UPGRADE_VERSION = CACHE_VERSION + '-test-upgrade';
 const LEGACY_VERSION = 'today-v-test-legacy';
-let serveUpgrade = false;
+let serveUpgrade = false, serveSecondUpgrade = false;
+const SECOND_UPGRADE_VERSION = CACHE_VERSION + '-test-reload';
 let serveFailure = '';
 let failUnknownNetwork = false;
 let holdShell = false;
@@ -67,9 +68,9 @@ const server = createServer(async (req, res) => {
       body=body.replace('if (cached) return cached;','if (cached) return fetch(request);');
     }
     if (path === '/sw.js' && (serveFailure || serveUpgrade)) {
-      body = body.replace(CACHE_VERSION, serveFailure ? CACHE_VERSION + '-test-' + serveFailure : UPGRADE_VERSION);
+      body = body.replace(CACHE_VERSION, serveFailure ? CACHE_VERSION + '-test-' + serveFailure : serveSecondUpgrade ? SECOND_UPGRADE_VERSION : UPGRADE_VERSION);
     }
-    if (path === '/index.html') body = String(body).replace('</head>', '<meta name="sw-fixture-build" content="'+(serveUpgrade?'upgrade':'base')+'"></head>');
+    if (path === '/index.html') body = String(body).replace('</head>', '<meta name="sw-fixture-build" content="'+(serveSecondUpgrade?'reload':serveUpgrade?'upgrade':'base')+'"></head>');
     const headers = {
       'Content-Type': MIME[extname(path)] || 'application/octet-stream',
       'Cache-Control': path === '/sw.js' ? 'no-store' : 'no-cache',
@@ -336,6 +337,31 @@ try {
   assert.equal(upgraded.shellComplete, true);
   assert.equal(upgraded.offlineFallbackCached, true);
   console.log('  ✓ closing every app window activates the complete update and retires the old cache');
+
+  // A reload in the only open window hands over to a complete waiting update once:
+  // one stand-in page from the old worker, then the app from the new one (Can, 2026-12-10).
+  serveSecondUpgrade = true;
+  await page.evaluate(async () => {
+    const registration=await navigator.serviceWorker.getRegistration('/');
+    window.__handoverDraft='kept until the person reloads';
+    await registration.update();
+  });
+  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting,{timeout:10000});
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.equal(await page.evaluate(()=>window.__handoverDraft),'kept until the person reloads','a waiting update alone changes nothing');
+  assert.equal(await page.$eval('meta[name=sw-fixture-build]',node=>node.content),'upgrade');
+  // A page cannot hand over: only the active worker's own message is accepted.
+  await page.evaluate(async()=>{(await navigator.serviceWorker.getRegistration('/')).waiting.postMessage({type:'TODAY_RELOAD_TAKEOVER'});});
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.ok(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),'a page message cannot force the takeover');
+  let reloadNavigations=0;
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame())reloadNavigations++;});
+  await page.reload({waitUntil:'load',timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('meta[name=sw-fixture-build]')?.content==='reload',{timeout:15000});
+  await page.waitForFunction(async v=>{const keys=await caches.keys();return keys.length===1&&keys[0]===v&&!!navigator.serviceWorker.controller;},{timeout:15000},SECOND_UPGRADE_VERSION);
+  assert.equal(reloadNavigations,2,'the reload adds exactly one stand-in navigation');
+  assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),false);
+  console.log('  ✓ reloading the only open window takes the waiting update once; a page message cannot force it');
 
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });

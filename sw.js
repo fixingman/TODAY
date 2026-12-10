@@ -148,8 +148,9 @@ const OFFLINE_HTML = `<!DOCTYPE html>
 </html>`;
 
 // ── Install: pre-cache app shell + offline fallback ───────────────────────────
-// Updates activate after the last controlled window closes. Ignore legacy
-// SKIP_WAITING messages so an older open client cannot force a takeover.
+// Updates activate after the last controlled window closes, or when the person
+// reloads their only open window (below). Pages cannot force a takeover: legacy
+// SKIP_WAITING messages are ignored, and only the active worker may hand over.
 self.addEventListener('install', event => {
   console.log('[SW] Installing version:', CACHE_VERSION);
   event.waitUntil(
@@ -165,6 +166,38 @@ self.addEventListener('install', event => {
   );
   // Keep the browser's waiting phase; background downloads do not restart clients.
 });
+
+// A reload in the only open window is the person asking for the app again: the
+// active worker hands over to a complete waiting update during that navigation
+// (Can, 2026-12-10). Never on its own and never with a second window open, so no
+// open session is replaced under it (BUG-156).
+self.addEventListener('message', event => {
+  if (event.data?.type === 'TODAY_RELOAD_TAKEOVER' && typeof ServiceWorker === 'function'
+      && event.source instanceof ServiceWorker) self.skipWaiting();
+});
+let handoverAt = [];
+async function reloadIntoUpdate(request) {
+  // Only a reload (Cmd+R / F5 navigations carry no-cache or reload); opening a new
+  // window beside an existing one is not a request to replace that one's version.
+  if (!['no-cache', 'reload'].includes(request.cache)) return null;
+  const waiting = self.registration.waiting;
+  if (!waiting || waiting === self.serviceWorker) return null;
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (windows.length > 1) return null;
+  // The waiting worker activates once this navigation is answered. If it has not,
+  // the stand-in page is tried at most three times a minute, then the installed
+  // version loads as before.
+  const now = Date.now();
+  handoverAt = handoverAt.filter(at => now - at < 60000);
+  if (handoverAt.length >= 3) return null;
+  handoverAt.push(now);
+  waiting.postMessage({ type: 'TODAY_RELOAD_TAKEOVER' });
+  // A dark stand-in reloads once the new worker takes control (2 s fallback); the app
+  // itself boots once, from the new version.
+  return new Response('<!doctype html><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="2">' +
+    '<style>html{background:#0e0e10}</style><script>navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload())</script>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
 
 // ── Activate: purge old cache versions ───────────────────────────────────────
 self.addEventListener('activate', event => {
@@ -193,6 +226,10 @@ self.addEventListener('fetch', event => {
   // Private/API responses and unknown static resources are never cached.
   if (!shell && request.mode !== 'navigate') return;
   event.respondWith((async () => {
+    if (request.mode === 'navigate') {
+      const handover = await reloadIntoUpdate(request).catch(() => null);
+      if (handover) return handover;
+    }
     const cache = await caches.open(CACHE_VERSION);
     if (shell) {
       const cached = await cache.match(key);
