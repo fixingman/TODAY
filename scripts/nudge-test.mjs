@@ -405,7 +405,7 @@ try {
         }
         return {
           regularRoute: calls.length===1 && calls[0].provider==='gemini' && calls[0].surface==='daily-nudge'
-            && calls[0].systemPrompt.includes('a kindly wizard') && isPicker===(scenario!=='different-item'),
+            && calls[0].systemPrompt.includes('a wizard who sees') && isPicker===(scenario!=='different-item'),
           delivered: scenario==='edited' ? !reading && records.length===0 : scenario==='different-item'
             ? reading==='The proof collection is its own item on your list.' && records.length===1
             : reading==='For “proofs” today, the cutoff is 15:00 and pickup is after 16:00.' && records.length===1,
@@ -610,7 +610,7 @@ try {
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
           companionFramePreserved: req.systemPrompt?.includes('a friend noticing, not a coach'),
           morningVoiceApplied: voice ? req.systemPrompt?.includes('Write as ' +
-            (voice === 'butler' ? 'an attentive, quietly witty butler' : 'a kindly wizard'))
+            (voice === 'butler' ? 'an attentive butler who has quietly noted' : 'a wizard who sees'))
             : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('simple quiet morning note'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'

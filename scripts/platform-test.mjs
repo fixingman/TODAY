@@ -207,7 +207,7 @@ async function checkDesktopAppHeader() {
     await page.setViewport({width:1280,height:800});
     // The app target exists before its document commits; storage is denied until the real origin loads.
     await page.waitForFunction(u=>location.href===u&&document.readyState!=='loading',{timeout:15000},url);
-    await page.evaluate(()=>{localStorage.clear();localStorage.setItem('splash_shown_at',String(Date.now()));});
+    await page.evaluate(()=>{localStorage.clear();localStorage.setItem('splash_shown_at',String(Date.now()));localStorage.setItem('today_ai_key_claude','stub');});
     await page.evaluateOnNewDocument(()=>{
       const boot=new MutationObserver(()=>{
         if(!document.body?.hasAttribute('data-booting'))return;
