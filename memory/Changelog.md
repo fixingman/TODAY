@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.19.1 (engineering, app v3.19.1 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Task rows keep their email and web arrows with the last word and use the full width outside focus (app v3.19.1)
 
 On desktop the task text reserved 32 px on the right for the focus-mode copy button on
