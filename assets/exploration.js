@@ -114,7 +114,7 @@
     const token=++epoch; host = hooks; origin = place; opened = true; view = 'conversation'; trail = []; forgot = false; message = '';
     incoming = context || null; includeIncoming = false; correctionTarget = null; correctionText = '';suggestionMessage='';
     shownPrompt = ''; turnCount = 0;
-    if (!grant() && !connection()._aiIsConfigured()) { renderConnectionsView(); return; }
+    if (!connection()._connectionsHaveCredentials()) { renderConnectionsView(); return; }
     load();
   }
   async function load() {

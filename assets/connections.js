@@ -122,7 +122,9 @@
         localStorage.getItem('dropbox_token') ||
         localStorage.getItem('dropbox_refresh_token') ||
         localStorage.getItem('dropbox_token_expired') === '1' ||
+        localStorage.getItem('gmail_token_expired') === '1' ||
         localStorage.getItem('gmail_access_token') ||
+        localStorage.getItem('calendar_token_expired') === '1' ||
         localStorage.getItem('calendar_refresh_token') ||
         _aiGetKey('gemini') ||
         _aiGetKey('claude')
@@ -919,6 +921,7 @@
         taskHTML,
         _getCreatedFromId,
         _getAgeDays,
+        _connectionsHaveCredentials,
         _aiGetProvider,
         _aiGetKey,
         _aiIsConfigured,

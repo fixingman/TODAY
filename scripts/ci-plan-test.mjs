@@ -35,7 +35,7 @@ for (const path of ['assets/dropbox.js','assets/util.js','assets/runtime.js','sw
   const page = readPage(new URL('../index.html', import.meta.url), 'utf8');
   const edit = (from, to) => { assert.ok(page.includes(from), 'fixture anchor: ' + from); return planChanges([{ path: 'index.html', before: page, after: page.replace(from, to) }]); };
   // Markup inside the Connections panel.
-  const markup = edit('<option value="wizard">The Wizard</option>', '<option value="wizard">The Wizard</option>\n          <option value="poet">The Poet</option>');
+  const markup = edit('<option value="wizard">Wizard</option>', '<option value="wizard">Wizard</option>\n          <option value="poet">The Poet</option>');
   assert.equal(markup.mode, 'selected', 'markup inside #configPanel');
   assert.ok(markup.suites.includes('connections-test') && markup.suites.includes('exploration-test'));
   // An inline rule whose selectors all belong to one screen (memory rows shared with Explore are not owned: full).
