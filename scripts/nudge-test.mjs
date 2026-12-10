@@ -506,7 +506,9 @@ try {
         const typed=call?.messages[0].content.startsWith('Qualified observation (quoted data):');
         const row=appMemory.spokenLines.find(entry=>entry.date===date);
         const current=Today.use('nudge').currentLine();
-        const ordinary=scenario==='already-spoken'||!!samples[scenario];
+        // typed-next-fact: an observation too long to show plainly is passed over by the
+        // chooser, so the next fact is reached without a writer request.
+        const ordinary=scenario==='already-spoken'||scenario==='typed-next-fact'||!!samples[scenario];
         const expected = {
           expired:'There’s a list to return to this morning.',
           tentative:'The time for “review the draft” is still a possibility on your list.',
@@ -541,7 +543,8 @@ try {
           strip:!['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) ||
             document.querySelector('#dayNudge .nudge-text')?.textContent===expected,
           oneSpoken:appMemory.spokenLines.filter(entry=>entry.date===date && entry.surface==='morning nudge').length===(expected?1:0),
-          oneRequest:requests===1,
+          // Gather, choose, then write; a single candidate goes straight to its writer (2026-12-10 review).
+          oneRequest:requests===(scenario==='typed-next-record' ? 2 : 1), // two candidates: chooser, then writer
           broadWriterUsed:!scenario.startsWith('broad-') || call.messages[0].content.includes('Return a JSON object with reading and alternate'),
           attributed:!(['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) || ['accepted','selection-repeated'].includes(scenario))
             || !!row?.observationChoice?.reading,
@@ -596,12 +599,14 @@ try {
           return { ok: true, json: async () => ({ content: 'You brought this back from Soon; that choice is still yours.' }) };
         };
         checkDayNudge();
-        await window.__nudgeTestWait(() => calls.length === 1, 'ordinary request captured');
+        // This list has deadlines due today, so the first request is the chooser; it
+        // carries the same morning facts and instruction (2026-12-10 review).
+        await window.__nudgeTestWait(() => calls.length >= 1, 'ordinary request captured');
         const req = calls[0]?.body || {}, body = req.messages?.[0]?.content || '';
         const instruction = body.split('\n\nThe person is starting their morning.')[1] || '';
         const facts = body.split('\n\nThe person is starting their morning.')[0];
         return {
-          oneOrdinaryCall: calls.length === 1 && body.startsWith('Morning check-in.'),
+          oneOrdinaryCall: body.startsWith('Morning check-in.') && body.includes('carries more weight than the other options'),
           explicitDeadlineKeptWithItsTask: facts.includes('3. "Submit permit before 17:00 today"'),
           plannedDayKeptWithoutInventedDeadline: facts.includes('1. "Prepare snacks for Tuesday" (10d old, 1 focus session)'),
           unrelatedUntimedTaskKept: facts.includes('2. "Compare rail passes" (11d old, revived from past)'),
@@ -1657,7 +1662,60 @@ try {
       await expectAll('pool declines', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: cooldown, abstention and guard rejection all fall through to the task path');
       await page.close();
+
     }
+
+    // 3k. The Dec 10 morning (fictional data): a deadline due tonight and a task
+    // with recorded focus are gathered and weighed in one chooser request; the
+    // pick is written by its own writer. A slow AI shows the deadline line.
+    for (const scenario of ['chooser-picks-deadline','chooser-picks-focus','slow-ai-fallback']) {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async scenario => {
+        const date = _localISO(), now = Date.now();
+        localStorage.setItem('today_ai_key_claude','test-key');
+        localStorage.removeItem('day_nudge_dismissed_'+date);
+        const tonight = new Date(now); const dayName = tonight.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+        manualTasks = [
+          {id:'manual_'+(now-1),text:'Charge curtain sliders',focusSessions:1,lastActive:now-3600000},
+          {id:'manual_'+now,text:'Reset Claude before '+dayName+' 10 PM'},
+        ];
+        doneIds.clear(); pastTasks=[]; trelloTasks=[]; soonTasks=[]; appMemory.taskOutcomes=[]; appMemory.spokenLines=[];
+        const calls=[];
+        const realTimeout = window.setTimeout;
+        if (scenario==='slow-ai-fallback') window.setTimeout = (fn, ms = 0, ...a) => realTimeout(fn, ms / 20, ...a);
+        window.fetch = async (_u, o) => {
+          const body = JSON.parse(o.body); calls.push(body);
+          const text = body.messages[0].content;
+          if (scenario==='slow-ai-fallback') await new Promise(r => realTimeout(r, 2000));
+          if (text.startsWith('Morning check-in.')) {
+            const offered = JSON.parse(text.slice(text.lastIndexOf('\n[')+1));
+            const want = scenario==='chooser-picks-focus' ? 'recorded-focus' : 'deadline';
+            return {ok:true,json:async()=>({observation:offered.find(row=>row.kind===want)?.id})};
+          }
+          return {ok:true,json:async()=>({content: text.includes('"deadline"')
+            ? '“Reset Claude” waits quietly for tonight, due at 10 PM.'
+            : '“Charge curtain sliders” already holds some of your recorded focus.'})};
+        };
+        checkDayNudge._setMemoryReady();
+        checkDayNudge();
+        await window.__nudgeTestWait(() => document.querySelector('#dayNudge .nudge-text')?.textContent, 'nudge shown');
+        const shown = document.querySelector('#dayNudge .nudge-text').textContent;
+        const chooser = calls[0]?.messages[0].content || '';
+        window.setTimeout = realTimeout;
+        return {
+          oneChooserFirst: chooser.startsWith('Morning check-in.') && chooser.includes('carries more weight than the other options'),
+          bothOffered: chooser.includes('"kind":"deadline"') && chooser.includes('"kind":"recorded-focus"'),
+          deadlineNotListedTwice: !chooser.includes('On your list this morning is “Reset Claude'),
+          writerForPick: scenario==='slow-ai-fallback' || calls.length===2 && calls[1].messages[0].content.startsWith('Qualified observation'),
+          shownLine: scenario==='chooser-picks-deadline' ? shown==='“Reset Claude” waits quietly for tonight, due at 10 PM.'
+            : scenario==='chooser-picks-focus' ? shown==='“Charge curtain sliders” already holds some of your recorded focus.'
+            : shown==='“Reset Claude” is due tonight at 10 PM.',
+        };
+      }, scenario);
+      await expectAll('gather, choose, write: '+scenario, { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('morning nudge: deadline and focus weighed in one chooser request, the pick written by its writer; a slow AI shows the deadline');
 
     // 7d. Eligibility wiring in the browser. focus-vs-obligation is a 30-day
     //     aggregate; it may reach the morning only when an obligation-framed task is

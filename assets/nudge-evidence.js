@@ -4,7 +4,6 @@
 
 const DAY = 86400000;
 const RECENT_MS = 3 * DAY;
-const rank = {handoff:80, return:72, focus:68, choice:65, checklist:54};
 const clean = text => typeof text === 'string' && !/[\r\n]/.test(text) && text.trim().length <= 180
   ? text.trim() : '';
 const normalize = text => text.trim().toLowerCase().replace(/^the /,'').replace(/\s+/g,' ');
@@ -28,7 +27,7 @@ function decisionDetails(subject) {
   return {kind:purpose ? 'decision-aim' : kind,line,signal:[kind,options,normalize(purpose)]};
 }
 
-function select({tasks=[], cards=[], now, today, freshCards, history=[], fingerprint}, accept = () => true) {
+function typedCandidates({tasks=[], cards=[], now, today, freshCards, history=[], fingerprint}, accept = () => true) {
   if (typeof fingerprint !== 'function') return null;
   const candidates = [];
   const add = (kind, item, subject, facts, limits, signal) => {
@@ -76,9 +75,14 @@ function select({tasks=[], cards=[], now, today, freshCards, history=[], fingerp
         'No claim about overall task progress, remaining effort, or which checklist item is left.',[done,total]);
     }
   }
-  candidates.sort((a,b)=>rank[b.kind]-rank[a.kind]);
-  const [first,second] = candidates;
-  return first && rank[first.kind] !== rank[second?.kind] ? first : null;
+  const order = candidate => morningPriority[typedKind[candidate.kind]];
+  candidates.sort((a,b)=>order(a)-order(b));
+  return candidates;
+}
+
+function select(args, accept) {
+  const [first,second] = typedCandidates(args, accept) ?? [];
+  return first && morningPriority[typedKind[first.kind]] !== morningPriority[typedKind[second?.kind]] ? first : null;
 }
 
 function timingStatus(text, now) {
@@ -108,6 +112,101 @@ const clashDay = '(today|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rs(?:day)
 const clashClock = '(\\d{1,2}(?::[0-5]\\d)?(?:\\s*[ap]m)?)';
 const clashQualifier = '(after|before|by|at)';
 const clashDayFirst = new RegExp('^(.+?)\\s+(?:'+clashQualifier+'\\s+)?(?:on\\s+)?'+clashDay+'\\s+(?:'+clashQualifier+'\\s+)?'+clashClock+'\\.?$', 'i');
+// The one clock and date reader shared by timing clashes and written deadlines.
+// "10 PM", "10:30pm" and "22:00" are clocks; a bare "10" is not.
+function readClock(clock) {
+  const parsed = /^(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?$/i.exec(String(clock).trim());
+  if (!parsed) return null;
+  const [,hour,minute,period] = parsed;
+  const h = Number(hour), m = Number(minute || 0);
+  if (period ? h<1 || h>12 : !minute || h>23) return null;
+  const hours = period ? h%12 + (period.toLowerCase()==='p' ? 12 : 0) : h;
+  return {minute:hours*60+m, label:String(hours).padStart(2,'0')+':'+String(m).padStart(2,'0'),
+    written:period ? String(h)+(minute?':'+minute:'')+' '+period.toUpperCase()+'M' : String(hour)+':'+minute};
+}
+const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const weekdayNames = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const clockText = '\\d{1,2}(?::[0-5]\\d)?\\s*[ap]\\.?m\\.?|\\d{1,2}:[0-5]\\d';
+const dayText = 'today|tonight|tomorrow|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?'+
+  '|\\d{1,2}(?:st|nd|rd|th)?\\s+'+month+'|'+month+'\\s+\\d{1,2}(?:st|nd|rd|th)?';
+const deadlinePhrase = new RegExp('\\b(?:by|before|until|due)(?:\\s+(?:on|at|by))?\\s+(?:(?<day1>'+dayText+')(?:,?\\s+(?:at\\s+)?(?<clock1>'+clockText+'))?'+
+  '|(?<clock2>'+clockText+')(?:,?\\s+(?:on\\s+)?(?<day2>'+dayText+'))?)(?![\\p{L}\\d])','iu');
+const loneDay = new RegExp('\\b(?<day>'+dayText+')\\b','i');
+const localISO = date => date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+
+// A deadline the person wrote: the day it falls on, its clock if any, and the
+// task fragment before it. Time without a day ("before 22:00") stays with
+// timingStatus; tentative wording ("maybe", "if", "?") is not a deadline.
+function readDeadline(text, now) {
+  const subjectText = clean(text);
+  if (!subjectText || /\b(?:maybe|might|could|if|unless|tentative|try|perhaps|around|roughly)\b|\?|~/i.test(subjectText)) return null;
+  const found = deadlinePhrase.exec(subjectText);
+  if (!found) return null;
+  const outside = loneDay.exec(subjectText.slice(0, found.index));
+  const dayWritten = found.groups.day1 || found.groups.day2 || outside?.groups.day || '';
+  const dayText = dayWritten.toLowerCase().replace(/\s+/g,' ');
+  if (!dayText) return null;
+  const clockWritten = found.groups.clock1 || found.groups.clock2;
+  const time = clockWritten ? readClock(clockWritten) : null;
+  if (clockWritten && !time) return null;
+  const start = new Date(now); start.setHours(0,0,0,0);
+  let date = new Date(start), written = dayText;
+  if (dayText==='today' || dayText==='tonight') date = start;
+  else if (dayText==='tomorrow') date.setDate(date.getDate()+1);
+  else {
+    const weekday = weekdayNames.findIndex(name=>name.startsWith(dayText.slice(0,3)) && /^[a-z]+$/.test(dayText));
+    if (weekday>=0) date.setDate(date.getDate()+((weekday-start.getDay()+7)%7));
+    else {
+      const parts = /^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)$|^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(dayText);
+      if (!parts) return null;
+      const dayOfMonth = Number(parts[1] || parts[4]), monthIndex = monthNames.indexOf((parts[2] || parts[3]).slice(0,3));
+      if (monthIndex<0 || dayOfMonth<1 || dayOfMonth>31) return null;
+      date = new Date(start.getFullYear(), monthIndex, dayOfMonth);
+      if (date.getMonth()!==monthIndex) return null;
+      // A date without a year is its next occurrence; one up to 60 days back has passed.
+      if (date < start && (start-date) > 60*DAY) date = new Date(start.getFullYear()+1, monthIndex, dayOfMonth);
+      written = dayOfMonth+' '+monthNames[monthIndex].replace(/^./,c=>c.toUpperCase());
+    }
+  }
+  const days = Math.round((date - start)/DAY);
+  const at = new Date(date); if (time) at.setHours(Math.floor(time.minute/60), time.minute%60, 0, 0); else at.setHours(23,59,59,999);
+  const head = outside ? subjectText.slice(0, outside.index) + subjectText.slice(outside.index + outside[0].length, found.index) : subjectText.slice(0, found.index);
+  const subject = head.replace(/\s+/g,' ').replace(/[\s,;:–-]+$/,'').trim();
+  return {subject, date:localISO(date), days, passed:at.getTime() <= now, minute:time?.minute ?? null,
+    clock:time?.written ?? '', written};
+}
+
+// Deadlines due today or tomorrow, from task text and Trello due dates.
+function deadlineCandidates({tasks=[], cards=[], now, fingerprint}) {
+  const rows = [];
+  const add = (item, reading, index, source) => {
+    if (!reading || reading.passed || reading.days<0 || reading.days>1 || !reading.subject || reading.subject.split(/\s+/).length>12) return;
+    const when = reading.days===1 ? 'tomorrow' : reading.minute!==null && reading.minute>=17*60 ? 'tonight' : 'today';
+    const at = reading.clock ? ' at '+reading.clock : '';
+    const line = '“'+reading.subject+'” is due '+when+at+'.';
+    const key = fingerprint?.(JSON.stringify(['deadline',item.id,reading.subject,reading.date,reading.minute]));
+    rows.push({kind:'deadline',id:'deadline-'+source+'-'+index,basis:clean(item.text)+' (due '+when+at+')',line,key,
+      source:'deadline',typed:{kind:'deadline',key,subject:reading.subject,
+        facts:['The person wrote a deadline: due '+when+at+'.'],
+        limits:'Name the stated day or time. No urgency, advice, ranking, or claim about what to do first or about the list order.',
+        when,clock:reading.clock,written:reading.written}});
+  };
+  for (const [index, task] of tasks.entries()) if (task?.id) add(task, readDeadline(task.text, now), index, 'task');
+  for (const [index, card] of cards.entries()) {
+    if (!card?.id || !card.due || !clean(card.text)) continue;
+    const due = new Date(card.due);
+    if (!Number.isFinite(due.getTime())) continue;
+    const start = new Date(now); start.setHours(0,0,0,0);
+    const day = new Date(due); day.setHours(0,0,0,0);
+    const minute = due.getHours()*60+due.getMinutes();
+    add(card, {subject:clean(card.text), date:localISO(day), days:Math.round((day-start)/DAY), passed:due.getTime()<=now,
+      minute:minute ? minute : null, clock:minute ? String(due.getHours()).padStart(2,'0')+':'+String(due.getMinutes()).padStart(2,'0') : '',
+      written:localISO(day)}, index, 'card');
+  }
+  return rows;
+}
+
 const clashClockFirst = new RegExp('^(.+?)\\s+(?:'+clashQualifier+'\\s+)?'+clashClock+'\\s+(?:on\\s+)?'+clashDay+'\\.?$', 'i');
 
 function clashTask(task, index) {
@@ -119,12 +218,9 @@ function clashTask(task, index) {
   const head = (dayFirst || clockFirst)[1];
   const qualifier = (dayFirst?.[2] || dayFirst?.[4] || clockFirst?.[2] || 'at').toLowerCase();
   const day = (dayFirst?.[3] || clockFirst[4]).toLowerCase().slice(0,3);
-  const clock = dayFirst?.[5] || clockFirst[3];
-  const [,hour,minute,period] = /^(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])m)?$/i.exec(clock);
-  const h = Number(hour), m = Number(minute || 0);
-  if (period ? h<1 || h>12 : !minute || h>23) return null;
-  const hours = period ? h%12 + (period.toLowerCase()==='p' ? 12 : 0) : h;
-  const label = String(hours).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  const time = readClock(dayFirst?.[5] || clockFirst[3]);
+  if (!time) return null;
+  const {minute:clockMinute,label} = time, hours = Math.floor(clockMinute/60), m = clockMinute%60;
 
   const pickup = /^(?:collect|pick up) (.+)$/i.exec(head);
   const available = /^(.+?)(?: is| are)? (?:available|ready)$/i.exec(head);
@@ -169,7 +265,13 @@ function taskClashes(tasks, now, fingerprint) {
   return clashes;
 }
 
-const morningPriority = {'timing-conflict':0,'decision-aim':1,choice:2,question:2,continuity:3,review:3,tentative:4,recipient:5,comparison:5,listed:6,orientation:7};
+// One ordering for every morning candidate (lower first). It orders and caps the
+// list the chooser sees; it is not a score across kinds (research/ObservationSelection.md).
+const morningPriority = {deadline:0,'timing-conflict':0,handoff:1,returned:1.1,'recorded-focus':1.2,
+  'decision-aim':1.3,'stated-aim':1.4,choice:2,question:2,checklist:2.5,pattern:2.6,continuity:3,review:3,
+  tentative:4,recipient:5,comparison:5,listed:6,orientation:7};
+// Typed observation kinds, as the chooser and the ordering table name them.
+const typedKind = {handoff:'handoff',return:'returned',focus:'recorded-focus',choice:'stated-aim',checklist:'checklist'};
 
 function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerprint}) {
   const proposals = taskClashes(tasks,now,fingerprint);
@@ -177,7 +279,9 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
     const key = fingerprint?.(JSON.stringify(['ordinary-observation',kind,source,signal]));
     proposals.push({kind,id,basis,line,key});
   };
+  const withDeadline = new Set(deadlineCandidates({tasks,now}).map(row=>row.id.replace('deadline-task-','task-')));
   for (const [index, task] of tasks.entries()) {
+    if (withDeadline.has('task-'+index)) continue;
     const currentText = clean(task.text);
     const decision = !timingStatus(currentText,now) ? decisionDetails(currentText) : null;
     if (decision && decision.line.split(/\s+/).length<=24) {
@@ -249,14 +353,45 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
   return {bounded,cards:[...recognizable.slice(0,6-orientation.length),...orientation]};
 }
 
+// Every source's candidate in one list: deadlines, typed observations, the pool
+// pattern, clashes and list observations. Deadlines due today or tomorrow are
+// never cut by the cap; the rest keep the shared order.
+function morningCandidates({tasks=[], cards=[], review, now, today, history=[], fingerprint, freshCards, pool}) {
+  const list = ordinaryChoices({tasks,cards,review,now,today,history,fingerprint});
+  const spoken = history.filter(row=>row?.surface==='morning nudge' && typeof row.text==='string'
+    && row.date<today && Date.parse(today)-Date.parse(row.date)<=(row.reaction==='missed'?14:7)*DAY);
+  const heard = card => spoken.some(row=>Boolean(card.key) && row.observationChoice?.key===card.key
+    && row.observationChoice.reading===fingerprint?.(JSON.stringify([row.date,row.text,card.key])));
+  const deadlines = deadlineCandidates({tasks,cards,now,fingerprint}).map(card=>({...card,repeated:heard(card)}));
+  const typed = (typedCandidates({tasks,cards,now,today,freshCards,history,fingerprint}) ?? []).map((card, index)=>({
+    kind:typedKind[card.kind], id:'typed-'+index, basis:card.facts[0]+' Task: “'+card.subject+'”.',
+    line:qualifiedLine(card), key:card.key, source:'typed', typed:card, repeated:false}));
+  const pattern = pool ? [{kind:'pattern', id:'pattern', basis:String(pool.insight || pool.evidence || '').slice(0,240),
+    line:'', source:'pool', repeated:false}] : [];
+  const orientation = list.cards.filter(card=>card.kind==='orientation');
+  const others = [...typed, ...pattern, ...list.cards.filter(card=>card.kind!=='orientation').map(card=>({...card,source:'list'}))]
+    .sort((left,right)=>Number(left.repeated)-Number(right.repeated) || morningPriority[left.kind]-morningPriority[right.kind]);
+  const room = Math.max(0, 6 - orientation.length - deadlines.length);
+  return {bounded:list.bounded || deadlines.length>0 || typed.length>0 || pattern.length>0,
+    cards:[...deadlines, ...others.slice(0,room), ...orientation]};
+}
+
+// The chooser sees every unheard specific candidate (Can, 2026-12-10: weigh them
+// against each other). A bare "on your list" restatement is offered only when
+// nothing specific is left ("already knew" is the most common miss), and the
+// quiet note only when nothing else is.
 function offeredOrdinary(cards) {
   const unheard=cards.filter(card=>!card.repeated && card.kind!=='orientation');
-  if (unheard.length) {
-    const best = Math.min(...unheard.map(card=>morningPriority[card.kind]));
-    return unheard.filter(card=>morningPriority[card.kind]===best);
-  }
+  const specific=unheard.filter(card=>card.kind!=='listed');
+  const pool=specific.length ? specific : unheard;
+  if (pool.length) return [...pool].sort((left,right)=>morningPriority[left.kind]-morningPriority[right.kind]);
   const quiet = cards.filter(card=>card.kind==='orientation');
   return quiet.length ? quiet : cards.slice(0,1);
+}
+
+// The plain line shown when no AI line arrives: a deadline due today or tomorrow.
+function deadlineFallback({tasks=[], cards=[], now}) {
+  return deadlineCandidates({tasks,cards,now})[0]?.line ?? '';
 }
 
 function chosenOrdinary(cards, data) {
@@ -274,6 +409,7 @@ function qualifiedLine(card) {
     case 'choice': return 'For “'+subject+'”, the stated aim is '+card.facts[0].replace(/^Stated aim: /,'');
     case 'handoff': return card.facts[0].replace(/[.!?]+$/,'')+'.';
     case 'checklist': return 'Part of the checklist for “'+subject+'” is already checked.';
+    case 'deadline': return '“'+subject+'” is due '+card.when+(card.clock ? ' at '+card.clock : '')+'.';
     default: return '';
   }
 }
@@ -321,10 +457,18 @@ function wordingAllows(line, card) {
     value.split(' ').length>=2 && text.includes(value))) return false;
   if (card.kind==='handoff' && /(?:(?:\bso\s+|[:;]\s+)(?:send|give|pass)\b|\b(?:she|he|her|his|waiting|overdue|urgent|first|unsent|yet|still|hasn.t|haven.t|today|this morning|this afternoon)\b)/i.test(line)) return false;
   if (card.kind==='focus' && /\b(?:almost|closer|finished|complete|progress|quick|easy|today|yesterday)\b/i.test(line)) return false;
+  // The voice may colour the line, but its fact must stay recognisable (Can, 2026-12-10).
+  const factWords = {focus:/\bfocus/i, return:/\b(?:soon|back)\b/i, checklist:/\bcheck(?:list|ed)\b/i};
+  if (factWords[card.kind] && !factWords[card.kind].test(line)) return false;
+  if (card.kind==='deadline') {
+    const said = [card.when, card.clock, card.written].filter(Boolean).map(value=>value.toLowerCase());
+    if (!said.some(value=>text.includes(value))) return false;
+    if (/\b(?:first|should|must|urgent|urgently|hurry|asap|right away|immediately|priorit\w*|before anything|top of (?:the|your) list|order)\b|\bdon.t forget\b/i.test(line)) return false;
+  }
   return true;
 }
 
-const api = Object.freeze({select,timingStatus,ordinaryChoices,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows});
+const api = Object.freeze({select,typedCandidates,timingStatus,readDeadline,deadlineCandidates,deadlineFallback,ordinaryChoices,morningCandidates,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows});
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (root.Today) root.Today.define('nudge-evidence',api);
 })(globalThis);

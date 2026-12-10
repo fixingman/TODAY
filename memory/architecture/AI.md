@@ -138,6 +138,31 @@ Morning nudge strip (before noon) shows yesterday's review if available. Falls b
 
 **Two tracks since v2.80.0.** `_fetchDayNudgeAI` first calls `_fetchPoolNudge()` (Observation Pool, below). If a candidate survives the gate, the model receives *evidence + the code-owned supported insight only* — the facts table below is never sent, because selection and interpretation already happened in code. Otherwise the task-reading path below runs unchanged. Both outputs pass `_observationTextIsGrounded(text, 30)`; a rejected line falls back to the rule-based strip rather than showing a claim about who the user is. The shown line is recorded to `appMemory.spokenLines` — with its `kind` on the pool track, without one on the task-reading track. Candidates are rare by construction, so most mornings still take the task-reading path.
 
+### Gather, choose, write (2026-12-10 review)
+
+```
+morning check
+  gather (code, no AI): typed observations · pool pattern · written deadlines
+                        (today/tomorrow) · timing clashes · list observations
+  choose (1 AI call):   every unheard specific candidate is offered; a deadline the
+                        person wrote for today or tomorrow carries more weight, stated
+                        as a principle, never a fixed win or a cross-kind score;
+                        a single writable candidate skips this step
+  write  (≤1 AI call):  typed and deadline picks → observation writer; pool → pool
+                        writer; list observations keep their plain line
+  no AI line in time:   a deadline due today/tomorrow, else the count line
+```
+
+No source answers first any more; at most two requests per morning. Written deadlines
+are read by the same clock reader as timing clashes (`readClock`, `readDeadline` in
+`nudge-evidence.js`): day and month, weekdays, today/tonight/tomorrow, 12- and 24-hour
+clocks; tentative wording is not a deadline. A voiced line must still carry its fact
+(focus, Soon/back, checklist, the deadline's day or time) or the plain fact line is
+shown; a deadline line may not say first, should, must, urgent, hurry, don't forget,
+or anything about list order. Restating a task ("On your list this morning is …") is
+offered only when nothing specific is left. Review record:
+`~/.gstack/projects/fixingman-TODAY/can-dev-design-20261210-nudge-compare-sources.md`.
+
 ### Typed morning observations
 
 The morning nudge can select a code-qualified observation from current manual or Trello records. Recent focus requires both an existing session count and recent task activity. A return from Soon requires the recorded source and a recent zone change. Explicit handoffs need two current tasks that name the same artifact and recipient. A stated choice must include its aim, and a checklist observation requires a same-day Trello cache. The existing Calendar and history adapters retain their projections. Sunday keeps its own policy.

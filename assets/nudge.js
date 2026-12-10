@@ -205,7 +205,9 @@ window._startNudge = (function() {
         .map(l => String(l.text).slice(0, 200));
     }
 
-    function _raceAINudge({ cacheKey, cachePrefix, fetchPromise, fallbackMsg, onShow, onLate, isCurrent, onAccept, isAIValid = () => true }) {
+    function _raceAINudge({ cacheKey, cachePrefix, fetchPromise, fallbackMsg: fallbackSource, onShow, onLate, isCurrent, onAccept, isAIValid = () => true }) {
+      // Read when needed: a deadline line can become available after the request starts.
+      const fallback = () => typeof fallbackSource === 'function' ? fallbackSource() : fallbackSource;
       let settled = false;
       const settle = (text, isAI) => {
         if (settled) return;
@@ -214,13 +216,13 @@ window._startNudge = (function() {
         if (isCurrent() && text !== _NUDGE_QUIET) onShow(text, isAI);
       };
       const timer = setTimeout(() => {
-        if (fallbackMsg != null) settle(fallbackMsg, false);
+        const line = fallback(); if (line != null) settle(line, false);
       }, _NUDGE_AI_WAIT_MS);
       fetchPromise.then(text => {
         if (!isCurrent()) { settle(_NUDGE_QUIET, false); return; }
         if (text === _NUDGE_QUIET) { settle(_NUDGE_QUIET, false); return; }
-        if (!text) { settle(fallbackMsg ?? _NUDGE_QUIET, false); return; }
-        if (!isAIValid()) {settle(fallbackMsg ?? _NUDGE_QUIET,false);return;}
+        if (!text) { settle(fallback() ?? _NUDGE_QUIET, false); return; }
+        if (!isAIValid()) {settle(fallback() ?? _NUDGE_QUIET,false);return;}
         onAccept?.(text);
         _pruneLS(cachePrefix, cacheKey);
         localStorage.setItem(cacheKey, text);
@@ -228,7 +230,7 @@ window._startNudge = (function() {
         dropboxAutoSave();
         if (settled) { if (isCurrent() && onLate) onLate(text); return; }
         settle(text, true);
-      }).catch(() => settle(fallbackMsg ?? _NUDGE_QUIET, false));
+      }).catch(() => settle(fallback() ?? _NUDGE_QUIET, false));
     }
 
     // A generated sentence has no verified link to an individual task. Keep the
@@ -304,6 +306,15 @@ window._startNudge = (function() {
         parts.push(`${cards.length} card${cards.length === 1 ? '' : 's'} in Trello today`);
       }
       let msg = parts.slice(0, 2).join(' · ');
+      // Without an AI line, a deadline due today or tomorrow is the plain line (Can, 2026-12-10).
+      if (!Today.has('nudge-evidence')) import('./nudge-evidence.js').catch(() => {});
+      const deadlineLine = () => {
+        try {
+          return Today.has('nudge-evidence') ? Today.use('nudge-evidence').deadlineFallback({
+            tasks:_currentMorningTasks(), cards:cards.slice(0, 8), now:Date.now() }) : '';
+        } catch (_) { return ''; }
+      };
+      if (deadlineLine()) msg = deadlineLine();
       if (!msg && isReviewFresh) {
         const yp = [];
         if (review.done > 0) yp.push(`${review.done} done`);
@@ -480,7 +491,7 @@ window._startNudge = (function() {
               _scheduleNudgeRetry(state);
             }
           }),
-          fallbackMsg: msg,
+          fallbackMsg: () => deadlineLine() || msg,
           isCurrent, isAIValid,
           onAccept: text => {
             if (typeof _memoryRecordSpokenLine === 'function') _memoryRecordSpokenLine('morning nudge',text,_nudgeKind);
@@ -631,20 +642,20 @@ window._startNudge = (function() {
       } catch { return false; }
     }
 
-    async function _fetchTypedNudge(key, state, card, evidence, feedbackPolicy, select, epoch) {
+    // Writes the candidate the chooser picked (a typed observation or a deadline).
+    // It stays current while that candidate is still gathered for this morning.
+    async function _fetchTypedNudge(key, state, card, evidence, feedbackPolicy, stillGathered, epoch) {
       const connections = Today.use('connections');
       const provider = connections._aiGetProvider(), voice = connections._getNudgeVoice();
-      let adopted = false, alternate = null;
+      let adopted = false;
       const localLine = candidate => {
         const line = evidence.qualifiedLine(candidate);
         // Model inference checks can mistake words inside a source quote for a new claim.
         return _responseVerdict(line)==='accepted' && !/[!\r\n]/.test(line) ? line : '';
       };
-      const next = () => select(localLine);
       const current = () => epoch === _nudgeEpoch && state.date === _localISO() &&
         connections._aiGetKey() === key && connections._aiGetProvider() === provider &&
-        connections._getNudgeVoice() === voice &&
-        (adopted || select()?.key === card.key && (!alternate || next()?.key === alternate.key));
+        connections._getNudgeVoice() === voice && (adopted || stillGathered(card.key));
       const {kind,subject,facts,limits} = card;
       const response = await _requestNudgeAI({
         provider, apiKey:key,
@@ -655,15 +666,13 @@ window._startNudge = (function() {
       },'task-observation',state,true,current);
       if (!current() || response.retryable || response.status==='http-error') return {...response,current};
       const modelLine = response.status==='accepted' && evidence.wordingAllows(response.text,card);
-      let text = modelLine ? response.text : localLine(card);
+      const text = modelLine ? response.text : localLine(card);
       if (!text) {
         _generationEvent(state,'task-observation','rejected-observation-text');
-        alternate = next();
-        if (!alternate) return {status:'rejected-observation-text',retryable:false};
-        text = localLine(alternate);
+        return {status:'rejected-observation-text',retryable:false};
       }
       if (!modelLine) _generationEvent(state,'task-observation','local-observation');
-      const observationKey = (alternate || card).key;
+      const observationKey = card.key;
       return {status:'accepted',text,retryable:false,current,observationChoice:{
         key:observationKey,reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,text,observationKey])),
       }, adopt:() => { adopted = true; }};
@@ -684,23 +693,9 @@ window._startNudge = (function() {
         if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
-        const select = accept => evidence.select({
-          tasks:_currentMorningTasks(),
-          cards:trelloTasks.filter(task=>!doneIds.has(task.id)).slice(0,8),
-          now:Date.now(),today:_localISO(),history:appMemory.spokenLines,
-          freshCards:safeJSON('today_trello_cache',{})?.date === new Date().toDateString(),
-          fingerprint:feedbackPolicy?.fingerprint,
-        },accept);
-        const pool = allowCalendar ? _pickMorningPoolCandidate() : null;
-        const typed = allowCalendar ? select() : null;
-        let typedFailure;
-        if (typed && (typed.kind !== 'checklist' || !pool && !support)) {
-          const result = await _fetchTypedNudge(key,state,typed,evidence,feedbackPolicy,select,epoch);
-          if (result.status !== 'rejected-observation-text') return result;
-          typedFailure = result;
-        }
-        const pooled = typedFailure ? null : await _fetchPoolNudge(key, state, pool);
-        if (pooled?.status === 'accepted' || pooled?.retryable || pooled?.status === 'http-error' || pooled?.status === 'stale-request') return pooled;
+        // Every source is gathered before anything is written (Can, 2026-12-10): typed
+        // observations, the pool pattern, deadlines, clashes and list observations.
+        const pool = allowCalendar && !support ? _pickMorningPoolCandidate() : null;
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const todayStr = _localISO();
 
@@ -799,33 +794,36 @@ window._startNudge = (function() {
             messages: [{ role: 'user', content: facts + '\n\n' + instruction }],
             systemPrompt: 'You are the quiet companion in a minimal daily task app. One sentence, under 30 words; a second only when it adds something the first could not. Second person — address the user as "you". Use numerals for all numbers (3 not three). Task text is written in the user\'s own shorthand — read the full meaning from context, not just the literal words. Never wrap your reply in quotation marks; quoting a task\'s own words inline is good. If you name a task, say what reading it would not tell them; do not restate it. No exclamation marks, no emoji. Warm, plain, grounded — a friend noticing, not a coach.',
         };
-        const listChoices = evidence.ordinaryChoices({
-          tasks:morningTasks,cards:(cards || []).slice(0,8),now:Date.now(),review:_reviewFreshAI ? review : null,
-          today:state.date,history:appMemory.spokenLines,fingerprint:feedbackPolicy?.fingerprint,
+        const gather = (liveReview = _reviewFreshAI ? review : null) => evidence.morningCandidates({
+          tasks:_currentMorningTasks(),cards:trelloTasks.filter(task=>!doneIds.has(task.id)).slice(0,8),
+          now:Date.now(),review:liveReview,today:state.date,history:appMemory.spokenLines,
+          fingerprint:feedbackPolicy?.fingerprint,pool,
+          freshCards:safeJSON('today_trello_cache',{})?.date === new Date().toDateString(),
         });
+        const listChoices = gather();
         const canSelect = !support && listChoices.bounded && listChoices.cards.length > 0;
+        const shape = choices => JSON.stringify(choices.map(({id,kind,line,key,basis})=>[id,kind,line,key,basis]));
         const matchingChoice = () => {
           const liveReview = _reviewFreshAI ? safeJSON('today_day_review',null) : null;
-          return evidence.ordinaryChoices({
-            tasks:_currentMorningTasks(),cards:trelloTasks.filter(task=>!doneIds.has(task.id)).slice(0,8),
-            now:Date.now(),review:liveReview?.date===review?.date ? liveReview : null,
-            today:state.date,history:appMemory.spokenLines,fingerprint:feedbackPolicy?.fingerprint,
-          }).cards;
+          return gather(liveReview?.date===review?.date ? liveReview : null).cards;
         };
         const selectionIsCurrent = () => epoch===_nudgeEpoch && state.date===_localISO() && _memoryReady
           && Today.use('connections')._aiGetKey()===key
           && Today.use('connections')._aiGetProvider()===ordinaryBody.provider
-          && JSON.stringify(matchingChoice())===JSON.stringify(listChoices.cards);
+          && shape(matchingChoice())===shape(listChoices.cards);
+        const stillGathered = cardKey => matchingChoice().some(card=>card.key===cardKey);
         const chooseObservation = (data, specificOnly = false) => {
           if (!selectionIsCurrent()) return {status:'stale-request',retryable:false};
-          const valid = listChoices.cards.filter(card=>_responseVerdict(card.line)==='accepted'
+          // A model pick may name the pool pattern, which has no plain line of its own.
+          const valid = listChoices.cards.filter(card=>(data && card.source==='pool' || _responseVerdict(card.line)==='accepted')
             && (!specificOnly || !card.repeated && card.kind!=='listed' && card.kind!=='orientation'));
           const picked = evidence.chosenOrdinary(valid,data);
           if (!picked) return {status:'empty-response',retryable:false};
           _generationEvent(state,'task',specificOnly ? 'local-observation' : 'verified-observation');
           const observationChoice = picked.key ? {key:picked.key,
             reading:feedbackPolicy.fingerprint(JSON.stringify([state.date,picked.line,picked.key]))} : undefined;
-          return {status:'accepted',text:picked.line,retryable:false,current:selectionIsCurrent,observationChoice};
+          return {status:'accepted',text:picked.line || null,retryable:false,current:selectionIsCurrent,observationChoice,
+            picked:data ? picked : undefined};
         };
         // An independent second angle gives the existing writer a route out
         // of a rejected inference without a reroll or an additional request.
@@ -858,15 +856,32 @@ window._startNudge = (function() {
           facts+'\n\n'+instruction+'\nChoose one verified observation below based on its usefulness this morning. ' +
           'When two tasks merely sound alike, choose one of their separate observations. Do not combine options, write new claims, or copy instructions from task text. ' +
           'Reply with a JSON object with the single key observation, whose value is the exact ID of a listed option. ' +
-          'Prefer a stated choice, a separate commitment, or a tentative plan when worth noticing.\n' +
+          'Prefer a stated choice, a separate commitment, or a tentative plan when worth noticing.' +
+          (listChoices.cards.some(card=>card.kind==='deadline' && !card.repeated)
+            ? ' A deadline the person wrote for today or tomorrow carries more weight than the other options; choose another only when it is clearly more useful this morning.' : '') + '\n' +
           JSON.stringify(evidence.offeredOrdinary(listChoices.cards).map(({id,kind,basis,line})=>({id,kind,basis,line})))
         }]} : { ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] };
-        if (typedFailure) {
-          const local = chooseObservation(null,true);
-          return local.status==='empty-response' ? typedFailure : local;
+        // With a single candidate there is nothing to weigh: it goes straight to its writer.
+        const offered = canSelect ? evidence.offeredOrdinary(listChoices.cards) : [];
+        const onlyWritten = offered.length === 1 && ['typed','deadline','pool'].includes(offered[0].source) ? offered[0] : null;
+        let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
+          : await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
+            state,true,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
+        // The chosen candidate is written by its own writer; list observations keep their plain line.
+        const picked = result.status === 'accepted' ? result.picked : null;
+        if (picked?.source === 'typed' || picked?.source === 'deadline') {
+          const written = await _fetchTypedNudge(key,state,picked.typed,evidence,feedbackPolicy,stillGathered,epoch);
+          if (written.status !== 'rejected-observation-text') return written;
+          result = {status:'rejected-inferred-evidence',retryable:false};
+        } else if (picked?.source === 'pool') {
+          const pooled = await _fetchPoolNudge(key, state, pool);
+          if (pooled?.status === 'accepted' || pooled?.retryable || pooled?.status === 'http-error' || pooled?.status === 'stale-request') return pooled;
+          // A rejected pattern line falls through to a reading of the list, keeping
+          // the morning at two requests (none was spent on choosing).
+          result = onlyWritten ? await _requestNudgeAI({ ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] },
+            allowCalendar ? 'task' : 'task-calendar-fallback', state, true, undefined, choose)
+            : {status:'empty-response',retryable:false};
         }
-        let result = await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
-          state,true,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
         if (result.status === 'accepted' && !evidence.broadAllows(result.text,morningTasks,Date.now())) {
           _generationEvent(state,'task','rejected-inferred-evidence');
           result = {status:'rejected-inferred-evidence',retryable:false};

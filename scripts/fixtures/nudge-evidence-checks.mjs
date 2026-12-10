@@ -124,8 +124,9 @@ const unrelated = [{id:'send',text:'Send the draft card to Noor'},
   {id:'choice',text:'Choose between paper tags and wooden tags'}];
 const makeChoices = (tasks,history=[],clock=now)=>ordinaryChoices({tasks,cards:[],now:clock,today,fingerprint,history});
 const fresh = makeChoices(unrelated);
-assert.deepEqual(offeredOrdinary(fresh.cards).map(card=>card.kind),['choice']);
-assert.equal(chosenOrdinary(fresh.cards,{observation:'task-0'}).kind,'choice');
+// Every unheard candidate is offered, in the shared order (Can, 2026-12-10: weigh them against each other).
+assert.deepEqual(offeredOrdinary(fresh.cards).map(card=>card.kind),['choice','recipient']);
+assert.equal(chosenOrdinary(fresh.cards,{observation:'task-0'}).kind,'recipient'); // an offered pick is honoured
 const priorLine = fresh.cards[0].line;
 const priorChoice={surface:'morning nudge',date:'2026-12-06',text:priorLine};
 assert.equal(chosenOrdinary(makeChoices(unrelated,[priorChoice]).cards,null).kind,'recipient');
@@ -187,4 +188,68 @@ for (const key of [timing.key,timing.legacyKey]) {
     observationChoice:{key,reading:fingerprint(JSON.stringify(['2026-12-06',trialText,key]))}}];
   assert.equal(clashesFor([pickup,cutoff],now,trialHistory).find(row=>row.kind==='timing-conflict').repeated,true);
 }
-console.log('Typed state, timing clashes, freshness, novelty and broad fallback checks passed.');
+// Written deadlines, gathering every source, and voices keeping their facts (2026-12-10 review).
+{
+  const {readDeadline,deadlineCandidates,deadlineFallback,morningCandidates} = require('../../assets/nudge-evidence.js');
+  const dec10 = +new Date(2026,11,10,0,56), dec10day='2026-12-10';
+  const read = (text, at=dec10) => readDeadline(text, at);
+  // One reader: day + month, weekdays, today/tomorrow, 12- and 24-hour clocks.
+  assert.deepEqual(['subject','days','clock'].map(k=>read('Reset Claude before 10 Dec 10 PM')[k]),['Reset Claude',0,'10 PM']);
+  assert.equal(read('Pay rent due Dec 10').days,0);
+  assert.equal(read('Send invoice by Friday').days,1);
+  assert.deepEqual([read('Call bank tomorrow by 9am').subject,read('Call bank tomorrow by 9am').clock],['Call bank','9 AM']);
+  assert.equal(read('Submit form until 22:00 today').minute,22*60);
+  // Not deadlines: a time with no day, tentative wording, a bare number.
+  for (const text of ['Book dentist before 22:00','Maybe send deck by tomorrow','Send deck by tomorrow?','Call by 10'])
+    assert.equal(read(text),null,text);
+  // Past dates are passed, not next year; far-back dates roll to next year.
+  assert.equal(read('Water plants by 5 Dec').passed,true);
+  assert.equal(read('Renew passport by 2 Jan').date,'2027-01-02');
+  assert.equal(readDeadline('Post cards by 1 Jan',+new Date(2026,11,31,8)).days,1);
+  assert.equal(readDeadline('Reset Claude before 10 Dec 10 PM',+new Date(2026,11,10,22,30)).passed,true);
+
+  // Only today or tomorrow becomes a candidate; Trello due dates count too.
+  const deadlineTask = {id:'d',text:'Reset Claude before 10 Dec 10 PM'};
+  const [due] = deadlineCandidates({tasks:[deadlineTask],now:dec10,fingerprint});
+  assert.equal(due.line,'“Reset Claude” is due tonight at 10 PM.');
+  assert.equal(deadlineCandidates({tasks:[{id:'x',text:'Renew passport by 12 Dec'}],now:dec10,fingerprint}).length,0);
+  assert.equal(deadlineCandidates({cards:[{id:'c',text:'Ship the order',due:new Date(2026,11,11,15).toISOString()}],now:dec10,fingerprint})[0].line,
+    '“Ship the order” is due tomorrow at 15:00.');
+  assert.equal(deadlineFallback({tasks:[deadlineTask],now:dec10}),'“Reset Claude” is due tonight at 10 PM.');
+  assert.equal(deadlineFallback({tasks:[{id:'n',text:'Sort the spare screws'}],now:dec10}),'');
+
+  // The Dec 10 morning: a deadline tonight and a task with recorded focus are both offered,
+  // the deadline first; nothing is decided before the chooser weighs them.
+  const focused = {id:'f',text:'Charge curtain sliders',focusSessions:1,lastActive:dec10-3600000};
+  const morning = morningCandidates({tasks:[focused,deadlineTask],now:dec10,today:dec10day,fingerprint,history:[]});
+  const offered = offeredOrdinary(morning.cards);
+  assert.deepEqual(offered.slice(0,2).map(card=>card.kind),['deadline','recorded-focus']);
+  assert.equal(offered.filter(card=>card.kind==='listed').some(card=>card.basis.includes('Reset Claude')),false,'no duplicate listing');
+  assert.equal(chosenOrdinary(morning.cards,{observation:'typed-0'}).kind,'recorded-focus','the chooser may pick another candidate');
+  assert.equal(chosenOrdinary(morning.cards,{observation:'unknown'}).kind,'deadline','an unknown pick falls to the deadline');
+  // A pool pattern joins the same list; the cap never drops a deadline.
+  const withPool = morningCandidates({tasks:[focused,deadlineTask],now:dec10,today:dec10day,fingerprint,history:[],pool:{insight:'A pattern.'}});
+  assert.ok(withPool.cards.some(card=>card.source==='pool'));
+  const crowded = Array.from({length:8},(_,i)=>({id:'t'+i,text:'Send the draft '+i+' to Noor'}));
+  assert.ok(morningCandidates({tasks:[...crowded,deadlineTask],now:dec10,today:dec10day,fingerprint,history:[]}).cards.some(card=>card.kind==='deadline'));
+  // A deadline heard yesterday is not offered again; tomorrow's becomes today's and is new.
+  const heardDeadline = {surface:'morning nudge',date:'2026-12-09',text:due.line,observationChoice:{key:due.key,
+    reading:fingerprint(JSON.stringify(['2026-12-09',due.line,due.key]))}};
+  assert.equal(offeredOrdinary(morningCandidates({tasks:[deadlineTask],now:dec10,today:dec10day,fingerprint,history:[heardDeadline]}).cards)[0].kind!=='deadline',true);
+
+  // Voices keep the fact: the Dec 10 Wizard line hid "recorded focus" and is rejected.
+  const focusCard = {kind:'focus',subject:'Charge curtain sliders',facts:['The person has previously recorded focus on this task.']};
+  assert.equal(wordingAllows('The morning light settles quietly, and I see "Charge curtain sliders" has crossed your path before, like a familiar spell.',focusCard),false);
+  assert.equal(wordingAllows('“Charge curtain sliders” already holds some of your recorded focus, a quiet thread to pick up.',focusCard),true);
+  assert.equal(wordingAllows('“Return the lamp” came back from Soon this week.',{kind:'return',subject:'Return the lamp'}),true);
+  assert.equal(wordingAllows('“Return the lamp” is with you again.',{kind:'return',subject:'Return the lamp'}),false);
+  // Deadline lines name the task and its stated time, and stay calm.
+  const deadlineCard = due.typed;
+  assert.equal(wordingAllows('“Reset Claude” waits for you tonight, by 10 PM.',deadlineCard),true);
+  assert.equal(wordingAllows('“Reset Claude” is due tonight.',deadlineCard),true);
+  assert.equal(wordingAllows('“Reset Claude” is on your list.',deadlineCard),false,'no stated time');
+  for (const line of ['Do “Reset Claude” first, it is due tonight.','Don’t forget “Reset Claude” tonight.','“Reset Claude” is urgent tonight.','Put “Reset Claude” at the top of your list for tonight.'])
+    assert.equal(wordingAllows(line,deadlineCard),false,line);
+  assert.equal(qualifiedLine(deadlineCard),'“Reset Claude” is due tonight at 10 PM.');
+}
+console.log('Typed state, timing clashes, freshness, novelty, broad fallback, deadline and gathering checks passed.');
