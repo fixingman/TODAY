@@ -403,10 +403,35 @@ try {
     localStorage.setItem('gmail_enrichment_gmail_indicator', JSON.stringify({ ...__binding('Reply to Test'), fetchedAt: Date.now(), subject: 'Test', matchPolicy: 'judge-v1' }));
     _gmailUpdateIndicator('gmail_indicator', true);
     const el = row.querySelector('.gmail-indicator');
-    return el && { label: el.getAttribute('aria-label'), beforeTail: el.nextElementSibling?.classList.contains('task-tail') };
+    return el && { label: el.getAttribute('aria-label'),
+      beforeTail: el.parentElement?.classList.contains('task-end') && el.parentElement.nextElementSibling?.classList.contains('task-tail') };
   });
   assert(indicator?.label === 'Email context available — start a focus session' && indicator.beforeTail,
     'email indicator is named and remains attached before the task tail', indicator);
+
+  // The arrow keeps the title's last word with it: when only the arrow would overflow,
+  // the word moves down too, so the arrow is never alone on a line.
+  const joined = await page.evaluate(() => {
+    const row = document.createElement('div'); row.className = 'task'; row.dataset.taskid = 'mail_wrap';
+    row.innerHTML = '<div class="task-body"><div class="task-text">Reply about the contract<span class="task-tail"></span></div></div>';
+    document.body.append(row);
+    const text = row.querySelector('.task-text');
+    text.style.cssText = 'display:inline-block;white-space:normal';
+    // Width that fits the title exactly, so the arrow alone would wrap.
+    text.style.width = Math.ceil(text.getBoundingClientRect().width) + 'px';
+    text.style.display = 'block';
+    __mailOwner('mail_wrap', 'Reply about the contract');
+    localStorage.setItem('gmail_enrichment_mail_wrap', JSON.stringify({ ...__binding('Reply about the contract'), matchPolicy: 'judge-v1', fetchedAt: Date.now(), threadId: 't' }));
+    _gmailUpdateIndicator('mail_wrap');
+    const arrow = row.querySelector('.gmail-indicator'), end = arrow?.parentElement;
+    const out = { inEnd: end?.classList.contains('task-end'), word: end?.firstChild?.data,
+      sameLine: (() => { if (!arrow) return false; const word = document.createRange(); word.selectNodeContents(end.firstChild);
+        const a = arrow.getBoundingClientRect(), w = word.getBoundingClientRect(); return a.top < w.bottom && a.bottom > w.top; })(),
+      text: text.textContent };
+    row.remove(); return out;
+  });
+  assert(joined.inEnd && joined.word === 'contract' && joined.sameLine && joined.text === 'Reply about the contract↩',
+    'the ↩ arrow wraps together with the last word, never alone', joined);
 
   // Apple Mail: on a desktop Mac the focus block's open link goes to message://<Message-ID>
   // (no browser); without a Message-ID (old cache) or off a Mac it stays the Gmail web link.
@@ -847,7 +872,12 @@ try {
         const button = task().querySelector('button.gmail-indicator'), rect = button.getBoundingClientRect();
         const out = { noHover: !matchMedia('(hover: hover)').matches, label: button.getAttribute('aria-label'), expandedBefore: button.getAttribute('aria-expanded'),
           target: rect.width >= 24 && rect.height >= 24, opacity: Number(getComputedStyle(button).opacity) };
-        const row = task(), title = row.querySelector('.task-text').firstChild;
+        const row = task();
+        // The arrow joins the last word in a .task-end group; undo that so this check can
+        // swap the whole title text and measure the bare tap target as before.
+        const end = row.querySelector('.task-end');
+        if (end) { end.replaceWith(...end.childNodes); row.querySelector('.task-text').normalize(); }
+        const title = row.querySelector('.task-text').firstChild;
         const tail = row.querySelector('.task-tail'), originalTitle = title.textContent;
         const count = tail.querySelector('.session-count.has-sessions');
         const agent = document.createElement('span');

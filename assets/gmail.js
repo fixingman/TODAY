@@ -756,10 +756,7 @@
         span.textContent = '↩';
         span.setAttribute('aria-label', 'Email context available — start a focus session');
       }
-      const textEl = taskEl.querySelector('.task-text');
-      const tail   = textEl && textEl.querySelector('.task-tail');
-      if (tail) textEl.insertBefore(span, tail);
-      else if (textEl) textEl.appendChild(span);
+      _attachRowIndicator(taskEl.querySelector('.task-text'), span);
       if (fresh) _playEnrichmentArrival(span);
     }
 

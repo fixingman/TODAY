@@ -193,10 +193,7 @@
     span.className = 'agent-indicator';
     span.textContent = '↗';
     span.setAttribute('aria-label', 'Web context available — start a focus session');
-    const textEl = taskEl.querySelector('.task-text');
-    const tail = textEl?.querySelector('.task-tail');
-    if (tail) textEl.insertBefore(span, tail);
-    else textEl?.appendChild(span);
+    _attachRowIndicator(taskEl.querySelector('.task-text'), span);
     if (fresh) _playEnrichmentArrival(span);
   }
   function _agentRestoreAllIndicators() {

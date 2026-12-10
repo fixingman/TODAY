@@ -253,6 +253,8 @@
       opacity: var(--opacity-copy);
       pointer-events: all;
     }
+    /* Only the focused row shows the copy button, so only it clears room for it. */
+    .focusing .task.focused .task-text { padding-right: var(--space-8); }
     .focusing .task.focused .task-copy:hover {
       opacity: 1;
       color: var(--text);
@@ -1765,8 +1767,6 @@
     line-height: 1.5;
     word-break: break-word;
     overflow-wrap: break-word;
-    /* Right padding clears the copy button in focus mode */
-    padding-right: var(--space-8);
   }
 
   .task-tag {
@@ -1786,10 +1786,10 @@
 
   /* Keep checklist/due badges and session count together when the title wraps. */
   .task-tail { white-space: nowrap; }
+  /* An email or web arrow stays with the title's last word, never alone on a line. */
+  .task-end { white-space: nowrap; }
 
-  /* Touch has no absolute copy button, so reclaim its reserved text padding. */
   @media (hover: none) {
-    .task-text { padding-right: 0; }
     /* Hover-only details must not leave an invisible line on touch screens. */
     .task .agent-indicator,
     .task .session-count:not(.has-sessions),
