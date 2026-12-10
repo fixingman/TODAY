@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.19.0 (engineering, app v3.19.0 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## The morning nudge weighs every source, including written deadlines, before choosing what to say (app v3.19.0)
 
 On 2026-12-10 the morning line came from the first source checked (a task with recorded
