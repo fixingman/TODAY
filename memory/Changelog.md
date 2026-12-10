@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.18.13 (engineering, app v3.18.13 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Morning nudge voice dropdown matches Explore's fields; its arrow stays inside the box (app v3.18.13)
 
 In Explore's Connections view the voice dropdown kept the panel's 8px right padding and a
