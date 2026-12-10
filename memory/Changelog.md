@@ -2,6 +2,17 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning nudge voice dropdown matches Explore's fields; its arrow stays inside the box (app v3.18.13)
+
+In Explore's Connections view the voice dropdown kept the panel's 8px right padding and a
+32px height (sized like Explore's buttons) while Explore's key field is 48px. Stretched to
+the full column in narrow desktop windows, the browser's arrow sat against the border.
+It now uses Explore's field sizing (padding, text size, 48px height, 16px text on
+phones) with 24px of right padding for the arrow. The Connections panel is unchanged.
+Measured: 48/48px at 1200 and 760px, 52/52px at 390px. `platform-test` (narrow desktop
+window) now checks the height matches the key field, the text size matches, and the
+arrow has at least 20px of room.
+
 ## Rebalance CI shards with current suite timings (engineering, app v3.18.12 unchanged)
 
 Use the median suite duration from four completed Linux dev runs that executed all 72 functional suites. Replaying a fifth run estimates 160 seconds for the slowest shard, down from 190 seconds. The change updates scheduling weights only.
