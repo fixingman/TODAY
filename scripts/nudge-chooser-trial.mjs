@@ -10,6 +10,7 @@
 //
 // Run:      ANTHROPIC_API_KEY=... node scripts/nudge-chooser-trial.mjs [--base=origin/dev] [--out=trial.json]
 // Harness:  node scripts/nudge-chooser-trial.mjs --mock   (no model calls)
+// Login:    node scripts/nudge-chooser-trial.mjs --via-cli   (local Claude Code login, no key)
 // Not part of the test gate: it spends real tokens (about 90 calls).
 
 import { createServer } from 'node:http';
@@ -28,7 +29,12 @@ const require = createRequire(import.meta.url);
 const arg = name => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 // --mock answers locally (no tokens) to check the harness before a real run.
 const MOCK = process.argv.includes('--mock');
-if (!process.env.ANTHROPIC_API_KEY && !MOCK) {
+// --via-cli sends each request through the local Claude Code login (claude -p) with
+// the app's own system prompt and messages, model claude-sonnet-5, no tools and no
+// user settings or hooks. Close to the handler, not identical: no adaptive-thinking
+// control and the CLI's own request framing.
+const VIA_CLI = process.argv.includes('--via-cli');
+if (!process.env.ANTHROPIC_API_KEY && !MOCK && !VIA_CLI) {
   console.log('⚠ skipped — set ANTHROPIC_API_KEY to run the chooser trial');
   process.exit(0);
 }
@@ -77,6 +83,23 @@ async function aiAssist(body) {
     const offered = text.startsWith('Morning check-in.') && text.includes('\n[') ? JSON.parse(text.slice(text.lastIndexOf('\n[') + 1)) : null;
     return { statusCode:200, body:JSON.stringify(offered ? { observation:offered[0].id } : { content:'A quiet mock line for the harness.' }) };
   }
+  if (VIA_CLI) {
+    const messages = body.messages || [];
+    const input = messages.length === 1 ? messages[0].content
+      : messages.map(m => (m.role === 'assistant' ? 'Your earlier reply:\n' : '') + m.content).join('\n\n');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const text = execFileSync('claude', ['-p', '--model', 'claude-sonnet-5', '--system-prompt', body.systemPrompt || '',
+          '--tools', '', '--no-session-persistence', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands'],
+          { input, encoding:'utf8', cwd:tmpdir(), timeout:180000, stdio:['pipe', 'pipe', 'ignore'] }).trim();
+        let parsed;
+        try { parsed = JSON.parse(text.replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()); }
+        catch { parsed = { content:text }; }
+        return { statusCode:200, body:JSON.stringify(parsed) };
+      } catch { await new Promise(r => setTimeout(r, 3000)); }
+    }
+    return { statusCode:503, body:'{"error":"cli unavailable"}' };
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, 2000 * 2 ** (attempt - 1)));
     const res = await handler({ httpMethod:'POST', body:JSON.stringify({ ...body, apiKey:process.env.ANTHROPIC_API_KEY }) });
@@ -91,6 +114,8 @@ function serve(root) {
     if (path === '/') path = '/index.html';
     let body;
     try { body = await readFile(join(root, path)); } catch { res.writeHead(404); res.end(); return; }
+    // Trial only: CLI-routed calls are slower than the app's 12 s request limit.
+    if (VIA_CLI && path === '/assets/nudge.js') body = Buffer.from(String(body).replace('const _REQUEST_TIMEOUT_MS = 12000;', 'const _REQUEST_TIMEOUT_MS = 180000;'));
     res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' }); res.end(body);
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r(server)));
@@ -131,9 +156,11 @@ async function runMorning(browser, origin, morning, voice) {
   await page.waitForFunction(() => {
     const audit = Today.use('nudge').generationAudit();
     return audit.attempts >= 1 && !['started', 'idle'].includes(audit.status);
-  }, { timeout:90000 }).catch(() => {});
+  }, { timeout:VIA_CLI ? 600000 : 90000 }).catch(() => {});
   const out = await page.evaluate(() => ({
-    line: document.querySelector('#dayNudge .nudge-text')?.textContent || Today.use('nudge').currentLine() || '',
+    // The AI line (a slow model shows the fallback first, then upgrades).
+    line: Today.use('nudge').currentLine() || document.querySelector('#dayNudge .nudge-text')?.textContent || '',
+    fallbackShown: (Today.use('nudge').generationAudit().events || []).some(e => e.path === 'display' && e.status === 'default'),
     events: Today.use('nudge').generationAudit().events.map(e => e.path + ' ' + e.status),
   }));
   await context.close();
