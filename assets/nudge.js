@@ -123,8 +123,8 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      butler: 'Write as an attentive butler who has quietly noted everything and says only what matters. Composed, slightly formal — ceremony serves the point, not the reverse. Dry wit sharpens; never softens. Present the observation with quiet authority; leave all decisions with the person.',
-      wizard: 'Write as a wizard who sees what others miss and speaks seldom. No flourishes — the magic is in noticing, not in imagery. Calm, slightly oracular: the person should feel the observation was already half-known. Spare phrasing; every word earns its place.',
+      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety with dry wit that comes from deep familiarity, not from cleverness alone. Speak to what you know of them; anticipate what they will need. Genuine care dressed in quiet formality — never cold, never stiff.',
+      wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of things: what has been waiting, what the day quietly holds. Patient and warm.',
     });
 
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose) {
