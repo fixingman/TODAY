@@ -405,7 +405,7 @@ try {
         }
         return {
           regularRoute: calls.length===1 && calls[0].provider==='gemini' && calls[0].surface==='daily-nudge'
-            && calls[0].systemPrompt.includes('a soft-spoken sage') && isPicker===(scenario!=='different-item'),
+            && isPicker===(scenario!=='different-item'),
           delivered: scenario==='edited' ? !reading && records.length===0 : scenario==='different-item'
             ? reading==='The proof collection is its own item on your list.' && records.length===1
             : reading==='For “proofs” today, the cutoff is 15:00 and pickup is after 16:00.' && records.length===1,
@@ -601,7 +601,7 @@ try {
         checkDayNudge();
         // This list has deadlines due today, so the first request is the chooser; it
         // carries the same morning facts and instruction (2026-12-10 review).
-        await window.__nudgeTestWait(() => calls.length >= 1, 'ordinary request captured');
+        await window.__nudgeTestWait(() => calls.length >= 1 && Today.use('nudge').generationAudit().status !== 'started', 'ordinary request captured');
         const req = calls[0]?.body || {}, body = req.messages?.[0]?.content || '';
         const instruction = body.split('\n\nThe person is starting their morning.')[1] || '';
         const facts = body.split('\n\nThe person is starting their morning.')[0];
@@ -614,8 +614,8 @@ try {
           personalContextPreserved: facts.includes('Synthetic confirmed practical-task pattern.')
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
           companionFramePreserved: req.systemPrompt?.includes('a friend noticing, not a coach'),
-          morningVoiceApplied: voice ? req.systemPrompt?.includes('Write as ' +
-            (voice === 'butler' ? 'a trusted butler of many years' : 'a soft-spoken sage'))
+          morningVoiceApplied: voice ? calls.some(c => c.body?.systemPrompt?.includes('Write as ' +
+            (voice === 'butler' ? 'a trusted butler of many years' : 'a soft-spoken sage')))
             : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('simple quiet morning note'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'

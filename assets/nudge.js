@@ -866,7 +866,7 @@ window._startNudge = (function() {
         const onlyWritten = offered.length === 1 && ['typed','deadline','pool'].includes(offered[0].source) ? offered[0] : null;
         let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
           : await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
-            state,true,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
+            state,!canSelect,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
         // The chosen candidate is written by its own writer; list observations keep their plain line.
         const picked = result.status === 'accepted' ? result.picked : null;
         if (picked?.source === 'typed' || picked?.source === 'deadline') {
