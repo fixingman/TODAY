@@ -16,6 +16,16 @@
       sundayReady = !!event.detail?.ready;
       if (sundayReady && Today.use('sidebar')?.isOpen?.('about')) renderInfoStats();
     });
+    let activityRefreshPending = false;
+    document.addEventListener('today:stats-change', () => {
+      if (activityRefreshPending || !Today.use('sidebar').isOpen('about')) return;
+      activityRefreshPending = true;
+      // A single action can update both focus and task stats in the same turn.
+      queueMicrotask(() => {
+        activityRefreshPending = false;
+        if (Today.use('sidebar').isOpen('about')) renderActivityStats();
+      });
+    });
 
     let _poolWordingUI, _poolWordingLoading;
     function _poolWordingLoad() {
@@ -268,13 +278,10 @@
       el.addEventListener('animationend', () => el.classList.remove('_nudge-text-resolving'), { once: true });
     }
 
-    function renderInfoStats() {
-      let _nudgeStagger = 0; // increments per visible block for staggered entrance
-      _wireReactions(document.getElementById('infoContent') || $.infoPanel || document.getElementById('infoPanel'));
+    function renderActivityStats() {
       // Pull stats from localStorage
       const focusMinsToday = parseInt(localStorage.getItem('stat_focus_mins_today') || '0');
       const streak = parseInt(localStorage.getItem('stat_streak') || '1');
-      
 
       const totalDone = _doneTodayCount();
       const flowRate = Math.round(100 * (1 - Math.pow(0.8, totalDone)));
@@ -285,11 +292,19 @@
         { val: _formatFocusTime(focusMinsToday), label: 'Focus' },
       ];
 
-      document.getElementById('infoStats').innerHTML = stats.map(s => `
-        <div class="info-stat">
-          <div class="info-stat-val"${s.id ? ` id="${s.id}"` : ''}>${s.val}</div>
-          <div class="info-stat-label">${s.label}</div>
-        </div>`).join('');
+      const statsEl = document.getElementById('infoStats');
+      const values = statsEl.querySelectorAll('.info-stat-val');
+      if (values.length) {
+        stats.forEach(({ val }, i) => {
+          if (values[i].textContent !== val) values[i].textContent = val;
+        });
+      } else {
+        statsEl.innerHTML = stats.map(s => `
+          <div class="info-stat">
+            <div class="info-stat-val"${s.id ? ` id="${s.id}"` : ''}>${s.val}</div>
+            <div class="info-stat-label">${s.label}</div>
+          </div>`).join('');
+      }
 
       if (localStorage.getItem('_streak_milestone_pending') === '1') {
         localStorage.removeItem('_streak_milestone_pending');
@@ -305,7 +320,9 @@
 
       const _history = safeJSON('today_daily_history', []);
       const _today   = _localISO();
-      const _isSun   = new Date().getDay() === 0;
+      const _activeHabits = habitsList.filter(h => !h.archived);
+      const _habitDay = _habitTodayISO();
+      const _habitsKept = _activeHabits.filter(h => (habitCompletions[h.id] || []).includes(_habitDay)).length;
 
       // Build 7-day window ending today
       const _days = [];
@@ -318,21 +335,12 @@
         const letter = ['S','M','T','W','T','F','S'][d.getDay()];
         const entry = _history.find(e => e.date === iso);
         // Today: read live counters; prior days: use snapshot
-        const tasks = iso === _today
-          ? _doneTodayCount()
-          : (entry ? entry.tasksDone : null);
-        const focus = iso === _today
-          ? parseInt(localStorage.getItem('stat_focus_mins_today') || '0')
-          : (entry ? entry.focusMins : null);
-
-        const _activeHabits = habitsList.filter(h => !h.archived);
-        const habitsTotal = iso === _today
-          ? _activeHabits.length
-          : (entry ? (entry.habitsTotal || 0) : 0);
-        const habitsKept = iso === _today
-          ? _activeHabits.filter(h => (habitCompletions[h.id] || []).includes(_habitTodayISO())).length
-          : (entry ? (entry.habitsKept || 0) : 0);
-        _days.push({ iso, letter, tasks, focus, habitsKept, habitsTotal, isToday: iso === _today });
+        const isToday = iso === _today;
+        const tasks = isToday ? totalDone : (entry ? entry.tasksDone : null);
+        const focus = isToday ? focusMinsToday : (entry ? entry.focusMins : null);
+        const habitsTotal = isToday ? _activeHabits.length : (entry?.habitsTotal || 0);
+        const habitsKept = isToday ? _habitsKept : (entry?.habitsKept || 0);
+        _days.push({ iso, letter, tasks, focus, habitsKept, habitsTotal, isToday });
       }
 
       const _weekSection = document.getElementById('weekSection');
@@ -373,7 +381,7 @@
           if (_leaders.length === 1 && !_leaders[0].isToday) _yourDay = _leaders[0].iso;
         }
 
-        _weekGrid.innerHTML = _days.map(d => {
+        const weekMarkup = _days.map(d => {
           const tStr = d.tasks === null ? '·' : String(d.tasks);
           const fStr = !d.focus ? '' : _formatFocusTime(d.focus);
           const cls  = d.tasks === null || d.tasks === 0 ? 'zero' : (d.isToday ? 'is-today' : '');
@@ -397,9 +405,17 @@
             '<div class="week-col-focus">' + fStr + '</div>' +
             '</div>';
         }).join('');
+        if (_weekGrid.innerHTML !== weekMarkup) _weekGrid.innerHTML = weekMarkup;
       }
 
+      return { _history, _today, _days };
+    }
 
+    function renderInfoStats() {
+      let _nudgeStagger = 0; // increments per visible block for staggered entrance
+      _wireReactions(document.getElementById('infoContent') || $.infoPanel || document.getElementById('infoPanel'));
+      const { _history, _today, _days } = renderActivityStats();
+      const _isSun = new Date().getDay() === 0;
       const _sundayBlock = document.getElementById('sundayBlock');
       if (_sundayBlock) {
         if (_isSun && _history.length > 0) {

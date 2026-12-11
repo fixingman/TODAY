@@ -245,6 +245,98 @@ try {
     await page.close();
   }
 
+  // An open About panel follows recorded focus and task changes without remounting.
+  if (!PRE_EXTRACTION) {
+    const { page, errors } = await openPage();
+    const task = '.task[data-taskid="manual_about_live"]';
+    await page.evaluate(() => {
+      manualTasks.push({ id: 'manual_about_live', text: 'Fictional About task' });
+      Today.use('connections').renderManual();
+      window.__aboutSection = document.getElementById('infoContent');
+      window.__aboutPoem = document.getElementById('dailyPoem');
+      window.__aboutNoticed = document.querySelector('#noticedBlock .week-summary');
+      window.__readAboutStats = () => ({
+        focus: document.querySelector('#infoStats .info-stat:last-child .info-stat-val').textContent,
+        flow: document.querySelector('#infoStats .info-stat:nth-child(2) .info-stat-val').textContent,
+        weekFocus: document.querySelector('#weekGrid .week-col:last-child .week-col-focus').textContent,
+        weekDone: document.querySelector('#weekGrid .week-col:last-child .week-col-tasks').textContent,
+      });
+    });
+    await page.click(task + ' .task-text');
+    await page.waitForSelector('.focus-timer.open', { visible: true });
+    const completed = await page.evaluate(() => {
+      const clock = Date.now;
+      const end = clock() + 1501000;
+      Date.now = () => end;
+      try { document.dispatchEvent(new Event('visibilitychange')); }
+      finally { Date.now = clock; }
+      return manualTasks.find(t => t.id === 'manual_about_live').focusSessions === 1;
+    });
+    const afterFocus = await page.evaluate(() => __readAboutStats());
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.focus-timer.open'));
+    await page.click(task + ' .task-check');
+    const afterCheck = await page.evaluate(() => __readAboutStats());
+    await page.click(task + ' .task-check');
+    const afterUncheck = await page.evaluate(() => __readAboutStats());
+    const retained = await page.evaluate(() => Today.use('sidebar').isOpen('about') &&
+      __aboutSection === document.getElementById('infoContent') &&
+      __aboutPoem === document.getElementById('dailyPoem') &&
+      !!__aboutNoticed && __aboutNoticed === document.querySelector('#noticedBlock .week-summary'));
+    const synced = await page.evaluate(async () => {
+      const id = 'manual_about_live';
+      const snapshot = {
+        done_ids: [id],
+        checked_ids: [{ id, at: new Date(Date.now() + 1000).toISOString() }],
+        stat_focus_mins_date: _getAppDay(),
+        stat_focus_mins_today: '45',
+      };
+      mergeRemoteData(snapshot);
+      await Promise.resolve();
+      const updated = __readAboutStats();
+      mergeRemoteData({ ...snapshot, stat_focus_mins_today: '25' });
+      await Promise.resolve();
+      const replayed = __readAboutStats();
+      return updated.focus === '45m' && updated.weekFocus === '45m' &&
+        updated.flow === '20%' && updated.weekDone === '1' &&
+        JSON.stringify(replayed) === JSON.stringify(updated);
+    });
+    const rollover = await page.evaluate(async () => {
+      const Clock = Date;
+      const next = new Clock();
+      next.setDate(next.getDate() + 1);
+      window.Date = class extends Clock {
+        constructor(...args) { super(...(args.length ? args : [next.getTime()])); }
+        static now() { return next.getTime(); }
+      };
+      try {
+        applyNewDayCleanup();
+        await Promise.resolve();
+        const stats = __readAboutStats();
+        const yesterday = document.querySelectorAll('#weekGrid .week-col')[5];
+        return Today.use('sidebar').isOpen('about') &&
+          __aboutSection === document.getElementById('infoContent') &&
+          stats.focus === '0m' && stats.flow === '0%' && stats.weekDone === '0' && stats.weekFocus === '' &&
+          yesterday.querySelector('.week-col-focus').textContent === '45m' &&
+          yesterday.querySelector('.week-col-tasks').textContent === '1';
+      } finally {
+        window.Date = Clock;
+      }
+    });
+    await expectAll('open About stats follow recorded activity', {
+      completed,
+      focus: afterFocus.focus === '25m' && afterFocus.weekFocus === '25m',
+      checked: afterCheck.flow === '20%' && afterCheck.weekDone === '1',
+      unchecked: afterUncheck.flow === '0%' && afterUncheck.weekDone === '0',
+      retained,
+      synced,
+      rollover,
+      noErrors: errors.length === 0,
+    });
+    ok('open About updates focus, Flow and weekly counts after local actions, sync replay and rollover');
+    await page.close();
+  }
+
   // 8. renderInfoStats: Noticed block renders with pre-seeded content.
   {
     const { page, errors } = await openPage();

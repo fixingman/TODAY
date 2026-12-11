@@ -200,6 +200,13 @@ If testing **task actions** (add, copy, complete, delete, undo, or stats/favicon
       delegated row controls, long desktop Delete → Edit scrolling and leading-text saves,
       focus interception, feedback, accessibility state, and favicon refresh.
 
+If testing **live counters or charts**:
+- [ ] Keep the view open, run the real action, and assert the resulting values in every
+      visible summary and chart. For synced or dated counters, also check stale replay
+      and rollover so the live total and historical rows agree.
+- [ ] Run `node scripts/about-test.mjs` for About. It covers completed Focus, checking
+      and unchecking, remote updates, stale replay, and the reset and history at midnight.
+
 If testing **new task reorder and delayed AI tips**:
 - [ ] Run `node scripts/assistant-test.mjs` and `node scripts/dropbox-test.mjs` — actual Add/desktop drag/touch long-press must retain the new task’s position through an older snapshot, whether the tip arrives before or after sync (BUG-133). Check remote reorder recency, remote additions, deletions and zone-move controls too.
 

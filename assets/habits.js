@@ -26,6 +26,7 @@
       localStorage.setItem('today_habits',            JSON.stringify(habitsList));
       localStorage.setItem('today_habit_completions', JSON.stringify(habitCompletions));
       localStorage.setItem('today_habit_events',      JSON.stringify(habitEvents));
+      document.dispatchEvent(new Event('today:stats-change'));
       dropboxAutoSave();
     }
 

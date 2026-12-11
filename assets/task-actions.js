@@ -661,6 +661,8 @@ window._startTaskActions = (function() {
       if (left === 0 && total > 0) document.title = '✓ TODAY';
       else document.title = `(${left})TODAY`;
 
+      document.dispatchEvent(new Event('today:stats-change'));
+
       // Dropbox saves are triggered directly from user actions (toggleDone, addManual, deleteManual)
       // not from updateStats — avoids spurious writes on every render
     }

@@ -58,6 +58,9 @@ for (const path of ['assets/dropbox.js','assets/util.js','assets/runtime.js','sw
 }
 const assistant=planChanges([change('assets/suggestion-policy.js')]);
 for(const suite of ['assistant-test','suggestion-outcomes-test','focus-test','dropbox-test','gmail-feedback-test','drag-test']) assert.ok(assistant.suites.includes(suite),suite);
+for (const path of ['assets/focus.js', 'assets/habits.js', 'assets/task-actions.js', 'assets/dropbox.js', 'assets/day-lifecycle.js']) {
+  assert.ok(planChanges([change(path)]).suites.includes('about-test'), path + ': live About stats coverage');
+}
 const calendar=planChanges([change('assets/calendar-nudge-policy.js')]);
 for(const suite of ['calendar-test','calendar-nudge-policy-unit-test','nudge-test','nudge-feedback-test','nudge-delivery-test','about-test','connections-test']) assert.ok(calendar.suites.includes(suite),suite);
 assert.ok(calendar.suites.length < SUITE.length);

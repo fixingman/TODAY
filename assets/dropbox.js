@@ -1539,7 +1539,6 @@
         localStorage.setItem('stat_focus_mins_today', String(mergedFocusMins));
         localStorage.setItem('stat_focus_mins_date', _getAppDay());
         _changed = true;
-        if (Today.use('sidebar').isOpen('about')) Today.use('about').renderInfoStats();
       }
       if (mergedStreak !== localStreak || mergedStreakDate !== localStreakDate) {
         localStorage.setItem('stat_streak', String(mergedStreak));
