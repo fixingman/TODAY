@@ -98,7 +98,9 @@ try {
   browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: 'new',
-    args: ['--no-first-run', '--disable-extensions'],
+    // CI's headless Linux Chrome reports no pointing device; the update card is
+    // desktop-only, so declare a hover + fine pointer (same flag as accessibility-test).
+    args: ['--no-first-run', '--disable-extensions', '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4'],
   });
   // Real negative control: the old network-first choice waits despite a complete cache.
   const controlContext=await browser.createBrowserContext();
