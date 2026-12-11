@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "capturedAt": "2026-12-01T21:34:58.681Z",
+  "capturedAt": "2026-12-11T23:28:11.002Z",
   "target": "local-static-server",
   "environment": {
-    "browserVersion": "Chrome/158.0.8127.37",
+    "browserVersion": "Chrome/158.0.8127.108",
     "nodeVersion": "v24.14.0",
     "platform": "darwin",
     "architecture": "arm64"
@@ -15,29 +15,29 @@
     "latencyMs": 150
   },
   "payload": {
-    "appVersion": "3.17.15",
+    "appVersion": "3.20.2",
     "eagerScripts": 39,
-    "runtimeShellRaw": 1197866,
-    "runtimeShellBrotli": 329476,
-    "indexRaw": 140529,
-    "indexBrotli": 32055,
+    "runtimeShellRaw": 1230566,
+    "runtimeShellBrotli": 338745,
+    "indexRaw": 142642,
+    "indexBrotli": 32675,
     "fontCount": 7,
     "fontBytes": 115648,
     "largest": [
       {
         "file": "index.html",
-        "raw": 140529,
-        "brotli": 32055
+        "raw": 142642,
+        "brotli": 32675
       },
       {
         "file": "assets/dropbox.js",
-        "raw": 129247,
-        "brotli": 32631
+        "raw": 132047,
+        "brotli": 33271
       },
       {
         "file": "assets/focus.js",
-        "raw": 68582,
-        "brotli": 17573
+        "raw": 69041,
+        "brotli": 17696
       },
       {
         "file": "assets/insights.js",
@@ -50,74 +50,74 @@
         "brotli": 19106
       },
       {
+        "file": "assets/nudge.js",
+        "raw": 56031,
+        "brotli": 15156
+      },
+      {
         "file": "assets/gmail.js",
-        "raw": 52718,
-        "brotli": 14507
+        "raw": 52565,
+        "brotli": 14464
       },
       {
         "file": "assets/meeting.js",
         "raw": 51218,
         "brotli": 14370
-      },
-      {
-        "file": "assets/reflections.js",
-        "raw": 45179,
-        "brotli": 10724
       }
     ]
   },
   "timings": {
     "cold": {
       "ttfb": {
-        "median": 150.9,
-        "worst": 151.1,
+        "median": 151.2,
+        "worst": 153.2,
         "runs": [
-          151.1,
-          150.9,
-          151,
-          150.6,
-          150.9
+          153.2,
+          152.6,
+          150.8,
+          151.2,
+          151.1
         ]
       },
       "fcp": {
-        "median": 6564,
-        "worst": 6568,
+        "median": 6872,
+        "worst": 7004,
         "runs": [
-          6568,
-          6548,
-          6564,
-          6560,
-          6568
+          6976,
+          6872,
+          6716,
+          6736,
+          7004
         ]
       },
       "lcp": {
-        "median": 9844,
-        "worst": 9868,
+        "median": 10152,
+        "worst": 10368,
         "runs": [
-          9784,
-          9748,
-          9864,
-          9844,
-          9868
+          10352,
+          10152,
+          10136,
+          10088,
+          10368
         ]
       },
       "cls": {
-        "median": 0.03,
-        "worst": 0.03,
+        "median": 0.02,
+        "worst": 0.02,
         "runs": [
-          0.03,
-          0.03,
-          0.03,
-          0.03,
-          0.03
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02
         ]
       },
       "tbt": {
         "median": 0,
-        "worst": 0,
+        "worst": 62,
         "runs": [
-          0,
-          0,
+          33,
+          62,
           0,
           0,
           0
@@ -125,112 +125,112 @@
       },
       "longTasks": {
         "median": 0,
-        "worst": 0,
+        "worst": 1,
         "runs": [
-          0,
-          0,
+          1,
+          1,
           0,
           0,
           0
         ]
       },
       "domContentLoaded": {
-        "median": 6447.2,
-        "worst": 6449.1,
+        "median": 6627.6,
+        "worst": 6832,
         "runs": [
-          6447.2,
-          6438.2,
-          6440.2,
-          6449.1,
-          6447.8
+          6749.2,
+          6627.6,
+          6597.6,
+          6604.3,
+          6832
         ]
       },
       "load": {
-        "median": 6449.2,
-        "worst": 6451.1,
+        "median": 6633.5,
+        "worst": 6836.6,
         "runs": [
-          6449.2,
-          6440.6,
-          6445.2,
-          6451.1,
-          6449.8
+          6752.8,
+          6633.5,
+          6601.2,
+          6607.7,
+          6836.6
         ]
       },
       "shellVisible": {
-        "median": 17915.1,
-        "worst": 17965.5,
+        "median": 17803.8,
+        "worst": 18005.3,
         "runs": [
-          17895.4,
-          17865.5,
-          17965.5,
-          17947.2,
-          17915.1
+          18005.3,
+          17803.8,
+          17801.5,
+          17722.7,
+          17983.3
         ]
       },
       "interactive": {
-        "median": 6502.9,
-        "worst": 6504.5,
+        "median": 6826.1,
+        "worst": 6956.1,
         "runs": [
-          6502.9,
-          6495.8,
-          6499.7,
-          6504.5,
-          6503.9
+          6920.7,
+          6826.1,
+          6665.7,
+          6683.1,
+          6956.1
         ]
       },
       "morningReady": {
-        "median": 6486,
-        "worst": 6489,
+        "median": 6777.8,
+        "worst": 6915.3,
         "runs": [
-          6486,
-          6479.7,
-          6483,
-          6489,
-          6487.4
+          6871.5,
+          6777.8,
+          6647,
+          6660.4,
+          6915.3
         ]
       },
       "splashDismissed": {
-        "median": 17915.1,
-        "worst": 17965.5,
+        "median": 17803.8,
+        "worst": 18005.3,
         "runs": [
-          17895.4,
-          17865.5,
-          17965.5,
-          17947.3,
-          17915.1
+          18005.3,
+          17803.8,
+          17801.5,
+          17722.7,
+          17983.3
         ]
       },
       "transferBytes": {
-        "median": 1291367,
-        "worst": 1336309,
+        "median": 1367484,
+        "worst": 1367484,
         "runs": [
-          1291367,
-          1336309,
-          1291367,
-          1336309,
-          1291367
+          1367484,
+          1367484,
+          1321431,
+          1367484,
+          1367484
         ]
       },
       "encodedBodyBytes": {
-        "median": 1329002,
-        "worst": 1329002,
+        "median": 1360177,
+        "worst": 1360177,
         "runs": [
-          1329002,
-          1329002,
-          1329002,
-          1329002,
-          1329002
+          1360177,
+          1360177,
+          1360177,
+          1360177,
+          1360177
         ]
       },
       "decodedBodyBytes": {
-        "median": 1329002,
-        "worst": 1329002,
+        "median": 1360177,
+        "worst": 1360177,
         "runs": [
-          1329002,
-          1329002,
-          1329002,
-          1329002,
-          1329002
+          1360177,
+          1360177,
+          1360177,
+          1360177,
+          1360177
         ]
       },
       "serviceWorkerControlled": [
@@ -243,36 +243,36 @@
     },
     "warm": {
       "ttfb": {
-        "median": 1.4,
-        "worst": 6,
+        "median": 3.4,
+        "worst": 7.1,
         "runs": [
-          1.4,
-          3.2,
-          1,
-          1.3,
-          6
+          7.1,
+          5.2,
+          2,
+          2.9,
+          3.4
         ]
       },
       "fcp": {
-        "median": 128,
-        "worst": 148,
+        "median": 184,
+        "worst": 188,
         "runs": [
-          116,
-          148,
-          132,
-          128,
-          120
+          184,
+          160,
+          152,
+          184,
+          188
         ]
       },
       "lcp": {
-        "median": 128,
-        "worst": 148,
+        "median": 184,
+        "worst": 188,
         "runs": [
-          116,
-          148,
-          132,
-          128,
-          120
+          184,
+          160,
+          152,
+          184,
+          188
         ]
       },
       "cls": {
@@ -309,69 +309,69 @@
         ]
       },
       "domContentLoaded": {
-        "median": 83.6,
-        "worst": 94.3,
+        "median": 142.1,
+        "worst": 157.3,
         "runs": [
-          75.2,
-          94.3,
-          86.3,
-          83.6,
-          79.2
+          142.1,
+          127.1,
+          120,
+          154.9,
+          157.3
         ]
       },
       "load": {
-        "median": 86.6,
-        "worst": 97.9,
+        "median": 146.7,
+        "worst": 162.2,
         "runs": [
-          79.2,
-          97.9,
-          89.6,
-          86.6,
-          82.8
+          146.7,
+          131.8,
+          124.4,
+          155.8,
+          162.2
         ]
       },
       "shellVisible": {
-        "median": 104.4,
-        "worst": 119,
+        "median": 167.9,
+        "worst": 181.8,
         "runs": [
-          101.6,
-          119,
-          104.4,
-          105.3,
-          97.9
+          167.9,
+          147.8,
+          145.5,
+          176.1,
+          181.8
         ]
       },
       "interactive": {
-        "median": 105.6,
-        "worst": 120,
+        "median": 169.3,
+        "worst": 184.3,
         "runs": [
-          102.6,
-          120,
-          105.6,
-          106,
-          98.7
+          169.3,
+          148.6,
+          149.5,
+          180.6,
+          184.3
         ]
       },
       "morningReady": {
-        "median": 103.6,
-        "worst": 113,
+        "median": 160.8,
+        "worst": 176.2,
         "runs": [
-          100,
-          113,
-          103.6,
-          104.1,
-          96.3
+          160.8,
+          146.1,
+          139.5,
+          169.5,
+          176.2
         ]
       },
       "splashDismissed": {
-        "median": 104.4,
-        "worst": 119,
+        "median": 167.9,
+        "worst": 181.8,
         "runs": [
-          101.6,
-          119,
-          104.4,
-          105.3,
-          97.9
+          167.9,
+          147.8,
+          145.5,
+          176.2,
+          181.8
         ]
       },
       "transferBytes": {
@@ -386,25 +386,25 @@
         ]
       },
       "encodedBodyBytes": {
-        "median": 1329002,
-        "worst": 1329002,
+        "median": 1360177,
+        "worst": 1360177,
         "runs": [
-          1329002,
-          1329002,
-          1329002,
-          1329002,
-          1329002
+          1360177,
+          1360177,
+          1360177,
+          1360177,
+          1360177
         ]
       },
       "decodedBodyBytes": {
-        "median": 1329002,
-        "worst": 1329002,
+        "median": 1360177,
+        "worst": 1360177,
         "runs": [
-          1329002,
-          1329002,
-          1329002,
-          1329002,
-          1329002
+          1360177,
+          1360177,
+          1360177,
+          1360177,
+          1360177
         ]
       },
       "serviceWorkerControlled": [
@@ -417,33 +417,43 @@
     },
     "interactions": {
       "addTask": {
-        "median": 4.7,
-        "worst": 11.4,
+        "median": 8.7,
+        "worst": 13.7,
         "runs": [
-          8.3,
-          11.4,
-          1.8,
-          3.4,
-          4.7
+          8.7,
+          3,
+          5.2,
+          11.8,
+          13.7
         ]
       },
       "enterFocus": {
-        "median": 39.1,
-        "worst": 40,
+        "median": 40.3,
+        "worst": 378.5,
         "runs": [
-          36.7,
-          39.1,
-          40,
-          39.9,
-          38.5
+          378.5,
+          51,
+          40.3,
+          35.4,
+          38.9
         ]
       }
     }
   },
   "diagnostics": {
     "coldLongTasks": [
-      [],
-      [],
+      [
+        {
+          "start": 6788.39999999851,
+          "duration": 83
+        }
+      ],
+      [
+        {
+          "start": 6666.199999999255,
+          "duration": 112
+        }
+      ],
       [],
       [],
       []
@@ -464,40 +474,61 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.22,
-              "sendEnd": 0.249,
-              "receiveHeadersStart": 150.249,
-              "receiveHeadersEnd": 158.311
+              "sendStart": 0.26,
+              "sendEnd": 0.289,
+              "receiveHeadersStart": 150.289,
+              "receiveHeadersEnd": 159.996
             }
           },
           "navigationTiming": {
             "workerStart": 0,
-            "fetchStart": 0.5,
-            "domainLookupStart": 0.5,
-            "domainLookupEnd": 0.5,
-            "connectStart": 0.5,
-            "connectEnd": 0.5,
-            "requestStart": 1.0999999940395355,
-            "responseStart": 151.09999999403954,
-            "responseEnd": 974.0999999940395,
-            "transferSize": 140829
+            "fetchStart": 1.199999999254942,
+            "domainLookupStart": 1.199999999254942,
+            "domainLookupEnd": 1.199999999254942,
+            "connectStart": 1.199999999254942,
+            "connectEnd": 1.199999999254942,
+            "requestStart": 3.199999999254942,
+            "responseStart": 153.19999999925494,
+            "responseEnd": 991.8000000007451,
+            "transferSize": 142942
           },
           "longAnimationFrames": [
             {
-              "start": 171.09999999403954,
-              "duration": 692.7999999970198,
-              "blockingDuration": 0,
-              "renderStart": 850.2999999970198,
-              "styleAndLayoutStart": 850.3999999910593,
+              "start": 189.09999999776483,
+              "duration": 739.5,
+              "blockingDuration": 21,
+              "renderStart": 866.1999999992549,
+              "styleAndLayoutStart": 866.3000000007451,
               "scripts": []
             },
             {
-              "start": 864.6999999880791,
-              "duration": 50.6000000089407,
-              "blockingDuration": 0,
-              "renderStart": 881.0999999940395,
-              "styleAndLayoutStart": 881.0999999940395,
+              "start": 931.3999999985099,
+              "duration": 144.30000000074506,
+              "blockingDuration": 93.2,
+              "renderStart": 940.8999999985099,
+              "styleAndLayoutStart": 941,
               "scripts": []
+            },
+            {
+              "start": 6787.800000000745,
+              "duration": 91.39999999850988,
+              "blockingDuration": 38.9,
+              "renderStart": 6873.599999997765,
+              "styleAndLayoutStart": 6874.099999997765,
+              "scripts": [
+                {
+                  "start": 6788.39999999851,
+                  "duration": 83.19999999925494,
+                  "executionStart": 6788.39999999851,
+                  "forcedStyleAndLayoutDuration": 0,
+                  "pauseDuration": 0,
+                  "invoker": "MessagePort.onmessage",
+                  "invokerType": "event-listener",
+                  "sourceURL": "http://127.0.0.1:59559/",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 9802
+                }
+              ]
             }
           ],
           "supportsLongAnimationFrames": true
@@ -515,26 +546,26 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.206,
-              "sendEnd": 0.206,
-              "receiveHeadersStart": 1.048,
-              "receiveHeadersEnd": 1.048
+              "sendStart": 0.771,
+              "sendEnd": 0.771,
+              "receiveHeadersStart": 3.292,
+              "receiveHeadersEnd": 3.292
             }
           },
           "preparation": {
             "complete": true,
-            "durationMs": 139
+            "durationMs": 164
           },
           "navigationTiming": {
-            "workerStart": 0.4000000059604645,
-            "fetchStart": 0.6000000089406967,
-            "domainLookupStart": 0.6000000089406967,
-            "domainLookupEnd": 0.6000000089406967,
-            "connectStart": 0.6000000089406967,
-            "connectEnd": 0.6000000089406967,
-            "requestStart": 0.6000000089406967,
-            "responseStart": 1.4000000059604645,
-            "responseEnd": 2.300000011920929,
+            "workerStart": 4.5,
+            "fetchStart": 4.600000001490116,
+            "domainLookupStart": 4.600000001490116,
+            "domainLookupEnd": 4.600000001490116,
+            "connectStart": 4.600000001490116,
+            "connectEnd": 4.600000001490116,
+            "requestStart": 4.600000001490116,
+            "responseStart": 7.100000001490116,
+            "responseEnd": 10,
             "transferSize": 0
           },
           "longAnimationFrames": [],
@@ -542,17 +573,81 @@
         },
         "interactions": {
           "add": {
-            "duration": 8.299999997019768,
-            "inputAt": 357.29999999701977,
-            "automationWait": 0.09999999403953552
+            "duration": 8.700000002980232,
+            "inputAt": 474.69999999925494,
+            "automationWait": 0.3999999985098839
           },
           "focus": {
-            "duration": 36.70000000298023,
-            "inputAt": 384.59999999403954,
-            "automationWait": 18.399999991059303
+            "duration": 378.5,
+            "inputAt": 525.1000000014901,
+            "automationWait": 35.400000002235174
           },
-          "longTaskEntries": [],
-          "longAnimationFrames": [],
+          "longTaskEntries": [
+            {
+              "start": 531,
+              "duration": 204
+            },
+            {
+              "start": 735.6000000014901,
+              "duration": 140
+            }
+          ],
+          "longAnimationFrames": [
+            {
+              "start": 11,
+              "duration": 75.30000000074506,
+              "blockingDuration": 0,
+              "renderStart": 85.80000000074506,
+              "styleAndLayoutStart": 85.80000000074506,
+              "scripts": [
+                {
+                  "start": 14.600000001490116,
+                  "duration": 47.30000000074506,
+                  "executionStart": 14.600000001490116,
+                  "forcedStyleAndLayoutDuration": 45.7,
+                  "pauseDuration": 0,
+                  "invoker": "http://127.0.0.1:59559/assets/util.js",
+                  "invokerType": "classic-script",
+                  "sourceURL": "http://127.0.0.1:59559/assets/util.js",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 0
+                },
+                {
+                  "start": 64.40000000223517,
+                  "duration": 12.199999999254942,
+                  "executionStart": 64.40000000223517,
+                  "forcedStyleAndLayoutDuration": 12.1,
+                  "pauseDuration": 0,
+                  "invoker": "http://127.0.0.1:59559/assets/celebration.js",
+                  "invokerType": "classic-script",
+                  "sourceURL": "http://127.0.0.1:59559/assets/celebration.js",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 0
+                }
+              ]
+            },
+            {
+              "start": 516.3000000007451,
+              "duration": 338.80000000074506,
+              "blockingDuration": 273.3,
+              "renderStart": 735.9000000022352,
+              "styleAndLayoutStart": 853.3000000007451,
+              "scripts": [
+                {
+                  "start": 548.5,
+                  "duration": 177,
+                  "executionStart": 548.5,
+                  "forcedStyleAndLayoutDuration": 92.6,
+                  "pauseDuration": 0,
+                  "invoker": "#document.onclick",
+                  "invokerType": "event-listener",
+                  "sourceURL": "http://127.0.0.1:59559/assets/focus.js",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 44982
+                }
+              ]
+            }
+          ],
           "supportsLongAnimationFrames": true
         }
       },
@@ -571,40 +666,61 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.115,
-              "sendEnd": 0.147,
-              "receiveHeadersStart": 150.147,
-              "receiveHeadersEnd": 158.419
+              "sendStart": 0.113,
+              "sendEnd": 0.162,
+              "receiveHeadersStart": 150.162,
+              "receiveHeadersEnd": 153.863
             }
           },
           "navigationTiming": {
             "workerStart": 0,
-            "fetchStart": 0.29999999701976776,
-            "domainLookupStart": 0.29999999701976776,
-            "domainLookupEnd": 0.29999999701976776,
-            "connectStart": 0.29999999701976776,
-            "connectEnd": 0.29999999701976776,
-            "requestStart": 0.8999999910593033,
-            "responseStart": 150.8999999910593,
-            "responseEnd": 973.0999999940395,
-            "transferSize": 140829
+            "fetchStart": 0.8999999985098839,
+            "domainLookupStart": 0.8999999985098839,
+            "domainLookupEnd": 0.8999999985098839,
+            "connectStart": 0.8999999985098839,
+            "connectEnd": 0.8999999985098839,
+            "requestStart": 2.599999997764826,
+            "responseStart": 152.59999999776483,
+            "responseEnd": 987.5,
+            "transferSize": 142942
           },
           "longAnimationFrames": [
             {
-              "start": 172.79999999701977,
-              "duration": 690.7999999970198,
+              "start": 172.39999999850988,
+              "duration": 703.8000000007451,
               "blockingDuration": 0,
-              "renderStart": 849,
-              "styleAndLayoutStart": 849.0999999940395,
+              "renderStart": 857.8000000007451,
+              "styleAndLayoutStart": 857.8000000007451,
               "scripts": []
             },
             {
-              "start": 864.5999999940395,
-              "duration": 51,
-              "blockingDuration": 0,
-              "renderStart": 880.0999999940395,
-              "styleAndLayoutStart": 880.0999999940395,
+              "start": 878,
+              "duration": 60.69999999925494,
+              "blockingDuration": 10.1,
+              "renderStart": 884.0999999977648,
+              "styleAndLayoutStart": 884.0999999977648,
               "scripts": []
+            },
+            {
+              "start": 6666.099999997765,
+              "duration": 118.20000000298023,
+              "blockingDuration": 68,
+              "renderStart": 6778.89999999851,
+              "styleAndLayoutStart": 6778.89999999851,
+              "scripts": [
+                {
+                  "start": 6666.199999999255,
+                  "duration": 112.39999999850988,
+                  "executionStart": 6666.199999999255,
+                  "forcedStyleAndLayoutDuration": 0,
+                  "pauseDuration": 0,
+                  "invoker": "MessagePort.onmessage",
+                  "invokerType": "event-listener",
+                  "sourceURL": "http://127.0.0.1:59559/",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 9802
+                }
+              ]
             }
           ],
           "supportsLongAnimationFrames": true
@@ -622,26 +738,26 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.195,
-              "sendEnd": 0.195,
-              "receiveHeadersStart": 2.898,
-              "receiveHeadersEnd": 2.898
+              "sendStart": 0.726,
+              "sendEnd": 0.726,
+              "receiveHeadersStart": 3.866,
+              "receiveHeadersEnd": 3.866
             }
           },
           "preparation": {
             "complete": true,
-            "durationMs": 141
+            "durationMs": 115
           },
           "navigationTiming": {
-            "workerStart": 0.3999999910593033,
-            "fetchStart": 0.5999999940395355,
-            "domainLookupStart": 0.5999999940395355,
-            "domainLookupEnd": 0.5999999940395355,
-            "connectStart": 0.5999999940395355,
-            "connectEnd": 0.5999999940395355,
-            "requestStart": 0.5999999940395355,
-            "responseStart": 3.2000000029802322,
-            "responseEnd": 4.0999999940395355,
+            "workerStart": 1.9000000022351742,
+            "fetchStart": 2.199999999254942,
+            "domainLookupStart": 2.199999999254942,
+            "domainLookupEnd": 2.199999999254942,
+            "connectStart": 2.199999999254942,
+            "connectEnd": 2.199999999254942,
+            "requestStart": 2.199999999254942,
+            "responseStart": 5.199999999254942,
+            "responseEnd": 7.400000002235174,
             "transferSize": 0
           },
           "longAnimationFrames": [],
@@ -649,17 +765,39 @@
         },
         "interactions": {
           "add": {
-            "duration": 11.400000005960464,
-            "inputAt": 347.09999999403954,
-            "automationWait": 0.29999999701976776
+            "duration": 3,
+            "inputAt": 375.6000000014901,
+            "automationWait": 0.30000000074505806
           },
           "focus": {
-            "duration": 39.099999994039536,
-            "inputAt": 375.90000000596046,
-            "automationWait": 17
+            "duration": 51,
+            "inputAt": 399.1000000014901,
+            "automationWait": 19.100000001490116
           },
           "longTaskEntries": [],
-          "longAnimationFrames": [],
+          "longAnimationFrames": [
+            {
+              "start": 395.1000000014901,
+              "duration": 54.099999997764826,
+              "blockingDuration": 0,
+              "renderStart": 416.4000000022352,
+              "styleAndLayoutStart": 449.1000000014901,
+              "scripts": [
+                {
+                  "start": 405.69999999925494,
+                  "duration": 9.700000002980232,
+                  "executionStart": 405.69999999925494,
+                  "forcedStyleAndLayoutDuration": 2.5,
+                  "pauseDuration": 0,
+                  "invoker": "#document.onclick",
+                  "invokerType": "event-listener",
+                  "sourceURL": "http://127.0.0.1:59559/assets/focus.js",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 44982
+                }
+              ]
+            }
+          ],
           "supportsLongAnimationFrames": true
         }
       },
@@ -678,31 +816,31 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.088,
-              "sendEnd": 0.117,
-              "receiveHeadersStart": 150.117,
-              "receiveHeadersEnd": 155.727
+              "sendStart": 0.083,
+              "sendEnd": 0.106,
+              "receiveHeadersStart": 150.106,
+              "receiveHeadersEnd": 156.469
             }
           },
           "navigationTiming": {
             "workerStart": 0,
-            "fetchStart": 0.4000000059604645,
-            "domainLookupStart": 0.4000000059604645,
-            "domainLookupEnd": 0.4000000059604645,
-            "connectStart": 0.4000000059604645,
-            "connectEnd": 0.4000000059604645,
-            "requestStart": 1,
-            "responseStart": 151,
-            "responseEnd": 972.2000000029802,
-            "transferSize": 140829
+            "fetchStart": 0.29999999701976776,
+            "domainLookupStart": 0.29999999701976776,
+            "domainLookupEnd": 0.29999999701976776,
+            "connectStart": 0.29999999701976776,
+            "connectEnd": 0.29999999701976776,
+            "requestStart": 0.7999999970197678,
+            "responseStart": 150.79999999701977,
+            "responseEnd": 986.5,
+            "transferSize": 142942
           },
           "longAnimationFrames": [
             {
-              "start": 168.40000000596046,
-              "duration": 695.5,
+              "start": 172.69999999925494,
+              "duration": 696.5999999977648,
               "blockingDuration": 0,
-              "renderStart": 848.6000000089407,
-              "styleAndLayoutStart": 848.6000000089407,
+              "renderStart": 855.7999999970198,
+              "styleAndLayoutStart": 855.7999999970198,
               "scripts": []
             }
           ],
@@ -721,26 +859,26 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.187,
-              "sendEnd": 0.187,
-              "receiveHeadersStart": 0.702,
-              "receiveHeadersEnd": 0.702
+              "sendStart": 0.286,
+              "sendEnd": 0.286,
+              "receiveHeadersStart": 1.416,
+              "receiveHeadersEnd": 1.416
             }
           },
           "preparation": {
             "complete": true,
-            "durationMs": 137
+            "durationMs": 108
           },
           "navigationTiming": {
-            "workerStart": 0.4000000059604645,
-            "fetchStart": 0.5,
-            "domainLookupStart": 0.5,
-            "domainLookupEnd": 0.5,
-            "connectStart": 0.5,
-            "connectEnd": 0.5,
-            "requestStart": 0.5,
-            "responseStart": 1,
-            "responseEnd": 1.7000000029802322,
+            "workerStart": 0.6999999992549419,
+            "fetchStart": 0.8999999985098839,
+            "domainLookupStart": 0.8999999985098839,
+            "domainLookupEnd": 0.8999999985098839,
+            "connectStart": 0.8999999985098839,
+            "connectEnd": 0.8999999985098839,
+            "requestStart": 0.8999999985098839,
+            "responseStart": 2,
+            "responseEnd": 3,
             "transferSize": 0
           },
           "longAnimationFrames": [],
@@ -748,14 +886,14 @@
         },
         "interactions": {
           "add": {
-            "duration": 1.7999999970197678,
-            "inputAt": 343.20000000298023,
-            "automationWait": 0.20000000298023224
+            "duration": 5.199999999254942,
+            "inputAt": 365.0999999977648,
+            "automationWait": 0.09999999776482582
           },
           "focus": {
-            "duration": 40,
-            "inputAt": 363,
-            "automationWait": 14.200000002980232
+            "duration": 40.30000000074506,
+            "inputAt": 389.69999999925494,
+            "automationWait": 18.900000002235174
           },
           "longTaskEntries": [],
           "longAnimationFrames": [],
@@ -777,31 +915,39 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.074,
-              "sendEnd": 0.092,
-              "receiveHeadersStart": 150.092,
-              "receiveHeadersEnd": 158.624
+              "sendStart": 0.127,
+              "sendEnd": 0.152,
+              "receiveHeadersStart": 150.152,
+              "receiveHeadersEnd": 155.11
             }
           },
           "navigationTiming": {
             "workerStart": 0,
-            "fetchStart": 0.29999999701976776,
-            "domainLookupStart": 0.29999999701976776,
-            "domainLookupEnd": 0.29999999701976776,
-            "connectStart": 0.29999999701976776,
-            "connectEnd": 0.29999999701976776,
-            "requestStart": 0.7000000029802322,
-            "responseStart": 150.6000000089407,
-            "responseEnd": 975.6000000089407,
-            "transferSize": 140829
+            "fetchStart": 0.5,
+            "domainLookupStart": 0.5,
+            "domainLookupEnd": 0.5,
+            "connectStart": 0.5,
+            "connectEnd": 0.5,
+            "requestStart": 1.199999999254942,
+            "responseStart": 151.19999999925494,
+            "responseEnd": 986.3999999985099,
+            "transferSize": 142942
           },
           "longAnimationFrames": [
             {
-              "start": 171.40000000596046,
-              "duration": 691.7999999970198,
+              "start": 172.19999999925494,
+              "duration": 698.1000000014901,
               "blockingDuration": 0,
-              "renderStart": 850.1000000089407,
-              "styleAndLayoutStart": 850.1000000089407,
+              "renderStart": 855.3000000007451,
+              "styleAndLayoutStart": 855.3000000007451,
+              "scripts": []
+            },
+            {
+              "start": 871.3000000007451,
+              "duration": 50,
+              "blockingDuration": 0,
+              "renderStart": 884.3999999985099,
+              "styleAndLayoutStart": 884.3999999985099,
               "scripts": []
             }
           ],
@@ -820,26 +966,26 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.215,
-              "sendEnd": 0.215,
-              "receiveHeadersStart": 0.889,
-              "receiveHeadersEnd": 0.889
+              "sendStart": 0.248,
+              "sendEnd": 0.248,
+              "receiveHeadersStart": 1.558,
+              "receiveHeadersEnd": 1.558
             }
           },
           "preparation": {
             "complete": true,
-            "durationMs": 127
+            "durationMs": 128
           },
           "navigationTiming": {
-            "workerStart": 0.5,
-            "fetchStart": 0.5999999940395355,
-            "domainLookupStart": 0.5999999940395355,
-            "domainLookupEnd": 0.5999999940395355,
-            "connectStart": 0.5999999940395355,
-            "connectEnd": 0.5999999940395355,
-            "requestStart": 0.5999999940395355,
-            "responseStart": 1.2999999970197678,
-            "responseEnd": 2.2000000029802322,
+            "workerStart": 1.5,
+            "fetchStart": 1.699999999254942,
+            "domainLookupStart": 1.699999999254942,
+            "domainLookupEnd": 1.699999999254942,
+            "connectStart": 1.699999999254942,
+            "connectEnd": 1.699999999254942,
+            "requestStart": 1.699999999254942,
+            "responseStart": 2.899999998509884,
+            "responseEnd": 4.199999999254942,
             "transferSize": 0
           },
           "longAnimationFrames": [],
@@ -847,14 +993,14 @@
         },
         "interactions": {
           "add": {
-            "duration": 3.3999999910593033,
-            "inputAt": 344.5,
-            "automationWait": 0.20000000298023224
+            "duration": 11.799999997019768,
+            "inputAt": 362.6000000014901,
+            "automationWait": 0.30000000074505806
           },
           "focus": {
-            "duration": 39.900000005960464,
-            "inputAt": 365.59999999403954,
-            "automationWait": 14.799999997019768
+            "duration": 35.399999998509884,
+            "inputAt": 395,
+            "automationWait": 17.300000000745058
           },
           "longTaskEntries": [],
           "longAnimationFrames": [],
@@ -876,32 +1022,61 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.121,
-              "sendEnd": 0.158,
-              "receiveHeadersStart": 150.158,
-              "receiveHeadersEnd": 158.594
+              "sendStart": 0.073,
+              "sendEnd": 0.1,
+              "receiveHeadersStart": 150.1,
+              "receiveHeadersEnd": 162.187
             }
           },
           "navigationTiming": {
             "workerStart": 0,
-            "fetchStart": 0.29999999701976776,
-            "domainLookupStart": 0.29999999701976776,
-            "domainLookupEnd": 0.29999999701976776,
-            "connectStart": 0.29999999701976776,
-            "connectEnd": 0.29999999701976776,
-            "requestStart": 0.7999999970197678,
-            "responseStart": 150.8999999910593,
-            "responseEnd": 974.7000000029802,
-            "transferSize": 140829
+            "fetchStart": 0.4000000022351742,
+            "domainLookupStart": 0.4000000022351742,
+            "domainLookupEnd": 0.4000000022351742,
+            "connectStart": 0.4000000022351742,
+            "connectEnd": 0.4000000022351742,
+            "requestStart": 1,
+            "responseStart": 151.10000000149012,
+            "responseEnd": 993,
+            "transferSize": 142942
           },
           "longAnimationFrames": [
             {
-              "start": 171.70000000298023,
-              "duration": 692.5999999940395,
-              "blockingDuration": 0,
-              "renderStart": 850.2999999970198,
-              "styleAndLayoutStart": 850.2999999970198,
+              "start": 176.90000000223517,
+              "duration": 766.3000000007451,
+              "blockingDuration": 34,
+              "renderStart": 881.7000000029802,
+              "styleAndLayoutStart": 883,
               "scripts": []
+            },
+            {
+              "start": 950.4000000022352,
+              "duration": 139.59999999776483,
+              "blockingDuration": 85.9,
+              "renderStart": 964.9000000022352,
+              "styleAndLayoutStart": 964.9000000022352,
+              "scripts": []
+            },
+            {
+              "start": 6868.10000000149,
+              "duration": 54,
+              "blockingDuration": 0,
+              "renderStart": 6917.60000000149,
+              "styleAndLayoutStart": 6917.60000000149,
+              "scripts": [
+                {
+                  "start": 6871.900000002235,
+                  "duration": 44.19999999925494,
+                  "executionStart": 6871.900000002235,
+                  "forcedStyleAndLayoutDuration": 0,
+                  "pauseDuration": 0,
+                  "invoker": "MessagePort.onmessage",
+                  "invokerType": "event-listener",
+                  "sourceURL": "http://127.0.0.1:59559/",
+                  "sourceFunctionName": "",
+                  "sourceCharPosition": 9802
+                }
+              ]
             }
           ],
           "supportsLongAnimationFrames": true
@@ -919,26 +1094,26 @@
               "connectEnd": -1,
               "sslStart": -1,
               "sslEnd": -1,
-              "sendStart": 0.164,
-              "sendEnd": 0.164,
-              "receiveHeadersStart": 5.631,
-              "receiveHeadersEnd": 5.631
+              "sendStart": 0.379,
+              "sendEnd": 0.379,
+              "receiveHeadersStart": 2.044,
+              "receiveHeadersEnd": 2.044
             }
           },
           "preparation": {
             "complete": true,
-            "durationMs": 18
+            "durationMs": 35
           },
           "navigationTiming": {
-            "workerStart": 0.5,
-            "fetchStart": 0.5,
-            "domainLookupStart": 0.5,
-            "domainLookupEnd": 0.5,
-            "connectStart": 0.5,
-            "connectEnd": 0.5,
-            "requestStart": 0.5,
-            "responseStart": 6,
-            "responseEnd": 6.799999997019768,
+            "workerStart": 1.6000000014901161,
+            "fetchStart": 1.800000000745058,
+            "domainLookupStart": 1.800000000745058,
+            "domainLookupEnd": 1.800000000745058,
+            "connectStart": 1.800000000745058,
+            "connectEnd": 1.800000000745058,
+            "requestStart": 1.800000000745058,
+            "responseStart": 3.400000002235174,
+            "responseEnd": 6.900000002235174,
             "transferSize": 0
           },
           "longAnimationFrames": [],
@@ -946,14 +1121,14 @@
         },
         "interactions": {
           "add": {
-            "duration": 4.700000002980232,
-            "inputAt": 345.5,
-            "automationWait": 0.19999998807907104
+            "duration": 13.699999999254942,
+            "inputAt": 341.6000000014901,
+            "automationWait": 0.19999999925494194
           },
           "focus": {
-            "duration": 38.5,
-            "inputAt": 368.1000000089407,
-            "automationWait": 15.100000008940697
+            "duration": 38.899999998509884,
+            "inputAt": 373.4000000022352,
+            "automationWait": 17.300000000745058
           },
           "longTaskEntries": [],
           "longAnimationFrames": [],
@@ -994,6 +1169,9 @@
       "interactions.enterFocus": 300
     }
   },
-  "status": "pass",
-  "failures": []
+  "status": "fail",
+  "failures": [
+    "cold.fcp worst: 7004 > 7000",
+    "interactions.enterFocus worst: 378.5 > 300"
+  ]
 }

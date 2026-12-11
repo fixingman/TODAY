@@ -16,7 +16,7 @@
 
 ## Status Summary
 
-Current publication/CI evidence is maintained once in the [release contract](../docs/ci-release-evidence.md#recorded-full-release-proof). Historical local and failed-run receipts below remain history; they do not supersede that result. Installed/account/usefulness verdicts remain separate. BUG-174–179 received accepted automated verification on November 26, 2026; BUG-176 reopened on November 28 after the focus-history symptom recurred. BUG-091/105/117/145 remain open; BUG-158/176/185 were verified by the owner and archived on December 12.
+Current publication/CI evidence is maintained once in the [release contract](../docs/ci-release-evidence.md#recorded-full-release-proof). Historical local and failed-run receipts below remain history; they do not supersede that result. Installed/account/usefulness verdicts remain separate. BUG-174–179 received accepted automated verification on November 26, 2026; BUG-176 reopened on November 28 after the focus-history symptom recurred, then re-verified and archived on December 12. BUG-181/183/184/186 archived December 11. BUG-091/105/117/145 remain open; BUG-158/176/185 were verified by the owner and archived on December 12.
 
 > Descriptions state the symptom; status and release/reference have separate columns. Local versions are unreleased candidates.
 
@@ -35,7 +35,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 ---
 
-*BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+*BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
 
 ---
 
