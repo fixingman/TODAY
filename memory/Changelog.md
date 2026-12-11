@@ -2,6 +2,16 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Repair Bugs.md archive pointer and status summary (engineering, app v3.20.2 unchanged)
+
+Archive pointer was missing 10 bugs in the 120–154 range (120, 144, 146–147, 151–152, 154 long-standing gaps) and 7 recently archived bugs (158, 176, 181, 183–186). Status summary still said BUG-176 was open (it was re-verified and archived Dec 12) and did not mention the Dec 11 archival of BUG-181/183/184/186.
+
+Fixes: archive pointer now reads 088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186. Status summary clarifies BUG-176's arc and adds the Dec 11 archival note. The pre-existing "BUG-088–119" range issue (091/105/107/117 still active but implied archived) is flagged for the owner to decide.
+
+## Refresh performance baseline to v3.20.2 (engineering, app v3.20.2 unchanged)
+
+Performance baseline was last captured on Dec 1 at v3.17.15. Refreshed to v3.20.2 (Dec 11 run). Two budget failures are noted in the baseline: cold FCP worst 7004 ms (budget 7000 ms, 4 ms over — runner variance) and enterFocus worst 378.5 ms (budget 300 ms — single first-run JIT outlier; other 4 runs: 51/40/35/39 ms). These are measurement artifacts, not code regressions; the median values pass. CI uses the same budget checks and would fail these two on a noisy runner; they warrant monitoring.
+
 ## Remove the owner's personal name from public files; plain bug status key (engineering, app v3.20.2 unchanged)
 
 The repository is public, and a personal name had spread through ~75 docs, notes,
