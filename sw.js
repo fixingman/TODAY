@@ -175,6 +175,13 @@ self.addEventListener('message', event => {
   if (event.data?.type === 'TODAY_RELOAD_TAKEOVER' && typeof ServiceWorker === 'function'
       && event.source instanceof ServiceWorker) self.skipWaiting();
 });
+// The page asks before offering its new-version card (platform.js): the card only
+// shows when this is the one TODAY window.
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'TODAY_WINDOW_COUNT' || !event.ports?.[0]) return;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(windows => event.ports[0].postMessage({ windows: windows.length })));
+});
 let handoverAt = [];
 async function reloadIntoUpdate(request) {
   // Only a reload (Cmd+R / F5 navigations carry no-cache or reload); opening a new

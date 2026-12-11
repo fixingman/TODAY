@@ -30,6 +30,10 @@ const UPGRADE_VERSION = CACHE_VERSION + '-test-upgrade';
 const LEGACY_VERSION = 'today-v-test-legacy';
 let serveUpgrade = false, serveSecondUpgrade = false;
 const SECOND_UPGRADE_VERSION = CACHE_VERSION + '-test-reload';
+const openUpdateOptions=async target=>{
+  await target.click('#updateNudge .update-nudge-line');
+  await target.waitForFunction(()=>document.querySelector('#updateNudgeReact').getBoundingClientRect().height>=28,{timeout:5000});
+};
 let serveFailure = '';
 let failUnknownNetwork = false;
 let holdShell = false;
@@ -257,7 +261,7 @@ try {
     });
     await registration.update();await installed;
   });
-  assert.deepEqual(await page.evaluate(()=>__updateMessages),[],'background install must not request immediate takeover');
+  assert.deepEqual(await page.evaluate(()=>__updateMessages.filter(m=>m?.type!=='TODAY_WINDOW_COUNT')),[],'background install must not request immediate takeover');
   await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting,{timeout:10000});
   const retained=await page.evaluate(async current=>({
     controller:navigator.serviceWorker.controller===__originalController,
@@ -267,6 +271,24 @@ try {
   }),CACHE_VERSION);
   assert.deepEqual(retained,{controller:true,marker:'original-session',draft:'Fictional unsent draft',cache:true});
   assert.equal(automaticNavigations,0,'installing an update cannot reload the open app');
+  // The only window offers the waiting update in a quiet card; its options open on click.
+  await page.waitForSelector('#updateNudge',{timeout:10000});
+  const card=async()=>page.evaluate(()=>{const node=document.getElementById('updateNudge');return node&&{
+    afterNote:node.previousElementSibling?.id,text:node.querySelector('.update-nudge-line').textContent,
+    open:node.querySelector('.nudge-react').classList.contains('open'),expanded:node.querySelector('.update-nudge-line').getAttribute('aria-expanded')};});
+  assert.deepEqual(await card(),{afterNote:'dayNudgeReact',text:'✦A new version of TODAY is ready.',open:false,expanded:'false'});
+  await page.click('#updateNudge .update-nudge-line');
+  assert.deepEqual(await card().then(c=>[c.open,c.expanded]),[true,'true'],'clicking the card shows restart and later');
+  await page.click('#updateNudge');
+  assert.equal((await card()).open,false,'clicking again hides the options');
+  await openUpdateOptions(page);
+  await page.click('#updateNudge [data-today-click="platform.update-later"]');
+  assert.equal(await card(),null,'later removes the card');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.equal(await card(),null,'later holds for the rest of this launch');
+  assert.equal(automaticNavigations,0,'the card never reloads on its own');
+  console.log('  ✓ the only window offers the waiting update in a card; later hides it for this launch');
 
   // Additional windows keep the active installed version while its update waits.
   secondPage=await browser.newPage();
@@ -289,6 +311,8 @@ try {
   assert.equal(await secondPage.evaluate(()=>__secondMarker),'fresh-session');
   assert.equal(await secondPage.$eval('#newTask',node=>node.value),'Second fictional draft');
   assert.ok(await secondPage.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),'legacy takeover messages are ignored');
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.equal(await secondPage.$('#updateNudge'),null,'with two windows open, no window offers the restart');
   console.log('  ✓ background updates, visibility checks and fresh windows preserve open sessions and drafts');
 
   // A manual refresh keeps the coherent installed shell until every window closes.
@@ -356,12 +380,15 @@ try {
   assert.ok(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),'a page message cannot force the takeover');
   let reloadNavigations=0;
   page.on('framenavigated',frame=>{if(frame===page.mainFrame())reloadNavigations++;});
-  await page.reload({waitUntil:'load',timeout:15000});
+  // The card's restart is the reload: same single handover, no page.reload by the test.
+  await page.waitForSelector('#updateNudge',{timeout:10000});
+  await openUpdateOptions(page);
+  await page.click('#updateNudge [data-today-click="platform.update-restart"]');
   await page.waitForFunction(()=>document.querySelector('meta[name=sw-fixture-build]')?.content==='reload',{timeout:15000});
   await page.waitForFunction(async v=>{const keys=await caches.keys();return keys.length===1&&keys[0]===v&&!!navigator.serviceWorker.controller;},{timeout:15000},SECOND_UPGRADE_VERSION);
   assert.equal(reloadNavigations,2,'the reload adds exactly one stand-in navigation');
   assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),false);
-  console.log('  ✓ reloading the only open window takes the waiting update once; a page message cannot force it');
+  console.log('  ✓ restart in the card (a reload of the only window) takes the waiting update once; a page message cannot force it');
 
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });

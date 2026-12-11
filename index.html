@@ -2045,6 +2045,14 @@
     text-align: left;
   }
   .morning-nudge.show { display: flex; }
+  /* New-version card (platform.js): the morning-note surface, sentence over its options. */
+  .update-nudge { flex-direction: column; gap: 0; }
+  .update-nudge-line {
+    display: flex; align-items: flex-start; gap: var(--space-3);
+    background: none; border: 0; padding: 0; margin: 0; width: 100%;
+    font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .update-nudge .nudge-react { padding-left: calc(var(--text-sm) + var(--space-3)); }
   /* The strip opens its own space when it arrives (nudge.js, WAAPI). Not a CSS
      animation: the wake repaint toggles #main-app display, which restarts CSS
      animations from keyframe 0 — the strip collapsed and regrew on every pass. */

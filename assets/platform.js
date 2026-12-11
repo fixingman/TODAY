@@ -47,9 +47,75 @@ if ('serviceWorker' in navigator && canRegisterSW) {
         // Let updates wait until the last controlled window closes. Never
         // restart an open session, including a fresh network load or manual refresh.
         console.log('[SW] Registered, version:', APP_VERSION);
+        _watchForUpdate(reg);
       })
       .catch(err => { console.log('[SW] Registration failed:', err); });
   });
+}
+
+// ─── New-version card (desktop, the only window) ───────────────────────────────────
+// A downloaded update otherwise waits until every window closes (BUG-156). On a
+// desktop with one TODAY window, a quiet card under the morning note offers the
+// restart; the reload hands over to the waiting worker (sw.js, reloadIntoUpdate).
+// Never with a second window open: that window would keep the old version.
+const UPDATE_LATER_KEY = 'today_update_later';
+function _windowCount() {
+  const active = navigator.serviceWorker.controller;
+  if (!active) return Promise.resolve(0);
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(0), 1500);
+    channel.port1.onmessage = event => { clearTimeout(timer); resolve(Number(event.data?.windows) || 0); };
+    active.postMessage({ type: 'TODAY_WINDOW_COUNT' }, [channel.port2]);
+  });
+}
+function _updateCard() { return document.getElementById('updateNudge'); }
+function _hideUpdateCard() { _updateCard()?.remove(); }
+async function _offerUpdate(reg) {
+  if (!reg.waiting || !navigator.serviceWorker.controller || _updateCard()) return;
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  try { if (sessionStorage.getItem(UPDATE_LATER_KEY)) return; } catch {}
+  if (await _windowCount() !== 1 || !reg.waiting || _updateCard()) return;
+  const anchor = document.getElementById('dayNudgeReact');
+  if (!anchor) return;
+  anchor.insertAdjacentHTML('afterend',
+    '<div class="morning-nudge update-nudge show visible" id="updateNudge" data-today-click="platform.update-toggle">' +
+      '<button type="button" class="update-nudge-line" aria-expanded="false" aria-controls="updateNudgeReact">' +
+        '<span class="nudge-star" aria-hidden="true">✦</span><span>A new version of TODAY is ready.</span></button>' +
+      '<div class="nudge-react" id="updateNudgeReact">' +
+        '<button type="button" class="nudge-react-btn on" data-today-click="platform.update-restart" tabindex="-1">restart</button>' +
+        '<button type="button" class="nudge-react-btn" data-today-click="platform.update-later" tabindex="-1">later</button>' +
+      '</div></div>');
+}
+function _toggleUpdate() {
+  const card = _updateCard();
+  if (!card) return;
+  const open = !card.querySelector('.nudge-react').classList.contains('open');
+  card.querySelector('.nudge-react').classList.toggle('open', open);
+  card.querySelector('.update-nudge-line').setAttribute('aria-expanded', String(open));
+  card.querySelectorAll('.nudge-react-btn').forEach(button => { button.tabIndex = open ? 0 : -1; });
+}
+async function _restartIntoUpdate() {
+  // A second window may have opened since the card appeared; the takeover would
+  // refuse anyway, so the card steps aside instead of reloading into the old build.
+  if (await _windowCount() !== 1) { _hideUpdateCard(); return; }
+  location.reload();
+}
+function _updateLater() {
+  try { sessionStorage.setItem(UPDATE_LATER_KEY, '1'); } catch {}
+  _hideUpdateCard();
+}
+function _watchForUpdate(reg) {
+  const check = () => _offerUpdate(reg).catch(() => {});
+  reg.addEventListener('updatefound', () => {
+    const worker = reg.installing;
+    worker?.addEventListener('statechange', () => { if (worker.state === 'installed') check(); });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !_updateCard()) { check(); return; }
+    _windowCount().then(count => { if (count !== 1) _hideUpdateCard(); });
+  });
+  check();
 }
 
 // Mobile keyboard: preserve scroll while the fixed input follows visualViewport.
@@ -363,6 +429,9 @@ window.addEventListener('pageshow', (e) => {
       Today.ui.register('click', 'platform.install', installPWA);
       Today.ui.register('click', 'platform.steps', (_event, button) => _pwaShowSteps(button, button.dataset.platform));
       Today.ui.register('click', 'platform.copy-link', (_event, button) => _pwaCopyLink(button));
+      Today.ui.register('click', 'platform.update-toggle', _toggleUpdate);
+      Today.ui.register('click', 'platform.update-restart', () => { _restartIntoUpdate(); });
+      Today.ui.register('click', 'platform.update-later', _updateLater);
     }
 
   };
