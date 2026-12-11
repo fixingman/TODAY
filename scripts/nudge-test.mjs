@@ -630,6 +630,48 @@ try {
     }
     ok('ordinary request: task/card facts, rich context and daily AI route; unsupported tasks receive no Calendar input (3 states)');
 
+    // 3d.1 Voice direction must NOT appear in the chooser request (canShorten=false
+    //      when canSelect=true); it belongs only on the typed-writer request.
+    //      Before the fix, voice in the chooser caused the model to output prose
+    //      instead of the required JSON object, breaking morning delivery.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const date = _localISO(), now = Date.now();
+        localStorage.removeItem('day_nudge_dismissed_' + date);
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        localStorage.setItem('today_nudge_voice', 'butler');
+        // Two tomorrow deadlines → offered.length > 1 → onlyWritten = null → chooser is called.
+        manualTasks = [
+          { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
+          { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = [];
+        appMemory.spokenLines = [];
+        const calls = [];
+        const butlerPhrase = 'a trusted butler of many years';
+        window.fetch = async (url, opts) => {
+          const body = JSON.parse(opts.body);
+          calls.push({ body });
+          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
+        };
+        checkDayNudge();
+        await window.__nudgeTestWait(
+          () => calls.length >= 1 && Today.use('nudge').generationAudit().status !== 'started',
+          'chooser+writer settled'
+        );
+        return {
+          chooserHasNoVoice: !calls[0]?.body?.systemPrompt?.includes(butlerPhrase),
+          writerHasVoice: calls.slice(1).some(c => c.body?.systemPrompt?.includes(butlerPhrase)),
+        };
+      });
+      await expectAll('voice direction: chooser gets none, typed writer gets it', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('voice direction is isolated to the typed-writer request; chooser stays JSON-clean');
+
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
     // then invalidate the task/Calendar while an enriched response is in flight.
