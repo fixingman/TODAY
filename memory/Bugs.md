@@ -24,12 +24,8 @@ Current publication/CI evidence is maintained once in the [release contract](../
 |---|---|---|---|
 | 188 | ⏳ Verify | Voice direction injected into the chooser request caused non-JSON output, surfacing the stats fallback instead of AI text on voice mornings. | v3.20.2 |
 | 187 | ⏳ Verify | Hidden task details and the email arrow no longer add extra height on mobile. | v3.18.5 |
-| 186 | ⏳ Verify | The voice dropdown had its own style and layout; on phones the row showed a large empty gap. | v3.18.2 |
 | 185 | ⏳ Verify | Wait for AI before showing the online habit task. | v3.17.13 |
-| 184 | ⏳ Verify | v3.17.11 regressions: capture.css beat the inline phone position for #voicePill, and Memory's dream rows depended on capture.css. | v3.17.12 |
-| 183 | ⏳ Verify | Desktop error indicator has a 12px hit target and no painted content under border-box sizing. | v3.17.5 |
 | 182 | ⏳ Verify | A second tap on the already-chosen landed / not really answer removed the vote, so repeated votes looked like nothing happened. | v3.17.4 |
-| 181 | ⏳ Verify | Task-list misses hide the optional reasons; Today votes in About leave the daily strip visible. | v3.17.3 |
 | 180 | ⏳ Verify | A "not really" hid a feeling comparison only until one new evening on each side, so the same insight returned within days; no number of votes retired it. | v3.17.2 |
 | 176 | 🔍 Open | Yesterday’s focus time disappeared again after being visible in About; prior rollover fix is insufficient to close the symptom. | Reopened; v3.14.1 repair history below |
 | 166 | 🚫 Rejected | After an overnight resume from the background, the morning shows no splash poem until the app fully restarts. | — |
@@ -52,6 +48,8 @@ Voice direction (`NUDGE_VOICE_DIRECTION`) was injected via `canShorten=true` int
 
 Fix: `_fetchDayNudgeAI` now passes `!canSelect` as `canShorten`, so the chooser (canSelect=true) always gets `canShorten=false` and no voice direction; the typed writer (canSelect=false) keeps `canShorten=true`. A new test verifies that `calls[0].body.systemPrompt` does not carry the butler phrase while a later call does.
 
+**Live trial — December 11, 2026 (inconclusive):** 6 mornings (plain list and a resurfaced task, three voices) through the Claude login, build before the fix vs v3.20.2. Every morning in both builds ended on AI text; the old build showed the stats line first once (plain list, butler) before its AI line arrived, the fixed build never did on plain-list mornings. One sample per cell does not reproduce the reported stats-only ending, so this stays ⏳ until a real voice morning on v3.20.2 is seen.
+
 ---
 
 ## BUG-187 — Extra gap around task details on mobile
@@ -60,56 +58,9 @@ An invisible Pomodoro count could wrap onto an extra line; the email button coul
 
 ---
 
-## BUG-186 — Morning nudge voice row looks broken on desktop and phone
-
-On phones the row's title block, sized for the side-by-side layout, became a fixed height when the row stacked (row 194px tall, blank space above the dropdown). On desktop the dropdown was bigger, brighter and placed differently from the key input and buttons beside it.
-
-Fixed: the dropdown sits in the row's actions like every other control and shares the AI key input's shape and tokens; the hint wraps under the title instead of running off the card; spacing above the row restored; Explore's larger controls apply to it too.
-
-Also on phones: the AI key fields and the dropdown were 10–11px, under the 16px that stops iOS zooming the page on focus (the shared all-inputs rule lost to a more specific row rule). Both are now 16px.
-
-css-compare: only the six Connections views change. connections-test (no blank space in rows at 320–1440px) passes.
-
----
-
 ## BUG-185 — Fresh habit task changes after appearing in Today
 
 The list used to render the saved action before calling AI, even with a healthy connection. The online path now shows the AI result or, after three failed attempts, the saved action. Offline access still shows the action immediately. Browser fixtures verify the normal online path and disconnected recovery. Verify in regular use on the deployed version.
-
----
-
-## BUG-184 — Moving the capture styles out of the page lowered the phone voice pill and could leave dream text unstyled in Memory
-
-**Found by** the independent review of the CSS architecture plan (2026-11-30); both verified in code. (1) `assets/capture.css` `#voicePill { bottom: 76px }` loads after the inline phone rule `#voicePill, #meetingPill, #meetingNamePrompt { bottom: calc(env(safe-area-inset-bottom) + 80px) }` at equal specificity, so on phones the voice pill dropped about 38px on a home-bar iPhone, near the add bar. The 14-view check missed it because the forced-open review sheet covered the pill. (2) `.dream-reading` / `.dream-told` render in Memory (dreambank.js) but lived only in capture.css, which Memory does not await.
-
-**Fix:** the phone `#voicePill` position moved into capture.css beside its base rule; the dream styles are shared (Memory and the dream review sheet), so they moved to the page's inline styles. Verified headless at 390px: pill bottom master 80px / v3.17.11 76px / fixed 80px; dream text styled identically with capture.css blocked.
-
----
-
-## BUG-183 — Desktop red error dot remains difficult to click
-
-Reported again November 29, 2026. The earlier v3.13.0 border increase assumed
-content-box sizing. The global border-box reset instead includes the two 6px
-borders within the declared 12px dimensions: the actual pointer target remains
-12×12px and its painted content is zero-sized. The earlier changelog's claimed
-24px target was incorrect; retain that historical entry as evidence.
-
-Set the desktop border-box to 24×24px, leaving the existing 6px transparent
-borders and a 12px painted center. Mobile and titlebar offsets retain their
-existing rules. No error-log, sync, focus or handler logic changes.
-
-The real Chromium standalone fixture in platform-test reproduces the old
-12×12/zero-content geometry in `.context/fresh-VGnT8L/receipt.json`. It measures
-rendered bounds and painted interior, then uses actual mouse clicks at the
-center and both transparent edges to open and close the fictional error log.
-Corrected platform, design-lint and invariant checks pass (3/3, no flaky results)
-in `.context/fresh-97DiST/receipt.json`. Installed-candidate acceptance remains
-separate; the live app was not replaced or reloaded.
-
-The existing installed production app's log opened through its accessibility
-target and showed expired Gmail sign-in; this does not establish reliable
-pointer targeting or verification of the local repair. That diagnostic click
-also exited a paused focus view; no further installed-app action was taken.
 
 ---
 
@@ -120,52 +71,6 @@ also exited a paused focus view; no further installed-app action was taken.
 **Cause:** `reflections.js` `feedbackVote()` toggled: `next = choice === row.reaction ? null : choice`. Tapping "not really" (or "landed") on a reading already carrying that answer cleared it, with no visible signal beyond the button losing its pressed state. Repeating a vote, the natural reaction when an insight keeps returning, erased it.
 
 **Fix:** a repeated tap keeps the vote; clearing stays explicit through undo (after "not really") and "clear vote" in feeling feedback. Test in `reflection-feedback-test.mjs`.
-
----
-
-## BUG-181 — Nudge feedback differs between the task list and About
-
-Reported November 29, 2026. The task-list handler dismissed after either vote,
-so its optional reason row could not be used. This followed the earlier BUG-155
-contract; Can now explicitly wants reasons where the miss is entered. Separately,
-the shared reaction event only refreshed the strip's pressed states, so voting
-on Today's reading in About did not dismiss the task-list nudge.
-
-The strip now saves a miss immediately and offers the four existing private
-reasons. Choosing one or tapping the reading again dismisses it. Closing without
-a reason retains the saved miss. No additional button is added. Landed still
-dismisses immediately. About's current-day morning vote uses the same daily
-dismissal path while keeping its own reason controls available. Other surfaces
-and dates do not dismiss today's strip. The accepted sentence, feedback storage,
-reason privacy, model inputs and sync engine retain their existing contracts.
-
-The new actual-startup task-list regression fails on the unchanged runtime at
-its visible-reasons assertion (`.context/fresh-GUYouj/receipt.json`). The repair
-passes nudge-feedback, nudge, About, design, component contracts and invariants
-in `.context/fresh-etl3Fl/receipt.json` (6/6, no flaky results). An intermediate
-About automation failure remains in `.context/fresh-ahFwr5/receipt.json`: the
-driver clicked while the block was entering. It now waits for the actual block
-and reaction animations before clicking, without expanding deadlines.
-
-The updated desktop/touch-input browser cases, nudge delivery, private feedback
-and invariants pass in `.context/fresh-jWepv0/receipt.json`. That wider run is
-failed overall: its 320px pool-wording case still expected a miss to dismiss
-immediately. That case now explicitly skips the optional reason while retaining
-its independent wording/vote assertions. The rerun passes (2/2, no flaky
-results) in `.context/fresh-Cu5A1U/receipt.json`. This is a local repair, not deployed or installed-device acceptance.
-
-
-**November 29 correction before publication:** the first local implementation
-added a skip button on the assistant’s initiative. Can rejected that inconsistent
-control. It is removed from the runtime and styles; the existing tap-to-close
-gesture completes dismissal after a miss, without requiring a reason. Updated
-desktop/touch regressions assert exactly the four existing reason buttons,
-reason selection and closing without a reason. They reject the earlier local
-version in `.context/fresh-6ujpMN/receipt.json`. The preceding green receipts
-cover that superseded local candidate. The corrected flow passes all six scoped
-checks (feedback, nudge, pool wording at 320px, design, component contracts and
-invariants; no flaky results) in `.context/fresh-kHutX0/receipt.json`. Publication and installed-device acceptance remain separate from these local
-checks.
 
 ---
 

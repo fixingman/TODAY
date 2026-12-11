@@ -14,11 +14,16 @@
 > BUG-138 closed/archived October 30 after Can disabled Netlify RUM and all four public HTML checks confirmed removal. BUG-136/134/131/128/127 were independently verified and archived the same day at Can’s request; their unrelated real-use/account verdicts remain separate.
 > BUG-137/139–143/148–150/153/155–157/160/161/163/164 archived 2026-11-14: each record names its verification (reproduction-equivalent automated checks or hosted gate 43026453419).
 > BUG-174–179 archived 2026-11-26 after accepted automated verification; BUG-176 reopened 2026-11-28 after a recurrence. Other records retain their verification scope and limits.
+> BUG-181/183/184/186 archived 2026-12-11: 183/184/186 by checks against deployed production v3.20.2, 181 by real-use counts from the backup; limits in each detail.
 > Newest first, matching the ordering rule above. Not every row has a detail section —
 > the earliest fixes were summarised only.
 
 | # | Description | Status |
 |---|---|---|
+| 186 | Morning nudge voice row matches the other Connections controls on desktop and phone. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
+| 184 | Phone voice pill sits 80px above the bottom; dream text styles load without capture.css. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
+| 183 | Desktop error dot has a 24px hit area and a painted 12px dot. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
+| 181 | Task-list misses offer the optional reasons; About's same-day vote dismisses the strip. | ✅ Real-use backup counts; 2026-12-11 (v3.20.2); scope and limits below |
 | 179 | Show a visible status when Gmail cannot supply another email, while retaining the previous email. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.16.2); scope and limits below |
 | 178 | The hosting skip rule compares only the final commit pair, missing app changes awaiting production deployment. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.15.1 engineering); scope and limits below |
 | 177 | Distinct enrichment failures all return a generic502, leaving the console unable to distinguish the cause. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.15.1); scope and limits below |
@@ -206,6 +211,107 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 Can verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-186 — Morning nudge voice row looks broken on desktop and phone
+
+**Verified — December 11, 2026 (deployed check):** production v3.20.2, fresh profile. Desktop 1280px: the voice row is 53px tall, the dropdown (140×27) sits inside the row and matches the AI key input's 27px height. Phone 390px: the title block is 18px tall with no stretched blank space, the full-width dropdown and both key inputs are 16px text, and the arrow sits inside the field (captures inspected).
+
+On phones the row's title block, sized for the side-by-side layout, became a fixed height when the row stacked (row 194px tall, blank space above the dropdown). On desktop the dropdown was bigger, brighter and placed differently from the key input and buttons beside it.
+
+Fixed: the dropdown sits in the row's actions like every other control and shares the AI key input's shape and tokens; the hint wraps under the title instead of running off the card; spacing above the row restored; Explore's larger controls apply to it too.
+
+Also on phones: the AI key fields and the dropdown were 10–11px, under the 16px that stops iOS zooming the page on focus (the shared all-inputs rule lost to a more specific row rule). Both are now 16px.
+
+css-compare: only the six Connections views change. connections-test (no blank space in rows at 320–1440px) passes.
+
+---
+
+## BUG-184 — Moving the capture styles out of the page lowered the phone voice pill and could leave dream text unstyled in Memory
+
+**Verified — December 11, 2026 (deployed check):** production v3.20.2 at 390×844 (mobile, touch): the shown `#voicePill` computes `bottom: 80px` and sits 80px above the viewport bottom; the `.dream-reading` rules are in the page's inline styles. No account data used.
+
+**Found by** the independent review of the CSS architecture plan (2026-11-30); both verified in code. (1) `assets/capture.css` `#voicePill { bottom: 76px }` loads after the inline phone rule `#voicePill, #meetingPill, #meetingNamePrompt { bottom: calc(env(safe-area-inset-bottom) + 80px) }` at equal specificity, so on phones the voice pill dropped about 38px on a home-bar iPhone, near the add bar. The 14-view check missed it because the forced-open review sheet covered the pill. (2) `.dream-reading` / `.dream-told` render in Memory (dreambank.js) but lived only in capture.css, which Memory does not await.
+
+**Fix:** the phone `#voicePill` position moved into capture.css beside its base rule; the dream styles are shared (Memory and the dream review sheet), so they moved to the page's inline styles. Verified headless at 390px: pill bottom master 80px / v3.17.11 76px / fixed 80px; dream text styled identically with capture.css blocked.
+
+---
+
+## BUG-183 — Desktop red error dot remains difficult to click
+
+**Verified — December 11, 2026 (deployed check):** a fresh Chromium profile on production today-here.netlify.app (v3.20.2), 1280×800 with a declared desktop hover/fine pointer, logged a fictional error and measured `#errorIndicator` at 24×24px with a 12px painted centre. Real mouse clicks 1px inside the left edge, at the centre and 1px inside the right edge each opened the error panel. Installed standalone-window clicking by Can is not separately recorded.
+
+Reported again November 29, 2026. The earlier v3.13.0 border increase assumed
+content-box sizing. The global border-box reset instead includes the two 6px
+borders within the declared 12px dimensions: the actual pointer target remains
+12×12px and its painted content is zero-sized. The earlier changelog's claimed
+24px target was incorrect; retain that historical entry as evidence.
+
+Set the desktop border-box to 24×24px, leaving the existing 6px transparent
+borders and a 12px painted center. Mobile and titlebar offsets retain their
+existing rules. No error-log, sync, focus or handler logic changes.
+
+The real Chromium standalone fixture in platform-test reproduces the old
+12×12/zero-content geometry in `.context/fresh-VGnT8L/receipt.json`. It measures
+rendered bounds and painted interior, then uses actual mouse clicks at the
+center and both transparent edges to open and close the fictional error log.
+Corrected platform, design-lint and invariant checks pass (3/3, no flaky results)
+in `.context/fresh-97DiST/receipt.json`. Installed-candidate acceptance remains
+separate; the live app was not replaced or reloaded.
+
+The existing installed production app's log opened through its accessibility
+target and showed expired Gmail sign-in; this does not establish reliable
+pointer targeting or verification of the local repair. That diagnostic click
+also exited a paused focus view; no further installed-app action was taken.
+
+---
+
+## BUG-181 — Nudge feedback differs between the task list and About
+
+**Verified — December 11, 2026 (real use):** Can's backup (counts only, no text read) has 6 morning-nudge misses since the fix shipped (Nov 30–Dec 10), all 6 with a reason saved, alongside 4 landed votes. The nudge-feedback browser regressions still pass in CI on v3.20.2. Which surface each reason came from is not recorded, so this shows reasons are being entered after misses, not that every one came from the task list.
+
+Reported November 29, 2026. The task-list handler dismissed after either vote,
+so its optional reason row could not be used. This followed the earlier BUG-155
+contract; Can now explicitly wants reasons where the miss is entered. Separately,
+the shared reaction event only refreshed the strip's pressed states, so voting
+on Today's reading in About did not dismiss the task-list nudge.
+
+The strip now saves a miss immediately and offers the four existing private
+reasons. Choosing one or tapping the reading again dismisses it. Closing without
+a reason retains the saved miss. No additional button is added. Landed still
+dismisses immediately. About's current-day morning vote uses the same daily
+dismissal path while keeping its own reason controls available. Other surfaces
+and dates do not dismiss today's strip. The accepted sentence, feedback storage,
+reason privacy, model inputs and sync engine retain their existing contracts.
+
+The new actual-startup task-list regression fails on the unchanged runtime at
+its visible-reasons assertion (`.context/fresh-GUYouj/receipt.json`). The repair
+passes nudge-feedback, nudge, About, design, component contracts and invariants
+in `.context/fresh-etl3Fl/receipt.json` (6/6, no flaky results). An intermediate
+About automation failure remains in `.context/fresh-ahFwr5/receipt.json`: the
+driver clicked while the block was entering. It now waits for the actual block
+and reaction animations before clicking, without expanding deadlines.
+
+The updated desktop/touch-input browser cases, nudge delivery, private feedback
+and invariants pass in `.context/fresh-jWepv0/receipt.json`. That wider run is
+failed overall: its 320px pool-wording case still expected a miss to dismiss
+immediately. That case now explicitly skips the optional reason while retaining
+its independent wording/vote assertions. The rerun passes (2/2, no flaky
+results) in `.context/fresh-Cu5A1U/receipt.json`. This is a local repair, not deployed or installed-device acceptance.
+
+
+**November 29 correction before publication:** the first local implementation
+added a skip button on the assistant’s initiative. Can rejected that inconsistent
+control. It is removed from the runtime and styles; the existing tap-to-close
+gesture completes dismissal after a miss, without requiring a reason. Updated
+desktop/touch regressions assert exactly the four existing reason buttons,
+reason selection and closing without a reason. They reject the earlier local
+version in `.context/fresh-6ujpMN/receipt.json`. The preceding green receipts
+cover that superseded local candidate. The corrected flow passes all six scoped
+checks (feedback, nudge, pool wording at 320px, design, component contracts and
+invariants; no flaky results) in `.context/fresh-kHutX0/receipt.json`. Publication and installed-device acceptance remain separate from these local
+checks.
 
 ---
 
