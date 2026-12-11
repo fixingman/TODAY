@@ -51,6 +51,19 @@ Each fixture owns its output directories and cleanup. Tests must not depend on e
 
 ## Publish according to the request
 
+Use this procedure for Claude and GPT sessions. Keep TODAY's release commands as the
+single publishing workflow. If a ship skill is required by the session, use its
+repository-specific route and let TODAY's commands own the release, local
+checks, push and CI watch. Reuse the publisher receipt for status. Keep one
+publishing agent per candidate, even when several agents contributed.
+
+For a new GPT session that does not automatically load repository instructions,
+include this handoff when assigning release work:
+
+> For TODAY releases, follow `memory/Housekeeping.md#publish-according-to-the-request`.
+> Use TODAY's release commands from your own worktree. Report the exact commit
+> and CI link. Publishing to master requires explicit authorization.
+
 1. Review final/staged diffs and run the appropriate local checks. Commit/push only within the user's authorization.
 2. For a dev-only push, provide commit, CI link and current status, then hand off.
 3. For dev and master, request full dev validation on the committed candidate. Existing shared/unknown fallbacks remain. An explicit commit trailer `CI-Validation: full` requests all suites and all five performance runs on a normal dev push, without changing API permissions or application files just to select CI. It does not authorize master publication.

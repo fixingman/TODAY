@@ -212,7 +212,7 @@ bash scripts/dev.sh fresh --suites reflection-episode-test
 
 Use `npm run test:plan --prefix scripts` to inspect wider affected coverage. `npm test --prefix scripts` runs the full non-live inventory and fails on retries/flakes; use the scope appropriate to the change. [The CI contract](docs/ci-release-evidence.md) owns hosted evidence and master-release requirements.
 
-For publication, add a [change note](memory/changes/README.md), commit the work when authorized, then use `release:cut` and `release:publish` as described in Housekeeping. The cut generates release metadata and changelog entries; application changes receive a version bump, while documentation and developer-tool changes keep the app version. Publish to `dev`; master publication requires explicit authorization.
+For publication, add a [change note](memory/changes/README.md), commit the work when authorized, then use `release:cut` and `release:publish` using the shared [publication procedure](memory/Housekeeping.md#publish-according-to-the-request). The cut generates release metadata and changelog entries; application changes receive a version bump, while documentation and developer-tool changes keep the app version. Publish to `dev`; master publication requires explicit authorization.
 
 ### Reflection experiment
 
