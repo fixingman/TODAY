@@ -2,6 +2,13 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Verify and archive BUG-181, 183, 184 and 186; record a BUG-188 live trial (engineering, app v3.20.2 unchanged)
+
+BUG-183/184/186 checked against deployed production v3.20.2 in a fresh browser profile
+(error dot geometry and edge clicks, phone voice pill position and dream styles, the
+voice row on desktop and phone). BUG-181 verified from real-use counts in the backup.
+BUG-188 live trial was inconclusive and stays ⏳. Records moved to the archive with their limits.
+
 ## Morning nudge shows AI text with butler or wizard voice (BUG-nudge-voice-chooser) (app v3.20.2)
 
 Voice direction was injected into the chooser request, which needs JSON output; the model returned prose instead, leaving voice mornings on the stats fallback. See BUG-nudge-voice-chooser.
