@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Declare desktop input in the live About regression (engineering, app v3.20.1 unchanged)
+
+Linux headless Chromium can report no hover or fine pointer. Give the About activity fixture desktop input before startup so the same Focus interaction is tested on Linux and macOS.
+
 ## Refresh activity stats while About is open (app v3.20.1)
 
 About refreshes its activity counters and weekly chart after recorded focus, task and habit changes, day rollover, and Dropbox merges. The refresh keeps the readings and poems mounted. The browser regression confirms that a completed focus session and task checks and unchecks update About without switching panels.
