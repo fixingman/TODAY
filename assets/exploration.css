@@ -203,7 +203,7 @@
 .ex-connections-view #aiConfigSection > .config-title { font-family: var(--font-mono); font-size: var(--text-sm2); color: var(--muted); }
 .ex-connections-view .name-card-header { flex-wrap: wrap; }
 
-/* ── Chat, November 9 (Can): reading type, dates, one message system, grouping ── */
+/* ── Chat, November 9 (the owner): reading type, dates, one message system, grouping ── */
 /* Chat prose stays DM Mono, tuned for long reading: lighter, tighter, more leading. */
 .ex-content .ex-turn > p, .ex-content .ex-resume p, .ex-content textarea.ex-input { font-weight: 300; letter-spacing: -0.02em; line-height: 1.85; }
 .ex-content textarea.ex-input { line-height: 20px; }

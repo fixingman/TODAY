@@ -228,7 +228,7 @@
     const label=parent==='sources'?'Sources':parent==='sources-next'?'Next reply':parent==='notes'?'living note':parent==='document'?'your document':parent==='history'?'earlier':'back';
     return action('back',chevron('M12 5l-5 5 5 5')+h(label),`aria-label="Back to ${label}"`,'memory-item-btn ex-subnav');
   }
-  // One message system for the chat (Can, November 9): info and setup notes in the info
+  // One message system for the chat (the owner, November 9): info and setup notes in the info
   // family, errors in the danger family with their fix beside them, "done" as a quiet line.
   const noteIcon='<svg class="ex-note-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.75" stroke="currentColor" stroke-width="1.5"/><path d="M7 4.5v3M7 9.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   const failure=/could not|couldn’t|couldn't|didn’t respond|didn't respond|has not confirmed|cannot|unavailable|too large|exceed|too many|needs a newer|changed\. Reload|changed\. Reopen/i;
@@ -247,7 +247,7 @@
   function turnsHTML(entries,reading,saved=false) {
     return entries.map(entry=>entry.kind === 'observation' ? `<div class="ex-turn ex-you${retryReading&&entry.id===retryId?' ex-unanswered':''}"><span class="ex-source ex-speaker-you">You</span><p>${h(entry.text)}</p></div>` : entry.kind === 'reading' && (saved||core.supportedReading(doc,entry,liveSources)) ? `<div class="ex-turn" ${saved?'data-ex-saved-reading':'data-ex-reading'}="${h(entry.id)}"><span class="ex-source ex-speaker-logo">TO<span>DAY</span></span><p>${h(entry.synthesis_version===1?entry.text:core.amendments(doc,entry.id).at(-1)?.text || entry.text)}</p></div>` : entry.kind === 'pivot' ? `<p class="ex-day ex-pivot-break" role="separator">New question</p><div class="ex-pivot-text"><p>${h(entry.to)}</p></div>` : '').join('');
   }
-  // Option A (Can, November 9): name what the hidden reply relied on, why, and what to do.
+  // Option A (the owner, November 9): name what the hidden reply relied on, why, and what to do.
   // Returns trusted HTML; record text is escaped.
   function readingExplanation() {
     const latest=core.latest(doc),state=core.readingStatus(doc,latest,liveSources);

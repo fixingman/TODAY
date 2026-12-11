@@ -30,7 +30,7 @@ The implementation follows the [Astryx `VisuallyHidden` guide](https://astryx.at
 
 ### WCAG 2.2 criteria 1.4.3 and 1.4.11 — completed tasks and habits
 
-Completed task rows use 25% opacity to reduce visual noise once work is finished. Can also requested the same 25% opacity for completed habit names and checkboxes on November 15; habit history dots and percentages retain their normal contrast. Their text and completion control therefore do not retain the contrast required by criteria 1.4.3 and 1.4.11. This is an explicit product exception; accessible names, pressed state, keyboard operation, and the underlying task content remain available to assistive technology.
+Completed task rows use 25% opacity to reduce visual noise once work is finished. The owner also requested the same 25% opacity for completed habit names and checkboxes on November 15; habit history dots and percentages retain their normal contrast. Their text and completion control therefore do not retain the contrast required by criteria 1.4.3 and 1.4.11. This is an explicit product exception; accessible names, pressed state, keyboard operation, and the underlying task content remain available to assistive technology.
 
 ### WCAG 2.2 criterion 2.5.7 — dragging movements
 
@@ -38,9 +38,9 @@ Pointer reordering still requires a dragging movement. No visible move buttons, 
 
 Keyboard users have an alternative through Option+Up/Down, but that does not satisfy the criterion's required single-pointer alternative. The product must not be described as fully WCAG-conformant while these exceptions remain.
 
-### Dim Focus Copy (Can, October 28, 2026)
+### Dim Focus Copy (the owner, October 28, 2026)
 
-Can explicitly requested restoration of the historical focused Copy appearance: inherited muted text at 45% opacity, highlighted to full-opacity primary text on hover. This intentionally falls below criterion 1.4.3 at rest. Its accessible name, keyboard operation and copied acknowledgement remain. The focused-state axe audit covers the highlighted Copy state and keeps all other contrast checks enabled. This exception does not apply to the Ask rating buttons, whose voted states retain readable white/muted text.
+The owner explicitly requested restoration of the historical focused Copy appearance: inherited muted text at 45% opacity, highlighted to full-opacity primary text on hover. This intentionally falls below criterion 1.4.3 at rest. Its accessible name, keyboard operation and copied acknowledgement remain. The focused-state axe audit covers the highlighted Copy state and keeps all other contrast checks enabled. This exception does not apply to the Ask rating buttons, whose voted states retain readable white/muted text.
 
 ## Automated verification
 

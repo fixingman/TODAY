@@ -1330,7 +1330,7 @@ function _noticedLines() {
 
   // 5 · (retired v2.84.0) "Brought back, and finished — …" fired the day a revived task
   //     got done: a fact about something the user completed hours earlier, with no
-  //     second side and nothing to change. Can: "I am aware, it's a fact, but anything
+  //     second side and nothing to change. The owner: "I am aware, it's a fact, but anything
   //     for me?" The pattern across revivals — what comes back, and whether it gets
   //     finished — is the observation that is for them; it lives in the pool as
   //     `return-finished` and reaches Sunday. `n.revivedDone` is left in place, inert.

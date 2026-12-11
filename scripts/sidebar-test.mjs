@@ -157,7 +157,7 @@ try{
  await page.evaluate(()=>{const root=document.getElementById('sidebarRoot');window.__switchClasses=[];window.__switchObserver=new MutationObserver(records=>{for(const record of records)__switchClasses.push(record.oldValue||'',root.className);});__switchObserver.observe(root,{attributes:true,attributeFilter:['class'],attributeOldValue:true});window.__frame=root;});
  await page.click('#trelloBtn');
  await page.waitForFunction(()=>{try{return Today.use('exploration').isOpen();}catch{return false;}});
- await page.mouse.move(80,220);await page.waitForFunction(()=>document.body.classList.contains('ex-task-active'));assert.ok(true,'Explore follows the pointer like every panel: over the list, capture owns input (Can, November 8)');
+ await page.mouse.move(80,220);await page.waitForFunction(()=>document.body.classList.contains('ex-task-active'));assert.ok(true,'Explore follows the pointer like every panel: over the list, capture owns input (the owner, November 8)');
  assert.ok(await page.evaluate(()=>__frame===document.getElementById('sidebarRoot')&&!__switchClasses.some(value=>/\b(entering|leaving)\b/.test(value))),'Cold Explore switches content without replaying shell motion');
  await page.click('#trelloBtn');await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden);
  assert.equal(await page.$eval('#trelloBtn',node=>node.getAttribute('aria-expanded')),'false','Explore repeats the same toggle-close contract as other header buttons');

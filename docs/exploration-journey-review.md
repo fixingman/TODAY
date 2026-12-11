@@ -1,10 +1,10 @@
 # Explore journey review — November 6, 2026
 
-**Verdict: iterate.** Can has used Explore but has not experienced the proposed accumulation of a plausible understanding, a useful unresolved question or an optional action. Its purpose and progression remain unclear. This is a product finding; green component tests and previous layout approval do not resolve it.
+**Verdict: iterate.** The owner has used Explore but has not experienced the proposed accumulation of a plausible understanding, a useful unresolved question or an optional action. Its purpose and progression remain unclear. This is a product finding; green component tests and previous layout approval do not resolve it.
 
-This review covers the native v3.4.0 flow and the separate, unpublished v3.4.1 BUG-145 repair. It uses actual source and controlled fictional states, not Can's journal or a live model. It does not approve new runtime/source-retention behavior, a schema change, additional collection, background generation or a redesigned UI.
+This review covers the native v3.4.0 flow and the separate, unpublished v3.4.1 BUG-145 repair. It uses actual source and controlled fictional states, not the owner's journal or a live model. It does not approve new runtime/source-retention behavior, a schema change, additional collection, background generation or a redesigned UI.
 
-The [implementation proposal](exploration-continuity-plan.md) now turns these findings into ordered deliverables, a bounded request/storage design, source rules and acceptance checks. Can approved the revised single-request direction November6; its runtime is now local in v3.5.0. This review preserves the original findings rather than claiming the earlier UI already had that behavior. Technical verification and real-use acceptance remain separate.
+The [implementation proposal](exploration-continuity-plan.md) now turns these findings into ordered deliverables, a bounded request/storage design, source rules and acceptance checks. The owner approved the revised single-request direction November6; its runtime is now local in v3.5.0. This review preserves the original findings rather than claiming the earlier UI already had that behavior. Technical verification and real-use acceptance remain separate.
 
 ## What “sources changed” actually means
 
@@ -17,7 +17,7 @@ A source is a task or Memory record that the app supplied as context for an AI r
 | Ranking or candidate membership changes | The earlier projection could drop an unchanged returning record below five visible rows, or a task below100 candidates. The local BUG-145 repair separates those windows from existing-dependency checks. | False source loss; this narrow case is repaired locally, not yet deployed. |
 | Initial sync/readiness, actual expiry, remote edits or explicit withdrawal | Sources may be unavailable or changed without an edit in the current exploration visit. Actual withdrawal/clear/retention protections must hold. | The original single notice did not distinguish these cases. |
 
-The first two paths reproduce even with the local BUG-145 fix. They demonstrate automatic triggers, not the exact cause in Can's saved document. The daily Memory refresh is invoked from normal cold-start and triage paths. The controlled probe executes the real `_memorySupport` helper, the real task-graduation block and the real projection/core checks; receipts are `.context/living-note-investigation/journey-probe.mjs` and `journey-probe.json`.
+The first two paths reproduce even with the local BUG-145 fix. They demonstrate automatic triggers, not the exact cause in the owner's saved document. The daily Memory refresh is invoked from normal cold-start and triage paths. The controlled probe executes the real `_memorySupport` helper, the real task-graduation block and the real projection/core checks; receipts are `.context/living-note-investigation/journey-probe.mjs` and `journey-probe.json`.
 
 “Changed” currently means “the stored reference no longer matches the current projection.” It does not establish that the person's account or the meaning of an earlier interpretation changed. Equally, old task/Memory wording must not silently be treated as current truth after genuine changes. The design needs to distinguish those meanings rather than ask the person to manage source freshness.
 

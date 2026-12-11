@@ -19,7 +19,7 @@ this scene library next). Sell relief, not features — register from `memory/de
 "warm and certain, never loud", a friend explaining why they kept something. Ends on the felt
 proof moment: letting go of a task that's haunted you for a month, and nothing bad happens.
 
-Cut (confirmed by Can, D7):
+Cut (confirmed by the owner, D7):
 1. 0–4s hook — "Most task apps keep score."
 2. 4–11s add-tasks + complete — "One day. One list. It ends."
 3. 11–16s focus, then poem + idle creature as flashes (simple, not plain — shortest beat).
@@ -51,4 +51,4 @@ it gets a real scene in the onboarding cut.
 - Show the real app; never rebuild TODAY's UI in HTML. Type/transitions may be HTML.
 - Copy rules: present tense, no exclamation marks, no gamification words, "usually" never "should".
   Privacy said once. Four beats is the ceiling.
-- HeyGen not signed in; everything offline (Can chose local-only).
+- HeyGen not signed in; everything offline (the owner chose local-only).

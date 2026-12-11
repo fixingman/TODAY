@@ -124,7 +124,7 @@ const unrelated = [{id:'send',text:'Send the draft card to Noor'},
   {id:'choice',text:'Choose between paper tags and wooden tags'}];
 const makeChoices = (tasks,history=[],clock=now)=>ordinaryChoices({tasks,cards:[],now:clock,today,fingerprint,history});
 const fresh = makeChoices(unrelated);
-// Every unheard candidate is offered, in the shared order (Can, 2026-12-10: weigh them against each other).
+// Every unheard candidate is offered, in the shared order (the owner, 2026-12-10: weigh them against each other).
 assert.deepEqual(offeredOrdinary(fresh.cards).map(card=>card.kind),['choice','recipient']);
 assert.equal(chosenOrdinary(fresh.cards,{observation:'task-0'}).kind,'recipient'); // an offered pick is honoured
 const priorLine = fresh.cards[0].line;

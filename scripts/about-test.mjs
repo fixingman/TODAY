@@ -421,7 +421,7 @@ try {
 
   // 11. Sunday evidence gate (v2.85.0): a week that only supplies completion
   //     statistics — even a striking focus/completion split — yields no candidate.
-  //     That was the focus-leverage line Can rejected on 2026-09-07 as a
+  //     That was the focus-leverage line the owner rejected on 2026-09-07 as a
   //     productivity stat. The output guards still hold.
   {
     const { page, errors } = await openPage();

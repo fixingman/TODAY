@@ -27,6 +27,18 @@ for (const path of new Set(paths)) {
   else run(process.execPath,['--check',path]);
   count++;
 }
+// The repository is public: notes, docs and code refer to "the owner", never a
+// personal name. The pattern catches the name's uses (possessive, attribution,
+// "<name> confirmed"), not the English modal ("Can we", "Can't").
+const PERSONAL = /\bCan(?:['’]s\b|[,):]|\s+(?:[a-z]+ed|[a-z]+s)\b|-[a-z]+ed\b)/;
+const named = [...new Set(paths)].filter(path => /\.(?:md|js|cjs|mjs|html|css|json|toml|ya?ml|txt)$/.test(path) && !path.includes('/node_modules/'))
+  .flatMap(path => { let text; try { text = readFileSync(join(root,path),'utf8'); } catch { return []; }
+    return text.split('\n').flatMap((line, i) => PERSONAL.test(line) ? [`${path}:${i + 1}`] : []); });
+if (named.length) throw new Error('Personal name in public files (write "the owner"):\n  ' + named.join('\n  '));
+// The bug status key stays plain; how a bug was checked belongs in its own record.
+const statusKey = readFileSync(join(root,'memory/Bugs.md'),'utf8');
+for (const row of ['| ✅ Verified | Fixed and checked |', '| ⏳ Verify | Fix shipped, not checked yet |'])
+  if (!statusKey.includes(row)) throw new Error('memory/Bugs.md status key changed: expected "' + row + '"');
 run(process.execPath,['scripts/performance-test.mjs','--payload-only']);
 run('bash',['memory/validate-files.sh']);
 run('git',['diff','--check']); run('git',['diff','--cached','--check']);

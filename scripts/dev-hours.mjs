@@ -1,5 +1,5 @@
 // Dev hours for About: agent-active time on TODAY, measured from local session logs.
-// Method (Can, 2026-11-29): timestamps only from Claude Code sessions in TODAY folders
+// Method (the owner, 2026-11-29): timestamps only from Claude Code sessions in TODAY folders
 // and Codex sessions whose working directory is TODAY; stretches split at 15 idle
 // minutes; parallel sessions counted once. No multiplier. An honest floor: the person's
 // own testing and thinking outside a session is not counted.

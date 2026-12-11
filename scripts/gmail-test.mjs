@@ -229,7 +229,7 @@ try {
     await __until(() => log.other.length, 'draft request');
     out.draftContext = log.other[0].messages[0].content;
     Today.use('gmail').closeFocus();
-    // Every message is Can's own: no reply target, so no Draft reply.
+    // Every message is the owner's own: no reply target, so no Draft reply.
     __mailbox({ slides: [__msg('Slides for Maria', me, 'Hi Maria, slides attached for Friday', { sent: true })] },
       __bySubject('slides', 'slides attached for Friday', 'Slides sent for Friday'));
     await __enrich('mail_t8', 'Send Maria the slides');
@@ -246,7 +246,7 @@ try {
   assert(shape.snippet === 'Invoice 4411 attached, total 1200 kr due 30 Nov' && shape.detail === '1200 kr due 30 Nov, invoice 4411'
       && shape.link?.endsWith('#all/inv') && shape.fromEmail === 'billing@acme.test' && shape.draftContext.includes('Just checking you got it')
       && !shape.ownOnlyDraft && shape.ownOnlyOpen,
-    'an older evidence message is shown with its detail; replies target the latest message not sent by Can; own-only threads offer no Draft reply', shape);
+    'an older evidence message is shown with its detail; replies target the latest message not sent by the owner; own-only threads offer no Draft reply', shape);
 
   const grounding = await page.evaluate(() => {
     const ground = Today.use('gmail').ground;
@@ -463,7 +463,7 @@ try {
     mac.dispatchEvent(clickEv);
     const navigated = clickEv.defaultPrevented && location.hash === '#apple-mail-test';
     history.replaceState(null, '', location.pathname + location.search);
-    // Mac + draft (Can, Oct 27): the thread's "Open in Mail ↗" and the draft must not become two identical CTAs.
+    // Mac + draft (the owner, Oct 27): the thread's "Open in Mail ↗" and the draft must not become two identical CTAs.
     linkFor();
     const realFetch = window.fetch;
     window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ content: 'Three works for me.' }) });

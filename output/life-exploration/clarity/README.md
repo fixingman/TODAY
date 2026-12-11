@@ -4,7 +4,7 @@ Status: accepted design study, 4 November 2026. Its experience-first conversatio
 
 ## What this tests
 
-Can found the entry, sheet conventions, typography and submenus confusing, and could not see how Explore should help. Claude reviewed the current components and shared tokens. The useful design test is whether someone can bring an experience or uncertainty, see a tentative connection with inspectable support, and return to a readable note without managing a framework.
+The owner found the entry, sheet conventions, typography and submenus confusing, and could not see how Explore should help. Claude reviewed the current components and shared tokens. The useful design test is whether someone can bring an experience or uncertainty, see a tentative connection with inspectable support, and return to a readable note without managing a framework.
 
 ## Native fixes in the same local iteration
 

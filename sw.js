@@ -169,7 +169,7 @@ self.addEventListener('install', event => {
 
 // A reload in the only open window is the person asking for the app again: the
 // active worker hands over to a complete waiting update during that navigation
-// (Can, 2026-12-10). Never on its own and never with a second window open, so no
+// (the owner, 2026-12-10). Never on its own and never with a second window open, so no
 // open session is replaced under it (BUG-156).
 self.addEventListener('message', event => {
   if (event.data?.type === 'TODAY_RELOAD_TAKEOVER' && typeof ServiceWorker === 'function'

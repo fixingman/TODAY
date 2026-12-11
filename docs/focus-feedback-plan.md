@@ -1,6 +1,6 @@
 # 15D — optional Focus wording across sessions
 
-Requested and explicitly approved by Can October 29. Existing whole-answer landed/not-landed ratings remain active-session context; they do not imply a style cause. Preserve Ask turning into the answer, the isolated answer line, right-edge feedback, one reaction row and no added row after landed. Answer dismissal returns to counter/progress.
+Requested and explicitly approved by the owner October 29. Existing whole-answer landed/not-landed ratings remain active-session context; they do not imply a style cause. Preserve Ask turning into the answer, the isolated answer line, right-edge feedback, one reaction row and no added row after landed. Answer dismissal returns to counter/progress.
 
 ## Approved scope
 
@@ -8,7 +8,7 @@ Add an optional wording disclosure inside existing Focus feedback, offering hard
 
 Store optional fixed concerns locally for at most 7 days from explicit choice, at most 20 supported owners and 16 KiB aggregate metadata. A new versioned local feedback key is excluded from Dropbox/backup and cleared by full Memory clear / AI Forget. Store SHA-256 owner/source digests plus bounded synchronous checksums, closed concern enum, policy/writer id, canonical event time/expiry and clear watermark; no previous answer/task prose. Source names and task/habit existence are checked against current app data. Source edit, deletion/completion/archive, expiry and consent/clear changes withdraw influence. Clear/revision and cross-tab events fence preparation, headers/body and final display. Future task recreation cannot inherit another owner's concern. Old session-only ratings are not migrated.
 
-Native optional controls explain7-day/same-owner/device scope before the first choice. Revision/toggle clear and clear-all wording operate independently of whole-answer votes. *Superseded by v2.106.8 at Can's request: the scope explanation and clear-all are removed; a choice closes the panel and re-tapping clears that owner's concern.* Clear never makes another request. Keep feedback away from moving answer text; preserve keyboard focus and native expanded/pressed semantics, Escape,24 px targets and 320 px wrapping. Extra wording controls appear only after the explicit disclosure, never just because landed was selected. Actual component review and source/clear/retention/late-response coverage precede release.
+Native optional controls explain7-day/same-owner/device scope before the first choice. Revision/toggle clear and clear-all wording operate independently of whole-answer votes. *Superseded by v2.106.8 at the owner's request: the scope explanation and clear-all are removed; a choice closes the panel and re-tapping clears that owner's concern.* Clear never makes another request. Keep feedback away from moving answer text; preserve keyboard focus and native expanded/pressed semantics, Escape,24 px targets and 320 px wrapping. Extra wording controls appear only after the explicit disclosure, never just because landed was selected. Actual component review and source/clear/retention/late-response coverage precede release.
 
 ## Verification and acceptance
 

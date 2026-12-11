@@ -22,9 +22,9 @@ Every line below is on-screen type — the video must read completely muted.
 - **Held frame:** 04 — nothing moves after the line lands. 05 ends on a 1.5s hold for "Nothing bad happens."
 - **Bans:** no rebuilt/fake TODAY UI; no glow, shadow, gradient; no exclamation marks; no privacy icons; no slideshow, no screensaver motion.
 - **Truth:** every app shot is the real app on seeded data (video/capture.mjs).
-- **Sheet:** storyboard.html v1 (stills from .sketch/, extracted from the captures). Layout confirmed by Can.
+- **Sheet:** storyboard.html v1 (stills from .sketch/, extracted from the captures). Layout confirmed by the owner.
 - **Build:** hand-assembled index.html (not assemble-index.mjs): the workflow's assembler hoists frame video to the host root, which would strip the window rise, the Frame 05 push-in, and the Frame 06 dim. HyperFrames renders media inside sub-compositions natively. Crossfades are 0.4s host overlaps in index.html; assets/ is built by prepare.sh.
-- **Capture v2 (Can: checks and focus lagged):** complete, focus, triage, reward and idle are recorded in slow motion (page clock, timers, rAF and CSS animations at 0.15×, re-timed to real speed in the encode) at 1× DPR; typing and the splash stay real-time. Clip cut points and SFX times re-derived from the new footage.
+- **Capture v2 (the owner: checks and focus lagged):** complete, focus, triage, reward and idle are recorded in slow motion (page clock, timers, rAF and CSS animations at 0.15×, re-timed to real speed in the encode) at 1× DPR; typing and the splash stay real-time. Clip cut points and SFX times re-derived from the new footage.
 
 ## Frame 1 — Keeping score
 

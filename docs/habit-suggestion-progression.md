@@ -2,7 +2,7 @@
 
 Research date: November 17, 2026. Reviewed against origin/dev at `7515c9fd`.
 
-Can agreed with gentle progression for fresh daily habit suggestions and requested an online and repository research pass. This document refines that direction; it is research and a candidate behavior, not a shipped feature or a final progression algorithm.
+The owner agreed with gentle progression for fresh daily habit suggestions and requested an online and repository research pass. This document refines that direction; it is research and a candidate behavior, not a shipped feature or a final progression algorithm.
 
 ## What the evidence changes
 
@@ -56,12 +56,12 @@ Review whether each action is concrete, relevant, within the setup, meaningfully
 
 A substantive proposal/fictional comparison should use the existing component and Claude-assisted review specified in Product Thinking. No machine-routing change is needed. A new history-derived writer input needs a narrow data contract and the existing signal-pickup probe before production integration. Do not send unrelated habits, raw completion dates, Memory, feelings, Calendar titles or reasons to the writer as part of this research.
 
-Acceptance in normal use: suggestions remain useful after two weeks, stretches feel appropriate, repetition can serve practice, and completing a task does not feel like earning more work. Check with Can after natural exposure; do not add analytics or a new daily rating requirement to prove this. Completion alone cannot certify usefulness or mastery.
+Acceptance in normal use: suggestions remain useful after two weeks, stretches feel appropriate, repetition can serve practice, and completing a task does not feel like earning more work. Check with the owner after natural exposure; do not add analytics or a new daily rating requirement to prove this. Completion alone cannot certify usefulness or mastery.
 
 
 ## Local implementation — November 17, 2026
 
-Can confirmed the direction after the research review. Dev publication was requested November 17; exact-commit CI and the publication receipt remain authoritative. No new interface or difficulty control was added.
+The owner confirmed the direction after the research review. Dev publication was requested November 17; exact-commit CI and the publication receipt remain authoritative. No new interface or difficulty control was added.
 
 The pure policy reads the previous14 local habit days. A supported opportunity has an AI-written, unedited active/expired occurrence bound to the exact current name/config revision via additive `basis`; legacy records have unknown source and are not backfilled. Habit completion is resolved from its effective check/uncheck event, falling back to the habit completion set when no valid event exists. Counts apply only to qualifying opportunities. A current/future day, absent record, edited/dismissed/detached occurrence, offline fallback, old name or old config supplies no readiness evidence.
 

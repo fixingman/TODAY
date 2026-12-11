@@ -1,6 +1,6 @@
 # Memory landing — alternative proposal (isolated study)
 
-Status: fictional design study, 3 November 2026; approved for native integration on 4 November. [Native v3.2 contract](../../docs/exploration-data-integration.md). The study below records the original review boundary. Claude authored it at Can's request to challenge the Memory overview *before* entering an exploration. The native implementation now uses actual TODAY records; this isolated study remains disconnected. Its review text describes the original proposal, not the current runtime status.
+Status: fictional design study, 3 November 2026; approved for native integration on 4 November. [Native v3.2 contract](../../docs/exploration-data-integration.md). The study below records the original review boundary. Claude authored it at the owner's request to challenge the Memory overview *before* entering an exploration. The native implementation now uses actual TODAY records; this isolated study remains disconnected. Its review text describes the original proposal, not the current runtime status.
 
 Everything here is fictional: records, readings, dreams and the scripted exchange. There are no app/API calls or browser storage; only local static files and fonts are requested. Restart (or reload) clears everything.
 
@@ -21,7 +21,7 @@ Dismiss, not me, show waiting, manage, feedback and clear all act on the shared 
 
 The current overview is a catalogue sorted by storage type: KNOWN, PATTERNS, LATELY, HOW DAYS FELT, WHAT TODAY HAS SEEN, DREAMS. Every block has the same weight. Someone who opens Memory to return to something meaningful or to understand something has to read six sections to answer three questions:
 
-1. *What is still open with me?* The answer is split across KNOWN and the title-row **explore →**, which Can already found too hidden.
+1. *What is still open with me?* The answer is split across KNOWN and the title-row **explore →**, which the owner already found too hidden.
 2. *What does TODAY think holds, and how sure is it?* Counted facts and AI readings are mixed in PATTERNS. Unconfirmed weekly AI readings sit in LATELY next to plain counts. Only the presence of a **not me** button tells you which rows are TODAY's interpretation.
 3. *What is private, and does it leak?* Feelings and dreams sit in the middle and at the end of the same list as task counts, with nothing saying they stay separate.
 
@@ -56,7 +56,7 @@ Memory doesn't become a task manager. Task rows still offer only **dismiss**, wh
 ## Every visible difference (proposal vs current), and why
 
 1. **Six blocks become three blocks plus one disclosure.** This gives a reading order instead of a storage order. See the table above.
-2. **Title-row `explore →` is removed in the proposal.** The exploration becomes the first row of STILL OPEN with **continue →**. Can found the title-row action too hidden, and the question belongs with what is still open. The current variant keeps the approved title-row entrance so the comparison isolates the landing.
+2. **Title-row `explore →` is removed in the proposal.** The exploration becomes the first row of STILL OPEN with **continue →**. The owner found the title-row action too hidden, and the question belongs with what is still open. The current variant keeps the approved title-row entrance so the comparison isolates the landing.
 3. **A source line on every row** reuses the approved notes' `.source-id`: `returning · on record`, `obligation · on record`, `in Soon · on record`, `counted from your tasks`, `TODAY's reading · recurred in 3 weeks, not confirmed by you`, `TODAY's reading · this week only`, `how days felt · TODAY's reading of evenings you reflected`, `dreams · your retellings`. This makes task facts, AI hypotheses, your own words and sensitive domains distinguishable without relying on which button a row has. The current inline prefix (`returning · …`) moves into this line.
 4. **AI readings move together and come after the counted facts.** Weekly (episodic) readings leave LATELY and join WHAT HOLDS as `this week only`. Confirmed stable readings say they recurred in N weeks and were *not confirmed by you*. In the app, confirmation is automatic after three weeks of support, so recurrence is evidence coverage, not personal truth. **not me** is unchanged.
 5. **LATELY counts and WHAT TODAY HAS SEEN go into the closed `what it has to go on` disclosure**, with "How much TODAY has seen. Not a measure of you." These are counts the person can already see. Coverage belongs in supporting context.

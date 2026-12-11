@@ -1,6 +1,6 @@
 # Withdrawn — Habits with a place design study
 
-Started at Can's request, October 16, 2026. **Withdrawn after review:** Can does not want a separate Moment section and finds this sketch visually worse than the current Habits panel. Do not polish, deploy or use it as an implementation base. The original habit/context idea remains open. Technical checks do not establish design quality. Retained as rejected design material only; not a live feature, approved UI, AI experiment or release.
+Started at the owner's request, October 16, 2026. **Withdrawn after review:** The owner does not want a separate Moment section and finds this sketch visually worse than the current Habits panel. Do not polish, deploy or use it as an implementation base. The original habit/context idea remains open. Technical checks do not establish design quality. Retained as rejected design material only; not a live feature, approved UI, AI experiment or release.
 
 ## Review scope
 

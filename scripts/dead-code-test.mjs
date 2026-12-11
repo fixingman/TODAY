@@ -1,5 +1,5 @@
 // Fails when an app function is defined but nothing in the app calls it, or only
-// tests do (Can, 2026-11-29: dead code kept piling up). Static, name-based:
+// tests do (the owner, 2026-11-29: dead code kept piling up). Static, name-based:
 // a function counts as used when its name appears elsewhere in assets/ or
 // index.html, including as a string or property (delegated handlers, Today.define).
 import { readFileSync, readdirSync } from 'node:fs';

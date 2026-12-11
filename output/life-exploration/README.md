@@ -78,7 +78,7 @@ Still to check in the browser: 320/390px wrapping of the title row and the study
 
 ### Entrance comparison — 3 November 2026
 
-Can's follow-up: **explore →** inside Memory is too hidden. This pass compares entrances from the daily screen. It is a candidate for review, not a design approval, and it leaves production unchanged. Scope: `index.html`, `study.css`, `study.js` and this README. `baseline.css` is unchanged. A separate `entry-baseline.css` could not be created in this pass, so the native daily-list rules Can supplied (`.section-header`, `.section-label`, `.section-count`, `.task`, `.task-check`, `.task-body`, `.task-text`, `.morning-nudge*`, `.morning-nudge-react*`) are copied verbatim, with a few comments trimmed, into a fenced block at the top of `study.css`. Overrides come after that block. As before, nothing was rendered or tested after editing.
+The owner's follow-up: **explore →** inside Memory is too hidden. This pass compares entrances from the daily screen. It is a candidate for review, not a design approval, and it leaves production unchanged. Scope: `index.html`, `study.css`, `study.js` and this README. `baseline.css` is unchanged. A separate `entry-baseline.css` could not be created in this pass, so the native daily-list rules the owner supplied (`.section-header`, `.section-label`, `.section-count`, `.task`, `.task-check`, `.task-body`, `.task-text`, `.morning-nudge*`, `.morning-nudge-react*`) are copied verbatim, with a few comments trimmed, into a fenced block at the top of `study.css`. Overrides come after that block. As before, nothing was rendered or tested after editing.
 
 **Layout of the screen.** The page now opens on a fictional Today screen with Memory closed. In the study, **TODAY** opens and closes the Memory panel (`aria-expanded`). This is a stand-in, not a proposal for the logo. Below are the morning strip, **Your tasks** with three fictional rows, and the new **Exploring** row. All routes open the same exploration in the Memory panel, and the visual pass is unchanged.
 
@@ -98,7 +98,7 @@ Can's follow-up: **explore →** inside Memory is too hidden. This pass compares
 - **From a task:** says the task is already context (TASK-01) or was added from this exploration. It brings nothing new and says nothing about how the task felt.
 - **Not recorded:** opening an exploration. Which route was used is not logged in the record.
 
-**Why this combination.** Route 1 is the only always-present entrance, which answers Can's "too hidden" directly. It works without a nudge, on phones and without Focus, and its weight matches every other section label. Routes 2 and 3 are contextual and rare by construction because they need a verified link, which is Wallpaper Test escape 1. They appear at the moment the linked task is in front of the person. All three appear together on one screen because, in this example, they don't crowd it: one row label, one muted line and one hover-revealed word. The scene controls let a reviewer switch the nudge or list off to see each route on its own.
+**Why this combination.** Route 1 is the only always-present entrance, which answers the owner's "too hidden" directly. It works without a nudge, on phones and without Focus, and its weight matches every other section label. Routes 2 and 3 are contextual and rare by construction because they need a verified link, which is Wallpaper Test escape 1. They appear at the moment the linked task is in front of the person. All three appear together on one screen because, in this example, they don't crowd it: one row label, one muted line and one hover-revealed word. The scene controls let a reviewer switch the nudge or list off to see each route on its own.
 
 **Critique: what this candidate may get wrong**
 - **Route 1 may become wallpaper.** It shows every day, with fixed wording and the same takeaway, so by day 14 the eye may slide over it. That is acceptable for navigation, but it is the first thing to watch. An alternative is to show it only while the exploration has an open thread, accepting that it is less findable.
@@ -124,7 +124,7 @@ Receipts/captures: `.context/life-exploration-design/`. Claude's authored summar
 
 ### Session information hierarchy — Claude, 3 November 2026
 
-Can's verdict: the entrances and how they link work well. The UI and micro-UX under Memory were hard to grasp, and the order and information layout were confusing. This pass changes only the exploration session inside Memory. The four entrances, their source/context/return behaviour, and the Memory overview (KNOWN, PATTERNS, LATELY, HOW DAYS FELT, WHAT TODAY HAS SEEN, DREAMS) are unchanged. Scope: `index.html`, `study.css`, `study.js` and this README. `baseline.css` is untouched. Nothing was rendered or tested after editing. This is source reasoning plus the four earlier captures, not a verified result.
+The owner's verdict: the entrances and how they link work well. The UI and micro-UX under Memory were hard to grasp, and the order and information layout were confusing. This pass changes only the exploration session inside Memory. The four entrances, their source/context/return behaviour, and the Memory overview (KNOWN, PATTERNS, LATELY, HOW DAYS FELT, WHAT TODAY HAS SEEN, DREAMS) are unchanged. Scope: `index.html`, `study.css`, `study.js` and this README. `baseline.css` is untouched. Nothing was rendered or tested after editing. This is source reasoning plus the four earlier captures, not a verified result.
 
 **Diagnosis.** In the captures, about twelve things competed with nearly the same low weight: the Memory title, an Exploration eyebrow with the route, the question, a recap of several possibilities, "Next thread", sources, the context block, the transcript, a generic "Add to this exploration" composer, continue/leave, study scaffolding, and the record/privacy footer. After a reply, more stacked up inside the reply itself: the question repeated, "what changed", the interpretation, a correction form and an experiment. The person saw the machinery before they saw how to carry on.
 
@@ -175,7 +175,7 @@ Everything you might inspect is in **notes & sources**, a sub-view that replaces
 
 ### Session revision verification
 
-Can confirmed the confusing part was the exploration session after opening, while liking the entrances and their links. The existing Memory overview and daily entrances are retained. Claude's hierarchy revision is implemented in this isolated study; its design/usefulness verdict remains open for review.
+The owner confirmed the confusing part was the exploration session after opening, while liking the entrances and their links. The existing Memory overview and daily entrances are retained. Claude's hierarchy revision is implemented in this isolated study; its design/usefulness verdict remains open for review.
 
 Small follow-up refinements: the study hint is shorter, the reply row has a single action without a save-like hint, and incoming nudge context uses **include in reply / leave out**. Already-linked task context uses ordinary wording; its internal ID stays in notes. Forget now also clears generated hidden note/history content, the correction input and the recap, not just the visible conversation and raw document.
 
@@ -185,4 +185,4 @@ Receipts and inspected desktop/phone captures: `.context/life-exploration-layout
 
 ### Integration approval
 
-Can approved this revised session for integration and asked for a separate challenge to the Memory landing. Local v3.1.0 implements the approved flow with a real canonical Dropbox document and configured-AI requests; [integration contract](../../docs/exploration-integration.md). This isolated study remains fictional and disconnected. The [Memory landing comparison](../memory-landing/index.html) remains a separate proposal and is not applied to the native landing.
+The owner approved this revised session for integration and asked for a separate challenge to the Memory landing. Local v3.1.0 implements the approved flow with a real canonical Dropbox document and configured-AI requests; [integration contract](../../docs/exploration-integration.md). This isolated study remains fictional and disconnected. The [Memory landing comparison](../memory-landing/index.html) remains a separate proposal and is not applied to the native landing.

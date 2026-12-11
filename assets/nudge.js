@@ -306,7 +306,7 @@ window._startNudge = (function() {
         parts.push(`${cards.length} card${cards.length === 1 ? '' : 's'} in Trello today`);
       }
       let msg = parts.slice(0, 2).join(' · ');
-      // Without an AI line, a deadline due today or tomorrow is the plain line (Can, 2026-12-10).
+      // Without an AI line, a deadline due today or tomorrow is the plain line (the owner, 2026-12-10).
       if (!Today.has('nudge-evidence')) import('./nudge-evidence.js').catch(() => {});
       const deadlineLine = () => {
         try {
@@ -693,7 +693,7 @@ window._startNudge = (function() {
         if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
-        // Every source is gathered before anything is written (Can, 2026-12-10): typed
+        // Every source is gathered before anything is written (the owner, 2026-12-10): typed
         // observations, the pool pattern, deadlines, clashes and list observations.
         const pool = allowCalendar && !support ? _pickMorningPoolCandidate() : null;
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

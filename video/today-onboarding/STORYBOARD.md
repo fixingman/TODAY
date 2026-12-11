@@ -12,7 +12,7 @@ music: none
 
 ## Decisions
 
-- **Plan approved by Can** (frame table in chat); sketches skipped — layout, type and seams are the confirmed promo system (`frame.md` copied from `../today-promo`).
+- **Plan approved by the owner** (frame table in chat); sketches skipped — layout, type and seams are the confirmed promo system (`frame.md` copied from `../today-promo`).
 - **Spine:** real app window left, copy right, numbered step kicker ("03 — Add"). 01 and 11 are type-only.
 - **Seams:** 1s soft dissolves (outgoing host runs 1s long), same as the promo.
 - **Truth:** every app shot is the real app on seeded data (`../capture.mjs`). Scene 10's Noticed lines are seeded from real templates in `assets/insights.js`; the copy says "over time".

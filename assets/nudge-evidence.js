@@ -376,7 +376,7 @@ function morningCandidates({tasks=[], cards=[], review, now, today, history=[], 
     cards:[...deadlines, ...others.slice(0,room), ...orientation]};
 }
 
-// The chooser sees every unheard specific candidate (Can, 2026-12-10: weigh them
+// The chooser sees every unheard specific candidate (the owner, 2026-12-10: weigh them
 // against each other). A bare "on your list" restatement is offered only when
 // nothing specific is left ("already knew" is the most common miss), and the
 // quiet note only when nothing else is.
@@ -457,7 +457,7 @@ function wordingAllows(line, card) {
     value.split(' ').length>=2 && text.includes(value))) return false;
   if (card.kind==='handoff' && /(?:(?:\bso\s+|[:;]\s+)(?:send|give|pass)\b|\b(?:she|he|her|his|waiting|overdue|urgent|first|unsent|yet|still|hasn.t|haven.t|today|this morning|this afternoon)\b)/i.test(line)) return false;
   if (card.kind==='focus' && /\b(?:almost|closer|finished|complete|progress|quick|easy|today|yesterday)\b/i.test(line)) return false;
-  // The voice may colour the line, but its fact must stay recognisable (Can, 2026-12-10).
+  // The voice may colour the line, but its fact must stay recognisable (the owner, 2026-12-10).
   const factWords = {focus:/\bfocus/i, return:/\b(?:soon|back)\b/i, checklist:/\bcheck(?:list|ed)\b/i};
   if (factWords[card.kind] && !factWords[card.kind].test(line)) return false;
   if (card.kind==='deadline') {

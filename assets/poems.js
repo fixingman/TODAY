@@ -790,7 +790,7 @@ const POEMS = [
     text: 'The snow whispers about me,\nAnd my wooden clogs\nLeave holes behind me in the snow.\nBut no one will pass this way\nSeeking my footsteps,\nAnd when the temple bell rings again\nThey will be covered and gone.',
     author: 'Amy Lowell',
     season: 'winter',
-    source: "'Falling Snow', Lacquer Prints, Pictures of the Floating World (1919) — verified vs archive.org picturesoffloating00lowerich scan (Lowell d. 1925, PD worldwide). Seven lines: Can's exception to the six-line ceiling, 2026-09-02 — the poem needs all of them",
+    source: "'Falling Snow', Lacquer Prints, Pictures of the Floating World (1919) — verified vs archive.org picturesoffloating00lowerich scan (Lowell d. 1925, PD worldwide). Seven lines: the owner's exception to the six-line ceiling, 2026-09-02 — the poem needs all of them",
   },
 
   // ── Round 38 (Sep 2026) — Rain Water moment ─
@@ -1063,11 +1063,11 @@ const POEMS = [
     source: "'A Word', Poems: Third Series (1896), no. VI, complete — Dickinson d. 1886, PD worldwide; verified verbatim against the Wikisource transcription of the 1896 scan",
   },
 
-  // ── Can's selection (November 2026) — friendship at the table ──
+  // ── The owner's selection (November 2026) — friendship at the table ──
   {
     text: 'You must reflect carefully beforehand\nwith whom you are to eat and drink,\nrather than what you are to eat and drink.\nFor a dinner of meats without the company of a friend\nis like the life of a lion or a wolf.',
     author: 'Epicurus',
     season: null,
-    source: 'Epicurus, fragment 542 Usener, quoted by Seneca, Moral Letters to Lucilius 19.10 (trans. Richard Mott Gummere, 1917); wording supplied and selected by Can, reflowed without changes. https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_19 — Gummere d. 1969; US public domain, not verified worldwide public domain.',
+    source: 'Epicurus, fragment 542 Usener, quoted by Seneca, Moral Letters to Lucilius 19.10 (trans. Richard Mott Gummere, 1917); wording supplied and selected by the owner, reflowed without changes. https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_19 — Gummere d. 1969; US public domain, not verified worldwide public domain.',
   },
 ];

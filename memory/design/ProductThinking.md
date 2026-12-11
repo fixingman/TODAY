@@ -1,6 +1,6 @@
 # Product Thinking
 
-> The product designer role in TODAY: how to reason about what to build, what not to build, and when a request isn't what it seems. Also the framework for coaching Can on product design thinking — in and beyond this app.
+> The product designer role in TODAY: how to reason about what to build, what not to build, and when a request isn't what it seems. Also the framework for coaching the owner on product design thinking — in and beyond this app.
 
 ---
 
@@ -71,11 +71,11 @@ Before proposing any new mechanism, ask what machinery already exists:
 
 Running this reflex catches redundancy and keeps the codebase coherent. It also often finds a better answer faster.
 
-### Design collaboration (Can, 2026-10-16)
+### Design collaboration (the owner, 2026-10-16)
 
 Use Claude alongside Codex for substantive product/visual design proposals and reviews. Supply the actual existing component, tokens, design principles and relevant product decisions; do not ask for a generic redesign from a prose-only brief. Keep implementation and verification distinct from design approval. This preference does not authorize changing model-provider/routing configuration or replacing existing UI. The rejected habit-moment study showed that using token values while changing density, hierarchy, history and edit affordances can still degrade the design. Preserve the working component as the baseline; a broader concern about Memory is not blanket redesign approval.
 
-**Review rule from the Claude-assisted habit pass:** extend the component, not just the tokens. Begin with its actual markup/classes/styles and compare before/after at the same viewport. List every visible difference—columns, marks, colour roles, row density, hit areas and edit affordances. Tie each to a named need or preserve the existing treatment. Technical checks are necessary, not a product/visual verdict. Critique is input, not authority: do not adopt claims that app detection is necessary for a real-world cue to help, or turn an optional name-only possibility into compulsory syntax or homework for Can.
+**Review rule from the Claude-assisted habit pass:** extend the component, not just the tokens. Begin with its actual markup/classes/styles and compare before/after at the same viewport. List every visible difference—columns, marks, colour roles, row density, hit areas and edit affordances. Tie each to a named need or preserve the existing treatment. Technical checks are necessary, not a product/visual verdict. Critique is input, not authority: do not adopt claims that app detection is necessary for a real-world cue to help, or turn an optional name-only possibility into compulsory syntax or homework for the owner.
 
 ---
 
@@ -136,7 +136,7 @@ When a product design decision happens — a new feature request, a scope call, 
 **What it looks like in practice:**
 > [coaching moment] This is the surface ask → real need move. The request named a mechanism (labels) instead of a problem (AI can't tell importance from age). Going upstream first is what made the solution obvious — and kept it inside the product's walls. Useful any time a request starts with "can we add X."
 
-**Tone:** peer observation, not instruction. The goal is to name the pattern so Can can start catching it himself — not to evaluate whether Can got it right.
+**Tone:** peer observation, not instruction. The goal is to name the pattern so the owner can start catching it himself — not to evaluate whether the owner got it right.
 
 **Scope:** not limited to TODAY. The same moves apply to any product context. Flag them wherever they appear.
 

@@ -365,7 +365,7 @@ try {
   console.log('  ✓ closing every app window activates the complete update and retires the old cache');
 
   // A reload in the only open window hands over to a complete waiting update once:
-  // one stand-in page from the old worker, then the app from the new one (Can, 2026-12-10).
+  // one stand-in page from the old worker, then the app from the new one (the owner, 2026-12-10).
   serveSecondUpgrade = true;
   await page.evaluate(async () => {
     const registration=await navigator.serviceWorker.getRegistration('/');

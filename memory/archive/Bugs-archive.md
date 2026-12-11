@@ -8,22 +8,22 @@
 
 ## Status Summary — archived bugs (newest first)
 
-> BUG-001–055 moved from `Bugs.md` 2026-09-01; BUG-056–087 moved 2026-09-27; verified BUG-088–119 moved 2026-10-25; verified BUG-122/126/129 moved 2026-10-27; BUG-121/123/124/125/132/133 archived after Can accepted their browser reproductions on 2026-10-27; BUG-106/130 table rows archived 2026-10-27. `Bugs.md`
+> BUG-001–055 moved from `Bugs.md` 2026-09-01; BUG-056–087 moved 2026-09-27; verified BUG-088–119 moved 2026-10-25; verified BUG-122/126/129 moved 2026-10-27; BUG-121/123/124/125/132/133 archived after the owner accepted their browser reproductions on 2026-10-27; BUG-106/130 table rows archived 2026-10-27. `Bugs.md`
 > now carries open, awaiting-verification, rejected, and merge-pointer rows only. Three rows in 001–087 are not verified fixes: BUG-061 is ⚠️ Stale
 > (needs a fresh-device Sunday/habit badge check) and BUG-062/069 are 🚫 Rejected.
-> BUG-138 closed/archived October 30 after Can disabled Netlify RUM and all four public HTML checks confirmed removal. BUG-136/134/131/128/127 were independently verified and archived the same day at Can’s request; their unrelated real-use/account verdicts remain separate.
+> BUG-138 closed/archived October 30 after the owner disabled Netlify RUM and all four public HTML checks confirmed removal. BUG-136/134/131/128/127 were independently verified and archived the same day at the owner’s request; their unrelated real-use/account verdicts remain separate.
 > BUG-137/139–143/148–150/153/155–157/160/161/163/164 archived 2026-11-14: each record names its verification (reproduction-equivalent automated checks or hosted gate 43026453419).
 > BUG-174–179 archived 2026-11-26 after accepted automated verification; BUG-176 reopened 2026-11-28 after a recurrence. Other records retain their verification scope and limits.
-> BUG-158/176/185 archived 2026-12-12 after Can verified them in regular use.
+> BUG-158/176/185 archived 2026-12-12 after the owner verified them in regular use.
 > BUG-181/183/184/186 archived 2026-12-11: 183/184/186 by checks against deployed production v3.20.2, 181 by real-use counts from the backup; limits in each detail.
 > Newest first, matching the ordering rule above. Not every row has a detail section —
 > the earliest fixes were summarised only.
 
 | # | Description | Status |
 |---|---|---|
-| 185 | Fresh habit task changes after appearing in Today; the online path now waits for AI. | ✅ Can verified, 2026-12-12 (v3.17.13) |
-| 176 | Yesterday's focus time disappeared after being visible in About; rollover and sync repairs. | ✅ Can verified, 2026-12-12 (v3.14.1 + Nov 28 repairs) |
-| 158 | Explore's Something to try hit the short-helper output cap. | ✅ Can verified, 2026-12-12 (v3.7.11) |
+| 185 | Fresh habit task changes after appearing in Today; the online path now waits for AI. | ✅ the owner verified, 2026-12-12 (v3.17.13) |
+| 176 | Yesterday's focus time disappeared after being visible in About; rollover and sync repairs. | ✅ the owner verified, 2026-12-12 (v3.14.1 + Nov 28 repairs) |
+| 158 | Explore's Something to try hit the short-helper output cap. | ✅ the owner verified, 2026-12-12 (v3.7.11) |
 | 186 | Morning nudge voice row matches the other Connections controls on desktop and phone. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
 | 184 | Phone voice pill sits 80px above the bottom; dream text styles load without capture.css. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
 | 183 | Desktop error dot has a 24px hit area and a painted 12px dot. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
@@ -33,42 +33,42 @@
 | 177 | Distinct enrichment failures all return a generic502, leaving the console unable to distinguish the cause. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.15.1); scope and limits below |
 | 175 | A single weekly-reading miss adds a second quiet week even when fresh weekly evidence qualifies. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.13.1); scope and limits below |
 | 174 | .habit-daily-link inside .habit[data-habit-id] was missing from the focus.js document click handler exclusion list. | ✅ Reproduction-equivalent automated checks; 2026-11-26 (v3.13.0); scope and limits below |
-| 173 | Post-add suggestions hidden behind the input bar but counted as ignored. | ✅ Can verified, 2026-11-22 (v3.11.6); separate evening-review overlap remains unverified |
+| 173 | Post-add suggestions hidden behind the input bar but counted as ignored. | ✅ the owner verified, 2026-11-22 (v3.11.6); separate evening-review overlap remains unverified |
 | 172 | Single functional artifact download fails the CI result combiner. | ✅ Hosted single-worker gate 43975777473; 2026-11-17 (v3.10.11 engineering, CI-only fix) |
 | 171 | Earlier days' finished tasks inflate the done count after sync. | ✅ Reproduction-equivalent component checks; 2026-11-17 |
 | 170 | Explore hides credit failures behind generic retry. | ✅ Reproduction-equivalent component checks; 2026-11-17 |
-| 169 | The habit name field in edit mode stayed 13.5px on phones, so iOS zooms when it is focused. | ✅ Can verified on device, 2026-11-19 (v3.10.6) |
+| 169 | The habit name field in edit mode stayed 13.5px on phones, so iOS zooms when it is focused. | ✅ the owner verified on device, 2026-11-19 (v3.10.6) |
 | 168 | Explore's Connections plug misses the expired-sign-in attention state. | ✅ Reproduction-equivalent component checks; 2026-11-17 |
 | 167 | Habit focus loses the timer and focused row after renderHabits() wipes the list (sync, completion, day change). | ✅ Verified (other session's on-device check, recorded in Bugs.md); archived 2026-11-19 (v3.10.3) |
-| 165 | Add-task input stays behind the keyboard on iOS PWA standalone — bar not repositioned when vv.resize is suppressed. | ✅ Can verified on device, 2026-11-19 (v3.10.2) |
+| 165 | Add-task input stays behind the keyboard on iOS PWA standalone — bar not repositioned when vv.resize is suppressed. | ✅ the owner verified on device, 2026-11-19 (v3.10.2) |
 | 164 | A splash poem fading in just after midnight is recorded as the new day's, so the next morning shows no poem. | ✅ Midnight-crossing splash regression fails on v3.10.0, passes on v3.10.1; 2026-11-14 |
 | 163 | About left open across midnight keeps showing yesterday's poem. | ✅ About-open midnight regression fails before, passes after; 2026-11-14 |
-| 162 | Sidebar bleeds surface color into the WCO titlebar area on desktop PWA. | ✅ Can verified on device, 2026-11-19 (v3.10.0) |
+| 162 | Sidebar bleeds surface color into the WCO titlebar area on desktop PWA. | ✅ the owner verified on device, 2026-11-19 (v3.10.0) |
 | 161 | CURRENT badge and i-button do not pulse after an update since sidebar migration. | ✅ New About regression fails with the fix reverted, passes on dev; 2026-11-14 |
 | 160 | Focus mode does not obscure sidebar date/section headers, allows clicks and scroll through blurred UI. | ✅ New Focus regression fails with the fix reverted, passes on dev; 2026-11-14 |
-| 159 | Connections displaces Hide, repeats its title and crowds the Explore sidebar. | ✅ Can verified on device, 2026-11-19 (v3.8.1) |
+| 159 | Connections displaces Hide, repeats its title and crowds the Explore sidebar. | ✅ the owner verified on device, 2026-11-19 (v3.8.1) |
 | 157 | Opening Habits hides the task input; moving directly back over Today does not restore it. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 156 | A deployed update forces a second boot or refresh in an open desktop PWA session. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 155 | Task-list daily reading remains after not really; optional reason keeps the strip open indefinitely. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
-| 154 | Mobile panels have a low header and dark bottom band; prior desktop/sidebar continuity repairs remain recorded below. | ✅ Can verified on device, 2026-11-19 (v3.8.2 phone follow-up) |
+| 154 | Mobile panels have a low header and dark bottom band; prior desktop/sidebar continuity repairs remain recorded below. | ✅ the owner verified on device, 2026-11-19 (v3.8.2 phone follow-up) |
 | 153 | Shared sidebar migration loses panel styling, loading/cancellation, disclosure state and existing test coverage. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
-| 152 | Native window controls turn gray only while a sidebar is open; retain Today’s dark base theme. | ✅ Can verified on device, 2026-11-19 (v3.7.6) |
-| 151 | Offscreen TODAY can flash as moving haze when entering Focus on a long list, with or without Explore. | ✅ Can verified on device, 2026-11-19 (v3.6.1 follow-up) |
+| 152 | Native window controls turn gray only while a sidebar is open; retain Today’s dark base theme. | ✅ the owner verified on device, 2026-11-19 (v3.7.6) |
+| 151 | Offscreen TODAY can flash as moving haze when entering Focus on a long list, with or without Explore. | ✅ the owner verified on device, 2026-11-19 (v3.6.1 follow-up) |
 | 150 | Delete undo/reason bar stays centred on the window and overlaps Explore instead of following Today. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 149 | Explore shows an earlier suggestion failure when reopening Something to try, without a new request. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 148 | Functional runner accepts a timed-out child when its signal handler exits with code zero. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
-| 147 | Desktop Explore covers Today, dismisses unexpectedly, and exposes competing inputs and chat controls. | ✅ Can verified on device, 2026-11-19 (v3.4.2) |
-| 146 | Linked Explore controls crowd daily/focus task rows. | ✅ Can verified on device, 2026-11-19 (v3.4.2) |
-| 144 | Exploration opens late, flashes content and exposes unclear or redundant controls. | ✅ Can verified on device, 2026-11-19 (v3.3.0) |
+| 147 | Desktop Explore covers Today, dismisses unexpectedly, and exposes competing inputs and chat controls. | ✅ the owner verified on device, 2026-11-19 (v3.4.2) |
+| 146 | Linked Explore controls crowd daily/focus task rows. | ✅ the owner verified on device, 2026-11-19 (v3.4.2) |
+| 144 | Exploration opens late, flashes content and exposes unclear or redundant controls. | ✅ the owner verified on device, 2026-11-19 (v3.3.0) |
 | 143 | Exploration rejects valid structured AI replies and suggestions. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 142 | Full release visual gate samples the bottom input fade as page background at320px. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 141 | Repeated dev CI failures: legacy feeling-feedback records survive source edits or withdrawal. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
-| 140 | Morning-reading reason chips and wording panel cut off on phones after "not really". | ✅ v2.106.11 — hosted CI and Can on phone, 2026-10-31 |
+| 140 | Morning-reading reason chips and wording panel cut off on phones after "not really". | ✅ v2.106.11 — hosted CI and the owner on phone, 2026-10-31 |
 | 139 | Accepted daily reading disappears from About after a completion shares a word with its prose. | ✅ Owning regression passes in full hosted gate 43026453419; 2026-11-14 |
 | 138 | Hosting appends an unwanted Real User Monitoring SDK | ✅ Netlify setting disabled; deployed removal verified 2026-10-30 |
 | 137 | Hosted regression gate fails pool feedback clearing and configured reflection display. Fixed; hosted dev run 41194963071 green. | ✅ v2.106.4 — hosted dev 41194963071 green |
 | 136 | Dev app-shell precache lists an unpublished helper | ✅ Deployed/offline and update-rejection checks, 2026-10-30 |
-| 135 | Startup performance exceeds release budgets | ✅ Live dev v3.13.0 five-run Mac/Ubuntu measurements and Can’s installed-PWA confirmation, 2026-11-22; original reference v2.106.0 |
+| 135 | Startup performance exceeds release budgets | ✅ Live dev v3.13.0 five-run Mac/Ubuntu measurements and the owner’s installed-PWA confirmation, 2026-11-22; original reference v2.106.0 |
 | 134 | Sunday overstates tied or missing let-go reasons | ✅ Policy and real-component verification, 2026-10-30 |
 | 133 | A reordered new task jumps to the bottom as sync and an AI tip arrive | ✅ v2.101.0 |
 | 132 | Long desktop task edits cannot visually scroll back to the beginning | ✅ v2.100.2 |
@@ -85,7 +85,7 @@
 | 121 | Opening shortly before midnight can suppress the next day’s poem | ✅ v2.97.8 |
 | 120 | Daily-nudge delivery follow-up (merged into BUG-118) | ↪ Merged; closed with BUG-118, 2026-11-19 |
 | 119 | Red dot on a fresh mobile session: "Script error. at :0:0" — an error from a script TODAY did not load, details withheld by the browser | ✅ v2.93.26 |
-| 118 | Daily nudge can be missing or disagree between the task list and About | ✅ Can confirmed strip/About agreement, 2026-11-19; delivery 31/31 days in backup |
+| 118 | Daily nudge can be missing or disagree between the task list and About | ✅ the owner confirmed strip/About agreement, 2026-11-19; delivery 31/31 days in backup |
 | 116 | Email and web context arrows blink repeatedly after returning to the desktop PWA — completed arrival animation replayed by wake repaints | ✅ v2.93.20 |
 | 115 | Gmail kept retrying a refused sign-in (`gmail-token` 400 in the console) while Connections still said "Connected" | ✅ v2.93.17 |
 | 114 | "Work yesterday felt like a bad dream" was kept as a dream — the BUG-110 short-dream wording outweighed the waking-comparison rule | ✅ v2.93.13 |
@@ -203,9 +203,9 @@
 
 The complete Chromium gate passed **29/29 with 0 flaky** against v2.82.3. This re-exercised the automated portions of BUG-097/096/095/094/093/092/091/089/087/083/071: midnight refresh, clear/merge watermark, input attributes, triage wording/flow, touch-hover CSS, mobile age state, Gmail classification, mailto construction, grapheme preservation, zone/focus invariants, and wake handlers. These passes increase confidence but do not by themselves close bugs that still need a platform-specific reproduction.
 
-Safari 26.6 remote automation was enabled with Can's approval. A real Safari WebDriver pass completed 14 checks: startup, names/roles/states, axe on the main and poem surfaces, complex emoji entry/persistence/rendering, focus isolation and Escape, all four header disclosures, poem semantics/sharing, and narrow-layout overflow. Safari's window chrome stopped at a 336px content viewport, so the exact 320px case remains covered in Chromium. The pass also caught and repaired a missing skip link plus its missing test assertion. Remaining batch:
+Safari 26.6 remote automation was enabled with the owner's approval. A real Safari WebDriver pass completed 14 checks: startup, names/roles/states, axe on the main and poem surfaces, complex emoji entry/persistence/rendering, focus isolation and Escape, all four header disclosures, poem semantics/sharing, and narrow-layout overflow. Safari's window chrome stopped at a 336px content viewport, so the exact 320px case remains covered in Chromium. The pass also caught and repaired a missing skip link plus its missing test assertion. Remaining batch:
 
-An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted checks in WebDriver: a touch-sized non-hover environment; old-card opacity for BUG-092; a synthesized tap with both enrichment indicators present for BUG-093; BUG-087's complex emoji through WebKit input, storage, and animated rendering; two consecutive BUG-083 Past → Soon revives with the app still visible, non-inert, and responsive; and the exact BUG-094 completion state reading **Undo sorting**. Can accepted this reproduction-equivalent simulator pass on 2026-09-04, closing BUG-094, 093, 092, 087, and 083. The acceptance does not generalize to bugs whose defining behavior requires a physical installed PWA, browser AutoFill, GPU wake/background, a live account, or an OS handoff.
+An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted checks in WebDriver: a touch-sized non-hover environment; old-card opacity for BUG-092; a synthesized tap with both enrichment indicators present for BUG-093; BUG-087's complex emoji through WebKit input, storage, and animated rendering; two consecutive BUG-083 Past → Soon revives with the app still visible, non-inert, and responsive; and the exact BUG-094 completion state reading **Undo sorting**. The owner accepted this reproduction-equivalent simulator pass on 2026-09-04, closing BUG-094, 093, 092, 087, and 083. The acceptance does not generalize to bugs whose defining behavior requires a physical installed PWA, browser AutoFill, GPU wake/background, a live account, or an OS handoff.
 
 - iPhone installed PWA: BUG-095 and BUG-071.
 - Safari/macOS UI: BUG-097 at a real midnight boundary and BUG-071 after a 5–15 minute sleep.
@@ -214,13 +214,13 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 
 ## Verification batch — 2026-09-07
 
-Can verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
 
 ---
 
 ## BUG-185 — Fresh habit task changes after appearing in Today
 
-**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+**Verified — December 12, 2026 (the owner):** The owner confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
 
 The list used to render the saved action before calling AI, even with a healthy connection. The online path now shows the AI result or, after three failed attempts, the saved action. Offline access still shows the action immediately. Browser fixtures verify the normal online path and disconnected recovery. Verify in regular use on the deployed version.
 
@@ -228,27 +228,27 @@ The list used to render the saved action before calling AI, even with a healthy 
 
 ## BUG-176 — Daily-history row can swallow unbanked focus minutes at rollover
 
-**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+**Verified — December 12, 2026 (the owner):** The owner confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
 
-**Reopened — November 28, 2026:** Can reports that Friday November 27 focus time disappeared again after it had been visible in About. Device, installed version, exact minutes and loss timing are not yet established. The November 26 automated verification below covers a narrower rollover defect; it does not close this recurring symptom. No personal history has been changed or estimated minutes restored.
+**Reopened — November 28, 2026:** The owner reports that Friday November 27 focus time disappeared again after it had been visible in About. Device, installed version, exact minutes and loss timing are not yet established. The November 26 automated verification below covers a narrower rollover defect; it does not close this recurring symptom. No personal history has been changed or estimated minutes restored.
 
-**November 28 local investigation:** A new actual-component regression fails on the current runtime: after local rollover, an incoming backup can contain yesterday’s valid dated live counter (90 minutes) but no banked history row. Sync date-gates the counter out of today, then ignores it for yesterday too; an existing zero history row stays zero. Control `.context/fresh-uwfKct/receipt.json` fails `retained:false` while the date boundary, row uniqueness, task count and error checks pass. This is a separate reproduced defect, not the confirmed cause of Can’s November 27 loss.
+**November 28 local investigation:** A new actual-component regression fails on the current runtime: after local rollover, an incoming backup can contain yesterday’s valid dated live counter (90 minutes) but no banked history row. Sync date-gates the counter out of today, then ignores it for yesterday too; an existing zero history row stays zero. Control `.context/fresh-uwfKct/receipt.json` fails `retained:false` while the date boundary, row uniqueness, task count and error checks pass. This is a separate reproduced defect, not the confirmed cause of the owner’s November 27 loss.
 
 **Local repair (unpublished):** Both automatic merge and manual Restore fold a valid past-day remote counter into existing daily history by per-field maximum before discarding it as a current-day counter. No new backup fields, requests, estimated totals or addition across devices. Current/future/invalid dates and invalid/non-positive minute values do not create historical rows. Preserve richer history and existing retention. The first five-suite pass is `.context/fresh-Qi2eU8/receipt.json`; final `.context/fresh-6IBBsE/receipt.json` passes all five suites (invariants, day lifecycle, Dropbox, sync-merge unit and About), with zero failures/flakes in28.7s. It includes absent/partial history, richer rows, replay and invalid/current/future date/value boundaries. Investigation report: `.context/focus-history-recurrence-20261128/report.md`. Exact installed symptom, old data recovery and deployment remain open.
 
 **November 28 engineering audit (local, unpublished):** Read the existing value/date-unit contract (BUG-066), snapshot ordering (BUG-063), per-day maximum (BUG-036/176), mutation saves (BUG-124) and consumed-revision rules (BUG-130). Further red controls expose smaller/equal remote today totals losing to a stale local yesterday number (`fresh-dY00ug`), explicit Restore losing that dated pair (`fresh-5mN35W`), and a retained local history failing to heal a stale shared snapshot (`fresh-nJ0XtU`, repair-upload wait timed out). Bank dated past-day local evidence before adopting today’s pair regardless of numeric ordering, stamp Restore’s adopted/reset date, and queue normal focus-only repair when the incoming snapshot is poorer. No new accounting schema, summation, transport, polling, zone, tombstone, auth or model policy.
 
-**Final scoped evidence:** all six affected suites pass in `.context/fresh-wfDqs7/receipt.json` (85.2s; zero failures/flakes): invariants, day lifecycle, Dropbox, sync-merge unit, About and Focus. Final lifecycle/invariant run `.context/fresh-lFnl8n/receipt.json` also passes (24.8s), adding actual polling/reconnect repair and quiet converged-pull checks; runtime/other-suite fingerprints are unchanged. The two isolated stores use actual restored focus completion and queued upload, writer/receiver-first rollover, rendered About, both reloads and stale shared-backup replay. Audit and limits: `.context/focus-sync-integrity-20261128/engineering-review.md`. This still does not identify Can’s actual Friday loss, recover data or establish deployed/installed acceptance.
+**Final scoped evidence:** all six affected suites pass in `.context/fresh-wfDqs7/receipt.json` (85.2s; zero failures/flakes): invariants, day lifecycle, Dropbox, sync-merge unit, About and Focus. Final lifecycle/invariant run `.context/fresh-lFnl8n/receipt.json` also passes (24.8s), adding actual polling/reconnect repair and quiet converged-pull checks; runtime/other-suite fingerprints are unchanged. The two isolated stores use actual restored focus completion and queued upload, writer/receiver-first rollover, rendered About, both reloads and stale shared-backup replay. Audit and limits: `.context/focus-sync-integrity-20261128/engineering-review.md`. This still does not identify the owner’s actual Friday loss, recover data or establish deployed/installed acceptance.
 
 **Pre-publication review — November 28:** Native specialist review found the earlier quiet-save spy watched a global property rather than Restore’s closure-local save function; that assertion was not valid proof. Replace it with the actual merge result: a converged shared snapshot must return false, while a negative control changing only Friday’s focus to0 must return true. Actual queued-upload, polling/reconnect and reload checks remain. Corrected lifecycle/invariant run `.context/fresh-ypJERl/receipt.json` passes with zero failures/flakes in22.5s. Runtime code is unchanged from the six-suite pass above. The review found no introduced runtime defect; installed cause and recovery remain open.
 
-**Verified — November 26, 2026:** The two-context Friday/Saturday regression passes: both devices converge on 90 minutes and About shows 1h 30m, resisting stale-zero replay, duplicate rows and next-day carryover. About, merge and Dropbox fixture suites also pass. This verifies the rollover defect; Can’s historical loss cause, recovery and installed acceptance remain unverified. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** The two-context Friday/Saturday regression passes: both devices converge on 90 minutes and About shows 1h 30m, resisting stale-zero replay, duplicate rows and next-day carryover. About, merge and Dropbox fixture suites also pass. This verifies the rollover defect; the owner’s historical loss cause, recovery and installed acceptance remain unverified. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
-**Report (Can, November23):** Friday November20 focus minutes disappeared from About after previously showing approximately1–2h. Exact minutes, device sequence and when the disappearance occurred are unknown. Related repairs BUG-063 and BUG-066 cover midnight snapshot ordering and adopting synced counters with their dates; those fixes remain in place.
+**Report (the owner, November23):** Friday November20 focus minutes disappeared from About after previously showing approximately1–2h. Exact minutes, device sequence and when the disappearance occurred are unknown. Related repairs BUG-063 and BUG-066 cover midnight snapshot ordering and adopting synced counters with their dates; those fixes remain in place.
 
-**Reproduction:** seed a fictional outgoing-day history row with focus0 and a correctly dated local live counter of90. `applyNewDayCleanup()` finds the existing row, skips the snapshot and resets the counter to0; About cannot show those minutes. The actual-component regression fails before repair with `minutesRetained:false`, other row/count/reset checks true and no app error. This establishes an independent defect, not the confirmed cause of Can’s historical data.
+**Reproduction:** seed a fictional outgoing-day history row with focus0 and a correctly dated local live counter of90. `applyNewDayCleanup()` finds the existing row, skips the snapshot and resets the counter to0; About cannot show those minutes. The actual-component regression fails before repair with `minutesRetained:false`, other row/count/reset checks true and no app error. This establishes an independent defect, not the confirmed cause of the owner’s historical data.
 
 **Repair:** merge the outgoing-day snapshot before reset through existing `sync-merge.mergeDailyHistory` and `_sanitizeDailyTasksAdded`, preserving per-field maxima, fixed-count precedence, one row/date and30-row retention. Never add totals. Preserve richer rows and the BUG-063 distinction between yesterday’s snapshot and today’s minutes. No live history or backup was read/rewritten and no estimated minutes were restored.
 
@@ -260,9 +260,9 @@ The list used to render the saved action before calling AI, even with a healthy 
 
 ## BUG-158 — Explore suggestion hits the short-helper output cap
 
-**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+**Verified — December 12, 2026 (the owner):** The owner confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
 
-**Report (November 8):** Can sees “The AI answer was cut short. You can ask again.” after requesting Something to try. This specific notice maps to provider token-cap metadata; no personal journal, provider key or raw answer was inspected.
+**Report (November 8):** The owner sees “The AI answer was cut short. You can ask again.” after requesting Something to try. This specific notice maps to provider token-cap metadata; no personal journal, provider key or raw answer was inspected.
 
 **v3.7.11:** Explore's reply, cumulative summary, question, evidence IDs and six experiment fields shared the ordinary512-token ceiling. Give the exact Explore surface a fixed2048-token maximum on both existing providers. Preserve one request per explicit click, disabled thinking, model/routing,25-second deadline, field/input bounds, source fences and content-free rejection of capped results; no automatic retry or partial write. Other surfaces keep their limits. Both-provider offline checks fail the old512 request policy and verify the fixed ceiling, override refusal, intact six-field results, one call and retained cutoff rejection. Evidence and local verification live in `.context/explore-output-budget/`; live completion, latency and usefulness remain to verify.
 
@@ -294,7 +294,7 @@ css-compare: only the six Connections views change. connections-test (no blank s
 
 ## BUG-183 — Desktop red error dot remains difficult to click
 
-**Verified — December 11, 2026 (deployed check):** a fresh Chromium profile on production today-here.netlify.app (v3.20.2), 1280×800 with a declared desktop hover/fine pointer, logged a fictional error and measured `#errorIndicator` at 24×24px with a 12px painted centre. Real mouse clicks 1px inside the left edge, at the centre and 1px inside the right edge each opened the error panel. Installed standalone-window clicking by Can is not separately recorded.
+**Verified — December 11, 2026 (deployed check):** a fresh Chromium profile on production today-here.netlify.app (v3.20.2), 1280×800 with a declared desktop hover/fine pointer, logged a fictional error and measured `#errorIndicator` at 24×24px with a 12px painted centre. Real mouse clicks 1px inside the left edge, at the centre and 1px inside the right edge each opened the error panel. Installed standalone-window clicking by the owner is not separately recorded.
 
 Reported again November 29, 2026. The earlier v3.13.0 border increase assumed
 content-box sizing. The global border-box reset instead includes the two 6px
@@ -323,11 +323,11 @@ also exited a paused focus view; no further installed-app action was taken.
 
 ## BUG-181 — Nudge feedback differs between the task list and About
 
-**Verified — December 11, 2026 (real use):** Can's backup (counts only, no text read) has 6 morning-nudge misses since the fix shipped (Nov 30–Dec 10), all 6 with a reason saved, alongside 4 landed votes. The nudge-feedback browser regressions still pass in CI on v3.20.2. Which surface each reason came from is not recorded, so this shows reasons are being entered after misses, not that every one came from the task list.
+**Verified — December 11, 2026 (real use):** The owner's backup (counts only, no text read) has 6 morning-nudge misses since the fix shipped (Nov 30–Dec 10), all 6 with a reason saved, alongside 4 landed votes. The nudge-feedback browser regressions still pass in CI on v3.20.2. Which surface each reason came from is not recorded, so this shows reasons are being entered after misses, not that every one came from the task list.
 
 Reported November 29, 2026. The task-list handler dismissed after either vote,
 so its optional reason row could not be used. This followed the earlier BUG-155
-contract; Can now explicitly wants reasons where the miss is entered. Separately,
+contract; the owner now explicitly wants reasons where the miss is entered. Separately,
 the shared reaction event only refreshed the strip's pressed states, so voting
 on Today's reading in About did not dismiss the task-list nudge.
 
@@ -356,7 +356,7 @@ results) in `.context/fresh-Cu5A1U/receipt.json`. This is a local repair, not de
 
 
 **November 29 correction before publication:** the first local implementation
-added a skip button on the assistant’s initiative. Can rejected that inconsistent
+added a skip button on the assistant’s initiative. The owner rejected that inconsistent
 control. It is removed from the runtime and styles; the existing tap-to-close
 gesture completes dismissal after a miss, without requiring a reason. Updated
 desktop/touch regressions assert exactly the four existing reason buttons,
@@ -371,11 +371,11 @@ checks.
 
 ## BUG-179 — Try other email finishes without visible feedback
 
-**Verified — November 26, 2026:** The actual-component Gmail feedback suite passes empty/error alternate-email results, visible status, restoration without another lookup, pending/stale requests, narrow layout and accessibility checks. This verifies the reported feedback defect; installed/live-mailbox availability and matching remain unverified. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** The actual-component Gmail feedback suite passes empty/error alternate-email results, visible status, restoration without another lookup, pending/stale requests, narrow layout and accessibility checks. This verifies the reported feedback defect; installed/live-mailbox availability and matching remain unverified. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
-Can reported that try other email appeared to do nothing in desktop Focus. The unavailable-result path announced only to assistive technology, left the action disabled for the current visit and swallowed rejected promises. The screenshot alone cannot distinguish no match from a network, credential or provider failure.
+The owner reported that try other email appeared to do nothing in desktop Focus. The unavailable-result path announced only to assistive technology, left the action disabled for the current visit and swallowed rejected promises. The screenshot alone cannot distinguish no match from a network, credential or provider failure.
 
 The repair displays a visit-local accessible status on an unavailable result, preserves pending feedback and allows the original email to be restored without a call. Existing search limits, source fences, one retry per visit and privacy boundaries remain in effect. Extended fictional actual-component tests reproduce the missing visible status before the repair and check empty/error/pending, restoration, narrow layout and accessibility. Local automated proof and the user's installed/live-mailbox acceptance remain separate; no live mailbox has been accessed.
 
@@ -383,7 +383,7 @@ The repair displays a visit-local accessible status on an unavailable result, pr
 
 ## BUG-178 — Netlify can skip pending app changes behind a validation-only promotion
 
-**Verified — November 26, 2026:** The actual configured Bash ignore command passes disposable real-Git cases for pending app/function changes behind a validation-only tip, unchanged deployed app bytes and missing/equal/invalid refs. This verifies the comparison defect; actual Netlify invocation/logs and deployed production bytes were not checked. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** The actual configured Bash ignore command passes disposable real-Git cases for pending app/function changes behind a validation-only tip, unchanged deployed app bytes and missing/equal/invalid refs. This verifies the comparison defect; actual Netlify invocation/logs and deployed production bytes were not checked. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
@@ -397,11 +397,11 @@ The repair displays a visit-local accessible status on an unavailable result, pr
 
 ## BUG-177 — Generic task-context failures obscure their cause in the console
 
-**Verified — November 26, 2026:** Actual-handler failure categories and client whitelisting, late-body source fences and no-failure-cache checks pass. This verifies the diagnostic defect; the original live 502 cause and separate Calendar token 400 remain unclassified. No live provider request was replayed. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** Actual-handler failure categories and client whitelisting, late-body source fences and no-failure-cache checks pass. This verifies the diagnostic defect; the original live 502 cause and separate Calendar token 400 remain unclassified. No live provider request was replayed. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
-**Report (Can, November23):** repeated production task-context502 errors during Focus entry; the Response body is `{"error":"Enrichment unavailable"}`. The deployed handlers are reachable and safely reject malformed JSON without any provider request. No actual credential, task payload or provider request was replayed. The separate Calendar token400 has not been classified.
+**Report (the owner, November23):** repeated production task-context502 errors during Focus entry; the Response body is `{"error":"Enrichment unavailable"}`. The deployed handlers are reachable and safely reject malformed JSON without any provider request. No actual credential, task payload or provider request was replayed. The separate Calendar token400 has not been classified.
 
 **Diagnosis:** this exact generic error arises from multiple task-enrichment fallback paths; it does not identify whether the live failure is transport, invalid/empty card, truncated output, exhausted turns or deadline. Earlier request limits and provider configuration are retained.
 
@@ -415,11 +415,11 @@ The repair displays a visit-local accessible status on an unavailable result, pr
 
 ## BUG-175 — One rejected weekly sentence silences the following Sunday
 
-**Verified — November 26, 2026:** Pure-policy and actual About checks pass for fresh weekly evidence seven days after one missed sentence, including retained single-miss verdicts, with retirement and adjacent suppression gates preserved. This verifies the eligibility defect; installed generation and writing usefulness remain separate. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** Pure-policy and actual About checks pass for fresh weekly evidence seven days after one missed sentence, including retained single-miss verdicts, with retirement and adjacent suppression gates preserved. This verifies the eligibility defect; installed generation and writing usefulness remain separate. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
-**Report (Can, November 22, 2026):** installed production v3.12.1 shows Today and Noticed but no Sunday reading. Its saved aggregate audit is online with AI configured, no cached weekly reading and blocked-no-insight. soon-pullback is retired on October 25; week-shape is blocked as “already said 7 days ago on Sunday reflection”. Inspected live production policy bytes match the checkout. A one-miss line or retained one-miss kind verdict reproduces that exact gate; no provider request is made.
+**Report (the owner, November 22, 2026):** installed production v3.12.1 shows Today and Noticed but no Sunday reading. Its saved aggregate audit is online with AI configured, no cached weekly reading and blocked-no-insight. soon-pullback is retired on October 25; week-shape is blocked as “already said 7 days ago on Sunday reflection”. Inspected live production policy bytes match the checkout. A one-miss line or retained one-miss kind verdict reproduces that exact gate; no provider request is made.
 
 **Repair:** keep the existing weekly fallback cooldown at seven days after one sentence-level miss. Preserve historical feedback, two-miss/persisted retirement, same-day/less-than-seven-day suppression, qualifying fresh weekly evidence and the six other outcome kinds’ feedback gates. Do not force generation or restore a retired topic.
 
@@ -429,11 +429,11 @@ The repair displays a visit-local accessible status on an unavailable result, pr
 
 ## BUG-174 — Clicking the daily-task link in a habit row enters focus mode instead of opening the habit task editor
 
-**Verified — November 26, 2026:** The actual habits-component click regression opens the Daily task editor without entering Focus; the owning habits suite passes. Can accepts this reproduction-equivalent verification. Installed-app behavior was not separately checked. Can authorized marking this technical repair verified and archiving it after the automated pass.
+**Verified — November 26, 2026:** The actual habits-component click regression opens the Daily task editor without entering Focus; the owning habits suite passes. The owner accepts this reproduction-equivalent verification. Installed-app behavior was not separately checked. The owner authorized marking this technical repair verified and archiving it after the automated pass.
 
 **Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
 
-**Report:** Can noticed on desktop that clicking the "daily task" link in the habit edit panel caused the page to enter focus mode. A second click then revealed the habit task editor.
+**Report:** The owner noticed on desktop that clicking the "daily task" link in the habit edit panel caused the page to enter focus mode. A second click then revealed the habit task editor.
 
 **Root cause:** `assets/focus.js` has a document-level click handler (line ~1135) that fires focus mode when `e.target.closest('.habit[data-habit-id]')` matches. The handler has an explicit exclusion list (`.habit-edit-input`, `.habit-edit-delete`, etc.) but `.habit-daily-link` was absent. Because `.habit-daily-link` lives inside `.habit[data-habit-id]`, the outer `.closest()` match triggered focus mode before the `data-today-click="habits.daily-task"` handler could open the editor.
 
@@ -447,9 +447,9 @@ The repair displays a visit-local accessible status on an unavailable result, pr
 
 ## BUG-173 — Post-add suggestions hidden behind the input bar but counted as ignored
 
-**Verified — November 22, 2026:** Can confirms BUG-173 is verified. This closes the reported add-bar visibility/exposure defect in v3.11.6. The separate evening-review overlap noted below remains an unverified follow-up in Backlog; this confirmation does not establish that adjacent layout condition is fixed.
+**Verified — November 22, 2026:** The owner confirms BUG-173 is verified. This closes the reported add-bar visibility/exposure defect in v3.11.6. The separate evening-review overlap noted below remains an unverified follow-up in Backlog; this confirmation does not establish that adjacent layout condition is fixed.
 
-**Report (Can, November 18):** never sees post-add suggestions or splits, yet the backup holds 50 offers (Aug 28–Nov 16): 29 ignored, 12 dismissed, 1 applied then reversed.
+**Report (the owner, November 18):** never sees post-add suggestions or splits, yet the backup holds 50 offers (Aug 28–Nov 16): 29 ignored, 12 dismissed, 1 applied then reversed.
 
 **Root cause:** the exposure check counted a row as visible when 1% of it intersected the viewport, without regard to the fixed add bar. Reproduced at 390px with 13 tasks: the row rendered at 782–817px under the bar (top 776px), and `elementFromPoint` hit the input. On desktop the new task itself landed under the bar, so delivery (which waited for viewport entry) never fired. The policy then read those timeouts as rejections: every reason reached ≥70% and dropped to one in four.
 
@@ -471,7 +471,7 @@ The local real-command fixture reproduced that failure before the fix. The combi
 
 ## BUG-171 — Done count includes tasks finished on earlier days
 
-**Report (Can, November 15):** the top bar said 32 of 44 done; there were not 44 tasks that day.
+**Report (the owner, November 15):** the top bar said 32 of 44 done; there were not 44 tasks that day.
 
 **Root cause:** `updateStats` adds every PAST task whose id is in `doneIds`, meant for tasks done today that evening triage moved to PAST. Done tasks stay in PAST for 7 days. At the new day the first device removes graduated ids from `doneIds` and clears yesterday's check history; a device that has not rolled over yet still lists those ids as done, and `mergeRemoteData` keeps an id with no check/uncheck history by union. The ids return, and up to a week of finished tasks inflates both numbers. Reproduced in the real app: 1 of 4 done becomes 21 of 24 after one such sync.
 
@@ -491,19 +491,19 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-169 — Renaming a habit on iPhone zooms the page
 
-**Found (November 15)** while investigating Can's report that habit edit mode looks off-token: computed font-size of `.habit-edit-input` at 390px was 13.5px.
+**Found (November 15)** while investigating the owner's report that habit edit mode looks off-token: computed font-size of `.habit-edit-input` at 390px was 13.5px.
 
 **Root cause:** the shared ≤600px rule sets `.habit-edit-input` to `--text-lg` (Rule 5c), but the component's own base rule, later in `index.html`, set `--text-task` with equal specificity and won. The exit path's viewport `maximum-scale` reset existed to undo that zoom.
 
 **Fix:** the component repeats the 16px rule in its own ≤600px query; `habits-test` asserts ≥16px at 390px. Verify on iPhone: tap a habit name in edit mode; the page should not zoom.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
 ## BUG-168 — Connections nudge does not reach Explore's plug button
 
-**Report (Can, November 15):** the ✧ button blinks for a connection problem, but the Connections (plug) icon inside Explore does not.
+**Report (the owner, November 15):** the ✧ button blinks for a connection problem, but the Connections (plug) icon inside Explore does not.
 
 **Root cause:** since Connections moved inside Explore (v3.8.5), `_syncConnectionsNudge` only toggled `#trelloBtn`, and the shared attention observer only watches the three header buttons. Separately, the seen flag was only written by the old header `toggleConfig` path, so opening Connections from Explore never marked the nudge seen and ✧ kept breathing for the rest of the day.
 
@@ -531,13 +531,13 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Fix (platform.js):** Added a RAF polling loop that starts on `input.focus` and detects when `vv.height` actually decreases (keyboard open). When the height changes, `positionBar()` is called immediately. The poll runs at ~60fps for up to 1500ms and self-cancels once `keyboard-open` is removed (blur). `resetBar()` also cancels the polling RAF.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
 ## BUG-164 — Splash poem recorded under the wrong day around midnight
 
-**Report (November 14):** Can sees a new poem on the splash after midnight, then around midday feels About shows a different one.
+**Report (November 14):** The owner sees a new poem on the splash after midnight, then around midday feels About shows a different one.
 
 **Root cause:** `splash.js` chose the poem at load (`_poemOfTheDay()`) but wrote `poem_splash_date = _localISO()` seconds later, when the coda faded in. When midnight fell in between, yesterday's poem was shown and recorded as today's; the next first open skipped the coda, so the day's real poem was first seen in About.
 
@@ -565,7 +565,7 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-162 — Sidebar bleeds surface color into WCO titlebar
 
-**November 17 correction (awaiting installed verification):** Can reports the separate dark title strip remains after the non-WCO header repair and asks to restore the earlier integrated PWA appearance. The below-titlebar repair here traded the native-control mismatch for a full-width strip; its test explicitly required that gap. Restore the pane to the top edge and place clearance inside its header. Blend the occupied native-control regions locally through the transparent drag region, using the reported titlebar geometry and existing base/pane colours; keep global theme metadata stable to avoid the earlier gray patch and origin-label retrigger. Restore desktop WCO content-header glass while retaining the opaque Today title underlay against scrolling text. The corrected geometry and pixel guards reject the shipped gap, missing control blend and opaque desktop header; Focus/input/native fallback remain covered. Installed native-frame acceptance is separate from synthetic renderer paint.
+**November 17 correction (awaiting installed verification):** The owner reports the separate dark title strip remains after the non-WCO header repair and asks to restore the earlier integrated PWA appearance. The below-titlebar repair here traded the native-control mismatch for a full-width strip; its test explicitly required that gap. Restore the pane to the top edge and place clearance inside its header. Blend the occupied native-control regions locally through the transparent drag region, using the reported titlebar geometry and existing base/pane colours; keep global theme metadata stable to avoid the earlier gray patch and origin-label retrigger. Restore desktop WCO content-header glass while retaining the opaque Today title underlay against scrolling text. The corrected geometry and pixel guards reject the shipped gap, missing control blend and opaque desktop header; Focus/input/native fallback remain covered. Installed native-frame acceptance is separate from synthetic renderer paint.
 
 **Report (November 14):** In desktop PWA with Window Controls Overlay active, the sidebar's `.ex-sheet` element starts at `top: 0`, causing it to bleed its surface background color up into the WCO-controlled titlebar area, creating a color mismatch with the native OS titlebar chrome.
 
@@ -573,7 +573,7 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Fix (index.html):** Added `.ex-sheet { top: var(--window-titlebar-height); }` inside the existing `@media (display-mode: window-controls-overlay)` block so the sidebar pane is pinned below the native titlebar.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -607,11 +607,11 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-159 — Connections header and embedded layout
 
-**Report (November 8):** Can supplied desktop screenshots showing the link icon pushing Hide toward the centre, a duplicate Connections title and an inconsistent return control. Connected service controls must fit the sidebar with the app's existing tokens.
+**Report (November 8):** The owner supplied desktop screenshots showing the link icon pushing Hide toward the centre, a duplicate Connections title and an inconsistent return control. Connected service controls must fit the sidebar with the app's existing tokens.
 
 **v3.8.1:** group link/Hide as44px native header controls, with Hide rightmost and page navigation on its own row. Keep one Connections title, move the token-sized SVG return below the header, and scope the legacy title suppression to the embedded panel. Reflow service/status/actions within the actual sidebar width, preserve mobile-safe input type and use native typography/border/spacing roles. Keep the live config DOM node through context/viewport redraws, expose it accessibly while mounted, and restore/hide it on return, panel switch or close. Drafts and focus return to the exact opener; settings navigation makes no AI request. Claude reviewed the actual component, tokens and proposed correction; actual-component phone/desktop captures are inspected separately. The original implementation fails the standard Hide-inset assertion. Evidence and final verification: `.context/connections-ui/`. Parallel pointer-ownership and historical-reading changes remain separate.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -661,19 +661,19 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-154 — Desktop header and sidebar continuity
 
-**Installed feedback (November 8):** Can confirms the phone panel now paints the full background after the v3.8.2 repair. This accepts the background-fill part of this report. Can rejects the extra section-icon row; its removal is shipped to dev in v3.8.7. Keep unrelated desktop/header acceptance separate; do not describe the physical phone background fill as still unverified.
+**Installed feedback (November 8):** The owner confirms the phone panel now paints the full background after the v3.8.2 repair. This accepts the background-fill part of this report. The owner rejects the extra section-icon row; its removal is shipped to dev in v3.8.7. Keep unrelated desktop/header acceptance separate; do not describe the physical phone background fill as still unverified.
 
-**Phone follow-up (v3.8.2):** Can confirms v3.7.8/3.7.10 did not correct the installed appearance. All four screenshots have the same186px/62pt bottom band. The supplied readout is `sheet 0–812 · head 61 · inner 812 · vv 812@0 · scroll 0 · safe 62 · screen 874 · lock 0`: the sheet fills its reported viewport, with no current/pre-lock scroll; the61px navigation row precedes the safe-area-padded header. Reorder the actual DOM so the protected header/close row leads and navigation follows, rebuilding that placement after Explore/Connections redraws. Paint both narrow coarse-pointer page backings with the panel surface while open, restoring original inline backgrounds on close and preserving native theme metadata. This treats the backing; it does not claim another62px of usable viewport. Keep keyboard fitting, modal focus and drafts. Capture task-list scroll before the open-panel overflow rule resets it; a controlled280→0 class toggle reproduces the prior lost return position. Correct the cold Explore panel-navigation entry so it enters rather than toggles itself shut; retain the normal repeated-header toggle.
+**Phone follow-up (v3.8.2):** The owner confirms v3.7.8/3.7.10 did not correct the installed appearance. All four screenshots have the same186px/62pt bottom band. The supplied readout is `sheet 0–812 · head 61 · inner 812 · vv 812@0 · scroll 0 · safe 62 · screen 874 · lock 0`: the sheet fills its reported viewport, with no current/pre-lock scroll; the61px navigation row precedes the safe-area-padded header. Reorder the actual DOM so the protected header/close row leads and navigation follows, rebuilding that placement after Explore/Connections redraws. Paint both narrow coarse-pointer page backings with the panel surface while open, restoring original inline backgrounds on close and preserving native theme metadata. This treats the backing; it does not claim another62px of usable viewport. Keep keyboard fitting, modal focus and drafts. Capture task-list scroll before the open-panel overflow rule resets it; a controlled280→0 class toggle reproduces the prior lost return position. Correct the cold Explore panel-navigation entry so it enters rather than toggles itself shut; retain the normal repeated-header toggle.
 
-**Verification scope:** the new native-safe-inset Chromium fixture rejects the old61px header offset and separately requires both document backing colours, DOM/visual ordering, redraws, native panel selection, keyboard dimensions, close restoration and desktop isolation. It cannot reproduce the physical iOS strip. Local evidence and Can's actual readout remain under `.context/mobile-sidebar-investigation/`; installed full-screen/keyboard acceptance remains required. Earlier combined validation passed12 suites (`.context/fresh-7YEOkO/receipt.json`). The isolated staged publication candidate also passes12 suites without failures/flakes in103.1s (`.context/mobile-sidebar-investigation/staged-validation/receipt.json`), excluding the other session’s pending changes. Preserve the initial narrow-desktop failure and its verified coarse-pointer scope correction. Dev publication authorized; installed phone acceptance remains required.
+**Verification scope:** the new native-safe-inset Chromium fixture rejects the old61px header offset and separately requires both document backing colours, DOM/visual ordering, redraws, native panel selection, keyboard dimensions, close restoration and desktop isolation. It cannot reproduce the physical iOS strip. Local evidence and the owner's actual readout remain under `.context/mobile-sidebar-investigation/`; installed full-screen/keyboard acceptance remains required. Earlier combined validation passed12 suites (`.context/fresh-7YEOkO/receipt.json`). The isolated staged publication candidate also passes12 suites without failures/flakes in103.1s (`.context/mobile-sidebar-investigation/staged-validation/receipt.json`), excluding the other session’s pending changes. Preserve the initial narrow-desktop failure and its verified coarse-pointer scope correction. Dev publication authorized; installed phone acceptance remains required.
 
-**Reported November 8:** transparent native-title area exposes scrolling tasks. Explore refocuses instead of toggling closed, cursor motion can hide the active composer, and changing from another panel replays shell entry. Can also requests a pinned desktop-PWA header and sidebar dimming during Focus, and reports a mobile bottom-edge paint gap.
+**Reported November 8:** transparent native-title area exposes scrolling tasks. Explore refocuses instead of toggling closed, cursor motion can hide the active composer, and changing from another panel replays shell entry. The owner also requests a pinned desktop-PWA header and sidebar dimming during Focus, and reports a mobile bottom-edge paint gap.
 
 **Repair (v3.7.3):** paint an opaque `--bg` title backdrop behind Today while retaining the continuous soft sidebar above it. Desktop standalone and window-controls-overlay documents grow to their content height so the full sticky header stays pinned; ordinary tabs and mobile standalone keep their existing scroll behavior. The mobile surface stays opaque and covers the layout viewport behind a composer fitted to the visual viewport. Explore closes on a repeated entrance click. Pointer movement activates only on a real pane crossing, leaves an editing caret alone, and explicit clicks/keyboard focus still choose a pane. Switching panels cancels obsolete shell motion, replaces content within the same root, and cancels an abandoned lazy import. Focus dims every desktop peer panel through the existing recede token; the active habit/timer inside Habits remains legible.
 
 **Coverage gap:** the old platform fixture asserted transparent dragging and geometry without checking scrolled paint. Sidebar checks sampled settled panels, and the Explore fixture explicitly expected hover to park a focused composer; those checks encoded incomplete or superseded behavior. New checks exercise scrolling pixels, desktop-installed versus browser/mobile sticky bounds, cold/warm transitions and repeated toggles, caret ownership, Focus across all four panels and reduced motion. Final local checks pass nine affected suites without failures/flakes in51.6s, plus the final header-paint/invariant check in6.3s. Deliberate shipped-runtime, missing-title-backdrop and missing-mobile-backing controls are rejected. Native Chromium-owned controls remain a separate installed acceptance check. Local receipts and deliberate broken controls stay under `.context/sidebar-polish/`.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -697,11 +697,11 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-152 — Desktop window controls sit on a mismatched background
 
-**Origin-label correction (November8):** Can notes the hostname did not appear this way before and is exposed during sidebar actions soon after launch. Browser ownership alone does not establish that the app is uninvolved: Chromium’s [ThemeColorChange browser test](https://chromium.googlesource.com/chromium/src/+/005c6a2094b83a0c665fbcca0d3b40e1d6e45f57/chrome/browser/ui/views/web_apps/frame_toolbar/web_app_frame_toolbar_browsertest.cc#3199) requires origin text to reappear, and [SetColors](https://github.com/chromium/chromium/blob/main/chrome/browser/ui/views/web_apps/frame_toolbar/web_app_toolbar_button_container.cc#L313) passes color_changed as show_text. Our removed sidebar hook changed exactly that metadata. An actual cold/warm native-button fixture captures repeated base/surface mutations with the original hook and zero with local v3.7.6, without document replacement (`.context/native-title-theme/origin-control.log`, `.context/fresh-PO6mUh/receipt.json`; three suites pass in24.4s). This removes an app-controlled retrigger; it does not claim suppression of Chromium’s ordinary launch indicator or directly observed installed paint. The earlier blanket platform-only diagnosis was too strong.
+**Origin-label correction (November8):** The owner notes the hostname did not appear this way before and is exposed during sidebar actions soon after launch. Browser ownership alone does not establish that the app is uninvolved: Chromium’s [ThemeColorChange browser test](https://chromium.googlesource.com/chromium/src/+/005c6a2094b83a0c665fbcca0d3b40e1d6e45f57/chrome/browser/ui/views/web_apps/frame_toolbar/web_app_frame_toolbar_browsertest.cc#3199) requires origin text to reappear, and [SetColors](https://github.com/chromium/chromium/blob/main/chrome/browser/ui/views/web_apps/frame_toolbar/web_app_toolbar_button_container.cc#L313) passes color_changed as show_text. Our removed sidebar hook changed exactly that metadata. An actual cold/warm native-button fixture captures repeated base/surface mutations with the original hook and zero with local v3.7.6, without document replacement (`.context/native-title-theme/origin-control.log`, `.context/fresh-PO6mUh/receipt.json`; three suites pass in24.4s). This removes an app-controlled retrigger; it does not claim suppression of Chromium’s ordinary launch indicator or directly observed installed paint. The earlier blanket platform-only diagnosis was too strong.
 
-**November 8 follow-up (v3.7.6):** Can confirms the gray top-left native patch appears only with a sidebar open. The platform hook still switches global theme-color from Today’s dark base to the softer sidebar surface. Remove that sidebar-dependent override; retain the manifest/meta base color through opening, switching, closing and overlay-mode changes. Preserve the opaque scrolling backdrop, sticky desktop header, continuous soft sidebar and native drag/control clearance. The updated existing geometry fixture rejects the original code specifically at controlsMatchToday; before log retained under `.context/native-title-theme/`. Native desktop/browser access is unavailable in this session, so installed Chromium paint still needs confirmation. This supersedes the pane-colored native-theme portion of the November7 contract below.
+**November 8 follow-up (v3.7.6):** The owner confirms the gray top-left native patch appears only with a sidebar open. The platform hook still switches global theme-color from Today’s dark base to the softer sidebar surface. Remove that sidebar-dependent override; retain the manifest/meta base color through opening, switching, closing and overlay-mode changes. Preserve the opaque scrolling backdrop, sticky desktop header, continuous soft sidebar and native drag/control clearance. The updated existing geometry fixture rejects the original code specifically at controlsMatchToday; before log retained under `.context/native-title-theme/`. Native desktop/browser access is unavailable in this session, so installed Chromium paint still needs confirmation. This supersedes the pane-colored native-theme portion of the November7 contract below.
 
-**November 7 correction (v3.6.1):** Can rejects the dark strip introduced in v3.5.6 and carried into v3.5.7–8. Its fixture asserted that strip and could not catch the design regression. Restore Explore to the top edge, place native clearance inside the header, and match native overlay theme colour to the pane while open/closing. Restore the original colour when closed or when Chromium exits overlay mode. No icon replacement or claim of native transparency. The corrected regression fails shipped v3.5.8 for both pane top and control/pane colour; retain `.context/window-overlay-correction/before.log`. Nine fresh suites pass with zero failures/flakes in62.1s (`.context/fresh-p9J3cr/receipt.json`). Installed icon paint remains acceptance work; the isolated installation attempt did not yield a stable PWA window.
+**November 7 correction (v3.6.1):** The owner rejects the dark strip introduced in v3.5.6 and carried into v3.5.7–8. Its fixture asserted that strip and could not catch the design regression. Restore Explore to the top edge, place native clearance inside the header, and match native overlay theme colour to the pane while open/closing. Restore the original colour when closed or when Chromium exits overlay mode. No icon replacement or claim of native transparency. The corrected regression fails shipped v3.5.8 for both pane top and control/pane colour; retain `.context/window-overlay-correction/before.log`. Nine fresh suites pass with zero failures/flakes in62.1s (`.context/fresh-p9J3cr/receipt.json`). Installed icon paint remains acceptance work; the isolated installation attempt did not yield a stable PWA window.
 
 **Report (November 7):** after enabling Chromium’s title-bar chevron in v3.5.2, the browser-owned controls form a dark rectangle over Explore’s softer surface. Screenshot: `.context/attachments/qYalXB/Screenshot 2026-11-07 at 11.42.41 AM.png`.
 
@@ -711,29 +711,29 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **CI completion:** the strip layout is already present in the published v3.5.7 shell. Full Linux42367097472 passes61 suites and fails the obsolete pane-at-zero assertion; this follow-up commits the missing geometry regression and owning documentation. Native browser control paint remains manual acceptance.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
 ## BUG-151 — Focus entrance moves or reveals the header
 
-**November 7 offscreen-paint follow-up (v3.6.1):** Can still sees the offscreen logo as moving haze on long lists, with Explore both open and closed. On120 fictional tasks, geometry and a CPU4 screencast keep the logo offscreen; this does not reproduce the full installed rendering flash. The older test only compared rectangles and allowed offscreen chrome to enter the blur surface. Add paint eligibility assertions: exclude fully offscreen header groups before pinning; a wholly offscreen header creates no filter/transition layer. Keep visible/partially visible chrome on its existing fade/blur sequence. Restore normal visibility after exit animations, with the existing generation fence protecting rapid re-entry. Preserve scroll/anchor geometry, a11y for visible chrome, motion tokens and limits. The old runtime fails the offscreen-paint guard at42 tasks; include120-task and rapid-reentry cases with/without Explore. Final fresh combined check passes ten suites without failures/flakes in71.3s (`.context/fresh-AVMk3j/receipt.json`). Evidence `.context/focus-offscreen/`. Installed confirmation remains open.
+**November 7 offscreen-paint follow-up (v3.6.1):** The owner still sees the offscreen logo as moving haze on long lists, with Explore both open and closed. On120 fictional tasks, geometry and a CPU4 screencast keep the logo offscreen; this does not reproduce the full installed rendering flash. The older test only compared rectangles and allowed offscreen chrome to enter the blur surface. Add paint eligibility assertions: exclude fully offscreen header groups before pinning; a wholly offscreen header creates no filter/transition layer. Keep visible/partially visible chrome on its existing fade/blur sequence. Restore normal visibility after exit animations, with the existing generation fence protecting rapid re-entry. Preserve scroll/anchor geometry, a11y for visible chrome, motion tokens and limits. The old runtime fails the offscreen-paint guard at42 tasks; include120-task and rapid-reentry cases with/without Explore. Final fresh combined check passes ten suites without failures/flakes in71.3s (`.context/fresh-AVMk3j/receipt.json`). Evidence `.context/focus-offscreen/`. Installed confirmation remains open.
 
 **November 7 CI driver follow-up:** distinguish native pre-click preparation from Focus motion, and the app’s legitimate anchor correction from failed scroll restoration. Repair the fixture input boundary and verify visible task restoration without changing tolerances/deadlines. CPU4 and deliberately broken-runtime controls are recorded in Changelog and `.context/explore-ci-repair/`. This changes no runtime or installed acceptance verdict.
 
-**Report (November 6):** entering desktop Focus makes the logo/chrome appear to move rather than blur; exit does not show the same noticed effect. Can clarified that a long list and a task toward the bottom make it worse, briefly showing TODAY; Explore can also be open.
+**Report (November 6):** entering desktop Focus makes the logo/chrome appear to move rather than blur; exit does not show the same noticed effect. The owner clarified that a long list and a task toward the bottom make it worse, briefly showing TODAY; Explore can also be open.
 
 **Two reproduced causes:** (1) Focus switches the sticky header to fixed positioning for scroll lock (BUG-098). Beside Explore, `width:100%` then resolves against the whole viewport. At1280px it gains419.33px and logo/navigation move209.67px in the first29ms. The same short-list control with Explore closed records zero drift. (2) On a42-task scrolled list without Explore, the header was already partially scrolled out (`top:-77.80px`, logo bottom:-5.80px). Focus forces `top:0`, moving it77.80px and bringing the logo back into view before dimming. The long-list before-control still fails after the width-only repair. Original traces/failures: `.context/focus-header-motion/before.log`, `before-closed.json`, `before-docked.json`, `scrolled-before.log`, `before-scrolled.json`.
 
 **Local v3.5.1:** capture the header’s actual viewport top before pinning and clear that owned inline top on unlock. Keep its available Today width when Explore is docked. Preserve scroll lock, flow-space padding, task adjustment, blur/opacity sequence, timer and restored document scrolling. No background/lifecycle/sync change. Shorten stale shell comments without changing budgets.
 
-**Haze follow-up (v3.5.3):** Can still sees a haze over TODAY during entry. Exact shipped v3.5.2 reproduction shows full6px blur on the first frame while header opacity is0.80; the SVG reference filter cannot interpolate from `none`, so its declared delay does not create a blur transition. Preserve geometry, background, scroll lock and recede timing; use interpolable CSS blur for the header alone. A native-click regression freezes the real transitions at0/60/120/150/180ms and checks dimming before gradual blur. It fails the shipped runtime (no filter transition, bright immediate blur). Before trace/screenshots/assertion: `.context/focus-haze/`. Other surfaces retain their existing noise treatment. Final fresh Focus/visual/invariant check passes3 suites without failures/flakes in36.4s (`.context/fresh-SmNAtk/receipt.json`); the earlier Focus/design/smoke/invariant check passes4 in32.9s (`.context/fresh-1nHLZq/receipt.json`). Final runtime/test file fingerprints still match. Before-control fails on shipped v3.5.2; entry screenshots and real-frame traces confirm blur stays0px during dimming after the repair. Dev publication authorized; hosted and installed acceptance remain separate. The previous published movement fix remains awaiting user acceptance.
+**Haze follow-up (v3.5.3):** The owner still sees a haze over TODAY during entry. Exact shipped v3.5.2 reproduction shows full6px blur on the first frame while header opacity is0.80; the SVG reference filter cannot interpolate from `none`, so its declared delay does not create a blur transition. Preserve geometry, background, scroll lock and recede timing; use interpolable CSS blur for the header alone. A native-click regression freezes the real transitions at0/60/120/150/180ms and checks dimming before gradual blur. It fails the shipped runtime (no filter transition, bright immediate blur). Before trace/screenshots/assertion: `.context/focus-haze/`. Other surfaces retain their existing noise treatment. Final fresh Focus/visual/invariant check passes3 suites without failures/flakes in36.4s (`.context/fresh-SmNAtk/receipt.json`); the earlier Focus/design/smoke/invariant check passes4 in32.9s (`.context/fresh-1nHLZq/receipt.json`). Final runtime/test file fingerprints still match. Before-control fails on shipped v3.5.2; entry screenshots and real-frame traces confirm blur stays0px during dimming after the repair. Dev publication authorized; hosted and installed acceptance remain separate. The previous published movement fix remains awaiting user acceptance.
 
 **Coverage gap and repair:** earlier tests checked settled pinning/dimming/filter and a static sidebar, not the transition or a genuinely scrolled long list. New native tests sample actual header/logo/navigation on every animation frame, anchored to click/Escape, across entry/exit. Include closed/sidebar widths736/1024/1440px and42-task scrolled cases with and without Explore. Entry geometry must remain within1px. On deep exit the document legitimately restores its nudged scroll position, so offscreen chrome may move farther offscreen but cannot reappear; verify the restored scroll and retain all raw frames. The intermediate strict all-y exit assertion is retained in `scrolled-after.log` as test development evidence, not a runtime regression claim.
 
 **Verification:** final fresh combined check passes12 suites with zero failures/flakes in78.2s (`.context/fresh-1h4UhX/receipt.json`), including Focus, Explore, task actions, triage, accessibility, visual, smoke/SW/component/AI-handler, design and invariants/payload. Both42-task entrance traces keep header/logo/navigation geometry unchanged across34 sampled frames, with and without Explore; exit restores the nudged scroll without revealing offscreen chrome. Captured runtime/test input hashes still match the workspace after the check. Owning initial width-only check and `.context/fresh-mLgaAF/` predate the long-list repair and remain historical. Earlier controls and the legitimate deep-exit test correction are retained. Dev publication authorized November6; hosted and installed acceptance remain separate.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -757,11 +757,11 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-149 — Earlier suggestion error survives page navigation
 
-**Report (November 6):** Can opened **Something to try** and “The suggestion could not be completed. Try again.” was already present. It was not a newly observed request timeout. Personal journal/credentials were not inspected.
+**Report (November 6):** The owner opened **Something to try** and “The suggestion could not be completed. Try again.” was already present. It was not a newly observed request timeout. Personal journal/credentials were not inspected.
 
 **Reproduction:** a fictional real-component failure followed by Back and reopening the step page retains the old error despite no new request. The before-control fails the empty-status assertion in `.context/explore-suggestion-repair/stale-status-before.log`. Full Explore reopening already clears the page-held message; navigation inside the same open session did not.
 
-**Local v3.5.1:** clear a terminal suggestion status on entering the step view, preserving an active request’s thinking state. Navigation makes no request/retry or journal write. Also distinguish fresh cutoff, timeout, changed support, missing bounds, unreadable/invalid output, credential or rate-limit failures beside the existing action. Both providers’ token-cap metadata gets an Explore-only incomplete-response code without partial prose; the actual-handler before-control returned200 for that capped result (`.context/explore-suggestion-repair/before.log`). This is a separate confirmed error-handling gap, not proof that the original attempt hit its cap. One explicit request,25-second deadline, output ceiling, existing prompt, strict validation and acknowledgements remain. A proposed brevity change was withdrawn after Can clarified that the error was already there on opening. No provider/routing/model/thinking, collection/schema or writing-policy change.
+**Local v3.5.1:** clear a terminal suggestion status on entering the step view, preserving an active request’s thinking state. Navigation makes no request/retry or journal write. Also distinguish fresh cutoff, timeout, changed support, missing bounds, unreadable/invalid output, credential or rate-limit failures beside the existing action. Both providers’ token-cap metadata gets an Explore-only incomplete-response code without partial prose; the actual-handler before-control returned200 for that capped result (`.context/explore-suggestion-repair/before.log`). This is a separate confirmed error-handling gap, not proof that the original attempt hit its cap. One explicit request,25-second deadline, output ceiling, existing prompt, strict validation and acknowledgements remain. A proposed brevity change was withdrawn after the owner clarified that the error was already there on opening. No provider/routing/model/thinking, collection/schema or writing-policy change.
 
 **Verification:** final fresh check passes seven suites with zero failures/flakes in22.5s (`.context/fresh-FiMufF/receipt.json`): invariants, native Explore, both-provider handler unit, design lint, smoke, service worker and component contracts. Actual-component assertions reproduce the old status on Back/reopen, then prove clearing with no request/write, retained thinking during a held request, all reason-specific failure cases and late-body rejection. Earlier seven-suite receipts (`.context/fresh-TUoPJn/`, `.context/fresh-1fxsxZ/`) precede the navigation fix and remain historical. Live writing and the older failed attempt’s cause remain unverified. Dev publication authorized November6; hosted and installed acceptance remain separate.
 
@@ -785,7 +785,7 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 ## BUG-147 — Persistent desktop Explore and responsive chat
 
-**Report (Can, November 6):** the sidebar should push the logo, navigation and tasks aside, stay open until its header close control is used, and follow pointer location for dimming and the active input. Chat thinking lacks animation, sent messages render late, and repeated Sources/correction links crowd the conversation.
+**Report (the owner, November 6):** the sidebar should push the logo, navigation and tasks aside, stay open until its header close control is used, and follow pointer location for dimming and the active input. Chat thinking lacks animation, sent messages render late, and repeated Sources/correction links crowd the conversation.
 
 **Repair:** dock above600px, reserve space for the complete Today column, keep both desktop panes usable, and dim only the inactive pane without intercepting clicks. Pointer and keyboard focus select the visible/reachable composer; drafts remain separate. Header close is the sidebar dismissal; Escape only returns from secondary views. Move Chat/Living note/Earlier/Sources into header navigation and retain immutable wording changes in the note. Render submitted observations immediately while Dropbox confirms; request AI only after confirmation. Inline dots use token-timed WAAPI and respect reduced motion. Release waiting uses one logged watcher, without repeated status checks.
 
@@ -793,17 +793,17 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Linux release follow-up:** Full Linux run42175964210 retained61 passing suites and failed Exploration twice before desktop Focus opened; performance correctly did not run. Native Linux headless hover was false, unlike the local browser. Reuse the established Focus fixture contract by explicitly pinning mouse hardware in JS and mapping only CSS hardware predicates, preserving selectors/declarations, native width/motion and all deadlines. Assert that desktop Focus is actually installed. A deliberately touch-only control rejects that assertion; it cannot silently skip Focus coverage. Runtime code and budgets are unchanged; the repaired exact commit needs new full hosted proof.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
 ## BUG-146 — Linked Explore tasks crowd the daily task row
 
-**Report (Can, November 6):** inline Explore buttons conflict with the existing task-row pattern; layout appears broken on desktop and mobile.
+**Report (the owner, November 6):** inline Explore buttons conflict with the existing task-row pattern; layout appears broken on desktop and mobile.
 
 **Cause and coverage gap:** entry coordination appends a Memory-style button after the native task controls when a saved conversation references the task or an experiment creates it. The six canonical screenshot scenes do not load that saved conversation; Explore's containment checks inspect the Explore surface, not the daily rows after closing it.
 
-**Follow-up (Can):** the permanent “explore this →” below the nudge and task-level CTA in desktop focus also feel scattered or break layout. Keep daily-reading exploration beside the revealed feedback actions in the nudge and About instead.
+**Follow-up (the owner):** the permanent “explore this →” below the nudge and task-level CTA in desktop focus also feel scattered or break layout. Keep daily-reading exploration beside the revealed feedback actions in the nudge and About instead.
 
 **Local repair:** remove row-button injection and the permanent below-nudge CTA; add a separate non-voting contextual Explore action beside the daily reading’s existing feedback in both places. Opening snapshots the exact clicked AI wording as optional, initially unselected context, without a vote, model request or journal write. Desktop focus keeps its native controls.
 
@@ -811,7 +811,7 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Final contextual-entry verification:** fresh receipt `.context/fresh-lP3saa/receipt.json` passes seven owning checks in44.0s with zero flakes/failures (invariants, Exploration, About, nudge feedback, Focus, design lint and visual regression). Actual-component coverage checks linked tasks in desktop Focus, no permanent below-nudge CTA, both reading-to-Explore handoffs, unselected exact AI wording, unchanged votes/model requests/journal entry count, stale-reading refusal and320/390/1024px action containment. Reading payload metadata uses its own attribute rather than the rendered-reading marker. Captures are retained under `ci-test-results/task-row-explore` so hosted artifacts and fresh-check receipts keep them. Source/app changes remain local and uncommitted.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -819,11 +819,11 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Report (November 4):** desktop Explore opens/content appears laggily; Start has no visible hover; question heading feels oversized; setup explanation, retry, Document tools and task-copy picker are unclear/redundant.
 
-**Follow-up (Can):** remove the unsupported list arrow and count-sized topic, restore daily capture in both Memory/Explore, and correct prose/navigation type roles. Can approved the clarity study and explicitly requested production integration. Local v3.3.0 replaces the mixed Notes/source/admin view with focused pages and experience-first Send; Memory prepares code/styles ahead of use, increases prose/action sizing and removes routine repeated row labels. Claude reviewed both actual components and rendered before/after captures. Intentional entrance/capture changes refresh the six visual references without raising tolerances; the Memory scene waits for the actual lazy view and fonts.
+**Follow-up (the owner):** remove the unsupported list arrow and count-sized topic, restore daily capture in both Memory/Explore, and correct prose/navigation type roles. The owner approved the clarity study and explicitly requested production integration. Local v3.3.0 replaces the mixed Notes/source/admin view with focused pages and experience-first Send; Memory prepares code/styles ahead of use, increases prose/action sizing and removes routine repeated row labels. Claude reviewed both actual components and rendered before/after captures. Intentional entrance/capture changes refresh the six visual references without raising tolerances; the Memory scene waits for the actual lazy view and fonts.
 
-**Local v3.3.0:** show the standard panel shell before lazy imports, keep cancellation/current-open fences, skip unrelated Memory rendering/preview and wait for CSS before replacing loading content. Loaded content fades and its height settles through shared motion tokens, with reduced-motion bypass. Use text-md for the question, token hover/focus for Start, Enter submission/Shift+Enter newline with IME/repeat guards and a small accessible send control. Preserve focus with readonly while waiting. Replace setup boilerplate with compact source scope; remove duplicate task-copy picker and generic tools while retaining old records and contextual recovery/export/clear. Retry is only shown for a failed/interrupted saved observation. Tests cover held imports/styles/downloads, cancellation, one canonical read, focus and keyboard, source safety and 320/390/736/1024px axe/containment. Local verification:46 affected checks passed with zero failures/flakes; the subsequent recovery changes pass nine final checks, including actual-component accessibility/visual and held stylesheet/write failure paths. Input fingerprints stay unchanged. Latest clarity follow-up:61 other full-run suites pass; the reflection feedback helper clicked beneath the restored task bar. A causal hit-test shows the task bar at the vote centre. Scrolling/hit-testing before the same vote preserves all feedback/privacy assertions; the suite and invariants pass separately. All five performance runs pass unchanged budgets. Original full failure and receipts stay in `.context/exploration-clarity/`. The current v3.3.0 full run has61 passes and one nudge browser-startup flake before navigation (diagnostic retry passes); it is not a green release gate. A final exact-native-title/first-save-export patch passes all six targeted checks, zero flakes/failures. Both frozen receipts are retained in `.context/memory-clarity/`; all five final performance runs pass unchanged limits at1197.6KiB decoded /339.2KiB Brotli /38 scripts. Installed smoothness remains a user verdict. Can authorized dev/master publication November 5; exact-commit hosted release proof remains required.
+**Local v3.3.0:** show the standard panel shell before lazy imports, keep cancellation/current-open fences, skip unrelated Memory rendering/preview and wait for CSS before replacing loading content. Loaded content fades and its height settles through shared motion tokens, with reduced-motion bypass. Use text-md for the question, token hover/focus for Start, Enter submission/Shift+Enter newline with IME/repeat guards and a small accessible send control. Preserve focus with readonly while waiting. Replace setup boilerplate with compact source scope; remove duplicate task-copy picker and generic tools while retaining old records and contextual recovery/export/clear. Retry is only shown for a failed/interrupted saved observation. Tests cover held imports/styles/downloads, cancellation, one canonical read, focus and keyboard, source safety and 320/390/736/1024px axe/containment. Local verification:46 affected checks passed with zero failures/flakes; the subsequent recovery changes pass nine final checks, including actual-component accessibility/visual and held stylesheet/write failure paths. Input fingerprints stay unchanged. Latest clarity follow-up:61 other full-run suites pass; the reflection feedback helper clicked beneath the restored task bar. A causal hit-test shows the task bar at the vote centre. Scrolling/hit-testing before the same vote preserves all feedback/privacy assertions; the suite and invariants pass separately. All five performance runs pass unchanged budgets. Original full failure and receipts stay in `.context/exploration-clarity/`. The current v3.3.0 full run has61 passes and one nudge browser-startup flake before navigation (diagnostic retry passes); it is not a green release gate. A final exact-native-title/first-save-export patch passes all six targeted checks, zero flakes/failures. Both frozen receipts are retained in `.context/memory-clarity/`; all five final performance runs pass unchanged limits at1197.6KiB decoded /339.2KiB Brotli /38 scripts. Installed smoothness remains a user verdict. The owner authorized dev/master publication November 5; exact-commit hosted release proof remains required.
 
-**Verified (2026-11-19):** Can confirmed on the installed app.
+**Verified (2026-11-19):** The owner confirmed on the installed app.
 
 ---
 
@@ -843,7 +843,7 @@ Reported Chat showed an unavailable earlier-context notice and a kept-message re
 
 **Release blocker:** full Linux [41828799949](https://github.com/fixingman/TODAY/actions/runs/41828799949) at97fe749c passed61 suites but failed `visual-test` on both attempts: header14.67/page14.26. The v3.2.1 selected dev check had passed; it did not supply full promotion proof. Performance was skipped after the functional failure; master remains unchanged.
 
-The point `lastRow.bottom +24` can enter the fixed add-bar fade after text wrapping. Pinned Chrome152 measurements place it at592.4px inside the589–599px fade. v3.2.2 samples beside a row wholly between header/footer fades and fails explicitly if no such row exists. Tolerance0.25, screenshot threshold/limit and all baselines remain unchanged; no product styling is changed. Two pinned-browser mobile captures pass at329.6px. A counterfactual restores the original BUG-113 noise CSS and is still rejected14.67 vs15.80. Original failure/control receipts: `.context/exploration-layout-restored/`. All five affected local suites pass with unchanged input fingerprints: invariants, design lint, smoke, six-scene/repeat visual and real service-worker checks. Can authorized the repair as part of master promotion. Hosted exact-candidate release verification is required before master promotion.
+The point `lastRow.bottom +24` can enter the fixed add-bar fade after text wrapping. Pinned Chrome152 measurements place it at592.4px inside the589–599px fade. v3.2.2 samples beside a row wholly between header/footer fades and fails explicitly if no such row exists. Tolerance0.25, screenshot threshold/limit and all baselines remain unchanged; no product styling is changed. Two pinned-browser mobile captures pass at329.6px. A counterfactual restores the original BUG-113 noise CSS and is still rejected14.67 vs15.80. Original failure/control receipts: `.context/exploration-layout-restored/`. All five affected local suites pass with unchanged input fingerprints: invariants, design lint, smoke, six-scene/repeat visual and real service-worker checks. The owner authorized the repair as part of master promotion. Hosted exact-candidate release verification is required before master promotion.
 
 ---
 
@@ -865,7 +865,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-140 — Strip reason chips clipped on phones
 
-**Status: ✅ v2.106.11 — verified.** Hosted CI green on dev (41229774117) and master (41230671193); Can confirmed on phone, October 31.
+**Status: ✅ v2.106.11 — verified.** Hosted CI green on dev (41229774117) and master (41230671193); the owner confirmed on phone, October 31.
 
 **Cause:** v2.106.7 replaced `display` toggling on `#dayNudgeReact` with a `max-height: 0 → 80px` fade. After "not really" the row holds landed / not really / wording plus four reason chips; measured content is 128px at 320/375/390px and 92px at 430px, so the bottom chips (and the wording panel, which opens in the same row) were clipped by `overflow: hidden`. Found when hosted CI on v2.106.7–.10 failed `pool-wording-test` at 51/53; bisected to `d92c2c28`.
 
@@ -875,7 +875,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-139 — A completed-task word hides the accepted daily reading
 
-**Report (Can, October 30):** a daily reading arrived after midnight, was voted on, then disappeared from About on all devices. Strip dismissal after voting is understood and is not this report. A subsequent task completion is a possible explanation; the exact historical task/reading relationship has not been inspected or established. No private reading, vote ledger or task was copied into the repository.
+**Report (the owner, October 30):** a daily reading arrived after midnight, was voted on, then disappeared from About on all devices. Strip dismissal after voting is understood and is not this report. A subsequent task completion is a possible explanation; the exact historical task/reading relationship has not been inspected or established. No private reading, vote ledger or task was copied into the repository.
 
 **Confirmed defect:** `_dayLineNamesDoneTask()` accepted any eligible shared word as proof that an accepted reading referred to a completed task. An unrelated completed task “Buy a library card” therefore hid a fictional reading about choosing a library book. Synced completions/recent-completion records apply the same inference on other devices. Voting in About itself does not dismiss the reading. The real-startup desktop before-control fails `complete-overlap: accepted reading remains in About`; original log: `.context/nudge-retention-fix/before.log`.
 
@@ -893,13 +893,13 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-138 — Hosting appends Real User Monitoring
 
-**Status: ✅ Verified October 30, 2026.** Can reported disabling Real User Monitoring in Netlify. Fresh no-cache requests at 11:54 UTC returned HTTP 200 for `/` and `/index.html` on both production and dev, with neither `netlify-rum-container` nor the injected `/.netlify/scripts/rum` script present. All four response bodies match committed HTML exactly: production v2.106.1 (`946dc046`), dev v2.106.0 (`2b5f229c`). Content-free receipt: `.context/bug138-verification/deployed.json`.
+**Status: ✅ Verified October 30, 2026.** The owner reported disabling Real User Monitoring in Netlify. Fresh no-cache requests at 11:54 UTC returned HTTP 200 for `/` and `/index.html` on both production and dev, with neither `netlify-rum-container` nor the injected `/.netlify/scripts/rum` script present. All four response bodies match committed HTML exactly: production v2.106.1 (`946dc046`), dev v2.106.0 (`2b5f229c`). Content-free receipt: `.context/bug138-verification/deployed.json`.
 
 **Resolution:** hosting-setting change; no application-code, CSP, provider or CI workflow change. Keep RUM disabled under Rule 32. This closes the confirmed injection defect; it makes no retrospective claim about what data reached Netlify or why/when the setting was enabled. The separate BUG-135 performance investigation remains open; no post-removal performance recovery is claimed.
 
 **Confirmed October 28:** fresh public dev and production v2.103.4 HTML responses append a netlify-rum-container script after the repository HTML. Removing only that identified append produces the exact committed HTML; deployed sound.js and sw.js match byte for byte. No personal account, task content or diagnostic metric history was read. This establishes SDK injection, not what data successfully reached a collector; CSP may constrain its requests.
 
-**Historical required action:** disable Real User Monitoring in Netlify’s today-here project, then verify the script is absent on both origins. Rule 32 excludes analytics SDKs even when anonymous. The [official Netlify instructions](https://docs.netlify.com/manage/monitoring/real-user-monitoring/#disable-real-user-monitoring) warn that disabling removes the RUM dashboard/metrics. The browser connector failed during setup and no Netlify credential/CLI configuration is available here; Can has been asked to change the setting. Do not broaden CSP, normalize the injected SDK into an accepted source baseline, or claim this is fixed before deployed verification.
+**Historical required action:** disable Real User Monitoring in Netlify’s today-here project, then verify the script is absent on both origins. Rule 32 excludes analytics SDKs even when anonymous. The [official Netlify instructions](https://docs.netlify.com/manage/monitoring/real-user-monitoring/#disable-real-user-monitoring) warn that disabling removes the RUM dashboard/metrics. The browser connector failed during setup and no Netlify credential/CLI configuration is available here; the owner has been asked to change the setting. Do not broaden CSP, normalize the injected SDK into an accepted source baseline, or claim this is fixed before deployed verification.
 
 ---
 ## BUG-137 — Clean CI fixture failures
@@ -930,9 +930,9 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-136 — Dev app-shell precache lists an unpublished helper
 
-**Verified independently October 30, 2026, under Can’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
+**Verified independently October 30, 2026, under the owner’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
 
-**Verification scope:** Fresh anonymous browser contexts on both deployed origins return HTTP 200 for the previously missing helper, cache all 72 declared shell resources plus the fallback, then reload the app/add field and import the helper offline. `service-worker-test` passes install/update/offline coverage, including failed/missing-resource update rejection that preserves the old worker/cache. This verifies the reported precache defect without access to Can’s installed PWA.
+**Verification scope:** Fresh anonymous browser contexts on both deployed origins return HTTP 200 for the previously missing helper, cache all 72 declared shell resources plus the fallback, then reload the app/add field and import the helper offline. `service-worker-test` passes install/update/offline coverage, including failed/missing-resource update rejection that preserves the old worker/cache. This verifies the reported precache defect without access to the owner’s installed PWA.
 
 **Historical implementation and release record:** earlier local/pending statements below are snapshots superseded by this verification.
 
@@ -942,13 +942,13 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Impact:** cache.addAll rejects the missing resource. Its install handler catches the error, so installation can complete without the full app-shell cache; this is an offline-precache defect, not proof that update installation stops.
 
-**Fix (v2.103.0):** include the actual lazy helper already named in the shell. The real service-worker suite confirms all shell resources cache and the actual helper imports offline; full 53-suite gate passes. Can requested dev/master publication October 28; deployed/offline acceptance remains pending. Performance failure is separately BUG-135.
+**Fix (v2.103.0):** include the actual lazy helper already named in the shell. The real service-worker suite confirms all shell resources cache and the actual helper imports offline; full 53-suite gate passes. The owner requested dev/master publication October 28; deployed/offline acceptance remains pending. Performance failure is separately BUG-135.
 
 ---
 
 ## BUG-135 — Startup performance exceeds release budgets
 
-**Verified — November 22, 2026:** Can confirms the installed PWA startup is working fine after being asked to verify closing and reopening it. Combined with the passing live deployed measurements below, this satisfies the remaining BUG-135 acceptance condition. The installed build version and origin were not separately inspected; this records Can’s confirmation, not another instrumented measurement. Historical failures remain preserved.
+**Verified — November 22, 2026:** The owner confirms the installed PWA startup is working fine after being asked to verify closing and reopening it. Combined with the passing live deployed measurements below, this satisfies the remaining BUG-135 acceptance condition. The installed build version and origin were not separately inspected; this records the owner’s confirmation, not another instrumented measurement. Historical failures remain preserved.
 
 **November 22 verification update:** live dev v3.13.0 / `ae401c67d9bc33ee70291d636242b0e0371034fa` passes every unchanged budget in a fresh five-run Mac measurement and in [scheduled Ubuntu run45023287185](https://github.com/fixingman/TODAY/actions/runs/45023287185). The workflow checkout log confirms that exact SHA; both reports use Node24.14.0 / Chrome for Testing152.0.7977.75, CPU1×, 1.6Mbps down /750Kbps up and150ms latency. Hosted worst values: cold TTFB227.4ms/1000ms, cold TBT0ms/200ms, warm FCP/LCP92ms/500ms and warm interactive65.5ms/500ms. Fresh Mac worst values: cold TTFB466.7ms, cold TBT124ms, warm FCP/LCP108ms and warm interactive80.2ms. All five warm visits on each runner were SW-controlled with a complete active shell. Live HTML and SW bytes match the checkout. Original failed measurements below remain retained; no runtime, hosting, cache or budget changes were made. The new Mac run is a separate environment comparison, not substituted hosted proof. Manual workflow dispatch was denied403; the hosted evidence is the independently scheduled run. Raw reports, original delivery phases, logs and verification receipt are preserved in `.context/deployed-startup-evidence-20261122/`. **The deployed measurement gap is closed.**
 
@@ -956,7 +956,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Cold delivery investigation, November9 (engineering, v3.8.11 unchanged):** retain the live post-release1.708s first-byte failure in `.context/release-nov9/publishing/.context/deployed-performance.json`. Its original navigation phases show15.7ms DNS,108.1ms connection establishment and1582.5ms from request start to first byte, with no service worker. Eight additional bounded browser delivery samples with page JavaScript disabled measure382–667ms and report Netlify cache misses/stale refreshes; these do not replace the failure or prove its exact server-side cause. Direct HTTP comparison confirms deployed HTML is byte-identical to the candidate, a cache hit around110ms, and normal static misses despite browser-facing no-store headers; do not infer a cache-header defect. The benchmark now captures allowlisted original-response Cache-Status, request ID, server timing and numeric CDP phases for each cold/warm visit. A deliberately1100ms delayed HTML response still breaches the unchanged1000ms limit. Browser/connector access to Netlify request logs is unavailable; precise attribution inside its delivery path remains open. No runtime/header/hosting/threshold change or fix claim. Evidence: `.context/cold-start-nov9/`.
 
-**Local v3.8.11 repair, November9:** Can authorised an optimised runtime repair after reviewing the failed deployed run. Declared public shell files now come from the complete active version cache; HTML/index aliases do not wait for a network response. Known misses use network without rewriting that installed version, and private/API/unknown resources stay uncached. Complete updates retain normal last-window activation; fresh tabs and manual refresh keep the active version until then. A real network-first worker control stalls on a held origin with a complete cache; the repaired worker loads native warm navigation/runtime with every public origin response held. Offline, partial install, API/POST and complete-update controls pass. Warm benchmark preparation explicitly requires a complete active shell and records preparation separately; original navigation phases are retained. Final verification is recorded once in `.context/ci-followup-nov9/implementation.json`. The cache repair is published; the original deployed failure and BUG-135 stay open pending a successful deployed run and installed verification of the repaired candidate.
+**Local v3.8.11 repair, November9:** The owner authorised an optimised runtime repair after reviewing the failed deployed run. Declared public shell files now come from the complete active version cache; HTML/index aliases do not wait for a network response. Known misses use network without rewriting that installed version, and private/API/unknown resources stay uncached. Complete updates retain normal last-window activation; fresh tabs and manual refresh keep the active version until then. A real network-first worker control stalls on a held origin with a complete cache; the repaired worker loads native warm navigation/runtime with every public origin response held. Offline, partial install, API/POST and complete-update controls pass. Warm benchmark preparation explicitly requires a complete active shell and records preparation separately; original navigation phases are retained. Final verification is recorded once in `.context/ci-followup-nov9/implementation.json`. The cache repair is published; the original deployed failure and BUG-135 stay open pending a successful deployed run and installed verification of the repaired candidate.
 
 **November 9 deployed follow-up:** [42621095874](https://github.com/fixingman/TODAY/actions/runs/42621095874) on dev build v3.8.10 / `31ddcabf` fails unchanged warm FCP/LCP500ms and interactive500ms ceilings: FCP/LCP236/284/248/532/284ms; interactive222.6/264.3/224.6/520/265.5ms. All five warm runs are SW-controlled, with no recorded cold/warm long tasks or blocking. The fourth navigation TTFB is340.2ms versus37.1–51.3ms in the other four; this points to pre-response navigation/SW/network delay but does not establish its cause. Exact-commit local-source release [42614802326](https://github.com/fixingman/TODAY/actions/runs/42614802326) passes64 suites first try and all five benchmarks; warm FCP worst272ms under its4×CPU profile. Deployed check uses1×CPU, so these are distinct measurements. Preserve original JSON/logs and separately labelled diagnostic replay under `.context/ci-followup-nov9/`; no rerun, threshold, cache strategy or runtime change. BUG-135 remains open.
 
@@ -976,14 +976,14 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Attribution/control:** the original first cold run records 434.8 ms in unchanged sound.js initialization. Chrome is 156.0.8078.49, compared with .48 in the prior passing baseline. One separate diagnostic run of published 512bc7b2 / v2.101.5 under the same current Chrome/Node also fails cold TBT 301 ms, with 338.6 ms sound initialization. This demonstrates a wider startup issue; it does not establish the browser update as cause, explain every load failure or clear the candidate. No enrichment/sound/harness/threshold workaround or successful reroll was substituted.
 
-**15E publication status (historical):** investigating. Can requested publication to dev and master on October 28 after that failure was reported; it did not establish a performance pass. The subsequent v2.103.2 repair has the passing local evidence above. Preserve original failed benchmark in memory/performance-baseline.json and .context/15e-adaptation/isolated-final-performance.json, plus the single-run control, logs and 149 source fingerprints. In-progress parallel Focus changes are excluded from this candidate. A causal startup repair must preserve first-input behavior and satisfy unchanged five-run budgets; technical loop completion and actual writing usefulness remain separate.
+**15E publication status (historical):** investigating. The owner requested publication to dev and master on October 28 after that failure was reported; it did not establish a performance pass. The subsequent v2.103.2 repair has the passing local evidence above. Preserve original failed benchmark in memory/performance-baseline.json and .context/15e-adaptation/isolated-final-performance.json, plus the single-run control, logs and 149 source fingerprints. In-progress parallel Focus changes are excluded from this candidate. A causal startup repair must preserve first-input behavior and satisfy unchanged five-run budgets; technical loop completion and actual writing usefulness remain separate.
 
 
 ---
 
 ## BUG-134 — Let-go reason selection overstates its evidence
 
-**Verified independently October 30, 2026, under Can’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
+**Verified independently October 30, 2026, under the owner’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
 
 **Verification scope:** `observation-pool-test` and `about-test` pass the strict-majority, both tie orders, plurality, missing-reason scope and actual Sunday writer/component checks. Production `week-reflection-policy.js` matches the tested commit. This verifies evidence-counting/grounding correctness; pool/Sunday usefulness remains iterate under Backlog #15C.
 
@@ -999,35 +999,35 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-133 — Sync sends a newly reordered task back to the bottom
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. The verified fix is included in the combined v2.101.0 dev/master release.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. The verified fix is included in the combined v2.101.0 dev/master release.
 
-**Report (Can, October 27):** add a task, reorder it, then an AI tip appears and the task moves to the bottom.
+**Report (the owner, October 27):** add a task, reorder it, then an AI tip appears and the task moves to the bottom.
 
-**Reproduced:** actual Add → desktop drag/touch long-press to the first position → merge a snapshot taken before capture → delayed AI tip. The task moves to the bottom in memory, storage and DOM while the tip stays correctly anchored. The merge respects a newer local reorder only among tasks already shared with the remote snapshot, then appends all local-only tasks. A just-added task is therefore displaced despite its newer reorder stamp. This confirms a matching sync failure path; the precise arrival order on Can's device was not observed.
+**Reproduced:** actual Add → desktop drag/touch long-press to the first position → merge a snapshot taken before capture → delayed AI tip. The task moves to the bottom in memory, storage and DOM while the tip stays correctly anchored. The merge respects a newer local reorder only among tasks already shared with the remote snapshot, then appends all local-only tasks. A just-added task is therefore displaced despite its newer reorder stamp. This confirms a matching sync failure path; the precise arrival order on the owner's device was not observed.
 
 **Fix (v2.101.0):** when the local reorder wins, retain every eligible local task in its chosen position, including additions missing remotely, and append genuinely remote-only additions. When remote order wins, retain the existing remote-first/local-only-tail policy. Newer zone moves and deletion tombstones still filter membership. No AI request, tip placement, drag behavior, clock comparison, schema or polling change.
 
-**Verification:** `assistant-test` fails before the fix (all three task-order assertions fail; one correctly anchored tip remains) and passes after for actual Add + desktop drag/touch long-press, with tip-before-sync and sync-before-tip. `dropbox-test` covers new tasks at head/middle, missing/older/newer/equal reorder stamps, remote-only additions, persisted/rendered order, deletion and remote Soon/Past moves, alongside existing progress/convergence cases. Evidence: `.context/task-reorder-tip-before.log`, `.context/task-reorder-tip-after.log`, `.context/task-reorder-sync.log`. Isolated committed-base candidate passes assistant, Dropbox, drag and smoke suites plus unchanged payload budgets (1203.6 KiB decoded / 343.1 KiB Brotli / 38 scripts); logs: `.context/task-reorder-isolated-*.log`. Browser verification accepted by Can as recorded above; included in the v2.101.0 release.
+**Verification:** `assistant-test` fails before the fix (all three task-order assertions fail; one correctly anchored tip remains) and passes after for actual Add + desktop drag/touch long-press, with tip-before-sync and sync-before-tip. `dropbox-test` covers new tasks at head/middle, missing/older/newer/equal reorder stamps, remote-only additions, persisted/rendered order, deletion and remote Soon/Past moves, alongside existing progress/convergence cases. Evidence: `.context/task-reorder-tip-before.log`, `.context/task-reorder-tip-after.log`, `.context/task-reorder-sync.log`. Isolated committed-base candidate passes assistant, Dropbox, drag and smoke suites plus unchanged payload budgets (1203.6 KiB decoded / 343.1 KiB Brotli / 38 scripts); logs: `.context/task-reorder-isolated-*.log`. Browser verification accepted by the owner as recorded above; included in the v2.101.0 release.
 
 ---
 
 ## BUG-132 — Long desktop task edits stay visually scrolled toward the end
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
 
-**Report (Can, October 27):** while editing a long task in the desktop entry field, scrolling back to its beginning does not appear to work.
+**Report (the owner, October 27):** while editing a long task in the desktop entry field, scrolling back to its beginning does not appear to work.
 
 **Reproduced:** the real Delete → Edit flow fills the native input with a long fictional task. Scroll to the end, retain the caret there and scroll the input back to zero: native input is at the beginning, but `newTaskMirrorContent` still has a negative horizontal translation. `_syncScroll()` interprets every zero offset as iOS's missing scroll position and calculates an end-of-text offset on desktop too.
 
 **Fix (v2.100.2 dev release):** restrict the existing canvas fallback to iOS, including touch-capable iPad desktop identity. Desktop always uses the native offset, including zero. No task data, save, selection, animation or sync change.
 
-**Verification:** the new `task-actions-test` regression fails before the fix and passes after; it uses actual Delete/Edit controls, verifies start/end overlay alignment with the caret retained at the end, and types/saves a leading edit. All 12 task-action checks, 36 bounce wiring checks, smoke, service-worker, design lint and payload budgets pass. Evidence: `.context/task-edit-scroll-before.log`, `.context/task-edit-scroll-after.log`, `.context/task-edit-*.log`. Can accepted the desktop browser reproduction as sufficient verification; no physical iOS verification is claimed.
+**Verification:** the new `task-actions-test` regression fails before the fix and passes after; it uses actual Delete/Edit controls, verifies start/end overlay alignment with the caret retained at the end, and types/saves a leading edit. All 12 task-action checks, 36 bounce wiring checks, smoke, service-worker, design lint and payload budgets pass. Evidence: `.context/task-edit-scroll-before.log`, `.context/task-edit-scroll-after.log`, `.context/task-edit-*.log`. The owner accepted the desktop browser reproduction as sufficient verification; no physical iOS verification is claimed.
 
 ---
 
 ## BUG-131 — Post-add splitting loses valid actions and can apply an obsolete offer
 
-**Verified independently October 30, 2026, under Can’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
+**Verified independently October 30, 2026, under the owner’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
 
 **Verification scope:** `suggestion-policy-unit-test`, `suggestion-outcomes-test` and the actual Add → proxy → mobile Split cases in `assistant-test` pass, including the confirmed oil imperative, exact source-index copying, invalid replies and stale edit/delete/check/move application fences. Production policy/assistant files match the tested commit. This closes the confirmed verb and obsolete-Apply defects; unsupported syntax/languages, live model selection and useful offer frequency remain separate #15F acceptance.
 
@@ -1035,7 +1035,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **v2.106.0 dev publication:** include the pending confirmed `oil` imperative correction and its policy/actual Add → proxy → explicit Split checks. Existing tasks are still not automatically reconsidered; unsupported syntax/languages and actual installed usefulness remain open. Earlier v2.100.1 ownership and source-index fixes stay intact.
 
-**15F audit/reproduction (October 27):** the fixed English verb guard rejects the explicitly written “Install the shelves and paint the wall” and “Translate the document and send it”. The earlier fictional probe is retained in `.context/post-add-split-review-2026-10-26.json`. Requiring the model to repeat every source phrase also makes paraphrases ineligible; the frequency of that behavior on Can’s account is unmeasured. A new actual-component fixture shows an accepted split can remove a task after its text changes, recording application against the obsolete source. This is separate from BUG-129 transport recovery and does not explain every historical missing offer.
+**15F audit/reproduction (October 27):** the fixed English verb guard rejects the explicitly written “Install the shelves and paint the wall” and “Translate the document and send it”. The earlier fictional probe is retained in `.context/post-add-split-review-2026-10-26.json`. Requiring the model to repeat every source phrase also makes paraphrases ineligible; the frequency of that behavior on the owner’s account is unmeasured. A new actual-component fixture shows an accepted split can remove a task after its text changes, recording application against the obsolete source. This is separate from BUG-129 transport recovery and does not explain every historical missing offer.
 
 **Fix (v2.100.1 dev release):** expand supported English imperatives and ask the writer to confirm the complete zero-based source-clause index sequence. The client, not the model, supplies the child task wording. The same 2–3 complete verb-led clause guard remains; broad tasks, joined objects, unfamiliar/ambiguous syntax and unsupported languages stay conservative. Invalid indices or mixed invented text are rejected, with exact legacy-copy compatibility. No fuzzy semantic matching, inferred prep or unrelated task input. Applying the explicit offer rechecks its current identity, unchanged source and undone Today owner, revalidates the clauses, then preserves source text/tag inheritance. Stale application quietly dismisses the offer without a false miss or losing the owner.
 
@@ -1045,7 +1045,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-130 — Sync acknowledges revisions whose content was never applied
 
-**Report (Can, October 26):** a task marked done appears completed on another device minutes later rather than seconds; possibly both while visible and after reopening. Slow internet may contribute, but the exact historical device sequence has not been observed.
+**Report (the owner, October 26):** a task marked done appears completed on another device minutes later rather than seconds; possibly both while visible and after reopening. Slow internet may contribute, but the exact historical device sequence has not been observed.
 
 **Reproduced causes:** (1) `syncDropbox()` assigned `lastDropboxRev` before `dropboxRestore(true)` downloaded/merged successfully. HTTP 503, a network rejection or invalid JSON then left the same revision skipped on subsequent healthy polls, while incorrectly advancing `last_sync_read`. (2) backup, manual restore and cold-start bookkeeping sampled metadata after uploading/downloading. Another device could write between the content operation and that metadata sample, causing an unread completion to be acknowledged. A slow metadata follow-up also unnecessarily delayed releasing a queued backup/startup bookkeeping.
 
@@ -1055,13 +1055,13 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Automated verification:** `scripts/dropbox-test.mjs` reproduces failed-content and upload-race behavior before the fixes. It covers 503/network/invalid JSON recovery on the next same-revision poll, rendered completion, intervening writes after upload, manual restore with valid/missing/malformed metadata, startup, and actual check/uncheck plus wake/poll convergence across two isolated browser stores against a fictional Dropbox. The exact v2.98.6 release passes all 52 suites with zero flaky/failed tests and unchanged payload budgets. Release validation also restores documented Memory action target sizing and updates the reviewed visual baseline and Dreams manage fixture to match the preceding layout commits. Artifacts: `.context/sync-2986-gate.log`, `.context/sync-2986-payload.log`; original failure reproductions remain in `.context/sync-latency-*.log`.
 
-**Remaining:** dev release; installed/account acceptance and the precise cause of Can's historical delay remain open. On healthy visible devices the designed path is an 800ms debounce plus the next seven-second poll and network time, not a guaranteed delivery SLA. Background/suspended devices do not poll until return. Slow/unbounded requests, pending-backup deferral and retry backoff can add delay; this patch addresses confirmed unread-revision stalls, not every cause of latency. Release details: `.context/sync-latency-release-note.md`.
+**Remaining:** dev release; installed/account acceptance and the precise cause of the owner's historical delay remain open. On healthy visible devices the designed path is an 800ms debounce plus the next seven-second poll and network time, not a guaranteed delivery SLA. Background/suspended devices do not poll until return. Slow/unbounded requests, pending-backup deferral and retry backoff can add delay; this patch addresses confirmed unread-revision stalls, not every cause of latency. Release details: `.context/sync-latency-release-note.md`.
 
 ---
 
 ## BUG-129 — Post-add split delivery cannot recover from a transient request failure
 
-**Report (Can, October 26):** no split suggestions seen for at least ten days, including remembered compound tasks; a tentative two-action example passes the split guard. The historical causes on his device remain unconfirmed.
+**Report (the owner, October 26):** no split suggestions seen for at least ten days, including remembered compound tasks; a tentative two-action example passes the split guard. The historical causes on his device remain unconfirmed.
 
 **Mechanical reproduction:** a fictional mobile browser uses the real Add/Enter action, actual `ai-assist` proxy and a mocked upstream model. Healthy request: 1 request → 1 visible offer. First request HTTP 503, then healthy connection: 1 request → 0 offers, including after `online`. Offline capture then reconnect: 0 upstream requests → 0 offers. A rapid subsequent ordinary capture also cancels the earlier compound analysis; that is the separately retained newest-capture contract, not evidence of a broken provider. Artifacts: `.context/postadd-mechanics-before.json`, `.context/postadd-mechanics-results.json`.
 
@@ -1075,7 +1075,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-128 — Gmail classifier and late lookup are not bound to the current task
 
-**Verified independently October 30, 2026, under Can’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
+**Verified independently October 30, 2026, under the owner’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
 
 **Verification scope:** All 42 `gmail-test` checks pass against the current component: task/text/source/grant/cache/visit identity, held request bodies, edit/delete/move/check/config changes, refresh/Forget, cross-tab changes and deadlines. Production Gmail code matches the tested commit. This closes reproduced stale classification/cache/late-write ownership defects. Actual Gmail relevance, the original booking source and historical missed-thread outcomes remain open under BUG-117/105/091 and Backlog #15E.
 
@@ -1091,7 +1091,7 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-127 — Web/Trello enrichment outlives its task/source and focus view
 
-**Verified independently October 30, 2026, under Can’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
+**Verified independently October 30, 2026, under the owner’s request for checks that do not require his device.** Eight targeted suites pass (seven in the bounded runner plus the assistant integration suite), zero failures/flakes; no full-release approval is inferred. Node24.14.0 / Chrome152.0.7977.75. Runtime/test/workflow inputs match published `946dc046` and remained unchanged during the run. The assistant integration runs from an isolated checkout of that exact commit. Evidence: `.context/independent-bug-review/verification.json`, `targeted-results/summary.json`, `assistant-test.log`, `deployed-offline.json` and `published-assets.json`. Existing causal before-fix failures below are retained.
 
 **Verification scope:** `task-enrich-test` passes source/text/policy/expiry, pending owner/view races, failure-cache behavior, hide/Undo and zone/keyboard/accessibility controls against the current component. Production enrichment files match the tested commit. This closes the reproduced stale-card/cache/view ownership defects; connected-source relevance and actual writing usefulness remain under Backlog #15E.
 
@@ -1119,37 +1119,37 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-125 — Temporary Trello failures show a disconnected connection icon
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
 
-**Report (Can, October 25):** Connections showed lightning instead of the star; manually refreshing Trello restored the star, alongside network-change/DNS errors.
+**Report (the owner, October 25):** Connections showed lightning instead of the star; manually refreshing Trello restored the star, alongside network-change/DNS errors.
 
 **Reproduced:** with saved Trello credentials and no cached cards, a rejected network fetch changes the icon to lightning. HTTP 429 and 5xx failures do the same. A successful read sets the star again. A temporary read failure does not remove the credentials.
 
 **Fix (v2.98.5; browser verification accepted):** temporary network/rate-limit/server failures keep the configured connection star. Actual 401 credentials / 404 board failures still show lightning; Forget still clears the connection. The empty-cache network message explains temporary reachability rather than suggesting the user's credentials are wrong. No new indicator, animation or retry loop. W1: the existing icon describes the connection; W2: ordinary network interruptions do not demand reconnection.
 
-**Coverage / verification:** `trello-test` exercises manual/background network, 429, 500 and 503 failures without cached cards, plus 401 attention and existing 404/Forget behavior. Can accepted this reproduction-equivalent browser coverage as sufficient verification.
+**Coverage / verification:** `trello-test` exercises manual/background network, 429, 500 and 503 failures without cached cards, plus 401 attention and existing 404/Forget behavior. The owner accepted this reproduction-equivalent browser coverage as sufficient verification.
 
 ---
 
 ## BUG-124 — Manual task pomodoro progress overwritten by stale sync records
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
 
-**Report (Can, October 25):** a manual TODAY task's completed pomodoro count decreases after sync.
+**Report (the owner, October 25):** a manual TODAY task's completed pomodoro count decreases after sync.
 
 **Reproduced:** local `focusSessions:3` merged with the same task's remote `focusSessions:1` becomes 1 in memory/storage. The task merge spreads remote fields over local fields and protects only `lastActive`; badge changes are not detected when IDs/order stay identical. A later render exposes the lower count. Focus completion/exit also lacked the normal local-change stamp and autosave request, leaving the new progress local until another mutation caused an upload.
 
 **Fix:** completion and partial exit now stamp the local change and queue retrying autosave (included in the concurrent v2.98.4 commit). The remaining merge fix is **v2.98.5; browser verification accepted**: preserve the maximum completed-session count and newest activity across every copy of the task in Today/Soon/Past, independently of the winning text/order/zone record. A progress difference refreshes the row and schedules the ordinary merged backup, healing a stale remote snapshot. Deletes, zone precedence, manual Restore's explicit overwrite and the backup schema are unchanged. Counts are cumulative per task; this is MAX reconciliation, not addition of concurrent sessions from equal starting counts. Already-lost counts cannot be reconstructed when no surviving copy has them.
 
-**Coverage / verification:** the new `dropbox-test` regression fails before the fix; checks stale/repeated snapshots, storage/badge agreement, newer remote progress and 36 zone/direction/progress combinations. `focus-test` checks completion and partial exit queue sync without another edit. Can accepted the local browser regressions as sufficient verification of the reproduced stale-progress overwrite. No real-account/device run is claimed.
+**Coverage / verification:** the new `dropbox-test` regression fails before the fix; checks stale/repeated snapshots, storage/badge agreement, newer remote progress and 36 zone/direction/progress combinations. `focus-test` checks completion and partial exit queue sync without another edit. The owner accepted the local browser regressions as sufficient verification of the reproduced stale-progress overwrite. No real-account/device run is claimed.
 
 ---
 
 ## BUG-123 — Feeling feedback pruned against not-yet-ready source evidence
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
 
-**Discovery (2026-10-25):** Claude’s independent #15 plan review flagged that `_reconcileEvidence()` can persist pruned feedback before the `_sourceReady` display/generation guard. Source review also found the backup path calls reconciliation. This is a source-readiness correctness issue to resolve before expanding feeling feedback, not evidence that Can’s actual votes were lost.
+**Discovery (2026-10-25):** Claude’s independent #15 plan review flagged that `_reconcileEvidence()` can persist pruned feedback before the `_sourceReady` display/generation guard. Source review also found the backup path calls reconciliation. This is a source-readiness correctness issue to resolve before expanding feeling feedback, not evidence that the owner’s actual votes were lost.
 
 **Isolated reproduction:** use the actual reflection component in a fictional browser; create a qualified insight and mark it missed; mark source readiness false; temporarily remove the fixture’s outcome evidence; call the real `_reflectionBackupFields()`; restore outcomes/readiness. The stored missed-record count is **1 → 0 → 0**. The record is not recovered by returning the sources. No live account, private reflection, network model call or production-state access was used. Exact probe/log: `.context/feedback-loops/claude-plan-review/source-readiness-probe.mjs` and `.log`.
 
@@ -1161,15 +1161,15 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Follow-up (v2.100.0, committed to dev):** incoming feedback now merges with explicit source readiness. While evidence is incomplete, valid bounded records/revisions are retained without interpreting missing outcome versions as withdrawal. Consent/generation, clear watermarks and retention/caps remain live; natural expiry still strips prose/support. Readiness reconciles against the completed source snapshot, removing true edits/withdrawal. Unit and actual-browser reproductions fail before the change and pass afterward; real Dropbox merge and manual Restore preserve supported misses. Source withdrawal and deletion before readiness remain covered. No new persisted queue or backup fields.
 
-**Status:** ✅ initial guards in v2.98.3 and incoming-merge follow-up in v2.100.0 verified through browser regressions accepted by Can on 2026-10-27.
+**Status:** ✅ initial guards in v2.98.3 and incoming-merge follow-up in v2.100.0 verified through browser regressions accepted by the owner on 2026-10-27.
 
 ---
 
 ## BUG-122 — Zone agreement warned as a conflict; remote Past did not fence older Soon
 
-**Report (Can, 2026-10-22):** Dropbox metadata returned HTTP 504; a separate zone anomaly showed both copies in Past with different timestamps. Those messages do not by themselves show a failed upload or a lost task.
+**Report (the owner, 2026-10-22):** Dropbox metadata returned HTTP 504; a separate zone anomaly showed both copies in Past with different timestamps. Those messages do not by themselves show a failed upload or a lost task.
 
-**Causes:** the zone logger compared operation timestamps without requiring different destinations, so same-zone reconciliation produced a conflict warning. An adjacent regression fixture found a separate merge defect: Soon exclusion checked only local Past stamps. A newer remote move to Past could therefore retain an older local Soon copy alongside the winning Past entry. This second defect is reproduced with fictional data, not established for Can's reported task.
+**Causes:** the zone logger compared operation timestamps without requiring different destinations, so same-zone reconciliation produced a conflict warning. An adjacent regression fixture found a separate merge defect: Soon exclusion checked only local Past stamps. A newer remote move to Past could therefore retain an older local Soon copy alongside the winning Past entry. This second defect is reproduced with fictional data, not established for the owner's reported task.
 
 **Fix (v2.97.8):** zone warnings require different destinations; existing timestamp/freshness gates remain. Soon exclusion uses the newest Past timestamp from both devices. Newer revives still win, older duplicates are excluded, and same-zone stamps retain the newer entry. Metadata poll behavior is unchanged: a 504 skips that check and the next active tick retries.
 
@@ -1181,9 +1181,9 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 ## BUG-121 — Yesterday’s splash cooldown suppresses the new day’s poem
 
-**Verified (2026-10-27):** Can explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
+**Verified (2026-10-27):** The owner explicitly accepted the reproduction-equivalent local browser tests as sufficient verification. This acceptance closes the bug without requiring a physical-device run.
 
-**Report:** Can, 2026-10-22 shortly after midnight: repeated restarts showed the default daily nudge and no opening poem; the proper nudge was present by about 00:42. The About observation was under **Noticed**, not **Today**, so this report does not establish BUG-120’s strip/About mismatch.
+**Report:** The owner, 2026-10-22 shortly after midnight: repeated restarts showed the default daily nudge and no opening poem; the proper nudge was present by about 00:42. The About observation was under **Noticed**, not **Today**, so this report does not establish BUG-120’s strip/About mismatch.
 
 **Confirmed cause (poem only):** `splash.js` checked a rolling 30-minute `splash_shown_at` cooldown before checking `poem_splash_date`. A 23:55 open therefore skipped the entire splash at 00:02, including the unseen new-day poem. Both dates are local; this is cooldown ordering, not a UTC or 3am day boundary. The nudge does not depend on this cooldown.
 
@@ -1191,19 +1191,19 @@ Retain votes after recent evidence changes only when valid stored/current feelin
 
 **Tests:** desktop and touch browser fixtures at Istanbul 00:02, seeded with yesterday’s 23:55 splash and poem date. The test fails on the old code, then checks populated/visible new-day poem, its dated shown marker, and the next restart’s cooldown. Existing coda/exit timing and reduced-motion behavior remain covered by the release suites.
 
-**Accepted verification:** desktop and touch midnight/restart browser fixtures are sufficient; Can accepted their result on 2026-10-27.
+**Accepted verification:** desktop and touch midnight/restart browser fixtures are sufficient; the owner accepted their result on 2026-10-27.
 
 ---
 
 ## BUG-120 — Merged into BUG-118
 
-Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreement investigation and v2.97.2 fix are preserved under [BUG-118](#bug-118--daily-nudge-delivery-and-recovery). This number remains a reference; it is not a separately open or verified bug.
+Consolidated with BUG-118 at the owner’s request, 2026-10-22. The strip/About agreement investigation and v2.97.2 fix are preserved under [BUG-118](#bug-118--daily-nudge-delivery-and-recovery). This number remains a reference; it is not a separately open or verified bug.
 
 ---
 
 ## BUG-119 — "Script error. at :0:0" lit the red dot on a fresh mobile session
 
-**Symptom:** Can, 2026-10-10, phone, fresh browser session, no connections: red dot with "Script error. at :0:0".
+**Symptom:** The owner, 2026-10-10, phone, fresh browser session, no connections: red dot with "Script error. at :0:0".
 
 **Root cause:** "Script error." with no file, line or column is what browsers report for an error thrown by a script from another origin — the details are deliberately withheld. TODAY loads no cross-origin scripts (fonts and every module are same-origin), so the error came from code injected into the page: an extension or content blocker, an in-app browser, or the browser's own translate/autofill. A headless fresh session at phone size, with both an iPhone Safari and a default user agent, loads with no page errors, no console errors, and an empty `_errorLog`. `window.onerror` logged every message and only labelled `[external]` errors that carried a foreign URL — a source-less one passed as if it were TODAY's.
 
@@ -1211,19 +1211,19 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verification:** a fresh session on the same phone and browser shows no red dot. If a red dot appears with a file and line, that is a real error and should be reported with its text.
 
-**Verified by Can — 2026-10-22.**
+**Verified by the owner — 2026-10-22.**
 
 ---
 
 ## BUG-118 — Daily nudge delivery and recovery
 
-**Tracking decision (Can, 2026-10-22):** BUG-118 and BUG-120 are successive investigations of the same daily-nudge problem. Track delivery, rejection recovery and strip/About agreement here; preserve their distinct diagnosed causes and shipped fixes rather than counting two open bugs. BUG-120 remains an alias for older references.
+**Tracking decision (the owner, 2026-10-22):** BUG-118 and BUG-120 are successive investigations of the same daily-nudge problem. Track delivery, rejection recovery and strip/About agreement here; preserve their distinct diagnosed causes and shipped fixes rather than counting two open bugs. BUG-120 remains an alias for older references.
 
 **Current fix (prepared as v2.97.7, included in v2.97.8):** remove the word-pattern recap veto from ordinary/Calendar-supported output; a duration and waiting phrase without a contrast keyword cannot determine usefulness. Restore delivery through the existing grounding/30-word checks and writer, with feedback steering subsequent mornings. Old `rejected-recap` records may resume under the remaining original three-attempt budget; no new rewrite/retry loop or quota reset. Existing terminal grounding/format/permanent-error outcomes, noon, accepted lines, real dismissals, sync adoption and day epochs remain. One bounded rewrite was considered, then superseded by this regression repair.
 
 **Still open:** accepted real-device/reproduction-equivalent verification of reliable morning delivery and strip/About agreement. The removed filter does not guarantee better prose; observe usefulness separately.
 
-**Report:** Can, 2026-10-07: both desktop and mobile showed the non-AI daily fallback and no Today line in About, following the earlier quiet-after-misses changes.
+**Report:** The owner, 2026-10-07: both desktop and mobile showed the non-AI daily fallback and no Today line in About, following the earlier quiet-after-misses changes.
 
 **Evidence:** read-only inspection of desktop v2.93.21 found AI configured, no October 7 cache/spoken line, and an `ai-assist` connection reset in the console (Dropbox had connection resets too). This does not establish which request failed or explain every earlier missing line. A synthetic first-request network failure followed by a healthy re-check produced exactly one request: `_nudgeRacing` was set at generation start and only reset at day rollover, never on failure. The latch predates the quiet change. v2.93.9 introduced a three-miss pause; v2.93.16 removed it but retained the bare-recap guard, whose rejection also yields a rule-based strip with no saved About line. These causes must not be conflated.
 
@@ -1233,15 +1233,15 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verify:** after deployment, observe the next desktop/mobile morning. If fallback/empty About returns, read each device's generation audit to distinguish request failure from rejected prose before changing any prompt/guard. Do not clear a real dismissal or fake the device clock to force a production generation.
 
-**Follow-up (2026-10-09):** desktop v2.93.22 retained an accepted October 8 audit, but October 9 had zero attempts, today's dismissal, and no AI cache/spoken line. Dropbox also held today's dismissal with no AI line. Can saw a plain count nudge and empty About. Dismissal blocked new generation as well as strip display; the first device's initial failure/rejection is not established.
+**Follow-up (2026-10-09):** desktop v2.93.22 retained an accepted October 8 audit, but October 9 had zero attempts, today's dismissal, and no AI cache/spoken line. Dropbox also held today's dismissal with no AI line. The owner saw a plain count nudge and empty About. Dismissal blocked new generation as well as strip display; the first device's initial failure/rejection is not established.
 
 **Follow-up fix (v2.93.23):** fallback dismissal now means hide the strip, not cancel missing-text recovery into About. An accepted cache or today's spoken record makes a real AI dismissal final, even if completions stale the cache or the cache is gone. Transient attempts schedule their own 30s/2m background callbacks before noon, still capped at three per device/day; offline/no-key, terminal rejection, noon and rollover gates remain. Timers never upgrade a visible fallback. Accepted recovery refreshes open About and queues normal Dropbox autosave, as does dismissal. A synced accepted line arriving during a local request wins over its late reply, preserving votes. Backup schema/merge policy is unchanged. Synthetic coverage uses two isolated device stores with the real backup serializer and merge, plus scheduled retries, cutoff/offline/rollover, real-AI dismissal and vote convergence. Daily Claude adaptive thinking is separately restored with bounded, text-only output. Do not mark delivery or quality verified from offline tests; the next real morning is still owed.
 
-**October 13 report / diagnosis:** Can saw the default nudge and an empty About on both desktop and phone. Read-only desktop v2.95.2 audit: one request at 04:14:51–54 UTC, `task: rejected-length`, no cache or accepted spoken record; the fallback was dismissed afterwards. The request returned within ~3s. This confirms a >30-word reply was rejected and made generation terminal, not a transport failure. The phone audit has not been inspected. The rejected wording was not retained or recovered. No live generation, dismissal/cache reset or vote write was called.
+**October 13 report / diagnosis:** The owner saw the default nudge and an empty About on both desktop and phone. Read-only desktop v2.95.2 audit: one request at 04:14:51–54 UTC, `task: rejected-length`, no cache or accepted spoken record; the fallback was dismissed afterwards. The request returned within ~3s. This confirms a >30-word reply was rejected and made generation terminal, not a transport failure. The phone audit has not been inspected. The rejected wording was not retained or recovered. No live generation, dismissal/cache reset or vote write was called.
 
-**October 18 delivery report / initial investigation (superseded by BUG-120):** Can first saw the default strip on the phone while About held the full line, and dismissed only the strip. Desktop read-only evidence later showed today’s cache/spoken record and dismissal with a device-local October 17 audit; that audit could not establish the phone’s timing. Delayed-response tests reproduced one possible split after the five-second display deadline, but that was not sufficient to diagnose this report. The source-level staleness mismatch is documented and fixed under BUG-120, with completion/sync agreement and About-return coverage. No device audit is required to implement or verify that reproduced defect; the prior request for phone access was unnecessary.
+**October 18 delivery report / initial investigation (superseded by BUG-120):** The owner first saw the default strip on the phone while About held the full line, and dismissed only the strip. Desktop read-only evidence later showed today’s cache/spoken record and dismissal with a device-local October 17 audit; that audit could not establish the phone’s timing. Delayed-response tests reproduced one possible split after the five-second display deadline, but that was not sufficient to diagnose this report. The source-level staleness mismatch is documented and fixed under BUG-120, with completion/sync agreement and About-return coverage. No device audit is required to implement or verify that reproduced defect; the prior request for phone access was unnecessary.
 
-**October 22 report / readout:** just after midnight, several checks/restarts left the default strip; by roughly 00:42 the proper line was present. About held a separate **Noticed** observation, not a daily **Today** line. Can’s content-free readout: 00:00 `answered`, `rejected recap`, `rejected recap`; 00:01/00:02 `default`; 00:42 `line`. `answered` maps to `response-valid` (transport/length/grounding passed), then the ordinary task path’s recap check rejected the text; its second rejection event is the attempt result, not another failed request. This rejection is deliberately terminal for uncached local generation that day, so restarts do not retry it. The later `line` is display, not proof of a new local request; the excerpt contains no later request. A synced accepted cache can still be shown, but the excerpt alone does not prove its origin. The temporary display label infers local ownership from any `response-valid` event, even one later rejected as a recap, so `line` versus `line from other device` is not reliable provenance in this case. This is a content rejection, not delayed midnight rollover. The initial diagnosis left policy unchanged; Can then authorized the regression review leading to the v2.97.7 fix described above. Missing poem: separately reproduced cooldown defect, BUG-121.
+**October 22 report / readout:** just after midnight, several checks/restarts left the default strip; by roughly 00:42 the proper line was present. About held a separate **Noticed** observation, not a daily **Today** line. The owner’s content-free readout: 00:00 `answered`, `rejected recap`, `rejected recap`; 00:01/00:02 `default`; 00:42 `line`. `answered` maps to `response-valid` (transport/length/grounding passed), then the ordinary task path’s recap check rejected the text; its second rejection event is the attempt result, not another failed request. This rejection is deliberately terminal for uncached local generation that day, so restarts do not retry it. The later `line` is display, not proof of a new local request; the excerpt contains no later request. A synced accepted cache can still be shown, but the excerpt alone does not prove its origin. The temporary display label infers local ownership from any `response-valid` event, even one later rejected as a recap, so `line` versus `line from other device` is not reliable provenance in this case. This is a content rejection, not delayed midnight rollover. The initial diagnosis left policy unchanged; the owner then authorized the regression review leading to the v2.97.7 fix described above. Missing poem: separately reproduced cooldown defect, BUG-121.
 
 **Follow-up (v2.95.4):** one same-reading shortening pass for otherwise grounded overlong replies, within the existing attempt and strict 30-word cap. Grounding is checked before repair and after it; recap/unsafe/still-long replies still withhold. No new repair after noon/day change. A legacy length-only terminal state can recover at a natural morning check under the three-attempt quota, then persists `lengthRepair:true` to prevent repeated resets. Existing dismissal, About recovery and epoch/cache-adoption fences remain. Synthetic regression proves the mechanism; live phone/desktop delivery and quality still need verification through real use.
 
@@ -1249,7 +1249,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ### Strip/About agreement — formerly BUG-120 (v2.97.2)
 
-**Report:** Can, 2026-10-18: the task-list strip showed the default count line while About's Today block held the full AI line at the same time — on the phone first, then seen on desktop. "That is weird — at the same time the nudge was ready in About."
+**Report:** The owner, 2026-10-18: the task-list strip showed the default count line while About's Today block held the full AI line at the same time — on the phone first, then seen on desktop. "That is weird — at the same time the nudge was ready in About."
 
 **Cause:** the two homes of today's line judged it by different rules. The strip (v2.39.1 guard, `day_nudge_done_count_<date>`) dropped the saved line as soon as *any* task was completed after it was written — locally or synced in — and fell back to the count line or a fresh request. About (kept by the v2.90.43 fix so the line would not vanish from storage) showed the saved line regardless. One completed task therefore split them for the rest of the morning. Reproduced with no AI call or delay: three tasks, a saved line, one completion → strip "2 tasks still here from yesterday", About the full line. The earlier five-second-deadline theory (the note under BUG-118) is a separate, real path: a late line lands in About while an undismissed fallback strip only upgraded on wake.
 
@@ -1259,13 +1259,13 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verify:** next mornings on phone and desktop: after completing tasks, the strip and About always show the same line (or the strip shows the count line only when About has none).
 
-**Verified (2026-11-19):** Can confirmed the morning strip and About show the same line. Delivery is met from Can's production backup (counts only): a morning line exists for every day Oct 19–Nov 18, 31 of 31.
+**Verified (2026-11-19):** The owner confirmed the morning strip and About show the same line. Delivery is met from the owner's production backup (counts only): a morning line exists for every day Oct 19–Nov 18, 31 of 31.
 
 ---
 
 ## BUG-116 — Enrichment arrows blink again on desktop PWA wake
 
-**Symptom:** Can, 2026-10-06: the task enrichment arrow blinked seemingly at random in the desktop PWA.
+**Symptom:** The owner, 2026-10-06: the task enrichment arrow blinked seemingly at random in the desktop PWA.
 
 **Root cause:** both ↩ email and ↗ web indicators retained `.agent-indicator-arrive` after their 1.4s CSS animation ended. `_onWake()` repaints `#main-app` by toggling its display immediately and at 0.5, 1.5, 3, 5, 8, and 12 seconds. Each toggle restarts that CSS animation, so existing context looks newly delivered. A browser probe reproduced both arrows becoming fully visible without hover or a new lookup; this dates to the August 30 arrival cue, before v2.93.19.
 
@@ -1275,15 +1275,15 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verification:** in the desktop PWA, let a newly found context arrow finish flashing, switch to another app, then return and watch for 12 seconds. Existing arrows should stay quiet; hovering still reveals them. A genuinely new result should flash once.
 
-**Verified by Can — 2026-10-22.**
+**Verified by the owner — 2026-10-22.**
 
 ---
 
 ## BUG-115 — Expired Gmail sign-in retried silently
 
-**Symptom:** Can, desktop PWA console, 2026-10-06: `/.netlify/functions/gmail-token: Failed to load resource: 400`. No red dot; Connections still showed Gmail as connected.
+**Symptom:** The owner, desktop PWA console, 2026-10-06: `/.netlify/functions/gmail-token: Failed to load resource: 400`. No red dot; Connections still showed Gmail as connected.
 
-**Root cause:** the only POST without a code is the refresh, so the 400 is Google's token endpoint refusing the saved refresh token — `invalid_grant` (revoked access, a password change, or the OAuth app still in *Testing* publishing status, where Google expires refresh tokens after 7 days). `gmail-token.js` passed the status through; `_gmailRefreshTokens()` returned `false` and every later Gmail lookup asked again, so the 400 repeated while the panel kept saying "Connected". The exact code on Can's install is inferred, not seen.
+**Root cause:** the only POST without a code is the refresh, so the 400 is Google's token endpoint refusing the saved refresh token — `invalid_grant` (revoked access, a password change, or the OAuth app still in *Testing* publishing status, where Google expires refresh tokens after 7 days). `gmail-token.js` passed the status through; `_gmailRefreshTokens()` returned `false` and every later Gmail lookup asked again, so the 400 repeated while the panel kept saying "Connected". The exact code on the owner's install is inferred, not seen.
 
 **Fix (v2.93.17):** `gmail-token` returns Google's `error` code and `error_description` separately. On `invalid_grant` / `unauthorized_client`, the client sets `gmail_token_expired`, reports once through the red dot ("Gmail sign-in expired — reconnect in Connections"), and `_gmailFetch` stops calling Google until reconnect. Connections shows **Gmail · Sign-in expired** with **Reconnect** and **Forget**; reconnect or Forget clears the flag. `gmail-test` pins it: two communication tasks → one token call, one report, Reconnect shown.
 
@@ -1291,13 +1291,13 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verification:** after deploy, reload the desktop app. If the sign-in is already gone: one red-dot note, and Connections → Gmail shows Reconnect; reconnecting stops the console 400.
 
-**Verified ✅ (Can, 2026-10-06).**
+**Verified ✅ (the owner, 2026-10-06).**
 
 ---
 
 ## BUG-114 — A waking "bad dream" comparison was kept as a dream
 
-**Symptom:** Can, desktop PWA, 2026-10-05, v2.93.12: "Work yesterday felt like a bad dream, I was drowning in emails" opened the dream sheet, kept *I was drowning in emails* as a dream, and wrote a reading. v2.92.1 had fixed exactly this case.
+**Symptom:** The owner, desktop PWA, 2026-10-05, v2.93.12: "Work yesterday felt like a bad dream, I was drowning in emails" opened the dream sheet, kept *I was drowning in emails* as a dream, and wrote a reading. v2.92.1 had fixed exactly this case.
 
 **Root cause:** the v2.93.3 BUG-110 hardening told Gemini that a dream account "can be a single plain sentence with no story, no feeling, and nothing strange", and that length and detail do not decide it. The exclusion for waking comparisons followed as a trailing clause; the allowance won.
 
@@ -1305,13 +1305,13 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Verification:** say the "felt like a bad dream" line again → Tasks or "Nothing came up", not Dream. Retell "I saw a dream last night…" → still Dream (BUG-110 must hold).
 
-**Verified ✅ (Can, phone, 2026-10-05, v2.93.13):** the "bad dream" line is not a dream; the plain one-sentence dream still is; "I dreamt I missed a flight… remind me to call mum today" gives the dream plus one task, "Call mum", with nothing from inside the dream.
+**Verified ✅ (the owner, phone, 2026-10-05, v2.93.13):** the "bad dream" line is not a dream; the plain one-sentence dream still is; "I dreamt I missed a flight… remind me to call mum today" gives the dream plus one task, "Call mum", with nothing from inside the dream.
 
 ---
 
 ## BUG-113 — Header and section labels darker than the page
 
-**Symptom:** Can, 2026-10-05: the "tabs" (top header, sticky section labels, Soon/Past headers) had a darker background than the app, clearly on mobile and slightly on desktop.
+**Symptom:** The owner, 2026-10-05: the "tabs" (top header, sticky section labels, Soon/Past headers) had a darker background than the app, clearly on mobile and slightly on desktop.
 
 **Root cause:** `body::before` laid a fixed fractal-noise texture over the whole page at z-index 0 (~1 level of lift: 15.8 vs 14.67 mean RGB). Every element painted with an opaque `var(--bg)` sat above it and showed the true `#0e0e10` — a darker strip. Mobile showed it most because the header is solid there since v2.92.3. The bands did use the tokens; the page did not render the token colour.
 
@@ -1323,7 +1323,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-112 — Memory could not reopen a saved dream on another device
 
-**Symptom:** Can's first kept dream was present in Dropbox and its summary reached desktop Memory, but **read** on a device with only the synced index showed a pointer to the Dropbox folder instead of the interpretation. The same happened on the capture device after the acknowledged local body was pruned.
+**Symptom:** The owner's first kept dream was present in Dropbox and its summary reached desktop Memory, but **read** on a device with only the synced index showed a pointer to the Dropbox folder instead of the interpretation. The same happened on the capture device after the acknowledged local body was pruned.
 
 **Cause:** `dreambank.js` intentionally removes raw retelling/reading from localStorage after upload, while `appMemory.dreams.index` stores only abstracted fields. Memory had no Dropbox download path; its **read** action only expanded that local/index row.
 
@@ -1335,7 +1335,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-111 — Task list scrolls behind the open dream sheet (mobile)
 
-**Symptom:** Can, 2026-10-04: with the dream result sheet open on mobile, swiping scrolled the task list behind it.
+**Symptom:** The owner, 2026-10-04: with the dream result sheet open on mobile, swiping scrolled the task list behind it.
 
 **Root cause:** `#meetingOverlay` makes the background `inert` for keyboard and assistive tech, but inert does not stop touch scrolling. A pan on the backdrop or the sheet's head/actions scrolled the document, and a pan inside `#meetingItems` past its end chained to the page.
 
@@ -1349,15 +1349,15 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-110 — A plain one-sentence dream came back as "Nothing came up" (mobile PWA)
 
-**Symptom:** Can, 2026-09-30, iPhone PWA, both v2.92.x and v2.93.0: said "I saw a dream last night, I saw a girl, she was 180 and 70kg" into the mic; the sheet said "Nothing came up". No red dot reported.
+**Symptom:** The owner, 2026-09-30, iPhone PWA, both v2.92.x and v2.93.0: said "I saw a dream last night, I saw a girl, she was 180 and 70kg" into the mic; the sheet said "Nothing came up". No red dot reported.
 
 **What can produce exactly that, and only that:** `meeting-extract` answered 200 with an empty result on three paths that look identical to "no dream, no tasks": (1) Gemini returned no text (blocked or empty candidate, `finishReason` never inspected), (2) its text was not bare JSON (only leading/trailing code fences were stripped, so any prose around the object failed `JSON.parse`), (3) the model judged the clip not a dream. The prompt framed every recording as "a live meeting" and defined a dream account by narration, so a flat single sentence with measurements and no story is the weakest case for (3). Which path fired is **not confirmed** — no Gemini key is available to the agent, and the phone reports nothing on these paths.
 
-**Hardening (v2.93.3):** Gemini now runs in JSON mode (`responseMimeType: 'application/json'`) and a failed parse falls back to the first `{…}` in the reply; the prompt states that a recording can be one person talking to their phone and that a dream account can be a single plain sentence with no story, feeling, or strangeness. Blocked/empty/unreadable replies now return a `note` (e.g. `empty: safety`, `unreadable reply`) and the client reports it through the red dot, so the next miss names its cause. `meeting-extract-unit-test` pins the three paths; `meeting-test` pins the report; `dream-live-test` gains Can's sentence as `plain-en` and a `--say="…"` mode that prints Gemini's raw answer for any phrase.
+**Hardening (v2.93.3):** Gemini now runs in JSON mode (`responseMimeType: 'application/json'`) and a failed parse falls back to the first `{…}` in the reply; the prompt states that a recording can be one person talking to their phone and that a dream account can be a single plain sentence with no story, feeling, or strangeness. Blocked/empty/unreadable replies now return a `note` (e.g. `empty: safety`, `unreadable reply`) and the client reports it through the red dot, so the next miss names its cause. `meeting-extract-unit-test` pins the three paths; `meeting-test` pins the report; `dream-live-test` gains the owner's sentence as `plain-en` and a `--say="…"` mode that prints Gemini's raw answer for any phrase.
 
 **Desktop result (2026-10-05, v2.93.12):** detected as a dream with a reading and "Kept in your Dropbox".
 
-**Verified ✅ (Can, phone, 2026-10-05, v2.93.13):** "I saw a dream last night. I saw a girl, she was 180 and 70 kilos." opens the dream sheet with a reading. The exact failing path on the old build was never isolated (no live key available to the agent); JSON mode, the prompt change, and the empty-reply notes together resolved it, and the notes remain to name any future miss.
+**Verified ✅ (the owner, phone, 2026-10-05, v2.93.13):** "I saw a dream last night. I saw a girl, she was 180 and 70 kilos." opens the dream sheet with a reading. The exact failing path on the old build was never isolated (no live key available to the agent); JSON mode, the prompt change, and the empty-reply notes together resolved it, and the notes remain to name any future miss.
 
 **To confirm the cause:** `GEMINI_API_KEY=… node scripts/dream-live-test.mjs --say="I saw a dream last night. I saw a girl, she was 180 and 70 kilos."` on the old prompt (git stash-free: check out `cf825d3d` in a worktree) vs this one; then retell it on the phone. A red dot with a reason = path 1 or 2; a dream sheet = fixed; "Nothing came up" with no dot = the model still judges it not a dream.
 
@@ -1365,7 +1365,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-109 — List bobs while the morning strip is showing (desktop PWA)
 
-**Symptom:** Can, with a screen recording, 2026-09-30: with the morning nudge on screen, the task list jumped up ~17px and eased back several times after the PWA window regained focus. Frame analysis matched the wake repaint schedule (jumps at 0.33s, 0.80s, 1.80s, 3.30s).
+**Symptom:** The owner, with a screen recording, 2026-09-30: with the morning nudge on screen, the task list jumped up ~17px and eased back several times after the PWA window regained focus. Frame analysis matched the wake repaint schedule (jumps at 0.33s, 0.80s, 1.80s, 3.30s).
 
 **Root cause:** `window.focus` runs `_onWake`, whose `_forceRepaint` toggles `#main-app` `display` about nine times over 12s (BUG-004/056/071). A display toggle restarts CSS animations from keyframe 0. The strip's `nudgeOpen` (a one-shot CSS animation collapsing padding/margin/max-height, added after the BUG-028 WAAPI rule) replayed on every pass, and the list moved with it.
 
@@ -1377,7 +1377,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-108 — Neighbouring task looks highlighted after a mobile drag
 
-**Symptom:** Can, 2026-09-27: dragging a task on mobile sometimes left another task looking highlighted; intermittent.
+**Symptom:** The owner, 2026-09-27: dragging a task on mobile sometimes left another task looking highlighted; intermittent.
 
 **Root cause:** touch has no real hover, but mobile browsers apply `:hover` to the last element hit-tested under the finger and keep it there. During a drag reorder rows slide under the finger, so a neighbour could keep `:hover` — its left drag-cue line, surface background and border stayed painted. Several row `:hover` rules (task/habit rows, the drag cue, Soon/Past fades, delete and session-count reveals, the pull button) sat outside `@media (hover: hover)`. Same class as BUG-093.
 
@@ -1397,7 +1397,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-104 — Web enrichment (↗) always came back empty
 
-**Status:** ✅ v2.90.53 — verified by Can, 2026-09-27.
+**Status:** ✅ v2.90.53 — verified by the owner, 2026-09-27.
 
 **Symptom:** No ↗ indicator or focus card for any task since mid-September.
 
@@ -1409,7 +1409,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 ## BUG-103 — Yesterday’s dismissal hides today’s nudge
 
-**Status:** ✅ v2.90.54 — verified by Can, 2026-10-05: the next morning's line appeared on the other device after a dismissal the day before.
+**Status:** ✅ v2.90.54 — verified by the owner, 2026-10-05: the next morning's line appeared on the other device after a dismissal the day before.
 
 **Symptom:** A new daily nudge failed to appear on the task list after midnight, even with open tasks and a line visible in About.
 
@@ -1461,7 +1461,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Follow-up fix (v2.90.44):** new-day cleanup retains a dismissal dated today and clears only older/invalid dates. The browser regression runs the real first-open pull → cleanup → backup sequence with mocked Dropbox and checks the local flag, hidden prompt, and upload payload. A separate test confirms yesterday's dismissal still clears. Targeted suites passed; the full gate recorded an unrelated focus-mode accessibility flake.
 
-**Verified ✅ (Can, 2026-10-06).**
+**Verified ✅ (the owner, 2026-10-06).**
 
 ---
 
@@ -1517,7 +1517,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Status:** ✅ v2.81.5 — verified 2026-09-07
 
-**Symptom:** A bubble appears above the add-task bar showing previously typed text. Reported by Can with a screenshot: *"there is a strange tooltip on top of the task input bar what is this, never seen it."* It is Chrome's own form-autofill suggestion list — it renders *above* the field because the add bar is pinned to the bottom of the viewport, which is why it does not look like the usual dropdown. It only appears once the browser has stored entries for that field and the typed prefix matches, which is why it had not been seen before.
+**Symptom:** A bubble appears above the add-task bar showing previously typed text. Reported by the owner with a screenshot: *"there is a strange tooltip on top of the task input bar what is this, never seen it."* It is Chrome's own form-autofill suggestion list — it renders *above* the field because the add bar is pinned to the bottom of the viewport, which is why it does not look like the usual dropdown. It only appears once the browser has stored entries for that field and the typed prefix matches, which is why it had not been seen before.
 
 **Root cause:** `#newTask` (index.html:4316), `#habitInput` (4141) and `#aiNlInput` (4392) carry no `autocomplete` attribute, so the browser stores and re-offers their values. The convention already exists in the codebase and is applied to the credential and name fields — `#meetingNamePromptInput` (4360), the dynamically rendered API-key inputs (`connections.js:616`) and `#meetingNameInput` (`meeting.js:64`) all set `autocomplete="off"`. The three fields that carry the user's *content* were simply missed.
 
@@ -1533,7 +1533,7 @@ Consolidated with BUG-118 at Can’s request, 2026-10-22. The strip/About agreem
 
 **Status:** ✅ Verified v2.80.6 via accepted iOS Simulator reproduction 2026-09-04
 
-**Symptom:** After triage completes, the "All sorted" screen shows the reflection prompt — either the one-time opt-in ("Remember how days felt?" with *Remember* / *Not for me*) or the feeling picker. An "Undo" button sits directly beneath those choices, reading as a third, quieter option in the same group. Reported by Can: *"i see undo, what does it undo? i am not sure if that is what i expect to see as a cta at these context."*
+**Symptom:** After triage completes, the "All sorted" screen shows the reflection prompt — either the one-time opt-in ("Remember how days felt?" with *Remember* / *Not for me*) or the feeling picker. An "Undo" button sits directly beneath those choices, reading as a third, quieter option in the same group. Reported by the owner: *"i see undo, what does it undo? i am not sure if that is what i expect to see as a cta at these context."*
 
 **Root cause:** `#triageUndoBtn` is shown when triage completes (`triage.js:455`) and only hidden once a feeling is selected (`reflections.js:202`), so it stays on screen through the whole reflection step — a step it has nothing to do with. Its label is the bare word "Undo" with no scope, while `triageUndo()` restores a full pre-triage snapshot: `manualTasks`, `doneIds`, `soonTasks`, `pastTasks` and the checked/unchecked id lists, then clears the dismissed flag, re-renders and pushes a Dropbox backup.
 
@@ -1541,7 +1541,7 @@ The combination is what makes it a real defect rather than a wording nit: the mi
 
 **Fix (v2.80.6):** Label changed to "Undo sorting" so the scope is explicit. Deliberately *not* hidden during the reflection step: the reflection appears immediately after triage, so those seconds are the main window in which a user would notice they mis-sorted. Removing the escape hatch to fix the ambiguity would trade one problem for another. Naming the scope fixes the reading without closing the exit.
 
-**Verified:** The exact three-task completion flow passed in Mobile Safari 26.3 on an iPhone 17e simulator: the completion overlay remained visible and the control read “Undo sorting”. Can accepted the simulator result as sufficient verification on 2026-09-04.
+**Verified:** The exact three-task completion flow passed in Mobile Safari 26.3 on an iPhone 17e simulator: the completion overlay remained visible and the control read “Undo sorting”. The owner accepted the simulator result as sufficient verification on 2026-09-04.
 
 ---
 
@@ -1555,7 +1555,7 @@ The combination is what makes it a real defect rather than a wording nit: the mi
 
 **Fix (v2.80.4):** Both hover rules wrapped in `@media (hover: hover)`. On mobile, indicators are only visible during the arrive animation (on first enrichment) and inside focus mode.
 
-**Verified:** Mobile Safari 26.3 on an iPhone 17e simulator rendered both indicators at opacity 0 after a synthesized tap in a non-hover touch environment. Can accepted the simulator result as sufficient verification on 2026-09-04.
+**Verified:** Mobile Safari 26.3 on an iPhone 17e simulator rendered both indicators at opacity 0 after a synthesized tap in a non-hover touch environment. The owner accepted the simulator result as sufficient verification on 2026-09-04.
 
 ---
 
@@ -1569,7 +1569,7 @@ The combination is what makes it a real defect rather than a wording nit: the mi
 
 **Fix (v2.80.3):** Age-bucket opacity rules moved global (applied on both platforms). Only the `:hover` restore (0.85) stays inside `@media (hover: hover)` — touch devices have no `:hover` rule to misfire.
 
-**Verified:** Mobile Safari 26.3 on an iPhone 17e simulator assigned an eight-day-old task the `old` bucket and computed opacity `0.35`. Can accepted the simulator result as sufficient verification on 2026-09-04.
+**Verified:** Mobile Safari 26.3 on an iPhone 17e simulator assigned an eight-day-old task the `old` bucket and computed opacity `0.35`. The owner accepted the simulator result as sufficient verification on 2026-09-04.
 
 ---
 
@@ -1582,15 +1582,15 @@ The combination is what makes it a real defect rather than a wording nit: the mi
 
 **Root cause:** The function required `process.env.ANTHROPIC_API_KEY`, while the user's Claude key lives client-side in Connections. It rejected the request before parsing the body, so the key could never reach the function.
 
-**Fix:** Parse the body first and resolve the key as the server environment value or the sanitized client key. The client includes `_aiGetKey('claude')`; absence of both keys is a clear 400 rather than an internal 500. Verified by Can after v2.77.7. The provider/function contract now has dedicated non-live coverage in `task-enrich-test.mjs`.
+**Fix:** Parse the body first and resolve the key as the server environment value or the sanitized client key. The client includes `_aiGetKey('claude')`; absence of both keys is a clear 400 rather than an internal 500. Verified by the owner after v2.77.7. The provider/function contract now has dedicated non-live coverage in `task-enrich-test.mjs`.
 
 ---
 
 ## BUG-089 — "Open in Mail" opens the browser before the native Mail app
 
-**Status:** ✅ v2.81.5 — verified by Can, 2026-10-06
+**Status:** ✅ v2.81.5 — verified by the owner, 2026-10-06
 
-**Symptom:** Tapping "Open in Mail ↗" opens Chrome first, which then hands off to the mail client. Can, 2026-09-02: *"first opened chrome then opened the mail client app, with an email draft"*, with `mailto:notifications%40kry.se?subject=…` visible in Chrome's address bar.
+**Symptom:** Tapping "Open in Mail ↗" opens Chrome first, which then hands off to the mail client. The owner, 2026-09-02: *"first opened chrome then opened the mail client app, with an email draft"*, with `mailto:notifications%40kry.se?subject=…` visible in Chrome's address bar.
 
 **Root cause:** the v2.77.6 attempt added `target="_blank"` on the reasoning that it would let the PWA shell delegate to the OS Mail handler. It does the opposite: `_blank` requests a new *browsing context*, so a browser is opened by definition; the browser then sees a scheme it cannot render and forwards it to Mail. That is the two-step hop.
 
@@ -1606,7 +1606,7 @@ Two adjacent defects fixed in the same place:
 
 **Pre-verification caveat:** if an iOS standalone PWA routes all outbound navigation through the default browser regardless of scheme, the hop may persist and would be a platform constraint rather than an app defect. `target="_blank"` guaranteed it, so removing it can only improve matters — but only a real device settles whether it is now direct.
 
-**Verified ✅ (Can, 2026-10-06).**
+**Verified ✅ (the owner, 2026-10-06).**
 
 ---
 
@@ -1636,7 +1636,7 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.77.2):** Segment both old and new values into Unicode grapheme clusters with `Intl.Segmenter`, use those arrays for insertion/bulk math and mirror spans, and retain `Array.from(text)` as a surrogate-safe fallback. The native input, IME path, task value, storage, and sync formats are unchanged.
 
-**Verified:** Desktop Safari 26.6 preserved complex emoji through entry, persistence, and rendering. Mobile Safari 26.3 on an iPhone 17e simulator also preserved `😀`, `👍🏽`, `🇸🇪`, and `👨‍👩‍👧‍👦` through a WebKit input event, storage, and the animated mirror. Can accepted the simulator result as sufficient verification on 2026-09-04.
+**Verified:** Desktop Safari 26.6 preserved complex emoji through entry, persistence, and rendering. Mobile Safari 26.3 on an iPhone 17e simulator also preserved `😀`, `👍🏽`, `🇸🇪`, and `👨‍👩‍👧‍👦` through a WebKit input event, storage, and the animated mirror. The owner accepted the simulator result as sufficient verification on 2026-09-04.
 
 ---
 
@@ -1701,13 +1701,13 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.77.10):** Added `if (el.classList.contains('focusing')) return;` guard to the display-toggle IIFE. When the compositor is already engaged for focus mode, the `soonSection` flash risk is negligible; skipping the toggle prevents the regression.
 
-**Verified:** Two consecutive Past → Soon revives passed in Mobile Safari 26.3 on an iPhone 17e simulator; after each, `#main-app` remained displayed at opacity 1, non-inert, and the task input accepted interaction. Can accepted the simulator result as sufficient verification on 2026-09-04.
+**Verified:** Two consecutive Past → Soon revives passed in Mobile Safari 26.3 on an iPhone 17e simulator; after each, `#main-app` remained displayed at opacity 1, non-inert, and the task input accepted interaction. The owner accepted the simulator result as sufficient verification on 2026-09-04.
 
 ---
 
 ## BUG-082 — Post-triage done counter shows 0 after same-day triage
 
-**Status:** ✅ Verified fixed (v2.71.34; verified 2026-08-25 by Can on real device)
+**Status:** ✅ Verified fixed (v2.71.34; verified 2026-08-25 by the owner on real device)
 **Introduced:** unknown
 **File:** `assets/about.js`
 
@@ -1717,7 +1717,7 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.71.34):** Both graph bar (line 229) and Flow % (line 185) now call `_doneTodayCount()` — a timestamp-based counter in `dropbox.js` that reads the check/uncheck log in localStorage, survives task clearing because it never relies on `doneIds` or `manualTasks`.
 
-**Verified fixed:** ✅ 2026-08-25 (Can, real device)
+**Verified fixed:** ✅ 2026-08-25 (the owner, real device)
 
 ---
 
@@ -1747,7 +1747,7 @@ Two adjacent defects fixed in the same place:
 
 ## BUG-076 — Splash exit leaves `O` / `AY` visible
 
-**Status:** ✅ Verified fixed (v2.65.3; verified 2026-08-20 by Can on real device)
+**Status:** ✅ Verified fixed (v2.65.3; verified 2026-08-20 by the owner on real device)
 **Introduced:** v2.64.24 (per-letter WAAPI exit)
 **Files:** `index.html`, `assets/splash.js`, `scripts/splash-test.mjs`
 
@@ -1757,13 +1757,13 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.65.3):** Static `#splash-word-to` and `#splash-word-day` wrappers now own one animation each. `_fade()` persists `style.opacity = '0'` beneath the animation, preventing a lost fill state from revealing content. Individual letter spans own no animations.
 
-**Verified fixed:** ✅ 2026-08-20 (Can, real device)
+**Verified fixed:** ✅ 2026-08-20 (the owner, real device)
 
 ---
 
 ## BUG-075 — Tagged-task shimmer flashes when hover overlaps arrival
 
-**Status:** ✅ Verified fixed (v2.64.20; verified 2026-08-15 by Can on real device)
+**Status:** ✅ Verified fixed (v2.64.20; verified 2026-08-15 by the owner on real device)
 
 **Symptom:** Adding a task in `tag: task` format could show a short, differently timed flash instead of the established two-pass shimmer. Hovering tags could also look inconsistent immediately after insertion.
 
@@ -1771,13 +1771,13 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.64.20):** One exclusive tag-shimmer state owns pending, arrival, and interaction phases. Arrival reserves the state synchronously before observer delivery, so hover cannot interrupt it. Both animation classes share the exact same gradient declaration; only their intentional timing differs. The smoke test recreates the overlapping mouseenter and verifies priority, cleanup, and colour parity.
 
-**Verified fixed:** ✅ 2026-08-15 (Can, real device)
+**Verified fixed:** ✅ 2026-08-15 (the owner, real device)
 
 ---
 
 ## BUG-074 — Shared poem link crashes in Netlify Edge Function
 
-**Status:** ✅ Verified fixed (v2.64.12; verified 2026-08-15 by Can on production)
+**Status:** ✅ Verified fixed (v2.64.12; verified 2026-08-15 by the owner on production)
 
 **Symptom:** Opening a shared URL such as `/poem.html?date=2026-08-12` returned Netlify's “This edge function has crashed” page with HTTP 500. The static poem page never loaded.
 
@@ -1785,13 +1785,13 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.64.12):** Extract through the actual declaration regardless of leading comments, evaluate the array as a parenthesized expression, require an OK asset response and an array result, and guard `poemForDate()` against non-arrays. Strip stale byte-length/encoding headers after rewriting HTML. The smoke test runs the handler against the real corpus and separately proves malformed input serves the static fallback.
 
-**Verified fixed:** ✅ 2026-08-15 (Can, production)
+**Verified fixed:** ✅ 2026-08-15 (the owner, production)
 
 ---
 
 ## BUG-073 — Focus Ask refers to lateness without a time value
 
-**Status:** ✅ Verified fixed (v2.64.9; verified 2026-08-15 by Can on real device)
+**Status:** ✅ Verified fixed (v2.64.9; verified 2026-08-15 by the owner on real device)
 
 **Symptom:** A late-night Focus Companion question could say “this late” without naming what time it was, making the observation feel incomplete.
 
@@ -1799,13 +1799,13 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.64.9):** The payload includes the device-local hour and minute alongside the broad period. The prompt requires that exact value whenever it refers to time, while leaving the model free to omit time when another signal is more useful.
 
-**Verified fixed:** ✅ 2026-08-15 (Can, real device)
+**Verified fixed:** ✅ 2026-08-15 (the owner, real device)
 
 ---
 
 ## BUG-072 — Triage flow never completes after "Let go" is tapped
 
-**Status:** ✅ Verified fixed (v2.61.6; verified 2026-08-20 by Can on real device)
+**Status:** ✅ Verified fixed (v2.61.6; verified 2026-08-20 by the owner on real device)
 **File:** `index.html` — `triageShowReason`, `renderTriageList`
 
 **Symptom:** After making all triage decisions including "Let go" on one or more tasks, the completion screen never appeared. The overlay stayed open with decided tasks showing badges.
@@ -1814,7 +1814,7 @@ Two adjacent defects fixed in the same place:
 
 **Fix (v2.61.6):** `triageShowReason(id)` now commits `triageDecisions[id] = 'letgo'` immediately and calls `triageApplyAll()` or `renderTriageList()` via the normal path. `renderTriageList()` injects reason chips inline for any letgo task awaiting a reason.
 
-**Verified fixed:** ✅ 2026-08-20 (Can, real device)
+**Verified fixed:** ✅ 2026-08-20 (the owner, real device)
 
 ---
 
@@ -1839,7 +1839,7 @@ Two adjacent defects fixed in the same place:
 
 ## BUG-070 — Undo toast reason chips unclickable on narrow screens
 
-**Status:** ✅ Verified fixed (v2.61.4; verified 2026-08-15 by Can on real device)
+**Status:** ✅ Verified fixed (v2.61.4; verified 2026-08-15 by the owner on real device)
 
 **Symptom:** After deleting a task, the undo toast appeared with four reason chips (not relevant, no energy, lost interest, replaced), but only the Undo button was tappable. The chips were unreachable.
 
@@ -1851,7 +1851,7 @@ Two adjacent defects fixed in the same place:
 
 **Fix 2 (v2.61.4):** `_recordDeleteReason(reason, btn)` highlights the selected chip, dims the other chips, and auto-dismisses the toast after 800ms.
 
-**Verified fixed:** ✅ 2026-08-15 (Can, real device)
+**Verified fixed:** ✅ 2026-08-15 (the owner, real device)
 
 ---
 
@@ -1883,7 +1883,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Status:** ✅ Verified fixed (v2.44.1)
 
-**Symptom:** A task that was mid-list and centered during a focus session appears at the very top of the viewport (almost out of view) once focus closes. Can: "when i came back when focus was over, the task moved to the top of the view, and almost out of viewport on the scroll list."
+**Symptom:** A task that was mid-list and centered during a focus session appears at the very top of the viewport (almost out of view) once focus closes. The owner: "when i came back when focus was over, the task moved to the top of the view, and almost out of viewport on the scroll list."
 
 **Root cause:** Focus mode locks scroll by setting `position:fixed; top:-${scrollY}px` on `body`, saving `scrollY` at lock time. While focus is active, `visibilitychange` on tab return fires `syncDropbox()` → `mergeRemoteData()` → `renderManual()`, which rebuilds the task list. If `renderManual()` reorders tasks (e.g. the focused task's `lastActive` was just updated to `Date.now()`, moving it toward the top), the task's document offset changes. On close, `closeUI` restores `scrollY` correctly — but the task is now at a different offset in the rebuilt DOM. At the original `scrollY`, the task now sits near the top edge rather than at center.
 
@@ -1895,7 +1895,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Status:** ✅ Verified fixed (v2.43.8)
 
-**Symptom:** Can worked a focus session on desktop PWA; opened mobile PWA later the same day; focus minutes showed 0.
+**Symptom:** The owner worked a focus session on desktop PWA; opened mobile PWA later the same day; focus minutes showed 0.
 
 **Root cause:** `mergeRemoteData()` adopted the remote `stat_focus_mins_today` but never wrote `stat_focus_mins_date` with it. `applyNewDayCleanup()` runs *after* the Dropbox restore by explicit design (`init()` — "so we always clean the freshest data"), so it read a stale date, concluded the just-merged minutes were yesterday's, wrote them into `today_daily_history` as yesterday's entry, and zeroed today's counter. Two harms from one omission.
 
@@ -1909,7 +1909,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 ## BUG-065: Focus mode re-opens itself after you leave it; timer torn loose on fast switch
 
-**Symptom:** Can's report — switching focus between tasks quickly breaks things; focus comes back to a task after leaving it; "focus component leftovers stay on the screen." Suspected sync.
+**Symptom:** The owner's report — switching focus between tasks quickly breaks things; focus comes back to a task after leaving it; "focus component leftovers stay on the screen." Suspected sync.
 
 **Investigation (reproduced before any edit):** Not Dropbox sync and not the Trello focus map — but the 7-second sync tick was the trigger, since it drives `renderTrello()`/`renderManual()`.
 
@@ -1921,7 +1921,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Lesson:** v2.43.0 added a persisted key and a restore path, but did not audit who *clears* the key. The clearing was gated behind a flag that every real exit path sets to false — so the feature worked only on the one path that was tested (session completes).
 
-**Verified fixed:** ✅ 2026-07-31 (Can, real device) — same day as the regression shipped.
+**Verified fixed:** ✅ 2026-07-31 (the owner, real device) — same day as the regression shipped.
 
 ---
 
@@ -1929,7 +1929,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Status:** ✅ Verified fixed (v2.43.6)
 
-**Symptom:** An aged Trello card brightens after a focus session, but is dimmed again the next day — and at a heavier tier than before the work. Can: "it feels like it might be broken... not sure to which level."
+**Symptom:** An aged Trello card brightens after a focus session, but is dimmed again the next day — and at a heavier tier than before the work. The owner: "it feels like it might be broken... not sure to which level."
 
 **Root cause:** The two task types un-aged by different mechanisms. A manual task's basis is `task.lastActive || created`, and focus sets `lastActive = Date.now()` — the basis genuinely moves. A Trello card's basis is `_getTrelloFirstSeen()[id]`, which never moves; instead `taskHTML()` carried a display override (`if (focusCount > 0) ageDays = 0`) fed by `today_trello_focus` — a map wiped every midnight. Focus was a 24-hour cosmetic mask, not an age reset.
 
@@ -1939,7 +1939,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 ## BUG-063: Focus sessions completing just after midnight are not recorded
 
-**Symptom:** Can's report — focus time completed shortly after midnight "does not record till 1am." A pomodoro finished in the minutes after the day rolled over showed no focus minutes at all.
+**Symptom:** The owner's report — focus time completed shortly after midnight "does not record till 1am." A pomodoro finished in the minutes after the day rolled over showed no focus minutes at all.
 
 **Root cause:** A race between the focus-completion write and the daily reset, both driven by the same 7-second ticker. `completeFor()` (or `_trackFocusTime()`) would add 25 minutes to `stat_focus_mins_today`; then, within the same ticker window, `applyNewDayCleanup()` would fire, snapshot the running total as *yesterday's* focus for the history entry, and reset the counter to 0 — discarding the session that had just landed. The window was small but real, and it caught exactly the sessions that straddled the boundary.
 
@@ -1950,7 +1950,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Related:** the shared recording path was later factored into `_recordFocusComplete()` (v2.43.0) specifically to avoid duplicating this day-boundary guard across call sites.
 
-**Verified fixed:** ✅ 2026-07-31 (Can, real device)
+**Verified fixed:** ✅ 2026-07-31 (the owner, real device)
 
 ---
 
@@ -1960,7 +1960,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 **Symptom:** Poem share (`_shareDailyPoem()`, `navigator.share()`) opens the OS/browser share sheet many pixels away from where the user actually clicked — reported across every trigger structure tried during the poem-share feature's iteration (v2.40.0 button, v2.40.4 corner overlay, v2.40.6/v2.40.7 whole-poem click target), with no change in position across any of them.
 
-**Investigation:** v2.40.7 hypothesized the popover anchors to `document.activeElement` rather than literal cursor coordinates, and added a `.focus()` call on the small corner label immediately before invoking `navigator.share()`, to bias the anchor toward a small predictable element instead of the whole poem's bounding box. Can's direct real-device test after that fix: "share sheet pop up is behaving exactly like before fix. nothing looks changed." Falsified.
+**Investigation:** v2.40.7 hypothesized the popover anchors to `document.activeElement` rather than literal cursor coordinates, and added a `.focus()` call on the small corner label immediately before invoking `navigator.share()`, to bias the anchor toward a small predictable element instead of the whole poem's bounding box. The owner's direct real-device test after that fix: "share sheet pop up is behaving exactly like before fix. nothing looks changed." Falsified.
 
 **Root cause:** Outside our control — `navigator.share()`'s spec gives web pages no API to influence the popover's on-screen position; it's entirely rendered and positioned by the browser/OS. The fact that its position hasn't moved across several structurally very different DOM approaches is strong evidence this is fixed OS/browser chrome behavior. The disproven `.focus()` call and its `tabindex="-1"` were removed (v2.40.8). Revisit only if a future browser API offers real position control.
 
@@ -1982,7 +1982,7 @@ Accepted edge case: affects a small minority of users, and only in the link prev
 
 ## BUG-060: Completed Trello card reappears as active — persists through normal daily sync
 
-**Symptom:** Can connected TODAY on a new desktop PWA; an old Trello task — already completed in TODAY, with a due date well in the past — showed up on the list as if still active.
+**Symptom:** The owner connected TODAY on a new desktop PWA; an old Trello task — already completed in TODAY, with a due date well in the past — showed up on the list as if still active.
 
 **Root cause:** `loadTrello()` fires from `init()` (`index.html:5269`), which runs before the Dropbox restore lands. On a genuinely fresh device, `doneIds` (`index.html:3900`) is still an empty `Set` at that moment — nothing has restored `today_checked_ids` yet. The Trello fetch's own done-filter (`assets/trello.js`) checks `doneIds.has(id)`, finds nothing, and the overdue card passes the "overdue, not done → show" branch. It gets cached to `today_trello_cache` and rendered as active.
 
@@ -1994,13 +1994,13 @@ Same bug class as `checkTriageBar()`/`checkDayNudge()` needing a post-merge re-c
 
 **Verify (v2.37.7):** On a device where a Trello task was completed in TODAY (but never archived on the actual Trello board) and has a due date in the past, do a fresh PWA install / fresh Dropbox+Trello connect on a new device. The card should not appear, even momentarily.
 
-**Still persisting after v2.37.7 (Can's report, 2026-07-28):** the fix only covered the cold-start load path. Traced `syncAll()`'s 7s ticker end to end: `syncTrello()` only re-fetches Trello when `dateLastActivity` changes, which — per the root cause above — never happens for a task only ever completed inside TODAY. So the periodic `syncDropbox()` merge (`index.html:8947`, the `fromSync` branch) is the *only* thing that ever learns about the completion during normal use, and nothing else in the tick re-filters `trelloTasks` against the corrected `doneIds` afterward — `mergeRemoteData()` never touches `trelloTasks` at all, and the unconditional per-tick `renderTrello()` just repaints whatever's already in memory. So the phantom card could resurface any time another device completed a Trello-linked task and this device's next sync tick merged that completion — ordinary daily use, not just a one-time fresh install. Separately, the manual "Restore from Dropbox" branch (`index.html:~8951` on) doesn't call `mergeRemoteData()` at all — it wholesale-overwrites `doneIds` directly — so it never had the reconcile call either.
+**Still persisting after v2.37.7 (the owner's report, 2026-07-28):** the fix only covered the cold-start load path. Traced `syncAll()`'s 7s ticker end to end: `syncTrello()` only re-fetches Trello when `dateLastActivity` changes, which — per the root cause above — never happens for a task only ever completed inside TODAY. So the periodic `syncDropbox()` merge (`index.html:8947`, the `fromSync` branch) is the *only* thing that ever learns about the completion during normal use, and nothing else in the tick re-filters `trelloTasks` against the corrected `doneIds` afterward — `mergeRemoteData()` never touches `trelloTasks` at all, and the unconditional per-tick `renderTrello()` just repaints whatever's already in memory. So the phantom card could resurface any time another device completed a Trello-linked task and this device's next sync tick merged that completion — ordinary daily use, not just a one-time fresh install. Separately, the manual "Restore from Dropbox" branch (`index.html:~8951` on) doesn't call `mergeRemoteData()` at all — it wholesale-overwrites `doneIds` directly — so it never had the reconcile call either.
 
 **Fix, extended (v2.40.1):** verified `mergeRemoteData()` is fully synchronous end to end (no `await` anywhere inside it) before concluding it was safe to call `_reconcileTrelloAfterMerge()` immediately after any call to it — `doneIds` and `today_checked_ids` are both guaranteed correct and written before the function returns, no race window. Added the call to two more sites: `syncDropbox()`'s `fromSync` branch (`index.html:8947`) and the manual restore branch (`index.html:~8965`). Deliberately did NOT add it to the `online` reconnect handler (`index.html:9345`) — traced that path and found it already self-corrects via its own existing unconditional `loadTrello()` call a few lines later, which reads `doneIds` live after the merge has already finished; a reconcile call there would only remove a few hundred milliseconds of stale flicker, not fix a persistence bug.
 
 **Verify (v2.40.1):** with two devices sharing a Trello-linked task, complete it on device A; on device B (already open, not freshly installed), wait for the next sync tick (~7s) rather than reloading. The card should disappear from device B without a manual refresh or page reload.
 
-**Confirmed fixed (2026-07-29):** Can verified — a Trello-linked task completed on one device correctly disappeared on a second, already-open device without a manual refresh.
+**Confirmed fixed (2026-07-29):** The owner verified — a Trello-linked task completed on one device correctly disappeared on a second, already-open device without a manual refresh.
 
 ---
 
@@ -2361,7 +2361,7 @@ The `window.load` path is unaffected — it pulls Dropbox first, then calls `app
 
 **Sixth pass (v2.18.18):** Rise itself abrupt/stuttery — `translateY(0.12em)` over easeOutExpo did 90% travel in 120ms, then ~1px pixel-snap tail. **Fix:** gentler easeOutQuint inlined `cubic-bezier(0.22,1,0.36,1)`, distance `0.12em→0.18em`, duration `.4s→.55s`, stagger `.04s→.07s`.
 
-**Seventh pass — final fix (v2.18.27):** "letters coming up from bottom" persisted. Approach structurally unwinnable: CSS `transform` animation on iOS/WebKit promotes each `.l` to its own compositing layer at animation start → glyph re-raster mid-motion (the exact problem every pass was fighting). Also the v2.17.133 warm paint showed the logo fully opaque at the lowered position for ~2 frames — visible flash. **Fix (per Can's direction):** per-letter rise deleted entirely. `#splash-logo` base: `visibility:hidden; opacity:0`. Animated path: flip visibility, commit baseline, fade whole logo to 1 over `.5s var(--ease-out)` — one unit, one layer, one raster. Ceiling path: static reveal. Fonts gate + 2000ms ceiling + `_splashStarted` guard unchanged.
+**Seventh pass — final fix (v2.18.27):** "letters coming up from bottom" persisted. Approach structurally unwinnable: CSS `transform` animation on iOS/WebKit promotes each `.l` to its own compositing layer at animation start → glyph re-raster mid-motion (the exact problem every pass was fighting). Also the v2.17.133 warm paint showed the logo fully opaque at the lowered position for ~2 frames — visible flash. **Fix (per the owner's direction):** per-letter rise deleted entirely. `#splash-logo` base: `visibility:hidden; opacity:0`. Animated path: flip visibility, commit baseline, fade whole logo to 1 over `.5s var(--ease-out)` — one unit, one layer, one raster. Ceiling path: static reveal. Fonts gate + 2000ms ceiling + `_splashStarted` guard unchanged.
 
 **Motion.md rule added:** never use per-letter CSS transform animations on text — the animation itself promotes each element to a compositing layer and forces a re-raster mid-motion on iOS/WebKit.
 
@@ -2381,7 +2381,7 @@ The `window.load` path is unaffected — it pulls Dropbox first, then calls `app
 
 **Verified:** Force-showed dot in desktop Chrome with 47px safe-area-inset injected via CSS override — dot rendered at top: 55px, fully clear of the status bar. Confirmed no active errors on the app (dot hidden = no errors, expected healthy state).
 
-**Verified fixed:** ✅ (Can, Jun 2026)
+**Verified fixed:** ✅ (the owner, Jun 2026)
 
 ---
 
@@ -2397,9 +2397,9 @@ The `window.load` path is unaffected — it pulls Dropbox first, then calls `app
 
 **Fix (v2.17.71/72):** Replaced `checkDraw` (stroke-dashoffset) with `checkPop` (`transform: scale + opacity` on the svg element). Both properties are compositor-animatable — they run on the GPU thread entirely separate from JS/JIT. Also added a 2s idle canvas pre-warm (`clearRect(0,0,1,1)`) in `init()` to trigger Metal compilation before the first tap.
 
-**Verified fixed:** ✅ (Can, Jun 2026) — iOS warmup lag gone. Rapid back-to-back desktop checks improved but can still skip in extreme cases (edge case, low priority).
+**Verified fixed:** ✅ (the owner, Jun 2026) — iOS warmup lag gone. Rapid back-to-back desktop checks improved but can still skip in extreme cases (edge case, low priority).
 
-**Re-opened Jun 2026:** Can reported checkmark still janky and slow for first ~20s on iOS cold start. WAAPI animation itself was correct; two remaining warm-up gaps were found:
+**Re-opened Jun 2026:** The owner reported checkmark still janky and slow for first ~20s on iOS cold start. WAAPI animation itself was correct; two remaining warm-up gaps were found:
 
 **Root cause C — incomplete Metal pre-warm:** `clearRect(0,0,1,1)` only warms the basic Metal clear-rect shader. `fireEmberDrift` uses `createRadialGradient` + `arc`/`fill` + `fillText` — different shader types, each compiled on first use. These compiled mid-animation (during the 150ms `checkPop` WAAPI playback), causing GPU stalls that made the animation appear janky.
 
@@ -2412,7 +2412,7 @@ The `window.load` path is unaffected — it pulls Dropbox first, then calls `app
 - Within first 5 seconds, check a task → checkmark should pop crisply with no stutter or jank
 - Animation should feel identical at 5s and at 60s
 
-**Awaiting re-verification** (Can, Jun 2026)
+**Awaiting re-verification** (the owner, Jun 2026)
 
 ---
 
@@ -2432,7 +2432,7 @@ Sub-fix B's per-pass rAF created rapid suppress→restore cycles (each of the 4 
 **Sub-fix D — v2.17.94: still one flash on window return (reported after C was verified)**
 Architectural dead end: with a CSS animation, every `display:none/block` repaint pass restarts it from keyframe 0 (opacity 1) — if the bar is mid-pulse (0.65) at wake, one visible jump is *guaranteed*; suppress/restore only relocates it. Fix: pulse converted to Web Animations API (`_pulseComplete(fillEl, on)` beside the fillEl definition; same approach as the v2.17.72 checkmark). A WAAPI timeline is unaffected by display toggles — measured continuous (opacity 0.766 → 0.760 across the exact `_forceRepaint` cycle, headless Chrome). CSS `timerCompletePulse` keyframes deleted; `.complete` removed from `_resumeAfterRepaint`; reduced-motion preference respected via `matchMedia` gate.
 
-**Verified fixed:** ✅ (Can, Jun 2026) — A–C verified earlier; D (WAAPI pulse) validated on device, no flash on window return.
+**Verified fixed:** ✅ (the owner, Jun 2026) — A–C verified earlier; D (WAAPI pulse) validated on device, no flash on window return.
 
 ---
 

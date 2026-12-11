@@ -23,7 +23,7 @@ Do not collapse these into a productivity score. They can disagree: an activity 
 
 ## Four provisional candidate problems
 
-All are hypotheses to confirm, replace, combine, or reject. They are not claims about Can.
+All are hypotheses to confirm, replace, combine, or reject. They are not claims about the owner.
 
 - **P1 — Unclear direction:** “I may have difficulty identifying which possibilities feel worth pursuing.” Explore competing values and concrete moments of meaning; do not assume a single life purpose must be found.
 - **P2 — Limited engagement:** “My current activities may provide too little sustained interest, vitality, or connection.” Compare contexts and before/during/after experience; do not infer a clinical condition.

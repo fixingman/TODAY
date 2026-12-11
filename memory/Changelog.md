@@ -2,10 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
-## Archive BUG-158, 176 and 185 after Can verified them (engineering, app v3.20.2 unchanged)
+## Archive BUG-158, 176 and 185 after the owner verified them (engineering, app v3.20.2 unchanged)
 
-Can confirmed the three fixes in regular use (December 12, 2026). Rows and details moved
-to the archive with a dated Can verification line; no runtime change.
+The owner confirmed the three fixes in regular use (December 12, 2026). Rows and details moved
+to the archive with a dated the owner verification line; no runtime change.
 
 ## Verify and archive BUG-181, 183, 184 and 186; record a BUG-188 live trial (engineering, app v3.20.2 unchanged)
 
@@ -67,7 +67,7 @@ into the new build with a single cache.
 ## Reloading the only open TODAY window picks up a downloaded update (app v3.19.2)
 
 Since BUG-156 (v3.7.5) a downloaded update waited for every TODAY window to close, so
-Cmd+R in the desktop PWA kept serving the old version (Can, 2026-12-10). The service
+Cmd+R in the desktop PWA kept serving the old version (the owner, 2026-12-10). The service
 worker now hands over on the person's own reload:
 
 - Only a reload navigation (cache mode no-cache/reload) in the only open window, while a
@@ -102,7 +102,7 @@ Requested by release:cut --full: CI-Validation: full on the dev head before the 
 On desktop the task text reserved 32 px on the right for the focus-mode copy button on
 every row, though only the focused row shows it. With the About panel open, a title
 plus its TODAY tag wrapped early and the email arrow (↩) fell onto its own line with
-space to spare (Can, 2026-12-10, PWA).
+space to spare (the owner, 2026-12-10, PWA).
 
 - The 32 px are reserved only on the focused row in focus mode (`.focusing .task.focused
   .task-text`). Phones already had no reservation; the × keeps its space there because
@@ -142,7 +142,7 @@ Eng review decisions R1–R7 (review record in architecture/AI.md):
   words, deadline wording) and a nudge-test end-to-end case shaped like Dec 10 (chooser
   picks the deadline; picks the focus; slow AI shows the deadline). Existing nudge-test
   expectations updated where the approved flow changes request counts or the offering.
-- The live trial against the real model (R7) runs before this reaches Can's mornings.
+- The live trial against the real model (R7) runs before this reaches the owner's mornings.
 - Live trial (scripts/nudge-chooser-trial.mjs, real model via the local Claude login, 30
   fictional mornings × current/new): on deadline mornings the new chooser picked the
   deadline 11/12 and once preferred a timing clash; mornings without a deadline behaved
@@ -311,11 +311,11 @@ Ships BUG-nudge-voice-row-layout.
 
 ## Task enrichment cache syncs across devices via Dropbox (app v3.18.1)
 
-Can (2026-12-02). `dropbox.js` now includes all `agent_enrichment_*` localStorage entries in the backup payload as `task_enrichments`. Both `mergeRemoteData` and `dropboxRestore` apply entries using MAX-by-`fetchedAt` merge: newer entry wins, absent local always writes. `_agentRestoreAllIndicators()` is called after import so indicator dots repaint immediately. Validation (taskText match, boardId match, TTL) stays in the existing `_getCache()` read guard. Net result: enrich once on any device, all others get the card at no extra API cost.
+The owner (2026-12-02). `dropbox.js` now includes all `agent_enrichment_*` localStorage entries in the backup payload as `task_enrichments`. Both `mergeRemoteData` and `dropboxRestore` apply entries using MAX-by-`fetchedAt` merge: newer entry wins, absent local always writes. `_agentRestoreAllIndicators()` is called after import so indicator dots repaint immediately. Validation (taskText match, boardId match, TTL) stays in the existing `_getCache()` read guard. Net result: enrich once on any device, all others get the card at no extra API cost.
 
 ## Full validation for the master promotion of v3.18.0 (engineering, app v3.18.0 unchanged)
 
-Can asked to push to master (2026-12-02). Master is at v3.17.6. The first full candidate (3b2fef6d, v3.17.15) passed full CI but was no longer the dev head when it finished (v3.18.0 landed); Can chose to promote dev including v3.18.0. This engineering cut requests `CI-Validation: full` on the dev head (4f4330b5), whose own dev run failed once in `task-actions-test` (undo toast row not rendered; passes locally on that commit).
+The owner asked to push to master (2026-12-02). Master is at v3.17.6. The first full candidate (3b2fef6d, v3.17.15) passed full CI but was no longer the dev head when it finished (v3.18.0 landed); the owner chose to promote dev including v3.18.0. This engineering cut requests `CI-Validation: full` on the dev head (4f4330b5), whose own dev run failed once in `task-actions-test` (undo toast row not rendered; passes locally on that commit).
 
 ## Choose a voice for morning nudges (app v3.18.0)
 
@@ -323,7 +323,7 @@ Connections saves the morning nudge voice on the device. The default uses the or
 
 ## Full validation for the master promotion of v3.17.15 (engineering, app v3.17.15 unchanged)
 
-Can asked to push to master (2026-12-02). Master is at v3.17.6; this engineering cut requests `CI-Validation: full` on the dev head (4a7da2fb) before the exact-SHA fast-forward.
+The owner asked to push to master (2026-12-02). Master is at v3.17.6; this engineering cut requests `CI-Validation: full` on the dev head (4a7da2fb) before the exact-SHA fast-forward.
 
 ## The panel-switch animation is inline, one less request before the first frame (engineering, app v3.17.15 unchanged)
 
@@ -367,7 +367,7 @@ CSS architecture T8. No visible change.
 
 ## Links open in system browser when running as installed desktop PWA (app v3.17.15)
 
-Can (2026-12-01). External link clicks in standalone/window-controls-overlay mode now escape the PWA window. `platform.js` registers a capture-phase click listener (runs only in standalone mode) that intercepts `<a href>` clicks on external origins, prevents default, and calls `window.open(url, '_blank', 'noopener,noreferrer')` so Chrome routes them to the system browser. Same-origin navigation is unaffected. The OAuth calendar popup (which uses `window.open` directly, not `<a>` tags) is unaffected.
+The owner (2026-12-01). External link clicks in standalone/window-controls-overlay mode now escape the PWA window. `platform.js` registers a capture-phase click listener (runs only in standalone mode) that intercepts `<a href>` clicks on external origins, prevents default, and calls `window.open(url, '_blank', 'noopener,noreferrer')` so Chrome routes them to the system browser. Same-origin navigation is unaffected. The OAuth calendar popup (which uses `window.open` directly, not `<a>` tags) is unaffected.
 
 ## Habits' styles live in their own file (engineering, app v3.17.14 unchanged)
 
@@ -507,15 +507,15 @@ v3.17.11 dev CI failed `component-contract-test`: the new `_captureStyles()` was
 
 ## Voice and meeting styles load on their own, outside the start-up page (app v3.17.11)
 
-Can (2026-11-30), step 1 of moving CSS out of index.html one screen at a time. The ~284-line voice note / quick-capture / meeting and dream review section moved to `assets/capture.css` (precached in sw.js, CI group `meeting`). `util.js` `_captureStyles()` loads it once: warmed at idle when the meeting module starts, started at the beginning of a meeting and a voice note, and awaited before the voice pill and the quick-capture pill unhide; all three elements carry the `hidden` attribute, so nothing can show unstyled. A failed load resolves anyway so recording never blocks. The splash was not needed for this. Verified: 14 views (main, Connections, Memory, Habits, Explore, About and the capture UI forced open, at 1200 and 375px) are pixel-identical with unchanged computed styles.
+The owner (2026-11-30), step 1 of moving CSS out of index.html one screen at a time. The ~284-line voice note / quick-capture / meeting and dream review section moved to `assets/capture.css` (precached in sw.js, CI group `meeting`). `util.js` `_captureStyles()` loads it once: warmed at idle when the meeting module starts, started at the beginning of a meeting and a voice note, and awaited before the voice pill and the quick-capture pill unhide; all three elements carry the `hidden` attribute, so nothing can show unstyled. A failed load resolves anyway so recording never blocks. The splash was not needed for this. Verified: 14 views (main, Connections, Memory, Habits, Explore, About and the capture UI forced open, at 1200 and 375px) are pixel-identical with unchanged computed styles.
 
 ## Remove CSS for 13 classes nothing uses (app v3.17.10)
 
-Can (2026-11-30). A scan of 508 CSS classes found 16 never referenced outside their own rules; `source-dropbox/-trello/-sync` are built dynamically (`error-monitor.js`) and stay. Removed rules for `config-grid`, `config-field`, `config-input`, `config-hint`, `config-actions`, `config-title-row`, `ai-nl-input`, `memory-type-desc`, `memory-block-action`, `app-date` (index.html) and `ex-today`, `ex-secondary`, `ex-thinking-dots` (exploration.css); shared selector lists keep their other members. Verified: 12 views (main, Connections, Memory, Habits, Explore, About at 1200px and 375px) are pixel-identical before/after, and every visible element's computed style is unchanged.
+The owner (2026-11-30). A scan of 508 CSS classes found 16 never referenced outside their own rules; `source-dropbox/-trello/-sync` are built dynamically (`error-monitor.js`) and stay. Removed rules for `config-grid`, `config-field`, `config-input`, `config-hint`, `config-actions`, `config-title-row`, `ai-nl-input`, `memory-type-desc`, `memory-block-action`, `app-date` (index.html) and `ex-today`, `ex-secondary`, `ex-thinking-dots` (exploration.css); shared selector lists keep their other members. Verified: 12 views (main, Connections, Memory, Habits, Explore, About at 1200px and 375px) are pixel-identical before/after, and every visible element's computed style is unchanged.
 
 ## Stop syncing the two pre-2.19.0 nudge-dismiss fields (app v3.17.9)
 
-Can approved (2026-11-29) after a read-only review of `dropbox.js`: of all legacy branches, only `trello_nudge_dismissed` / `morning_nudge_dismissed` in `_DISMISS_SYNC` were clearly dead (pre-2.19.0 devices, August 2026; the code said "remove once all devices are past 2.19.0"; every device is on v3). Removed both rows; old backups carrying them are ignored. Kept on purpose, because Can's backup still needs them: the `_legacy` keyword/reason formats (3,104 of 3,552 keywords), the single-name fallback, habit dates without events and the legacy-token guard. `dropbox-test` now checks the retired alias is ignored and no longer written; `nudge.js` keeps its one-time local prune of the old keys. Sync.md updated.
+The owner approved (2026-11-29) after a read-only review of `dropbox.js`: of all legacy branches, only `trello_nudge_dismissed` / `morning_nudge_dismissed` in `_DISMISS_SYNC` were clearly dead (pre-2.19.0 devices, August 2026; the code said "remove once all devices are past 2.19.0"; every device is on v3). Removed both rows; old backups carrying them are ignored. Kept on purpose, because the owner's backup still needs them: the `_legacy` keyword/reason formats (3,104 of 3,552 keywords), the single-name fallback, habit dates without events and the legacy-token guard. `dropbox-test` now checks the retired alias is ignored and no longer written; `nudge.js` keeps its one-time local prune of the old keys. Sync.md updated.
 
 ## Housekeeping describes the new baseline publish checks (engineering, app v3.17.8 unchanged)
 
@@ -523,19 +523,19 @@ Documents the change in the previous release: every publish runs smoke-test, des
 
 ## Every push runs lint and the CI-plan check locally; release:cut lints its own copy (engineering, app v3.17.8 unchanged)
 
-Can (2026-11-29), CI reliability item 1. Two of the last dev failures were slips the local checks could not see: an emoji-capable ↩ in About copy written by `release:cut` (design-lint) and an unclassified new file (ci-plan-test). `release:publish` now always runs smoke-test, design-lint and ci-plan-test locally, and `--suites` adds to that baseline instead of replacing it. `release:cut` runs design-lint on its output before committing and restores the files on failure. Tests in `release-cut-test.mjs` and `release-publish-test.mjs`.
+The owner (2026-11-29), CI reliability item 1. Two of the last dev failures were slips the local checks could not see: an emoji-capable ↩ in About copy written by `release:cut` (design-lint) and an unclassified new file (ci-plan-test). `release:publish` now always runs smoke-test, design-lint and ci-plan-test locally, and `--suites` adds to that baseline instead of replacing it. `release:cut` runs design-lint on its output before committing and restores the files on failure. Tests in `release-cut-test.mjs` and `release-publish-test.mjs`.
 
 ## triage-test waits for real animation end instead of guessed delays (engineering, app v3.17.8 unchanged)
 
-Can (2026-11-29), CI reliability item 2. `triage-test` failed about 1 in 4 local runs: four fixed delays (250–600 ms) guessed when the sheet morph and title fade were done, so under load the touch or measurement landed mid-animation. A new `animationsSettled()` waits for the element's own animations to finish (child timers such as the countdown are excluded on purpose); deliberate waits (holding past the countdown, mid-animation samples) are unchanged. 6/6 local passes after the change. Measured before touching others: nudge-test, meeting-test, gmail-test and assistant-test passed 3/3 each, and habits-test/sidebar-test had already been fixed by other sessions, so they stay as they are.
+The owner (2026-11-29), CI reliability item 2. `triage-test` failed about 1 in 4 local runs: four fixed delays (250–600 ms) guessed when the sheet morph and title fade were done, so under load the touch or measurement landed mid-animation. A new `animationsSettled()` waits for the element's own animations to finish (child timers such as the countdown are excluded on purpose); deliberate waits (holding past the countdown, mid-animation samples) are unchanged. 6/6 local passes after the change. Measured before touching others: nudge-test, meeting-test, gmail-test and assistant-test passed 3/3 each, and habits-test/sidebar-test had already been fixed by other sessions, so they stay as they are.
 
 ## Remove six unused functions and fail CI on new dead code (app v3.17.8)
 
-Can (2026-11-29). New `scripts/dead-code-test.mjs` (tooling group) fails when an app function in `assets/` or `index.html` is called by nothing in the app, or only by tests; a reviewed ALLOWED list holds exceptions (empty). First run removed: `continueTicking` (focus.js), `_getTriageHistory` (triage.js), `_kwCount` (util.js), `_suggestionStableBucket`, and the test-only wrappers `_suggestionOutcomeStats` / `_suggestionPerformanceContext` (insights.js); `suggestion-outcomes-test` now calls `suggestion-policy` directly. Verified the check fails on the previous code with exactly these six.
+The owner (2026-11-29). New `scripts/dead-code-test.mjs` (tooling group) fails when an app function in `assets/` or `index.html` is called by nothing in the app, or only by tests; a reviewed ALLOWED list holds exceptions (empty). First run removed: `continueTicking` (focus.js), `_getTriageHistory` (triage.js), `_kwCount` (util.js), `_suggestionStableBucket`, and the test-only wrappers `_suggestionOutcomeStats` / `_suggestionPerformanceContext` (insights.js); `suggestion-outcomes-test` now calls `suggestion-policy` directly. Verified the check fails on the previous code with exactly these six.
 
 ## Every test suite uses the pinned test Chrome, locally as in CI (engineering, app v3.17.7 unchanged)
 
-Can (2026-11-29). 43 suites defaulted to the installed Google Chrome locally while CI used the Chrome for Testing build pinned by Puppeteer; one suite hard-coded a worktree path. New `scripts/test-browser.mjs` `chromePath()` returns `CHROME_PATH` when set, else the pinned build from the repo or a shared `~/.cache/today-ci-browser` cache, installing it once if missing. Each suite calls it itself, so direct runs match runner runs. The performance tool keeps its own browser setup (CI already passes it the pinned build). Effect: `reflection-feedback-test`, which crashed on the Mac with "Target closed", now passes locally; `triage-test` still fails intermittently on fixed-delay animation checks (separate wait-replacement work). CI behaviour is unchanged (it already set `CHROME_PATH`).
+The owner (2026-11-29). 43 suites defaulted to the installed Google Chrome locally while CI used the Chrome for Testing build pinned by Puppeteer; one suite hard-coded a worktree path. New `scripts/test-browser.mjs` `chromePath()` returns `CHROME_PATH` when set, else the pinned build from the repo or a shared `~/.cache/today-ci-browser` cache, installing it once if missing. Each suite calls it itself, so direct runs match runner runs. The performance tool keeps its own browser setup (CI already passes it the pinned build). Effect: `reflection-feedback-test`, which crashed on the Mac with "Target closed", now passes locally; `triage-test` still fails intermittently on fixed-delay animation checks (separate wait-replacement work). CI behaviour is unchanged (it already set `CHROME_PATH`).
 
 ## Classify the dev-hours ledger for CI and keep minutes in it (engineering, app v3.17.7 unchanged)
 
@@ -543,11 +543,11 @@ v3.17.7 dev CI failed `ci-plan-test`: `memory/dev-hours.json` had no CI classifi
 
 ## About's build time now counts agent-active hours (533h) (app v3.17.7)
 
-Can (2026-11-29): DEV_HOURS should grow with real work, measured as agent-active time only. New `scripts/dev-hours.mjs` reads local Claude Code and Codex session timestamps on TODAY (15-minute idle split, parallel sessions counted once, no multiplier); `release:cut` adds the time since `memory/dev-hours.json` `through`, rewrites DEV_HOURS and commits the ledger. Calibration: from mid-October, when both logs are complete, earlier manual increases tracked measured time about 1:1 (0.7–1.1). Starting value 533h = 501h (Nov 10) + 32h measured to 2026-11-29. Test in `release-cut-test.mjs`; Housekeeping rule updated.
+The owner (2026-11-29): DEV_HOURS should grow with real work, measured as agent-active time only. New `scripts/dev-hours.mjs` reads local Claude Code and Codex session timestamps on TODAY (15-minute idle split, parallel sessions counted once, no multiplier); `release:cut` adds the time since `memory/dev-hours.json` `through`, rewrites DEV_HOURS and commits the ledger. Calibration: from mid-October, when both logs are complete, earlier manual increases tracked measured time about 1:1 (0.7–1.1). Starting value 533h = 501h (Nov 10) + 32h measured to 2026-11-29. Test in `release-cut-test.mjs`; Housekeeping rule updated.
 
 ## Full validation for the master promotion of v3.17.6 (engineering, app v3.17.6 unchanged)
 
-Can asked to push to master (2026-11-29). `release:preflight` found no reusable full proof for the dev head (32a9f0c1), so this engineering cut requests `CI-Validation: full` on identical application code before the exact-SHA fast-forward.
+The owner asked to push to master (2026-11-29). `release:preflight` found no reusable full proof for the dev head (32a9f0c1), so this engineering cut requests `CI-Validation: full` on identical application code before the exact-SHA fast-forward.
 
 ## Remove the spent other-email action from the focused task (app v3.17.6)
 
@@ -627,7 +627,7 @@ Dev candidate c50b8324 (app v3.17.1) passed seven Mac checks, but Linux run46146
 
 ## Retain past-day focus counters during delayed sync (BUG-176) (app v3.17.1)
 
-Reopened BUG-176 after Can reported Friday November 27 focus time disappearing after it had been visible. Reproduce an independent loss path with the actual component: a past-day dated remote live counter is ignored after local rollover when no equivalent history row exists. Fold that valid counter into history by existing per-field maximum in both sync and manual Restore, preserving date boundaries, richer rows, replay idempotence and the existing schema/retention. No live-account cause or recovery is claimed. Existing pre-fix reproduction fails on missing retained minutes; owning/adjacent tests cover sync, Restore, missing history, richer rows and invalid/current/future counters. Publication and installed acceptance remain separate.
+Reopened BUG-176 after the owner reported Friday November 27 focus time disappearing after it had been visible. Reproduce an independent loss path with the actual component: a past-day dated remote live counter is ignored after local rollover when no equivalent history row exists. Fold that valid counter into history by existing per-field maximum in both sync and manual Restore, preserving date boundaries, richer rows, replay idempotence and the existing schema/retention. No live-account cause or recovery is claimed. Existing pre-fix reproduction fails on missing retained minutes; owning/adjacent tests cover sync, Restore, missing history, richer rows and invalid/current/future counters. Publication and installed acceptance remain separate.
 
 The subsequent engineering audit follows the existing BUG-066 value/date-unit contract: bank a local past-day pair before adopting a today pair even when the number is equal or smaller, including manual Restore. A poorer shared focus snapshot queues normal repair even if this device’s richer state did not change. Shared fictional Dropbox tests exercise actual restored focus completion, queued upload, writer/receiver-first rollover, rendered About, both reloads, automatic stale-row repair and a quiet converged pull. No transport/tombstone/zone/auth/schema/routing rewrite or concurrent-total summation.
 
@@ -635,11 +635,11 @@ Pre-publication specialist review replaced an ineffective global autosave spy wi
 
 ## Full validation for the master promotion of v3.17.0 (engineering, app v3.17.0 unchanged)
 
-Can asked to push to master (2026-11-26). `release:preflight` found no reusable full proof for 66329482 (its dev run covered selected suites), so this engineering cut requests `CI-Validation: full` on the identical application code before the exact-SHA fast-forward.
+The owner asked to push to master (2026-11-26). `release:preflight` found no reusable full proof for 66329482 (its dev run covered selected suites), so this engineering cut requests `CI-Validation: full` on the identical application code before the exact-SHA fast-forward.
 
 ## Habit daily tasks learn from what you do, not from notes (app v3.17.0)
 
-**Why (Can, 2026-11-26):** suggestions felt "a bit dummy … random"; 6 of 9 habits have no note, and the old progression only adapted habits with a note (`progression()` returned baseline without one) and reset after any settings edit; "harder" days came from a fixed every-4th-day timer (`stretchDay`). Design + eng review + Codex outside voice: `~/.gstack/projects/fixingman-TODAY/can-dev-design-20261126-habit-daily-tasks.md`.
+**Why (the owner, 2026-11-26):** suggestions felt "a bit dummy … random"; 6 of 9 habits have no note, and the old progression only adapted habits with a note (`progression()` returned baseline without one) and reset after any settings edit; "harder" days came from a fixed every-4th-day timer (`stretchDay`). Design + eng review + Codex outside voice: `~/.gstack/projects/fixingman-TODAY/can-dev-design-20261126-habit-daily-tasks.md`.
 
 **Signals (`habit-task-policy.js`, pure `signals()` / `load()`):** usual time and stack partner from daytime check times (night logging ignored; partner must be checked before), recent outcome of AI-written tasks, heavy-day record from saved day loads, reduction goal from name/note, avoid list, own-way. Day load from carry-over vs 14-day median, calendar busy hours via `timingSnapshot()` (only when its day equals the habit day, so not between midnight and 3am), and yesterday's habits from completion records (not the midnight snapshot). Size replaces the 4-day timer; a heavy day alone never shrinks a habit that holds on heavy days. New principle-only prompt; labels only reach the model (plus the partner habit's name). Rules 35 guard on task text.
 
@@ -663,17 +663,17 @@ The Gmail context retry announced an unavailable replacement only through the sc
 
 ## Rhythms like "you tend to get most done in the afternoon" are back, and a habit comeback gets a warm word (app v3.16.1)
 
-Can (2026-11-26): v3.16.0 went too far; describing observed rhythms is useful and not a habit issue. Rules 35 restated: rhythms may be personal ("you tend to…", "you usually…"); no character judgements, identity labels, always/never about the person, or praise of character. Restored the original rhythm lines in `_memoryForAI` and observation text (peak hour, late additions, task lifespan, morning planning without "Good instinct"); kept "N tasks have been pulled back from Soon so far" instead of "tends to overestimate future availability". Can asked to respect the tuned prompts: the morning (×2), About, Explore and evening-reflection prompts are restored byte-for-byte to their pre-v3.16.0 text; Rules 35 is enforced in code (context lines, candidate text, shared output guard). The one remaining prompt edit is Memory patterns: "stable traits across weeks" → "stable patterns across weeks", because it asked for traits. `habit-return` insight now invites a brief warm note about the comeback itself ("good to see"), never praise of the person (Can chose the middle option over plain fact or praise). `_observationTextIsGrounded` now rejects always/never about the person, "overestimat", "procrastinat", "night owl", "morning person" and "good instinct", and allows "you tend/usually". Tests updated (`insights-test`, `observation-pool-test`); Personalization.md and AI.md follow.
+The owner (2026-11-26): v3.16.0 went too far; describing observed rhythms is useful and not a habit issue. Rules 35 restated: rhythms may be personal ("you tend to…", "you usually…"); no character judgements, identity labels, always/never about the person, or praise of character. Restored the original rhythm lines in `_memoryForAI` and observation text (peak hour, late additions, task lifespan, morning planning without "Good instinct"); kept "N tasks have been pulled back from Soon so far" instead of "tends to overestimate future availability". The owner asked to respect the tuned prompts: the morning (×2), About, Explore and evening-reflection prompts are restored byte-for-byte to their pre-v3.16.0 text; Rules 35 is enforced in code (context lines, candidate text, shared output guard). The one remaining prompt edit is Memory patterns: "stable traits across weeks" → "stable patterns across weeks", because it asked for traits. `habit-return` insight now invites a brief warm note about the comeback itself ("good to see"), never praise of the person (the owner chose the middle option over plain fact or praise). `_observationTextIsGrounded` now rejects always/never about the person, "overestimat", "procrastinat", "night owl", "morning person" and "good instinct", and allows "you tend/usually". Tests updated (`insights-test`, `observation-pool-test`); Personalization.md and AI.md follow.
 
 ## The morning line notices when a habit comes back, and AI text describes what happened, never who you are (app v3.16.0)
 
-**Identity wording (Rules 35, Can 2026-11-26, from Dr Tracey Marks' "identity trap"):** labels like "you tend to…" become prescriptions, so every AI instruction that writes about Can now states the principle "describe what happened and what changed, never who the person is" (morning line ×2, About reading, Memory patterns, evening reflections, Explore; the About Today reading already said "never infer identity"). The context TODAY sends to the model (`_memoryForAI`) and its proactive observations are rewritten as observations with their basis: "Most completed tasks have landed in the afternoon", "Of the last 12 tasks added, 67% were added after 2pm", "The last 5 completed tasks took about 4 days on average", "4 tasks have been pulled back from Soon so far" (was "tends to overestimate future availability"); "Good instinct" praise removed. The Memory-patterns prompt no longer asks for "stable traits" (`semantic` now means "held across weeks"). `_observationTextIsGrounded` also rejects "you tend/usually/typically/always/never" and "good instinct". Personalization.md's Semantic/Procedural examples rewritten. New Rules 35. `insights-test.mjs` blocks trait openers in AI context/observations and checks every relevant prompt states the principle.
+**Identity wording (Rules 35, the owner 2026-11-26, from Dr Tracey Marks' "identity trap"):** labels like "you tend to…" become prescriptions, so every AI instruction that writes about the owner now states the principle "describe what happened and what changed, never who the person is" (morning line ×2, About reading, Memory patterns, evening reflections, Explore; the About Today reading already said "never infer identity"). The context TODAY sends to the model (`_memoryForAI`) and its proactive observations are rewritten as observations with their basis: "Most completed tasks have landed in the afternoon", "Of the last 12 tasks added, 67% were added after 2pm", "The last 5 completed tasks took about 4 days on average", "4 tasks have been pulled back from Soon so far" (was "tends to overestimate future availability"); "Good instinct" praise removed. The Memory-patterns prompt no longer asks for "stable traits" (`semantic` now means "held across weeks"). `_observationTextIsGrounded` also rejects "you tend/usually/typically/always/never" and "good instinct". Personalization.md's Semantic/Procedural examples rewritten. New Rules 35. `insights-test.mjs` blocks trait openers in AI context/observations and checks every relevant prompt states the principle.
 
-**Habit comeback (`habit-return`):** a new morning-pool candidate (score 90) when an active habit was checked yesterday after 2–60 missed days; evidence "Yesterday "X" was checked again after N missed days.", insight "The habit came back after a gap instead of stopping there." Only habit names and completion dates enter the pool; morning line only, 5-day cooldown, normal landed/not-landing votes and retirement apply. `sync-merge.js` pool-wording key accepts the new kind. Baseline from Can's backup: 72 restarts in 90 days. Tests: `observation-pool-test.mjs` (candidate rules, eligibility, cooldown, retirement, trait rejection).
+**Habit comeback (`habit-return`):** a new morning-pool candidate (score 90) when an active habit was checked yesterday after 2–60 missed days; evidence "Yesterday "X" was checked again after N missed days.", insight "The habit came back after a gap instead of stopping there." Only habit names and completion dates enter the pool; morning line only, 5-day cooldown, normal landed/not-landing votes and retirement apply. `sync-merge.js` pool-wording key accepts the new kind. Baseline from the owner's backup: 72 restarts in 90 days. Tests: `observation-pool-test.mjs` (candidate rules, eligibility, cooldown, retirement, trait rejection).
 
 ## Record review-tooling decisions and correct enrichment probe publication status (engineering, app v3.15.1 unchanged)
 
-Record the agreed use of focused/gstack reviews and Can's EGM removal, keeping the old small-sample benchmark distinct from evidence about updated tools and measured billing. Keep machine-specific versions and rollback receipts local. Correct the enrichment probe reminder from local implementation to published dev/CI-passed status without closing the credential-blocked live check, original502 diagnosis or account/usefulness acceptance. Completed release-worktree evidence was checksum-preserved before removing that session-owned worktree; other sessions' worktrees and machine rollback backups were retained.
+Record the agreed use of focused/gstack reviews and the owner's EGM removal, keeping the old small-sample benchmark distinct from evidence about updated tools and measured billing. Keep machine-specific versions and rollback receipts local. Correct the enrichment probe reminder from local implementation to published dev/CI-passed status without closing the credential-blocked live check, original502 diagnosis or account/usefulness acceptance. Completed release-worktree evidence was checksum-preserved before removing that session-owned worktree; other sessions' worktrees and machine rollback backups were retained.
 
 ## Add an explicit deployed task-enrichment contract check (engineering, app v3.15.1 unchanged)
 
@@ -685,7 +685,7 @@ The validated v3.15.1 promotion4c5529c7 passed dev45236065609/master45236938554 
 
 ## Request full release validation for the task-context diagnostic update (engineering, app v3.15.1 unchanged)
 
-Can authorized master publication of v3.15.1. The preceding dev-only run45225650172 passed selected checks but does not supply reusable full release proof. Request the full functional inventory and all five unchanged performance measurements through the existing CI-Validation trailer before identical-SHA promotion. Application/service-worker bytes and the enrichment diagnostic behavior remain unchanged; no new provider calls, data, configuration or diagnostic policy. The underlying live task-context502 and Calendar400 causes remain unverified.
+The owner authorized master publication of v3.15.1. The preceding dev-only run45225650172 passed selected checks but does not supply reusable full release proof. Request the full functional inventory and all five unchanged performance measurements through the existing CI-Validation trailer before identical-SHA promotion. Application/service-worker bytes and the enrichment diagnostic behavior remain unchanged; no new provider calls, data, configuration or diagnostic policy. The underlying live task-context502 and Calendar400 causes remain unverified.
 
 ## Distinguish safe failure reasons for task context (BUG-177) (app v3.15.1)
 
@@ -697,13 +697,13 @@ The v3.15.0 About/CHANGELOG line used a bare ↩, which design-lint flags as emo
 
 ## Email context finds the email behind any task, and shows it on phones too (app v3.15.0)
 
-**Why:** Can's device audit (November 22) showed the old pipeline never searched: 19 of 20 logged attempts in 14 days were declined as "not communication" by the verb pre-filter plus AI classifier, 0 searches, 0 matches; the ↩ indicator was also hover-only, so phones never showed it. Design: `~/.gstack/projects/fixingman-TODAY/can-dev-design-20261122-011643.md` (office-hours + eng review + Codex outside voice, all decisions Can's).
+**Why:** The owner's device audit (November 22) showed the old pipeline never searched: 19 of 20 logged attempts in 14 days were declined as "not communication" by the verb pre-filter plus AI classifier, 0 searches, 0 matches; the ↩ indicator was also hover-only, so phones never showed it. Design: `~/.gstack/projects/fixingman-TODAY/can-dev-design-20261122-011643.md` (office-hours + eng review + Codex outside voice, all decisions the owner's).
 
 **Search → judge (`assets/gmail.js`, `GMAIL_MATCH_POLICY` `judge-v1`):** removed the verb pre-filter, `_classifyTask` query writing, `_buildQueryFallback`, `_gmailSearch` and MiniSearch ranking (vendor files, README and `sw.js` precache line deleted). One `_lookup()` serves task-add, Focus-open, background re-check and "try other email": up to four content words → Gmail AND query (`newer_than:90d`, calendar sender excluded), widened once to the OR of the two most distinctive words while fewer than five conversations return → ≤5 conversations fetched in parallel with one shared token refresh → one candidate per conversation (subject, first and latest two non-calendar messages, metadata only) → one Claude judgement (`surface: gmail-judge`, principle-only prompt, email text is data) returning `{index|null, message, evidence, detail}` → `_ground()`: `evidence` must be an exact substring of the chosen message and every number/date in `detail` must sit inside it, plus one non-task token. No candidates, no content words or no AI key: no AI call.
 
 **Re-check, cost and queue:** open tasks whose match is missing or expired are re-checked once a day after boot settles (`requestIdleCallback`), newest first. A per-task check record (`gmail_check_<taskId>`) stores a content-free fingerprint (policy, task text, rejected IDs, candidate thread/message IDs) so an unchanged mailbox reuses the earlier decision without an AI call; only completed checks count as "checked today". Lookups run one at a time across windows (Web Locks), task-add/Focus first, capped at 30 a day with ≤20 re-checks (`gmail_daily_v1`). "Not this thread" rejections now outlive the 24 h match for the task's life.
 
-**Display:** ↩ is always visible at `--opacity-soft`. On touch devices (no Focus mode) it is a native 24px button (`gmail.card`, `aria-expanded`) that opens the existing Focus email card as a sibling row under the task, shaped like the inline suggestion row and re-anchored after renders; a suggestion and the card never share a task (`assistant.js`). The card shows the one-line detail; Open in Gmail opens the matched conversation (`#all/<threadId>`) instead of a search; Draft reply targets the latest message not sent by Can and is hidden when every message is Can's own.
+**Display:** ↩ is always visible at `--opacity-soft`. On touch devices (no Focus mode) it is a native 24px button (`gmail.card`, `aria-expanded`) that opens the existing Focus email card as a sibling row under the task, shaped like the inline suggestion row and re-anchored after renders; a suggestion and the card never share a task (`assistant.js`). The card shows the one-line detail; Open in Gmail opens the matched conversation (`#all/<threadId>`) instead of a search; Draft reply targets the latest message not sent by the owner and is hidden when every message is the owner's own.
 
 **Diagnostics:** the existing content-free log is kept 14 days by time instead of the last 20 entries; `observationAudit()` (schema 2) adds per-day counts of lookups, matches, abstains by reason and rejections. `gmail-disconnected` is logged for every task, not only contact-verb tasks.
 
@@ -711,11 +711,11 @@ The v3.15.0 About/CHANGELOG line used a bare ↩, which design-lint flags as emo
 
 ## Preserve focus minutes when a daily-history row already exists (BUG-176) (app v3.14.1)
 
-New-day cleanup skipped its entire outgoing-day snapshot when a row for that date already existed, then reset the live focus counter. A fictional existing zero-minute row reproduces loss of90 unbanked minutes. Merge the snapshot with the existing sync-merge per-field max/fixed-count contract before resetting, preserving richer focus/task/habit values and the30-row cap without adding counters. Keep BUG-063’s midnight snapshot and today-counter guard, day boundaries, backup schema and all other cleanup behavior. Regression coverage includes two isolated devices on Friday/Saturday, actual sync before rollover, converged About grids and stale-zero replay; that test fails with the original runtime and passes with the repair. Coverage also checks the real About week-grid result, richer-row retention, corrected added counts, midnight snapshot/live-counter separation and idempotence. Can’s November23 report concerns Friday November20 and an estimated1–2h; the exact account cause and recoverable total remain unverified. No live data was changed or inferred.
+New-day cleanup skipped its entire outgoing-day snapshot when a row for that date already existed, then reset the live focus counter. A fictional existing zero-minute row reproduces loss of90 unbanked minutes. Merge the snapshot with the existing sync-merge per-field max/fixed-count contract before resetting, preserving richer focus/task/habit values and the30-row cap without adding counters. Keep BUG-063’s midnight snapshot and today-counter guard, day boundaries, backup schema and all other cleanup behavior. Regression coverage includes two isolated devices on Friday/Saturday, actual sync before rollover, converged About grids and stale-zero replay; that test fails with the original runtime and passes with the repair. Coverage also checks the real About week-grid result, richer-row retention, corrected added counts, midnight snapshot/live-counter separation and idempotence. The owner’s November23 report concerns Friday November20 and an estimated1–2h; the exact account cause and recoverable total remain unverified. No live data was changed or inferred.
 
-## Record Can’s verification and archive BUG-173 (engineering, app v3.14.0 unchanged)
+## Record the owner’s verification and archive BUG-173 (engineering, app v3.14.0 unchanged)
 
-Can confirmed on November 22 that BUG-173 is verified. Archive its v3.11.6 add-bar visibility/exposure defect with full original history and confirmation, and update the Backlog acceptance status. Preserve the separately recorded evening-review bar overlap as an unverified follow-up and retain the December 2 suggestion-usefulness checkpoint. No app, data, feedback, version or service-worker change.
+The owner confirmed on November 22 that BUG-173 is verified. Archive its v3.11.6 add-bar visibility/exposure defect with full original history and confirmation, and update the Backlog acceptance status. Preserve the separately recorded evening-review bar overlap as an unverified follow-up and retain the December 2 suggestion-usefulness checkpoint. No app, data, feedback, version or service-worker change.
 
 ## Polish pivot UX before first test (engineering, app v3.14.0 unchanged)
 
@@ -734,11 +734,11 @@ started. Full history — observations, readings, pivots — survives across ses
 
 ## Keep the next Sunday eligible after one missed weekly sentence (BUG-175) (app v3.13.1)
 
-Can reported that only Today and Noticed appeared on November 22 in installed production v3.12.1. The saved Sunday audit found a retired soon-pullback candidate and a week-shape fallback blocked seven days after its previous reading; production policy bytes match the inspected checkout. A single missed sentence, including an older retained kindVerdicts miss, added a second week to the fallback cooldown. Keep week-shape at seven days after one miss. Preserve two-miss/persisted retirement, same-day suppression, fresh qualified seven-calendar-day evidence, grounding, request/cache/source fences and all other outcome-kind cooldowns. No feedback migration, new source/store, provider request shape, retry or forced generation. Regression checks cover both feedback stores and mounted block delivery/cache reuse; retain before-fix failures. Installed behavior and writing usefulness remain to verify after publication.
+The owner reported that only Today and Noticed appeared on November 22 in installed production v3.12.1. The saved Sunday audit found a retired soon-pullback candidate and a week-shape fallback blocked seven days after its previous reading; production policy bytes match the inspected checkout. A single missed sentence, including an older retained kindVerdicts miss, added a second week to the fallback cooldown. Keep week-shape at seven days after one miss. Preserve two-miss/persisted retirement, same-day suppression, fresh qualified seven-calendar-day evidence, grounding, request/cache/source fences and all other outcome-kind cooldowns. No feedback migration, new source/store, provider request shape, retry or forced generation. Regression checks cover both feedback stores and mounted block delivery/cache reuse; retain before-fix failures. Installed behavior and writing usefulness remain to verify after publication.
 
 ## Close BUG-135 after deployed measurements and installed-PWA confirmation (engineering, app v3.13.0 unchanged)
 
-Live dev v3.13.0 / ae401c67 passes the unchanged five-run deployed budgets on a fresh pinned-browser Mac harness and on scheduled Ubuntu run45023287185, whose checkout log confirms the same candidate. Both use the existing deployed CPU1/network profile and complete SW-controlled warm visits. Preserve the earlier failures and fresh reports separately. Can confirmed on November 22 that installed-PWA startup is working fine; BUG-135 is verified and archived, with its fulfilled Backlog reminders removed; no runtime, hosting, cache strategy, provider or budget change. Manual dispatch403 is retained; hosted proof is the existing scheduled run, not an agent-dispatched workflow.
+Live dev v3.13.0 / ae401c67 passes the unchanged five-run deployed budgets on a fresh pinned-browser Mac harness and on scheduled Ubuntu run45023287185, whose checkout log confirms the same candidate. Both use the existing deployed CPU1/network profile and complete SW-controlled warm visits. Preserve the earlier failures and fresh reports separately. The owner confirmed on November 22 that installed-PWA startup is working fine; BUG-135 is verified and archived, with its fulfilled Backlog reminders removed; no runtime, hosting, cache strategy, provider or budget change. Manual dispatch403 is retained; hosted proof is the existing scheduled run, not an agent-dispatched workflow.
 
 ## Fix mobile bottom-edge pixel sample to avoid card-border anti-aliasing (engineering, app v3.13.0 unchanged)
 
@@ -820,23 +820,23 @@ November 21 refinements to the fresh daily habit task progression (shipped to or
 
 ## Master candidate for current v3.12.1 engineering updates (full validation) (engineering, app v3.12.1 unchanged)
 
-Prepare the current dev changes for Can's authorized master promotion: verified-bug records, release-reference handling and opt-in checkout following after publication. App runtime and version remain identical to master. The prior selected dev run does not provide reusable full-release proof for this commit; the release cut requests all functional checks and all five performance runs through `CI-Validation: full`. Promote only the identical successful candidate after exact-commit preflight, preserving the existing publication, proof and permission boundaries.
+Prepare the current dev changes for the owner's authorized master promotion: verified-bug records, release-reference handling and opt-in checkout following after publication. App runtime and version remain identical to master. The prior selected dev run does not provide reusable full-release proof for this commit; the release cut requests all functional checks and all five performance runs through `CI-Validation: full`. Promote only the identical successful candidate after exact-commit preflight, preserving the existing publication, proof and permission boundaries.
 
 ## BUG-146, 147, 151 and 159 verified on device and archived (engineering, app v3.12.1 unchanged)
 
-Can confirmed on November 19 on the installed app: linked Explore controls no longer crowd task rows (146), desktop Explore docking and controls (147), no offscreen header haze entering Focus (151), and the Connections header layout (159). All four move to the archive with the verification noted.
+The owner confirmed on November 19 on the installed app: linked Explore controls no longer crowd task rows (146), desktop Explore docking and controls (147), no offscreen header haze entering Focus (151), and the Connections header layout (159). All four move to the archive with the verification noted.
 
 ## Folder sync after publishing is opt-in (engineering, app v3.12.1 unchanged)
 
-The first live run of `syncWorktrees` (v3.12.1 engineering) moved Can's `beirut` workspace as intended, but also four other sessions' Conductor workspaces and eight pinned `.context/` evidence snapshots that happened to be clean and behind. All twelve were restored to their previous commits from their own reflogs the same day (each checked clean). The sync is now opt-in: only checkouts holding an empty `.context/follow-dev` (gitignored) move; `beirut` has it. `release-publish-test` adds a clean, not-opted-in checkout that must stay put. Housekeeping updated.
+The first live run of `syncWorktrees` (v3.12.1 engineering) moved the owner's `beirut` workspace as intended, but also four other sessions' Conductor workspaces and eight pinned `.context/` evidence snapshots that happened to be clean and behind. All twelve were restored to their previous commits from their own reflogs the same day (each checked clean). The sync is now opt-in: only checkouts holding an empty `.context/follow-dev` (gitignored) move; `beirut` has it. `release-publish-test` adds a clean, not-opted-in checkout that must stay put. Housekeeping updated.
 
 ## Publishing keeps other checkouts (Conductor workspaces) on the published commit (engineering, app v3.12.1 unchanged)
 
-Can's workspace folder was 46 commits behind dev: since November 15 each session works in its own copy and pushes to dev, so nothing moved the folders people look at. After a successful publish, `release:publish` now runs `syncWorktrees`: every other checkout of the repository that is detached, clean (no tracked changes), not mid-merge/rebase, without its own commits (dev already contains its HEAD) and not under the temp directory is fast-forwarded with `git checkout --detach <sha>`. Everything else is listed as left unchanged with the reason; a failure there never fails the publish. `release-publish-test` covers all six cases with real Git. Housekeeping documents it.
+The owner's workspace folder was 46 commits behind dev: since November 15 each session works in its own copy and pushes to dev, so nothing moved the folders people look at. After a successful publish, `release:publish` now runs `syncWorktrees`: every other checkout of the repository that is detached, clean (no tracked changes), not mid-merge/rebase, without its own commits (dev already contains its HEAD) and not under the temp directory is fast-forwarded with `git checkout --detach <sha>`. Everything else is listed as left unchanged with the reason; a failure there never fails the publish. `release-publish-test` covers all six cases with real Git. Housekeeping documents it.
 
 ## BUG-144 and BUG-154 verified on device and archived (engineering, app v3.12.1 unchanged)
 
-Can confirmed on November 19: Explore opening/controls (144) and mobile panel header/bottom band (154). Both move to the archive with the verification noted.
+The owner confirmed on November 19: Explore opening/controls (144) and mobile panel header/bottom band (154). Both move to the archive with the verification noted.
 
 ## Engineering bug fixes keep their release reference; stale verified rows cleared (engineering, app v3.12.1 unchanged)
 
@@ -846,19 +846,19 @@ Bugs.md still listed BUG-168 and 170–172 as ✅ after they were archived on No
 
 ## BUG-152, 162, 165 and 169 verified on device and archived (engineering, app v3.12.1 unchanged)
 
-Can confirmed on November 19 on the installed app: native window controls keep Today's base theme with a sidebar open (152), the desktop PWA title area with a sidebar (162), the iOS add-task bar above the keyboard (165), and no zoom when renaming a habit on iPhone (169). All four move to the archive, newest first, with the verification noted.
+The owner confirmed on November 19 on the installed app: native window controls keep Today's base theme with a sidebar open (152), the desktop PWA title area with a sidebar (162), the iOS add-task bar above the keyboard (165), and no zoom when renaming a habit on iPhone (169). All four move to the archive, newest first, with the verification noted.
 
 ## BUG-118 verified and archived with merged BUG-120 (engineering, app v3.12.1 unchanged)
 
-Can confirmed on November 19 that the morning strip and About show the same line; delivery was already met from the production backup (a line on 31 of 31 days, Oct 19–Nov 18, counts only). BUG-118 and its merged alias BUG-120 move to the archive with the verification noted; the Backlog delivery row is closed.
+The owner confirmed on November 19 that the morning strip and About show the same line; delivery was already met from the production backup (a line on 31 of 31 days, Oct 19–Nov 18, counts only). BUG-118 and its merged alias BUG-120 move to the archive with the verification noted; the Backlog delivery row is closed.
 
 ## Master candidate for v3.12.1 (full validation) (engineering, app v3.12.1 unchanged)
 
-Can asked to promote dev to master on November 19. Dev's latest run was selected-only, so this engineering-only cut carries `CI-Validation: full` (every suite plus the five-run performance gate) for exact-commit proof before `release:publish --master`. Master moves from v3.11.3 to v3.12.1. App code is unchanged by this commit.
+The owner asked to promote dev to master on November 19. Dev's latest run was selected-only, so this engineering-only cut carries `CI-Validation: full` (every suite plus the five-run performance gate) for exact-commit proof before `release:publish --master`. Master moves from v3.11.3 to v3.12.1. App code is unchanged by this commit.
 
 ## Close overdue morning-line Watching rows from backup counts (engineering, app v3.12.1 unchanged)
 
-Three overdue rows settled from Can's production backup (counts only, no line text): #15A daily nudge quality (landed 8/12 Oct 19–31 → 15/18 Nov 1–18) and #15A length recovery (31/31 lines ≤30 words) are closed; the BUG-118 delivery row records 31/31 days with a line, leaving only strip/About agreement for Can. Remaining overdue rows need Can's own judgement (pool/Sunday novelty, enrichment, booking email, Connections nudge, HOW DAYS FELT, triage countdown, PATTERNS, KNOWN).
+Three overdue rows settled from the owner's production backup (counts only, no line text): #15A daily nudge quality (landed 8/12 Oct 19–31 → 15/18 Nov 1–18) and #15A length recovery (31/31 lines ≤30 words) are closed; the BUG-118 delivery row records 31/31 days with a line, leaving only strip/About agreement for the owner. Remaining overdue rows need the owner's own judgement (pool/Sunday novelty, enrichment, booking email, Connections nudge, HOW DAYS FELT, triage countdown, PATTERNS, KNOWN).
 
 ## Backlog morning-line row names its shipped version (engineering, app v3.12.1 unchanged)
 
@@ -878,7 +878,7 @@ Dev CI 44426188188 passed the enrichment checks but rejected focus-test's exact 
 
 ## Focus offers help only when a suggestion is ready (app v3.12.0)
 
-Can approved one automatic task-only/name-only preparation per deliberate desktop Focus entry. Ask is hidden during preparation, abstention, malformed output and failure; one closed-format question/action can earn the existing button's quiet ready breath. Reveal is cached, not another request, and only then records a shown line/enables feedback. Dismissal consumes the visit; pause/resume, restoration, re-anchor and feedback never generate. Current-source/config/day/wording fences cover pending, ready and revealed states; no retry or second judge call. Whole votes remain transient, optional fixed same-owner wording retains its approved caps, and no prepared prose enters persistence/sync/backup. Owning Focus and wording tests cover availability, abstention, timers, source withdrawal, delayed bodies, deadline, keyboard/reduced motion and exact-answer feedback. Real-model usefulness and installed feel remain acceptance work.
+The owner approved one automatic task-only/name-only preparation per deliberate desktop Focus entry. Ask is hidden during preparation, abstention, malformed output and failure; one closed-format question/action can earn the existing button's quiet ready breath. Reveal is cached, not another request, and only then records a shown line/enables feedback. Dismissal consumes the visit; pause/resume, restoration, re-anchor and feedback never generate. Current-source/config/day/wording fences cover pending, ready and revealed states; no retry or second judge call. Whole votes remain transient, optional fixed same-owner wording retains its approved caps, and no prepared prose enters persistence/sync/backup. Owning Focus and wording tests cover availability, abstention, timers, source withdrawal, delayed bodies, deadline, keyboard/reduced motion and exact-answer feedback. Real-model usefulness and installed feel remain acceptance work.
 
 ## Post-add suggestions appear where you can see them (BUG-173) (app v3.11.6)
 
@@ -892,7 +892,7 @@ The desktop app-window fixture wrote `localStorage` as soon as the `--app` targe
 
 ## Morning line prefers one sentence and adds to a named task instead of restating it (app v3.11.5)
 
-Prompted by Can's reading of HUMAN.md ("the sentence that ends one beat earlier") and checked against Can's actual votes (production backup, counts only; no line or task text read out): of 28 voted morning lines Oct 19–Nov 18, one-sentence lines landed 20 / missed 2 and two-sentence lines 2 / 4. Task mentions were not the problem in themselves (no mention 16 / 3, mention 6 / 3); all three task-mention misses were two-sentence restatements marked `already_knew`.
+Prompted by the owner's reading of HUMAN.md ("the sentence that ends one beat earlier") and checked against the owner's actual votes (production backup, counts only; no line or task text read out): of 28 voted morning lines Oct 19–Nov 18, one-sentence lines landed 20 / missed 2 and two-sentence lines 2 / 4. Task mentions were not the problem in themselves (no mention 16 / 3, mention 6 / 3); all three task-mention misses were two-sentence restatements marked `already_knew`.
 
 Both morning writers' system frames change "One or two sentences" to "One sentence, under 30 words; a second only when it adds something the first could not". The task-reading frame adds "If you name a task, say what reading it would not tell them; do not restate it." Principles only, no examples; the 30-word guard, grounding, length recovery and landed/missed steering are unchanged. #15A's open feedback checkpoint is closed with the numbers above; a new Watching row (due 2026-12-02) compares the next two weeks.
 
@@ -908,7 +908,7 @@ Full dev run 44186586652 passed the scroll suites and performance gate but rejec
 
 ## Limit mobile opening scroll-to-top to Habits (app v3.11.4)
 
-Can corrects the v3.11.3 scope: only the inline Habits sheet needs the viewport returned to its top-opening position. Restrict both immediate and generation-fenced layout resets to mobile Habits; remove the new reset from full-screen/loading panel entry. Remove Explore's new first-visit override and restore its original conversation-follow behavior. Retain Habits' free later reading/current-position close and desktop isolation. Update the platform/real-conversation regressions to require preservation of full-screen panel reading positions, alongside Habits opening/close tests. Installed phone acceptance remains separate.
+The owner corrects the v3.11.3 scope: only the inline Habits sheet needs the viewport returned to its top-opening position. Restrict both immediate and generation-fenced layout resets to mobile Habits; remove the new reset from full-screen/loading panel entry. Remove Explore's new first-visit override and restore its original conversation-follow behavior. Retain Habits' free later reading/current-position close and desktop isolation. Update the platform/real-conversation regressions to require preservation of full-screen panel reading positions, alongside Habits opening/close tests. Installed phone acceptance remains separate.
 
 ## Align the inline Habits regression with mobile opening scroll behavior (engineering, app v3.11.3 unchanged)
 
@@ -920,7 +920,7 @@ Verified the reported defects using existing actual-component/provider-contract 
 
 ## Start mobile panels at the top when they open (app v3.11.3)
 
-Can clarifies this is mobile-only: opening a panel should return both viewport and panel content to the beginning. Reset phone panel scroll, including inline Habits, after mounting and once after layout, fenced against close/replacement/desktop transitions; preserve later reading and close behavior. Start mobile Explore's first loaded conversation at the beginning rather than following existing content to its end; preserve subsequent reply-follow and navigation-return behavior. Add long-list/mounted-scroll, real repeated About/Habits/Memory opening and asynchronous real-conversation regressions, with shipped-runtime negative controls. Native iOS acceptance remains open.
+The owner clarifies this is mobile-only: opening a panel should return both viewport and panel content to the beginning. Reset phone panel scroll, including inline Habits, after mounting and once after layout, fenced against close/replacement/desktop transitions; preserve later reading and close behavior. Start mobile Explore's first loaded conversation at the beginning rather than following existing content to its end; preserve subsequent reply-follow and navigation-return behavior. Add long-list/mounted-scroll, real repeated About/Habits/Memory opening and asynchronous real-conversation regressions, with shipped-runtime negative controls. Native iOS acceptance remains open.
 
 ## Guard title-area blend edges and actual sidebar panels; require installed visual acceptance (app v3.11.3)
 
@@ -944,17 +944,17 @@ Adopt the other session's one-line removal of the desktop standalone sticky-head
 
 ## Bound fresh habit suggestions to gentle practice and occasional depth (app v3.11.0)
 
-Can approved gradual depth without earning more work. A pure same-habit14-day policy selects baseline, consolidation, occasional small depth or familiar return, with no lifetime streak/level. Source-bound AI-written occurrences and effective habit checks support the policy; unknown/legacy/current/future days do not. Additive occurrence basis preserves exact setup/name support through normal backup/merge, without invented historical action completion. The fresh writer permits useful repetition, anchors effort to the saved routine and treats maintenance as steady; no varied-set progression. Source/config/history/AI/day/explicit-choice guards reject stale replies, with a12-second deadline and fallback on failure/overlong prose. Unit/browser checks cover evidence, spacing, misses, undo, rename, setup, key, detach and habit-day races, plus malformed/nontext/overlong replies and the actual timeout abort callback. Research, Claude critique and all six fictional paired outputs are retained with limitations; the weak learning pair is not an efficacy claim. No new UI, telemetry, provider/routing change or extra daily review call. Real-use relevance and effort acceptance remain open.
+The owner approved gradual depth without earning more work. A pure same-habit14-day policy selects baseline, consolidation, occasional small depth or familiar return, with no lifetime streak/level. Source-bound AI-written occurrences and effective habit checks support the policy; unknown/legacy/current/future days do not. Additive occurrence basis preserves exact setup/name support through normal backup/merge, without invented historical action completion. The fresh writer permits useful repetition, anchors effort to the saved routine and treats maintenance as steady; no varied-set progression. Source/config/history/AI/day/explicit-choice guards reject stale replies, with a12-second deadline and fallback on failure/overlong prose. Unit/browser checks cover evidence, spacing, misses, undo, rename, setup, key, detach and habit-day races, plus malformed/nontext/overlong replies and the actual timeout abort callback. Research, Claude critique and all six fictional paired outputs are retained with limitations; the weak learning pair is not an efficacy claim. No new UI, telemetry, provider/routing change or extra daily review call. Real-use relevance and effort acceptance remain open.
 
 ## Shift+D tidies finished tasks into Past (app v3.10.13)
 
-Follow-up to v3.10.12, at Can's request: Shift+D returns on desktop, but moves finished tasks to Past exactly as evening triage does (zone `past`, status `done`, `zoneChangedAt` now) instead of deleting them. Their ids stay done and checked today, so the top bar and the tick log agree; nothing is tombstoned, so Past can revive them. It is ignored during Focus (the list never moves under a focused task), announces the result to screen readers, and backs up like other zone moves (`dropboxBackup(true)`).
+Follow-up to v3.10.12, at the owner's request: Shift+D returns on desktop, but moves finished tasks to Past exactly as evening triage does (zone `past`, status `done`, `zoneChangedAt` now) instead of deleting them. Their ids stay done and checked today, so the top bar and the tick log agree; nothing is tombstoned, so Past can revive them. It is ignored during Focus (the list never moves under a focused task), announces the result to screen readers, and backs up like other zone moves (`dropboxBackup(true)`).
 
 `zones.moveDoneToPast()` owns the move; `accessibility.js` binds the key outside text fields. `task-actions-test` 10c presses the real key and requires agreement plus Past, not deleted. Test-matrix 1.12 restored with the new behaviour.
 
 ## Remove the Shift+D "clear done" shortcut (app v3.10.12)
 
-Shift+D (`_clearAllDone`, since v1.6.39) deleted done tasks from TODAY. That made the top bar drop work the tick log still counted as done today (probe: top bar 1, tick log 2), unlike evening triage and midnight rollover, which move done tasks to PAST. Can chose removal over changing it to move to PAST. Nothing in the UI offered it.
+Shift+D (`_clearAllDone`, since v1.6.39) deleted done tasks from TODAY. That made the top bar drop work the tick log still counted as done today (probe: top bar 1, tick log 2), unlike evening triage and midnight rollover, which move done tasks to PAST. The owner chose removal over changing it to move to PAST. Nothing in the UI offered it.
 
 Removed: the key handler (`accessibility.js`), `_clearAllDone` and its global (`task-actions.js`), its contract shim and task-actions test, and Test-matrix rows 1.12 / 9.1. The global compatibility cap drops from 122 to 121. `task-actions-test` 10c ("top bar matches the tick log") now covers every way done tasks leave the list.
 
@@ -966,7 +966,7 @@ The November 16 deployed-performance run [43869978255](https://github.com/fixing
 
 BUG-171 slipped through partly because the app has two definitions of "done today": the top bar (`updateStats`) and the tick-log count About, the weekly graph and triage use (`_doneTodayCount`), each tested alone. `task-actions-test` 10c now requires the two to match after checking, unchecking, evening triage to PAST and a sync from a device that has not rolled over. On its own it fails on v3.10.9 (before the BUG-171 fixes).
 
-Known remaining difference, not asserted: Shift+D (`_clearAllDone`) deletes done tasks, so the top bar drops them while the tick log still counts them (probe: top bar 1, tick log 2). Raised with Can as a product question.
+Known remaining difference, not asserted: Shift+D (`_clearAllDone`) deletes done tasks, so the top bar drops them while the tick log still counts them (probe: top bar 1, tick log 2). Raised with the owner as a product question.
 
 ## Handle single-artifact downloads in the CI result combiner (BUG-172) (engineering, app v3.10.11 unchanged)
 
@@ -982,7 +982,7 @@ Implemented `scripts/reflection-episode-experiment.mjs`: a read-only local analy
 
 ## release:cut --full marks a master candidate for full CI (engineering, app v3.10.11 unchanged)
 
-Can asked to push v3.10.11 to master. Its dev run was a selected run, so `release:preflight` found no full proof, and `release:dispatch` returns 403 for agent credentials (as recorded in the CI contract). The documented route is a dev commit carrying `CI-Validation: full`; `release:cut --full` now adds that trailer to the cut commit, so the normal dev push runs every suite plus the five-run performance gate and `release:publish --master` can promote the same SHA. Housekeeping's publish step names it; `release-cut-test` covers the trailer and unknown-option refusal.
+The owner asked to push v3.10.11 to master. Its dev run was a selected run, so `release:preflight` found no full proof, and `release:dispatch` returns 403 for agent credentials (as recorded in the CI contract). The documented route is a dev commit carrying `CI-Validation: full`; `release:cut --full` now adds that trailer to the cut commit, so the normal dev push runs every suite plus the five-run performance gate and `release:publish --master` can promote the same SHA. Housekeeping's publish step names it; `release-cut-test` covers the trailer and unknown-option refusal.
 
 ## Sync no longer brings back earlier days' done marks (BUG-171, source fix) (app v3.10.11)
 
@@ -994,7 +994,7 @@ See BUG-171. `updateStats` counts PAST tasks only when they were checked today (
 
 ## The ✦ "fresh each day" mark matches the varied-set icon in size and alignment (app v3.10.9)
 
-Can: the ✦ next to a habit with "daily task · fresh each day" looked misaligned and faint. Measured at 3× in the real list: the ✦ was a text glyph at 12px (7.2×12 box, about half the visual weight of the 14×14 list-in SVG), sat on the text baseline 1.5px below the name's centre, and the set icon sat 1.5px above it.
+The owner: the ✦ next to a habit with "daily task · fresh each day" looked misaligned and faint. Measured at 3× in the real list: the ✦ was a text glyph at 12px (7.2×12 box, about half the visual weight of the 14×14 list-in SVG), sat on the text baseline 1.5px below the name's centre, and the set icon sat 1.5px above it.
 
 Both marks are now drawn 14px SVG icons in `currentColor` (`--muted`); the mark box is one line tall (`1lh`, `vertical-align: top`), so both centre on the name's first line (within 1px). The same drawn ✦ replaces the glyph in the edit-mode link and the setup cards. `habit-tasks-test` checks both marks for size and centring; it fails on v3.10.6. The phone-width edit-row check from v3.10.6 now waits until the panel has moved into its phone host before measuring (it flaked once locally).
 
@@ -1012,7 +1012,7 @@ Apply the existing 25% completed-task opacity token only to completed-for-today 
 
 ## Habit edit mode uses the app's field and link styles (BUG-169) (app v3.10.6)
 
-Can found edit mode "terrible" and off-token. Investigation (desktop 1200px and phone 390px, real component):
+The owner found edit mode "terrible" and off-token. Investigation (desktop 1200px and phone 390px, real component):
 
 - The name field was a 19px-tall outline hugging the text (`padding: 0 4px`, transparent, `--radius-md`, `box-sizing: content-box`), unlike every other field (44px, `--surface`, `--radius-lg`). Long names were clipped mid-word.
 - On phones its font stayed 13.5px: a later base rule overrode the shared ≤600px 16px rule, so iOS zoomed on focus (Rule 5c; filed as BUG-169).
@@ -1054,7 +1054,7 @@ Verify the actual badge locally, then cover the generated header and build conte
 
 ## Releases are cut from notes; one worktree per session; dev runs no longer cancel each other (engineering, app v3.10.3 unchanged)
 
-**Why (Can, November 15):** parallel sessions shared one checkout and all edited the same lines on every release (top of the About CHANGELOG, `sw.js`, the top of this file, the Bugs.md table and the next bug number). On November 14 that produced two v3.10.2s, BUG-162/163/166 each claimed twice, curly quotes from a hand-resolved conflict that stopped the app from starting, and a session stuck mid-rebase in the shared checkout. Ten days of dev CI: 33 passed, 36 failed, 9 cancelled.
+**Why (the owner, November 15):** parallel sessions shared one checkout and all edited the same lines on every release (top of the About CHANGELOG, `sw.js`, the top of this file, the Bugs.md table and the next bug number). On November 14 that produced two v3.10.2s, BUG-162/163/166 each claimed twice, curly quotes from a hand-resolved conflict that stopped the app from starting, and a session stuck mid-rebase in the shared checkout. Ten days of dev CI: 33 passed, 36 failed, 9 cancelled.
 
 **Release notes.** Sessions now describe a change in `memory/changes/<topic>.md` (format in its README) and new bugs in their own note, referred to as `BUG-{slug}`. `npm run release:cut --prefix scripts` (new `scripts/release-cut.mjs`) fetches dev, drops the session's own stale cut, rebases, then writes the version (largest `bump`), the three About CHANGELOG entries in double quotes, `sw.js`, the technical changelog sections and Bugs.md rows/details with the next free numbers, deletes the notes and commits with a `Release-Cut:` trailer. If another session publishes first, git refuses the stale push and the next `release:cut` re-cuts on current dev. `release-cut-test` covers note validation, version/bug numbering, the written files and a real two-session race against a bare origin.
 
@@ -1066,7 +1066,7 @@ Verify the actual badge locally, then cover the generated header and build conte
 
 ## Documentation housekeeping (November 10, application unchanged)
 
-Keep the newest20 distinct application versions across prose and release rows; move older material intact to the archive, preserving evidence and relative links. Refresh the canonical hosted receipt and point current-status notes at it. Keep deployed/installed startup follow-up and overdue product reviews open. DEV_HOURS uses Can’s confirmed estimate rather than an automatic per-release increment; the requested501h display remains a separate, unpublished app change.
+Keep the newest20 distinct application versions across prose and release rows; move older material intact to the archive, preserving evidence and relative links. Refresh the canonical hosted receipt and point current-status notes at it. Keep deployed/installed startup follow-up and overdue product reviews open. DEV_HOURS uses the owner’s confirmed estimate rather than an automatic per-release increment; the requested501h display remains a separate, unpublished app change.
 
 ## iOS keyboard positioning and explore button hide (app v3.10.2)
 
@@ -1092,9 +1092,9 @@ BUG-163: an open About panel refreshes its poem at the day change. BUG-164: the 
 
 ## Habit daily tasks that change (app v3.10.0)
 
-Can's audit of v3.9.0: the daily task repeated the same wording because AI only drafted a fixed list at setup, the setup screen ignored tokens and hierarchy, and nothing in the list showed which habits had a task. Prototyped in `output/habit-daily/`; Can approved both modes per habit with mode-specific marks.
+The owner's audit of v3.9.0: the daily task repeated the same wording because AI only drafted a fixed list at setup, the setup screen ignored tokens and hierarchy, and nothing in the list showed which habits had a task. Prototyped in `output/habit-daily/`; the owner approved both modes per habit with mode-specific marks.
 
-**Two modes per habit.** *Fresh each day* (✦): the coordinator asks the connected AI once per habit per day per device for today's task, sending only the habit name, the user's note and up to 14 earlier task texts; the fallback task shows until it lands and stays if offline/unconnected. *A varied set, rotated* (list-in icon): up to 14 tasks prepared by AI (or added by hand); `choose()` skips recently used ids so the whole set rotates before repeating; the set refreshes weekly while removed wording is kept in `avoid` and excluded. No weekday scheduling in the UI (Can).
+**Two modes per habit.** *Fresh each day* (✦): the coordinator asks the connected AI once per habit per day per device for today's task, sending only the habit name, the user's note and up to 14 earlier task texts; the fallback task shows until it lands and stays if offline/unconnected. *A varied set, rotated* (list-in icon): up to 14 tasks prepared by AI (or added by hand); `choose()` skips recently used ids so the whole set rotates before repeating; the set refreshes weekly while removed wording is kept in `avoid` and excluded. No weekday scheduling in the UI (the owner).
 
 **List and edit.** A monochrome mark after the habit name (`aria-label` names the mode). Edit mode keeps rename · daily task · archive; the daily-task button becomes a quiet link naming the mode.
 
@@ -1189,15 +1189,15 @@ Dev42516176175 at12411c75 passes62/63 functional checks and fails only the compo
 
 ## Panel icon row removed (app v3.8.7)
 
-The v3.8.3 entry recorded removing the section-icon row under phone panel titles, but the code change stayed uncommitted, so dev kept the row (Can, November 8). This ships it: `renderPanelNav` and its `.sb-panel-*` styles are removed; panels are reached from the Today header. `sidebar-test` asserts no icon row at every width.
+The v3.8.3 entry recorded removing the section-icon row under phone panel titles, but the code change stayed uncommitted, so dev kept the row (the owner, November 8). This ships it: `renderPanelNav` and its `.sb-panel-*` styles are removed; panels are reached from the Today header. `sidebar-test` asserts no icon row at every width.
 
 ## Quieter Connections controls (app v3.8.6)
 
-Can, November 8: Dropbox's manual Save is removed (sync saves on every change; Restore and Forget stay). The default AI is a state, not an action: the chosen provider shows a read-only accent `default` label in the row-status token, and the other offers `make default`. The Your name card uses the connection-row card, title and status tokens, and its chips use the neutral reason-chip tokens (border, `--radius-sm`, 32px) instead of an accent fill. On phones, connected rows still show only Forget.
+The owner, November 8: Dropbox's manual Save is removed (sync saves on every change; Restore and Forget stay). The default AI is a state, not an action: the chosen provider shows a read-only accent `default` label in the row-status token, and the other offers `make default`. The Your name card uses the connection-row card, title and status tokens, and its chips use the neutral reason-chip tokens (border, `--radius-sm`, 32px) instead of an accent fill. On phones, connected rows still show only Forget.
 
 ## Lighter connections icon (app v3.8.5)
 
-Explore's connections button used a link icon drawn on a 14-unit grid but shown at 20px, so its 1.5 stroke rendered about 2.1px, heavier than the hide chevron and mic. Can chose a plug (November 8), now drawn on the 20-unit grid at the shared 1.5px stroke.
+Explore's connections button used a link icon drawn on a 14-unit grid but shown at 20px, so its 1.5 stroke rendered about 2.1px, heavier than the hide chevron and mic. The owner chose a plug (November 8), now drawn on the 20-unit grid at the shared 1.5px stroke.
 
 ## Readable chat history (app v3.8.4)
 
@@ -1225,7 +1225,7 @@ Dev42474274958 and deployed-performance42475191526 fail only the decoded-shell l
 | **3.8.2** | **Phone header order and page backing (BUG-154 follow-up).** Put the protected title/close row before mobile navigation in actual DOM order, including Explore/Connections redraws; hide navigation until a loading header exists. Paint both narrow coarse-pointer page backings in the sidebar surface only while open, restoring Today on close without native theme changes or an invented screen-height viewport. Correct cold Explore panel selection toggling itself closed; save task-list scroll before open-panel clipping resets it. Reclaim redundant sidebar comments to retain the existing payload ceiling. Preserve keyboard fitting, privacy/data, modal focus, drafts and desktop behavior. Actual phone evidence is812px viewport versus874px screen,62px safe inset,61px header offset and zero scroll; screenshots share a186px band. Extend safe-inset geometry, backing, keyboard, redraw, close and scroll regression coverage. The isolated staged candidate passes12 suites without failures/flakes in103.1s (`.context/mobile-sidebar-investigation/staged-validation/receipt.json`), excluding the other session’s unfinished changes. Preserve earlier combined proof, controls and failed narrow-desktop run. Dev publication authorized; physical installed-PWA background fill remains unverified. |
 | **3.8.1** | **Connections sidebar consistency (BUG-159).** Use a native44px link/Hide action group with Hide rightmost; keep one Connections title and place the quiet SVG return below the header. Apply existing type, border and spacing tokens; wrap service details/actions to the sidebar's width, avoiding mobile flex-basis height gaps. Preserve the mounted settings node during source/viewport redraws and correct its accessibility state. Return/close restores the original node, opener focus and unsent exploration draft. Actual-component regression checks connected and disconnected/key-entry states, offline status, five widths, header/control geometry, form lifetime, axe and no AI calls. Claude reviewed the actual component/proposal; fictional before/after captures and original failures remain in `.context/connections-ui/`. Remove an unused Earlier icon and reclaim redundant eager-shell comments without raising the payload limit. The fixture waits for a visible, non-inert writable composer after pane activation before typing. No connection/auth, source, journal/schema or provider-policy change. |
 | **3.7.12** | **Wide-screen pane swap is the same on every panel.** Hover chooses the active input (task bar over the list, the panel's own input over the panel), but the swap was skipped whenever any text field had focus — so after clicking into the empty Habits field or Explore's reply, moving back over the list never restored the task bar. Now only daily capture's caret, or a panel field with text in it, holds the pane; an empty panel field does not. |
-| **3.7.11** | **Explore output allowance (BUG-158).** Can reports the explicit provider-cutoff error on Suggest something. Give the exact Explore surface2048 output tokens on both existing providers rather than the512-token short-helper cap for its combined reply, summary, question, evidence and six-field experiment. Preserve one call per explicit turn, no automatic retries,25-second deadline, disabled thinking, models/routing, input/field/source/acknowledgement fences and content-free cutoff failure. Ordinary helpers/daily policy stay unchanged; client overrides remain ignored. Both-provider handler fixtures reject the old allowance and verify complete results, exact markers, fixed ceiling and existing capped-result rejection. Offline checks do not establish live latency or writing usefulness. Local evidence: `.context/explore-output-budget/`. |
-| **3.7.10** | **Phone sheet offset, second pass.** v3.7.8 did not fix Can's iPhone: the sheet still sat ~62pt low (header low, unpainted bottom band) — an offset equal to the status-bar inset, with the sheet a direct child of body and no desktop titlebar rule active. Likely iOS home-screen behaviour drawing fixed layers offset by the page scroll: the page is now locked at the top while a sheet is open on phones (body fixed at −scrollY, restored on close). **Temporary diagnostic:** tapping a sheet title shows sheet/head/viewport/scroll/safe-area numbers; remove once the phone result is confirmed. |
-| **3.7.9** | **Earlier folds into Chat (Can, November 8).** The Earlier tab (a landing with one 'saved conversation' button) is removed. Earlier visits render above the current one in Chat, last 24 turns with 'show earlier' growing the window (scroll position kept), separated by quiet date dividers and a 'Now' divider. Old replies follow the current rule: shown while still supported, otherwise one 'withheld' line; your words always stay. The separate saved-conversation page and its 'read saved conversation' link are gone; the raw document stays readable via Document → read Markdown. No extra Dropbox read or AI context. |
+| **3.7.11** | **Explore output allowance (BUG-158).** The owner reports the explicit provider-cutoff error on Suggest something. Give the exact Explore surface2048 output tokens on both existing providers rather than the512-token short-helper cap for its combined reply, summary, question, evidence and six-field experiment. Preserve one call per explicit turn, no automatic retries,25-second deadline, disabled thinking, models/routing, input/field/source/acknowledgement fences and content-free cutoff failure. Ordinary helpers/daily policy stay unchanged; client overrides remain ignored. Both-provider handler fixtures reject the old allowance and verify complete results, exact markers, fixed ceiling and existing capped-result rejection. Offline checks do not establish live latency or writing usefulness. Local evidence: `.context/explore-output-budget/`. |
+| **3.7.10** | **Phone sheet offset, second pass.** v3.7.8 did not fix the owner's iPhone: the sheet still sat ~62pt low (header low, unpainted bottom band) — an offset equal to the status-bar inset, with the sheet a direct child of body and no desktop titlebar rule active. Likely iOS home-screen behaviour drawing fixed layers offset by the page scroll: the page is now locked at the top while a sheet is open on phones (body fixed at −scrollY, restored on close). **Temporary diagnostic:** tapping a sheet title shows sheet/head/viewport/scroll/safe-area numbers; remove once the phone result is confirmed. |
+| **3.7.9** | **Earlier folds into Chat (the owner, November 8).** The Earlier tab (a landing with one 'saved conversation' button) is removed. Earlier visits render above the current one in Chat, last 24 turns with 'show earlier' growing the window (scroll position kept), separated by quiet date dividers and a 'Now' divider. Old replies follow the current rule: shown while still supported, otherwise one 'withheld' line; your words always stay. The separate saved-conversation page and its 'read saved conversation' link are gone; the raw document stays readable via Document → read Markdown. No extra Dropbox read or AI context. |
 | **3.7.8** | **Phone sheet fills the screen and holds still.** `fitViewport` pinned the sheet's top/height to the visual viewport at all times; iOS leaves a pan offset after the keyboard closes, so the sheet slid ~60pt down (low header, unpainted band at the bottom) and jumped on every focus/blur. Now it follows the visual viewport only while the keyboard is up (height < innerHeight − 120), otherwise is pinned to all four edges, resets the leftover pan on keyboard close, and locks root scroll while open. Verified with a driven visualViewport: open, leftover pan, keyboard and close all give correct bounds. |

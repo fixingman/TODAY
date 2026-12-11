@@ -1,6 +1,6 @@
 # CI efficiency implementation plan
 
-**Complete — October 30, v2.106.0 on dev/master.** All three phases are activated and verified. Full Linux dev proof passed 61 suites and all five performance runs; same-SHA master reuse passed in 15 seconds. See [accepted release proof](ci-release-evidence.md) and [phase-2 checkpoints](ci-shadow-checkpoints.md). The next four ordinary release measurements are maintenance, not unfinished implementation. BUG-135 deployed/installed startup remains open. BUG-138 hosting RUM was verified closed October 30 after Can disabled it and deployed removal was checked on both origins.
+**Complete — October 30, v2.106.0 on dev/master.** All three phases are activated and verified. Full Linux dev proof passed 61 suites and all five performance runs; same-SHA master reuse passed in 15 seconds. See [accepted release proof](ci-release-evidence.md) and [phase-2 checkpoints](ci-shadow-checkpoints.md). The next four ordinary release measurements are maintenance, not unfinished implementation. BUG-135 deployed/installed startup remains open. BUG-138 hosting RUM was verified closed October 30 after the owner disabled it and deployed removal was checked on both origins.
 
 ## Starting point (historical)
 
@@ -29,7 +29,7 @@ Implemented locally in the existing runner/workflow, keeping the full test polic
 - Extend `scripts/test-all.mjs` with a machine-readable summary: candidate SHA, selected/executed suites, durations, passed/flaky/failed counts and evidence paths. Keep complete first/retry logs in the existing artifact directory; show only bounded error excerpts and links in the terminal/GitHub summary. Update `scripts/ci-tooling-test.mjs` so bounded excerpts must retain the actual error, including errors preceding long stack traces.
 - Record workflow, runner, Node and Chrome versions with results. Use current run data to establish routine and full-gate duration baselines; do not promise an unmeasured speed target.
 - Cancel superseded routine dev/PR runs using separate concurrency groups per workflow/event/branch or PR. Do not let routine pushes cancel an explicit release check or combine unrelated branches.
-- Agents hand off after a push: share the CI link/current status and end the turn. No automatic polling, background watches or waiting updates; inspect status once when Can asks. Monitor until completion only when explicitly requested, using compact summaries and necessary failure logs. Existing validation and publication gates remain required.
+- Agents hand off after a push: share the CI link/current status and end the turn. No automatic polling, background watches or waiting updates; inspect status once when the owner asks. Monitor until completion only when explicitly requested, using compact summaries and necessary failure logs. Existing validation and publication gates remain required.
 
 Acceptance: synthetic pass/fail/flaky/timeout fixtures preserve exit behavior and complete evidence; summary output stays bounded as log size grows. Measure the reduction in emitted output. Existing full CI still works.
 
@@ -37,7 +37,7 @@ Local phase-1 evidence: tooling fixtures cover pass/flaky/fail, large output, re
 
 ## Step 2 — Cover the full inventory and improve CI reliability
 
-**Scope clarified by Can, October 28:** do not limit this phase to a small pilot. Its goals are lower agent/token consumption, less repeated execution and fewer CI-only failures. Cover the entire current test inventory and relevant repository paths, while retaining conservative full-run fallbacks. Selecting fewer tests does not repair a flaky fixture or a real app regression.
+**Scope clarified by the owner, October 28:** do not limit this phase to a small pilot. Its goals are lower agent/token consumption, less repeated execution and fewer CI-only failures. Cover the entire current test inventory and relevant repository paths, while retaining conservative full-run fallbacks. Selecting fewer tests does not repair a flaky fixture or a real app regression.
 
 Keep one canonical suite inventory in the existing runner. Add an explicit selector (`scripts/ci-plan.mjs`) and a runner option for executing named suites; preserve `npm test --prefix scripts` as the full gate.
 

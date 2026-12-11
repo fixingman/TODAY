@@ -203,7 +203,7 @@ try {
   await waitForFiniteMotion(page, '#dayNudgeReact');
   const reactionOpacity = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('dayNudgeReact')).opacity));
   if (reactionOpacity > 0.1) fail('opened nudge reactions did not recede with the nudge during focus');
-  // Can restored the original dim Copy treatment (2026-10-28). Its resting
+  // The owner restored the original dim Copy treatment (2026-10-28). Its resting
   // contrast is a documented product exception; audit its highlighted state.
   await page.hover('.task.focused .task-copy');
   await waitForFiniteMotion(page, '.task.focused .task-copy');

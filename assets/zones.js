@@ -274,7 +274,7 @@
     }
 
     // Revive an aged/let-go item from PAST back to SOON — same task ID, so age basis,
-    // session counts, and insight history survive (Roadmap #8: replaces Can's manual
+    // session counts, and insight history survive (Roadmap #8: replaces the owner's manual
     // copy-text → new task → move-to-soon ritual, which reset all of that).
     // Done items stay put — PAST is acknowledgment; only the unfinished get a way back.
     function reviveFromPastShowReason(id) {

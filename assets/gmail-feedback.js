@@ -127,7 +127,7 @@ function failSave(){announce('Could not save feedback on this device.');}
       const booking  = _isBookingTask(taskText || enrichment.taskText || '');
       const fromRaw  = enrichment.from || '';
       const fromName = fromRaw.replace(/<[^>]+>/g, '').replace(/"/g, '').trim();
-      // Replies go to the latest message not sent by Can; the card shows the evidence message.
+      // Replies go to the latest message not sent by the owner; the card shows the evidence message.
       const replyRaw = typeof enrichment.replyFrom === 'string' ? enrichment.replyFrom : fromRaw;
       const _emailM  = replyRaw.match(/<([^>]+@[^>]+)>/);
       block.dataset.fromEmail = _emailM ? _emailM[1] : (replyRaw.includes('@') ? replyRaw.trim() : '');

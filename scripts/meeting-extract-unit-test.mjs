@@ -18,7 +18,7 @@ const reply = (gemini, status = 200) => {
 };
 const text = t => ({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: 'STOP' }] });
 const run = async () => {
-  const res = await handler({ httpMethod: 'POST', body: JSON.stringify({ audioChunk: 'AAAA', mimeType: 'audio/mp4', userName: 'Can', apiKey: 'k' }) });
+  const res = await handler({ httpMethod: 'POST', body: JSON.stringify({ audioChunk: 'AAAA', mimeType: 'audio/mp4', userName: 'Alex', apiKey: 'k' }) });
   return JSON.parse(res.body);
 };
 

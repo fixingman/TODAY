@@ -1,6 +1,6 @@
 # Habit context — second isolated prototype
 
-Can explicitly requested this new prototype after withdrawing the first sketch, October 16, 2026. This is **not** a revival of `../habit-moments/`, permission to ship, or a Memory redesign. Claude is involved before implementation, using the actual component and design documents.
+The owner explicitly requested this new prototype after withdrawing the first sketch, October 16, 2026. This is **not** a revival of `../habit-moments/`, permission to ship, or a Memory redesign. Claude is involved before implementation, using the actual component and design documents.
 
 ## Scope
 
@@ -19,13 +19,13 @@ Only an isolated visual/interaction study is authorized. Names entered in the st
 
 The rejected first study remains marked withdrawn. Approval of this second visual does not approve AI selection, new data handling or deployment.
 
-Subsequently Can explicitly approved the desktop Ask implementation, now prepared locally in `assets/focus.js` (v2.97.0). This fragment remains fictional/pre-authored, not connected to that implementation. Configured-AI wording review and release remain separate; the morning connection is a liked but still gated follow-up. See `memory/Backlog.md` → 14 for the current state.
+Subsequently the owner explicitly approved the desktop Ask implementation, now prepared locally in `assets/focus.js` (v2.97.0). This fragment remains fictional/pre-authored, not connected to that implementation. Configured-AI wording review and release remain separate; the morning connection is a liked but still gated follow-up. See `memory/Backlog.md` → 14 for the current state.
 
 October 17: the approved three-call configured-AI check is complete. [Results and limits](quality-check-2026-10-17.md): unchanged watched live state; valid shape in all three samples, mixed usefulness/voice. This is not a release approval; no runtime prompt was changed by that check.
 
-Can subsequently approved one bounded habit-prompt revision and three fresh calls. The same report now includes the exact revised prompt hash and new outputs: less menu-like, Phone less corrective, Read still somewhat mechanical. Watched state stayed unchanged. The local prompt is revised; the installed app is not. No commit/push or morning-nudge change.
+The owner subsequently approved one bounded habit-prompt revision and three fresh calls. The same report now includes the exact revised prompt hash and new outputs: less menu-like, Phone less corrective, Read still somewhat mechanical. Watched state stayed unchanged. The local prompt is revised; the installed app is not. No commit/push or morning-nudge change.
 
-**Release approval, later October 17:** Can approved pushing the desktop v2.97.0 implementation to dev and master after the further Read refinement. This does not ship the fictional morning scenes or revive the withdrawn Moment UI. Latest prompt is unsampled; confirm deployed version and observe usefulness separately (W3 target October 31). The no-push statements above describe the earlier study/check phases.
+**Release approval, later October 17:** The owner approved pushing the desktop v2.97.0 implementation to dev and master after the further Read refinement. This does not ship the fictional morning scenes or revive the withdrawn Moment UI. Latest prompt is unsampled; confirm deployed version and observe usefulness separately (W3 target October 31). The no-push statements above describe the earlier study/check phases.
 
 ## Review and verification
 

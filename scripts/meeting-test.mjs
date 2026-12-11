@@ -69,8 +69,8 @@ async function openPage(options = {}) {
     if (opts.claude) { localStorage.setItem('today_ai_provider', 'claude'); localStorage.setItem('today_ai_key_claude', 'claude-key'); }
     if (opts.gemini !== false) localStorage.setItem('today_ai_key_gemini', 'test-gemini-key');
     if (opts.names !== false) {
-      localStorage.setItem('today_user_names', JSON.stringify(opts.names || ['Can']));
-      localStorage.setItem('today_user_name', (opts.names || ['Can'])[0]);
+      localStorage.setItem('today_user_names', JSON.stringify(opts.names || ['Alex']));
+      localStorage.setItem('today_user_name', (opts.names || ['Alex'])[0]);
     }
     if (opts.touch) Object.defineProperty(window, 'ontouchstart', { configurable: true, value: null });
 
@@ -290,9 +290,9 @@ try {
       Today.use('meeting').renderMeetingNames();
       const migratedRead = Today.use('meeting')._getUserNames();
       const input = document.getElementById('meetingNameInput');
-      input.value = '  Can,  ';
+      input.value = '  Alex,  ';
       Today.use('meeting').addMeetingName();
-      document.getElementById('meetingNameInput').value = 'Can';
+      document.getElementById('meetingNameInput').value = 'Alex';
       Today.use('meeting').addMeetingName();
       const afterAdd = Today.use('meeting')._getUserNames();
       Today.use('meeting').removeMeetingName(0);
@@ -312,8 +312,8 @@ try {
       await new Promise(resolve => setTimeout(resolve, 0));
       return {
         migratedRead: migratedRead.join('|') === 'Legacy',
-        addAndDedupe: afterAdd.join('|') === 'Legacy|Can',
-        remove: afterRemove.join('|') === 'Can',
+        addAndDedupe: afterAdd.join('|') === 'Legacy|Alex',
+        remove: afterRemove.join('|') === 'Alex',
         primarySynced: localStorage.getItem('today_user_name') === 'Robin',
         namesSynced: JSON.parse(localStorage.getItem('today_user_names')).join('|') === 'Robin',
         timestamped: !Number.isNaN(Date.parse(localStorage.getItem('user_names_at'))),
@@ -344,7 +344,7 @@ try {
         && rec?.options.mimeType === 'audio/webm;codecs=opus';
 
       window.__meetingTest.meetingResponses.push({ updatedContext: 'kept context', actionItems: [
-        { text: 'Send the notes', owner: 'Can', mine: true },
+        { text: 'Send the notes', owner: 'Alex', mine: true },
         { text: 'Book the room', owner: 'Robin', mine: false },
       ] });
       Today.use('meeting').toggleMeeting();
@@ -366,7 +366,7 @@ try {
       return {
         guarded, started, policy,
         webmChunk: window.__meetingTest.meetingRequests[0]?.mimeType === 'audio/webm;codecs=opus',
-        namesSent: window.__meetingTest.meetingRequests[0]?.userName === 'Can',
+        namesSent: window.__meetingTest.meetingRequests[0]?.userName === 'Alex',
         wakeAcquired: window.__meetingTest.wakeRequests >= 1,
         wakeReleased: window.__meetingTest.wakeReleases >= 1,
         streamStopped: window.__meetingTest.streams[0].track.stops === 1,
@@ -855,10 +855,10 @@ try {
     const { page, errors } = await openPage({ supported: ['audio/mp4'], touch: true });
     const result = await page.evaluate(async () => {
       window.__meetingTest.meetingResponses.push(
-        { delayMs: 150, updatedContext: 'after one', actionItems: [{ text: 'First action', owner: 'Can', mine: true }] },
+        { delayMs: 150, updatedContext: 'after one', actionItems: [{ text: 'First action', owner: 'Alex', mine: true }] },
         { delayMs: 150, updatedContext: 'after two', actionItems: [
-          { text: 'First action!', owner: 'Can', mine: true },
-          { text: 'Second action', owner: 'Can', mine: true },
+          { text: 'First action!', owner: 'Alex', mine: true },
+          { text: 'Second action', owner: 'Alex', mine: true },
         ] },
         { delayMs: 150, updatedContext: 'final', actionItems: [] },
       );

@@ -101,7 +101,7 @@ async function openPage(extraSeed) {
 }
 
 try {
-  // The actual embedded view, including the fully connected rows from Can's report.
+  // The actual embedded view, including the fully connected rows from the owner's report.
   {
     const {page,errors}=await openPage();
     await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);await waitForFonts(page);

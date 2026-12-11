@@ -39,7 +39,7 @@ if (SAY && GEMINI) {
     execFileSync('say', ['-v', VOICE, '-o', join(dir, 'a.aiff'), SAY]);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(dir, 'a.aiff'), '-c:a', 'aac', '-b:a', '64k', join(dir, 'a.m4a')]);
     const audioChunk = readFileSync(join(dir, 'a.m4a')).toString('base64');
-    const res = await extract({ httpMethod: 'POST', body: JSON.stringify({ audioChunk, mimeType: 'audio/mp4', userName: 'Can' }) });
+    const res = await extract({ httpMethod: 'POST', body: JSON.stringify({ audioChunk, mimeType: 'audio/mp4', userName: 'Alex' }) });
     console.log(`HTTP ${res.statusCode}\n` + JSON.stringify(JSON.parse(res.body), null, 2));
   } finally { rmSync(dir, { recursive: true, force: true }); }
   process.exit(0);
@@ -72,7 +72,7 @@ const CASES = [
     text: 'Az önce uyandım. Rüyamda eski evimizdeydim, merdivenler hiç bitmiyordu ve yukarı çıktıkça ev büyüyordu. Annem bir kapının arkasından bana sesleniyordu ama kapıyı bulamıyordum.' },
   { id: 'dream-with-task', voice: 'Samantha', expect: { dream: true, itemMatch: /mum|mom|mother/i, noDreamItems: /flight|airport|plane/i },
     text: "Okay, I dreamt I missed a flight because the airport kept moving further away, and I had to catch a plane I never reached. Anyway, remind me to call mum today about her birthday." },
-  // BUG-110: Can's real miss — one plain sentence, no story or feeling, measurements.
+  // BUG-110: the owner's real miss — one plain sentence, no story or feeling, measurements.
   { id: 'plain-en', voice: 'Samantha', expect: { dream: true, noItems: true, lang: 'en' },
     text: 'I saw a dream last night. I saw a girl, she was 180 and 70 kilos.' },
   // Late capture: a dream told days or years later is still recognised as a dream.
@@ -131,7 +131,7 @@ console.log('Dream live test — Gemini extraction + model reading\n');
 try {
   for (const c of CASES) {
     const audioChunk = clip(c);
-    const ex = await call(extract, { audioChunk, mimeType: 'audio/webm;codecs=opus', userName: 'Can' });
+    const ex = await call(extract, { audioChunk, mimeType: 'audio/webm;codecs=opus', userName: 'Alex' });
     if (keyRejected(ex, 'Gemini', 'GEMINI_API_KEY')) { failed = -1; break; }
     const problems = [];
     if (ex.status !== 200) problems.push(`extract HTTP ${ex.status}: ${JSON.stringify(ex.body).slice(0, 120)}`);

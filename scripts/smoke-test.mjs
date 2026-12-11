@@ -526,7 +526,7 @@ try {
     }
 
     reset();
-    localStorage.setItem('today_user_names', JSON.stringify(['Can']));
+    localStorage.setItem('today_user_names', JSON.stringify(['Alex']));
     localStorage.setItem('today_pwa_installed', '1');
     await open();
     const localStateDoesNotSuppress = isVisible();
