@@ -70,9 +70,24 @@ const DAY_MS   = 24 * 60 * 60 * 1000;
 const TODAY    = localISO(new Date(FIXTURE_NOW));
 const YESTERDAY = localISO(new Date(FIXTURE_NOW - DAY_MS));
 
-async function openPage(context = browser) {
+async function openPage(context = browser, { desktopFocus = false } = {}) {
   const page = await context.newPage();
   await installFixtureClock(page,FIXTURE_NOW);
+  if (desktopFocus) {
+    await page.evaluateOnNewDocument(() => {
+      // Headless Chromium on Linux may report no pointer. Focus requires desktop input.
+      const nativeMatchMedia = window.matchMedia.bind(window);
+      const desktop = {
+        '(hover: hover)': true, '(hover: none)': false,
+        '(pointer: fine)': true, '(pointer: coarse)': false, '(pointer: none)': false,
+      };
+      window.matchMedia = query => {
+        const media = nativeMatchMedia(query);
+        if (Object.hasOwn(desktop, query)) Object.defineProperty(media, 'matches', { value: desktop[query] });
+        return media;
+      };
+    });
+  }
   await page.setViewport({ width: 1200, height: 900 });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -247,7 +262,7 @@ try {
 
   // An open About panel follows recorded focus and task changes without remounting.
   if (!PRE_EXTRACTION) {
-    const { page, errors } = await openPage();
+    const { page, errors } = await openPage(browser, { desktopFocus: true });
     const task = '.task[data-taskid="manual_about_live"]';
     await page.evaluate(() => {
       manualTasks.push({ id: 'manual_about_live', text: 'Fictional About task' });
