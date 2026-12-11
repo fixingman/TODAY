@@ -2,6 +2,11 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Archive BUG-158, 176 and 185 after Can verified them (engineering, app v3.20.2 unchanged)
+
+Can confirmed the three fixes in regular use (December 12, 2026). Rows and details moved
+to the archive with a dated Can verification line; no runtime change.
+
 ## Verify and archive BUG-181, 183, 184 and 186; record a BUG-188 live trial (engineering, app v3.20.2 unchanged)
 
 BUG-183/184/186 checked against deployed production v3.20.2 in a fresh browser profile
