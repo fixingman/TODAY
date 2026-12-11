@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning nudge shows AI text with butler or wizard voice (BUG-nudge-voice-chooser) (app v3.20.2)
+
+Voice direction was injected into the chooser request, which needs JSON output; the model returned prose instead, leaving voice mornings on the stats fallback. See BUG-nudge-voice-chooser.
+
 ## Document one release workflow for Claude and GPT sessions (engineering, app v3.20.1 unchanged)
 
 Point Claude and GPT sessions to the established TODAY publishing procedure. Use one publisher and reuse its CI receipt across agent handoffs.

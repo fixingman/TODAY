@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 188 | ⏳ Verify | Voice direction injected into the chooser request caused non-JSON output, surfacing the stats fallback instead of AI text on voice mornings. | v3.20.2 |
 | 187 | ⏳ Verify | Hidden task details and the email arrow no longer add extra height on mobile. | v3.18.5 |
 | 186 | ⏳ Verify | The voice dropdown had its own style and layout; on phones the row showed a large empty gap. | v3.18.2 |
 | 185 | ⏳ Verify | Wait for AI before showing the online habit task. | v3.17.13 |
@@ -42,6 +43,14 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 121–143, 148–150, 153, 155–157, 160, 161, 163, 164, 168, 170–175, 177–179 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-188 — Morning nudge falls back to stats when butler or wizard voice is selected
+
+Voice direction (`NUDGE_VOICE_DIRECTION`) was injected via `canShorten=true` into the chooser request (`_requestNudgeAI` with `choose=chooseObservation`). The chooser must return `{"observation":"id"}`; prose instructions in the system prompt caused the model to output prose instead, breaking the selection. When no specific observation could be recovered (plain-list mornings), `text: null` was returned and `_raceAINudge` showed the stats line.
+
+Fix: `_fetchDayNudgeAI` now passes `!canSelect` as `canShorten`, so the chooser (canSelect=true) always gets `canShorten=false` and no voice direction; the typed writer (canSelect=false) keeps `canShorten=true`. A new test verifies that `calls[0].body.systemPrompt` does not carry the butler phrase while a later call does.
 
 ---
 
