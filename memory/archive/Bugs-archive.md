@@ -14,12 +14,16 @@
 > BUG-138 closed/archived October 30 after Can disabled Netlify RUM and all four public HTML checks confirmed removal. BUG-136/134/131/128/127 were independently verified and archived the same day at Can’s request; their unrelated real-use/account verdicts remain separate.
 > BUG-137/139–143/148–150/153/155–157/160/161/163/164 archived 2026-11-14: each record names its verification (reproduction-equivalent automated checks or hosted gate 43026453419).
 > BUG-174–179 archived 2026-11-26 after accepted automated verification; BUG-176 reopened 2026-11-28 after a recurrence. Other records retain their verification scope and limits.
+> BUG-158/176/185 archived 2026-12-12 after Can verified them in regular use.
 > BUG-181/183/184/186 archived 2026-12-11: 183/184/186 by checks against deployed production v3.20.2, 181 by real-use counts from the backup; limits in each detail.
 > Newest first, matching the ordering rule above. Not every row has a detail section —
 > the earliest fixes were summarised only.
 
 | # | Description | Status |
 |---|---|---|
+| 185 | Fresh habit task changes after appearing in Today; the online path now waits for AI. | ✅ Can verified, 2026-12-12 (v3.17.13) |
+| 176 | Yesterday's focus time disappeared after being visible in About; rollover and sync repairs. | ✅ Can verified, 2026-12-12 (v3.14.1 + Nov 28 repairs) |
+| 158 | Explore's Something to try hit the short-helper output cap. | ✅ Can verified, 2026-12-12 (v3.7.11) |
 | 186 | Morning nudge voice row matches the other Connections controls on desktop and phone. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
 | 184 | Phone voice pill sits 80px above the bottom; dream text styles load without capture.css. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
 | 183 | Desktop error dot has a 24px hit area and a painted 12px dot. | ✅ Deployed production check; 2026-12-11 (v3.20.2); scope and limits below |
@@ -211,6 +215,56 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 Can verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-185 — Fresh habit task changes after appearing in Today
+
+**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+
+The list used to render the saved action before calling AI, even with a healthy connection. The online path now shows the AI result or, after three failed attempts, the saved action. Offline access still shows the action immediately. Browser fixtures verify the normal online path and disconnected recovery. Verify in regular use on the deployed version.
+
+---
+
+## BUG-176 — Daily-history row can swallow unbanked focus minutes at rollover
+
+**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+
+**Reopened — November 28, 2026:** Can reports that Friday November 27 focus time disappeared again after it had been visible in About. Device, installed version, exact minutes and loss timing are not yet established. The November 26 automated verification below covers a narrower rollover defect; it does not close this recurring symptom. No personal history has been changed or estimated minutes restored.
+
+**November 28 local investigation:** A new actual-component regression fails on the current runtime: after local rollover, an incoming backup can contain yesterday’s valid dated live counter (90 minutes) but no banked history row. Sync date-gates the counter out of today, then ignores it for yesterday too; an existing zero history row stays zero. Control `.context/fresh-uwfKct/receipt.json` fails `retained:false` while the date boundary, row uniqueness, task count and error checks pass. This is a separate reproduced defect, not the confirmed cause of Can’s November 27 loss.
+
+**Local repair (unpublished):** Both automatic merge and manual Restore fold a valid past-day remote counter into existing daily history by per-field maximum before discarding it as a current-day counter. No new backup fields, requests, estimated totals or addition across devices. Current/future/invalid dates and invalid/non-positive minute values do not create historical rows. Preserve richer history and existing retention. The first five-suite pass is `.context/fresh-Qi2eU8/receipt.json`; final `.context/fresh-6IBBsE/receipt.json` passes all five suites (invariants, day lifecycle, Dropbox, sync-merge unit and About), with zero failures/flakes in28.7s. It includes absent/partial history, richer rows, replay and invalid/current/future date/value boundaries. Investigation report: `.context/focus-history-recurrence-20261128/report.md`. Exact installed symptom, old data recovery and deployment remain open.
+
+**November 28 engineering audit (local, unpublished):** Read the existing value/date-unit contract (BUG-066), snapshot ordering (BUG-063), per-day maximum (BUG-036/176), mutation saves (BUG-124) and consumed-revision rules (BUG-130). Further red controls expose smaller/equal remote today totals losing to a stale local yesterday number (`fresh-dY00ug`), explicit Restore losing that dated pair (`fresh-5mN35W`), and a retained local history failing to heal a stale shared snapshot (`fresh-nJ0XtU`, repair-upload wait timed out). Bank dated past-day local evidence before adopting today’s pair regardless of numeric ordering, stamp Restore’s adopted/reset date, and queue normal focus-only repair when the incoming snapshot is poorer. No new accounting schema, summation, transport, polling, zone, tombstone, auth or model policy.
+
+**Final scoped evidence:** all six affected suites pass in `.context/fresh-wfDqs7/receipt.json` (85.2s; zero failures/flakes): invariants, day lifecycle, Dropbox, sync-merge unit, About and Focus. Final lifecycle/invariant run `.context/fresh-lFnl8n/receipt.json` also passes (24.8s), adding actual polling/reconnect repair and quiet converged-pull checks; runtime/other-suite fingerprints are unchanged. The two isolated stores use actual restored focus completion and queued upload, writer/receiver-first rollover, rendered About, both reloads and stale shared-backup replay. Audit and limits: `.context/focus-sync-integrity-20261128/engineering-review.md`. This still does not identify Can’s actual Friday loss, recover data or establish deployed/installed acceptance.
+
+**Pre-publication review — November 28:** Native specialist review found the earlier quiet-save spy watched a global property rather than Restore’s closure-local save function; that assertion was not valid proof. Replace it with the actual merge result: a converged shared snapshot must return false, while a negative control changing only Friday’s focus to0 must return true. Actual queued-upload, polling/reconnect and reload checks remain. Corrected lifecycle/invariant run `.context/fresh-ypJERl/receipt.json` passes with zero failures/flakes in22.5s. Runtime code is unchanged from the six-suite pass above. The review found no introduced runtime defect; installed cause and recovery remain open.
+
+**Verified — November 26, 2026:** The two-context Friday/Saturday regression passes: both devices converge on 90 minutes and About shows 1h 30m, resisting stale-zero replay, duplicate rows and next-day carryover. About, merge and Dropbox fixture suites also pass. This verifies the rollover defect; Can’s historical loss cause, recovery and installed acceptance remain unverified. Can authorized marking this technical repair verified and archiving it after the automated pass.
+
+**Current evidence:** revision `c761b6215ca5e8fe1dfaed04a21a79037703f8a0`; `.context/fresh-LxQ1m7/receipt.json` records all 14 selected suites passing, with 0 failures/flakes (142.8s). Full scope and command: `.context/bug-verification-20261126/report.md`. These local receipts are not hosted release or installed/account proof.
+
+**Report (Can, November23):** Friday November20 focus minutes disappeared from About after previously showing approximately1–2h. Exact minutes, device sequence and when the disappearance occurred are unknown. Related repairs BUG-063 and BUG-066 cover midnight snapshot ordering and adopting synced counters with their dates; those fixes remain in place.
+
+**Reproduction:** seed a fictional outgoing-day history row with focus0 and a correctly dated local live counter of90. `applyNewDayCleanup()` finds the existing row, skips the snapshot and resets the counter to0; About cannot show those minutes. The actual-component regression fails before repair with `minutesRetained:false`, other row/count/reset checks true and no app error. This establishes an independent defect, not the confirmed cause of Can’s historical data.
+
+**Repair:** merge the outgoing-day snapshot before reset through existing `sync-merge.mergeDailyHistory` and `_sanitizeDailyTasksAdded`, preserving per-field maxima, fixed-count precedence, one row/date and30-row retention. Never add totals. Preserve richer rows and the BUG-063 distinction between yesterday’s snapshot and today’s minutes. No live history or backup was read/rewritten and no estimated minutes were restored.
+
+**Verification:** retain failing control and final scoped evidence in `.context/friday-focus-history-20261123/`. Tests cover About’s visible1h30m, a richer120-minute row against90, corrected task/habit values, midnight45 versus today90 and repeated cleanup. Final fresh check `fresh-kCZ0Bs` passes all5 suites (invariants, day lifecycle, About, sync-merge unit and Dropbox) with0 failures/flakes in27.3s; payload, memory inventory and whitespace also pass. Actual Friday cause, recovery and installed acceptance remain unverified after publication.
+
+**Stronger regression (November23):** the existing CI-owned day-lifecycle suite now runs Friday November20/Saturday November21 in two isolated browser contexts. One device banks0; the other merges that row before banking90. Both must converge on90 and display Friday1h30m; stale-zero replay, duplicate rows and next-day carryover are rejected. An isolated original-runtime control fails specifically with `syncedPartial:true`, `retained:false`, `todayReset:true`. The fixed same-test owning-suite run `fresh-FgosJa` passes both checks with0 flakes/failures in12.1s. The earlier five-suite pass remains recorded separately.
+
+---
+
+## BUG-158 — Explore suggestion hits the short-helper output cap
+
+**Verified — December 12, 2026 (Can):** Can confirmed the reported behaviour is fixed in regular use on the installed app (v3.20.x).
+
+**Report (November 8):** Can sees “The AI answer was cut short. You can ask again.” after requesting Something to try. This specific notice maps to provider token-cap metadata; no personal journal, provider key or raw answer was inspected.
+
+**v3.7.11:** Explore's reply, cumulative summary, question, evidence IDs and six experiment fields shared the ordinary512-token ceiling. Give the exact Explore surface a fixed2048-token maximum on both existing providers. Preserve one request per explicit click, disabled thinking, model/routing,25-second deadline, field/input bounds, source fences and content-free rejection of capped results; no automatic retry or partial write. Other surfaces keep their limits. Both-provider offline checks fail the old512 request policy and verify the fixed ceiling, override refusal, intact six-field results, one call and retained cutoff rejection. Evidence and local verification live in `.context/explore-output-budget/`; live completion, latency and usefulness remain to verify.
 
 ---
 
