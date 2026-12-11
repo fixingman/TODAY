@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Document one release workflow for Claude and GPT sessions (engineering, app v3.20.1 unchanged)
+
+Point Claude and GPT sessions to the established TODAY publishing procedure. Use one publisher and reuse its CI receipt across agent handoffs.
+
 ## Declare desktop input in the live About regression (engineering, app v3.20.1 unchanged)
 
 Linux headless Chromium can report no hover or fine pointer. Give the About activity fixture desktop input before startup so the same Focus interaction is tested on Linux and macOS.
