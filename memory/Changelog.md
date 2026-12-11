@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Service worker test declares a desktop pointer for the update card (engineering, app v3.20.0 unchanged)
+
+v3.20.0's dev CI failed: `service-worker-test` waited for `#updateNudge`, but CI's
+headless Linux Chrome reports no pointing device, so the desktop-only card's
+`(hover: hover) and (pointer: fine)` check never matched (macOS headless passes it).
+The test now launches with the same `--blink-settings` hover/fine-pointer flag that
+`accessibility-test` uses.
+
 ## A desktop card offers restart once a new version has downloaded (app v3.20.0)
 
 A downloaded update waits until every window closes (BUG-156), and a PWA relaunch
