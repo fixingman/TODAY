@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Voice comparison writes each card in its own voice (BUG-191) (app v3.22.1)
+
+See BUG-191.
+
+## "Detect SW updates on window focus and reduce poll interval to 5 min" (app v3.22.1)
+
+The 30-minute `setInterval` was the only reliable update trigger when the desktop PWA stayed visible (macOS PWAs can keep `visibilityState: 'visible'` while backgrounded, so the `visibilitychange` check never fired). Added a `window.focus` listener so the check fires as soon as the user switches back to the app. Reduced poll interval from 30 min to 5 min as a backstop. Both are gated by a 10-second debounce to avoid duplicate inflight `reg.update()` calls on rapid focus changes.
+
 ## "Replace Document PiP with canvas-stream Video PiP in Focus mode" (app v3.22.0)
 
 Document Picture-in-Picture always renders a browser toolbar (URL bar + close button) and enforces a minimum size of around 200 px. The Video PiP API floats a `<video>` element with no toolbar and no enforced minimum.

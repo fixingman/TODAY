@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 191 | ⏳ Verify | Typed-observation and pool mornings wrote all three comparison cards in the saved voice; the panel also kept the previous build's results. | v3.22.1 |
 | 190 | ⏳ Verify | Butler/wizard voice shows voiceless "You have already given X some recorded focus." when AI output fails grounding. | v3.21.0 |
 | 189 | ⏳ Verify | The vote helper had 300ms to load; on a slow start the morning was written without past votes. | v3.20.3 |
 | 188 | ⏳ Verify | Voice direction injected into the chooser request caused non-JSON output, surfacing the stats fallback instead of AI text on voice mornings. | v3.20.2 |
@@ -38,6 +39,22 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-191 — Voice comparison showed the saved voice on every card
+
+Reported with a screenshot: on a checklist morning the Buddie and Wizard cards both said
+"sir" (Butler is the saved voice). `compareVoices` passes a voice override, but
+`_fetchTypedNudge` and `_fetchPoolNudge` read `_getNudgeVoice()` directly, so only
+the chooser fallback paths honoured it. Separately, the panel cached results in
+sessionStorage per day only; updating by reload keeps sessionStorage, so a new build
+showed the morning's old cards.
+
+Fix: the override is threaded through both writers (and their currency check stops
+comparing against the saved voice while comparing); the cache key adds `APP_VERSION`.
+Test: `nudge-test` 3d.2 runs the comparison with Butler saved and requires each card's
+request to carry its own voice. It fails on the previous code (`eachVoiceWritten:false`).
 
 ---
 
