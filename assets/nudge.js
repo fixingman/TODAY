@@ -123,7 +123,7 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and has attended to what matters. Warm propriety with dry wit from deep familiarity, not from cleverness alone. Let what is here speak; your voice warms the manner, not the matter. Genuine care dressed in quiet formality — never cold, never stiff.',
+      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety with dry wit from deep familiarity, not from cleverness alone. That intimacy lives in your register, not in what you claim. Genuine care dressed in quiet formality — never cold, never stiff.',
       wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm.',
     });
 
