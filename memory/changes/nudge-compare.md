@@ -1,34 +1,12 @@
 ---
-id: nudge-compare
-title: "Add nudge voice compare mode in Connections"
-date: 2026-12-12
 bump: minor
-status: ⏳ Verify
+title: "Add nudge voice compare mode in Connections"
+about: New toggle in Connections lets you see all three voice nudges (Buddie, Butler, Wizard) at once so you can compare their quality.
 ---
+Added a "Compare voices" toggle in the Connections panel (below the voice selector). When on, the voice selector is disabled and three parallel AI calls fire immediately — one per voice — using today's task list. All three results appear at once with landed/missed vote buttons. Results are cached in sessionStorage for the day so reopening the panel doesn't re-fetch.
 
-## What changed
+Votes are stored in `appMemory.nudgeCompare` (`{date, voice, text, reaction}`), trimmed to 90 entries, separate from the real morning nudge votes in `appMemory.spokenLines`. The namespaces never mix.
 
-Added a "Compare voices" toggle in the Connections panel (below the voice selector). When on:
-- Voice selector is disabled
-- Three parallel AI calls fire immediately (Buddie / Butler / Wizard), using today's task list
-- Results are shown side by side, each with landed/missed vote buttons
-- Compare calls bypass the morning-only time gate so they work any time of day
-- Results are cached in `sessionStorage` for the day — reopen doesn't re-fetch
-- Votes are stored in `appMemory.nudgeCompare` (`{date, voice, text, reaction}`, 90-entry window), separate from real `spokenLines` votes — removing the feature leaves votes intact
+Compare calls bypass the morning-only time gate and epoch stale checks so they work at any hour. The `voiceOverride` param was added to both `_requestNudgeAI` and `_fetchDayNudgeAI`; a non-null override activates `compareMode`, which skips the epoch/hour checks and sets `selectionIsCurrent` to always return true. `compareVoices()` is exported via `Today.define('nudge', ...)`.
 
-## Files
-
-- `assets/nudge.js` — `_requestNudgeAI` gains `voiceOverride` param; `_fetchDayNudgeAI` gains `compareMode` (derived from `voiceOverride !== null`) that skips the epoch/hour stale checks; `compareVoices()` function added and exported via `Today.define('nudge', ...)`
-- `assets/insights.js` — `appMemory.nudgeCompare` initialized; `_memoryRecordCompareReaction(voice, text, reaction, date)` added
-- `assets/connections.js` — compare state variables, `_runNudgeCompare()`, `_renderNudgeComparePanel()`, `_escHtml()`, toggle and vote handlers
-- `assets/connections.css` — `.nudge-compare-panel`, `.nudge-compare-card`, `.nudge-compare-vote` styles
-- `index.html` — compare toggle row + `#nudgeComparePanel` div
-
-## Verification
-
-- Open Connections → voice section → "Compare voices" checkbox
-- Check it: voice selector grays out, panel shows loading, then three cards appear
-- Each card shows the voice name, its nudge text, and landed/missed buttons
-- Vote on one — button highlights; uncheck and re-check — votes persist
-- Check `appMemory.nudgeCompare` in console: entries appear with correct date/voice/reaction
-- Uncheck toggle: panel hides, voice selector re-enables
+CSS: reused `.connection-card-header` and `btn-sm primary` to avoid exceeding the CSS ceiling on repeated rule bodies.
