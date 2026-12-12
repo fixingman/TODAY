@@ -475,6 +475,7 @@ window._startFocus = (function() {
 
   // stale teardown must not rip the timer out from under it. (BUG-065)
   let focusGen = 0;
+  let preparePiP;
 
   // every render. Without this it re-opens focus on any render after you leave. (BUG-065)
   let _restoreAttempted = false;
@@ -688,6 +689,7 @@ window._startFocus = (function() {
     if (_hdr) {
       document.body.style.paddingTop = _hdr.getBoundingClientRect().height + 'px';
     }
+    preparePiP?.();
     if (prepareSuggestion) _focusPrepareAI();
   }
 
@@ -1268,10 +1270,12 @@ window._startFocus = (function() {
   //
   // Picture-in-Picture Focus Widget
   // Canvas stream -> video element PiP — no browser toolbar, smaller minimum size.
-  // Auto-opens when leaving tab during focus, persists until focus ends.
+  // Auto-opens on tab hide while a user gesture is still active; Float opens it directly.
   //
   (function initPiP() {
-    if (!('pictureInPictureEnabled' in document) || !document.pictureInPictureEnabled) return;
+    if (!document.pictureInPictureEnabled ||
+        typeof HTMLVideoElement.prototype.requestPictureInPicture !== 'function' ||
+        typeof HTMLCanvasElement.prototype.captureStream !== 'function') return;
 
     const W = 300, H = 155, BAR_H = 24;
 
@@ -1283,17 +1287,30 @@ window._startFocus = (function() {
     document.body.appendChild(canvas);
 
     const video = document.createElement('video');
-    video.muted  = true;
+    video.muted = true;
+    video.playsInline = true;
     video.style.cssText = 'position:absolute;left:-9999px;pointer-events:none;';
-    video.srcObject = canvas.captureStream(10);
     document.body.appendChild(video);
-    video.play().catch(() => {});
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'focus-pip-btn';
+    button.textContent = 'Float';
+    button.setAttribute('aria-label', 'Floating focus timer');
+    button.disabled = true;
+    timeEl.before(button);
 
     const ctx = canvas.getContext('2d');
-    let pipOpen = false;
-    let _hadPiP = false;
     let _drawInterval = null;
-    let openPipTimeout = null;
+    let opening = false;
+    const isOpen = () => document.pictureInPictureElement === video;
+
+    preparePiP = function() {
+      if (!video.srcObject) video.srcObject = canvas.captureStream(10);
+      // The canvas capture stream needs a drawn frame before play can resolve.
+      _drawPiP();
+      video.play().catch(() => {});
+    };
 
     function _drawPiP() {
       if (!uiTaskId) return;
@@ -1340,7 +1357,7 @@ window._startFocus = (function() {
     function _startDrawLoop() {
       if (_drawInterval) clearInterval(_drawInterval);
       _drawPiP();
-      _drawInterval = setInterval(function() { if (pipOpen) _drawPiP(); }, 500);
+      _drawInterval = setInterval(function() { if (isOpen()) _drawPiP(); }, 500);
     }
 
     function _stopDrawLoop() {
@@ -1348,63 +1365,57 @@ window._startFocus = (function() {
     }
 
     async function openPiP() {
-      if (!uiTaskId) return;
-      if (!document.hidden) return;
-      if (pipOpen) return;
-      if (document.pictureInPictureElement) return;
+      if (!uiTaskId || getState(uiTaskId).rem <= 0 || opening ||
+          document.pictureInPictureElement || video.readyState < HTMLMediaElement.HAVE_METADATA ||
+          navigator.userActivation?.isActive === false) return;
+      const generation = focusGen;
+      opening = true;
       try {
-        await video.play();
         await video.requestPictureInPicture();
-      } catch (e) { return; }
+        if (generation !== focusGen || !uiTaskId) {
+          if (isOpen()) await document.exitPictureInPicture();
+          return;
+        }
+      } catch {
+        return;
+      } finally {
+        opening = false;
+      }
 
-      pipOpen = true;
-      _hadPiP = true;
-
-      navigator.mediaSession.setActionHandler('play', function() {
+      button.setAttribute('aria-pressed', 'true');
+      navigator.mediaSession?.setActionHandler('play', function() {
         if (!uiTaskId) return;
         const st = getState(uiTaskId);
         if (st && (st.paused || !st.running)) toggle();
       });
-      navigator.mediaSession.setActionHandler('pause', function() {
+      navigator.mediaSession?.setActionHandler('pause', function() {
         if (!uiTaskId) return;
         const st = getState(uiTaskId);
         if (st && st.running && !st.paused) toggle();
       });
-
       _startDrawLoop();
     }
 
+    button.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (isOpen()) document.exitPictureInPicture().catch(() => {});
+      else openPiP();
+    });
+    button.setAttribute('aria-pressed', 'false');
+
+    video.addEventListener('loadedmetadata', function() {
+      button.disabled = false;
+      if (document.hidden) openPiP();
+    });
     video.addEventListener('leavepictureinpicture', function() {
-      pipOpen = false;
-      _hadPiP = false;
+      button.setAttribute('aria-pressed', 'false');
       _stopDrawLoop();
-      navigator.mediaSession.setActionHandler('play', null);
-      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession?.setActionHandler('play', null);
+      navigator.mediaSession?.setActionHandler('pause', null);
     });
 
     document.addEventListener('visibilitychange', function() {
-      if (!uiTaskId) return;
-      clearTimeout(openPipTimeout);
-
-      if (document.hidden) {
-        const st = getState(uiTaskId);
-        if (!st || st.rem <= 0) return;
-        if (pipOpen) { _startDrawLoop(); return; }
-
-        openPiP().catch(function() {});
-        openPipTimeout = setTimeout(async function() {
-          if (!document.hidden || !uiTaskId || pipOpen) return;
-          await openPiP().catch(function() {});
-        }, 150);
-
-      } else {
-        // Tab restored — if PiP was forcibly closed by browser, reopen next hide.
-        // (Video PiP typically stays open on tab restore; _hadPiP handles edge cases.)
-        if (_hadPiP && uiTaskId && !pipOpen) {
-          const st = getState(uiTaskId);
-          if (st && st.rem > 0) openPiP().catch(function() {});
-        }
-      }
+      if (document.hidden) openPiP();
     });
 
     function getTaskName(taskId) {
@@ -1420,15 +1431,14 @@ window._startFocus = (function() {
       return 'Focus';
     }
 
-    window._pipSync = function(rem, _total) {
-      if (!pipOpen) return;
-      _drawPiP();
+    window._pipSync = function() {
+      if (isOpen()) _drawPiP();
     };
 
     window._pipClose = function() {
-      _hadPiP = false;
       _stopDrawLoop();
-      if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function() {});
+      if (isOpen()) document.exitPictureInPicture().catch(() => {});
+      video.pause();
     };
   })();
   };

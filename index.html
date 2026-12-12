@@ -327,6 +327,26 @@
       padding: 0;
       cursor: pointer;
     }
+    .focus-pip-btn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font: inherit;
+      font-size: var(--text-xs);
+      padding: var(--space-1) var(--space-2);
+      min-height: 24px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .focus-pip-btn:hover,
+    .focus-pip-btn[aria-pressed="true"] { color: var(--accent); }
+    .focus-pip-btn:disabled,
+    .focus-timer.ai-active .focus-pip-btn,
+    .focus-timer.complete .focus-pip-btn { display: none; }
+
     .focus-timer-time.paused    { opacity: var(--opacity-subtle); }
     /* Completed — swap time text for restart label */
     .focus-timer-time.complete  {

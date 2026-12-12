@@ -183,7 +183,7 @@ If testing **focus mode** changes:
       rapid A→B→A, render during a live session). The checks below are the ones it
       cannot reach.
 - [ ] Timer counts down
-- [ ] PiP opens on tab leave, closes on return
+- [ ] Switch tabs immediately after starting Focus and check that PiP opens. Once activation expires, use Float. Escape closes Focus and its PiP window.
 - [ ] Pause/resume works
 - [ ] Complete a session, dismiss, re-click the task → fresh 25:00, not a frozen 00:00
       (BUG-027 — needs `taskStates` internals, not automatable)
@@ -391,7 +391,7 @@ OAuth headers, card filtering, render/cache state, errors, reconciliation, and d
 | 7.4 | PiP sync | Both displays match |
 | 7.5 | Session complete | Chime + count increment |
 | 7.6 | PWA cold open | Splash appears immediately — no white flash before it |
-| 7.7 | PiP: timer completes while minimized | PiP shows 00:00, bar full, button switches Breathe→Again |
+| 7.7 | PiP: timer completes while minimized | PiP shows 00:00 and a full progress bar |
 | 7.8 | Completion — bar state | Bar fills and immediately starts pulsing "again?" (no static pause, BUG-028) |
 | 7.9 | Window return with completed bar | Bar pulses on return with no flash (BUG-028b) |
 | 7.10 | Focus companion with AI configured | Enter desktop Focus; Ask stays hidden during one quiet preparation and on abstention/failure. A useful ready suggestion earns a gentle cue (static under reduced motion); tap reveals it without a call. Dismiss hides it for the visit; restore/pause/re-anchor do not generate. No history-based highlight or new surface |
@@ -403,7 +403,7 @@ OAuth headers, card filtering, render/cache state, errors, reconciliation, and d
 | 7.11 | _onWake rapid double-fire | Alt-tab away and back quickly multiple times — no repaint glitches |
 | 7.12 | Start focus among rows at different distances | Nearby rows recede before farther rows; the full delay wave spans exactly `--dur-fast` and the selected row stays stable |
 | 7.13 | Start focus with reduced motion | Focus state applies without per-row wave delays |
-| 7.14 | Focus with mocked Document PiP, then hide the page | PiP opens once; mirrors task/time and accessible controls; Open, pause/resume, complete/Again, restart, and Rest remain synchronized with the main session and clean up storage |
+| 7.14 | Focus with real canvas playback and a simulated Video PiP window | A playing frame exists before tab hide. PiP opens once on tab hide or via Float. Media Session pause/play controls the timer. Closing Focus exits PiP and clears handlers |
 
 ### 8. Network Edge Cases (7 tests)
 

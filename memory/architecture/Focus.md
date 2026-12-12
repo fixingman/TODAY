@@ -130,21 +130,17 @@ from two devices. New progress refreshes the row and heals stale remote copies (
 
 ---
 
-## Picture-in-Picture (v2.8.5)
+## Picture-in-Picture
 
-Optional floating timer window:
-- Auto-opens when focus starts
-- Shows time + task name
-- Controls: breathe, rest
-- Syncs with main timer
+In desktop browsers with Video PiP and canvas capture, Focus prepares its first
+timer frame when the task opens. Switching tabs can open the floating timer
+while the browser still grants transient user activation. The **Float** button
+opens it directly after activation expires. The window shows the task, timer
+and progress. Closing Focus closes its own PiP window.
 
-Supported: Chrome, Edge (Chromium)
-Not supported: Safari, Firefox (behind flag)
-
-`scripts/focus-test.mjs` provides a deterministic Document PiP window and covers
-open-on-hide, task/time and accessible-control mirroring, Open, pause/resume,
-completion→Again, restart, Rest, close, and persisted-session cleanup. A real
-browser PiP pass remains required because the fake cannot reproduce OS window policy.
+The Focus browser suite uses a real canvas stream and playback with a simulated
+PiP window. A separate headed browser check verifies the actual window and
+activation behavior.
 
 ---
 
