@@ -1301,7 +1301,7 @@ window._startFocus = (function() {
       if (!st) return;
       const rem    = Math.max(0, st.rem);
       const done   = rem === 0;
-      const pip    = _pipTokens();
+      const pip = _pipTokens();
       const name   = getTaskName(uiTaskId);
 
       ctx.fillStyle = pip.bg;
