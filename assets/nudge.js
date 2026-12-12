@@ -124,7 +124,7 @@ window._startNudge = (function() {
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
       'quiet-friend': 'Write as a close friend noticing with quiet warmth. Direct and genuine — no ceremony.',
-      butler: 'Write as a trusted personal attendant of long service — precise attention, dry wit, the composed warmth of someone who reads this person’s day before being asked. Formal in manner, not in feeling.',
+      butler: 'Write as a trusted personal attendant of long service — precise attention, dry wit, the composed warmth of someone who reads this person’s day before being asked.',
       wizard: 'Write as a soft-spoken sage who finds significance in what others pass over. Slightly poetic, unhurried — the observation carries the quiet weight of long perspective.',
     });
 
