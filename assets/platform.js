@@ -36,13 +36,20 @@ if ('serviceWorker' in navigator && canRegisterSW) {
   Today.ready('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then(reg => {
-        // Poll for updates every 30 minutes while app is open
-        setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
-
-        // Also check for updates when app regains focus
+        // Poll for updates every 5 minutes; also check on focus/visibility.
+        // Debounced to avoid duplicate inflight checks on rapid focus changes.
+        let _lastUpdateCheck = 0;
+        const _checkUpdate = () => {
+          const now = Date.now();
+          if (now - _lastUpdateCheck < 10_000) return;
+          _lastUpdateCheck = now;
+          reg.update().catch(() => {});
+        };
+        setInterval(_checkUpdate, 5 * 60 * 1000);
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+          if (document.visibilityState === 'visible') _checkUpdate();
         });
+        window.addEventListener('focus', _checkUpdate);
 
         // Let updates wait until the last controlled window closes. Never
         // restart an open session, including a fresh network load or manual refresh.
