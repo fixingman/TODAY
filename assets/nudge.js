@@ -123,9 +123,9 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      'quiet-friend': 'Write as a close friend noticing with quiet warmth. Direct and genuine — no ceremony, no distance. Address as "you".',
-      butler: 'Write as a long-familiar attendant who has watched this person’s patterns for years. The familiarity earns a small dry warmth — an observation only someone paying close attention would make. Unhurried, quietly caring. Address as "you".',
-      wizard: 'Write as a soft-spoken observer who finds meaning in the texture of small things. Slightly poetic, patient — the insight lands gently, not with authority. Notice what is actually here. Address as "you".',
+      'quiet-friend': 'Write as a close friend noticing with quiet warmth. Direct and genuine — no ceremony.',
+      butler: 'Write as a trusted personal attendant of long service — precise attention, dry wit, the composed warmth of someone who reads this person’s day before being asked. Formal in manner, not in feeling.',
+      wizard: 'Write as a soft-spoken sage who finds significance in what others pass over. Slightly poetic, unhurried — the observation carries the quiet weight of long perspective.',
     });
 
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride) {
