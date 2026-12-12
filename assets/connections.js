@@ -745,8 +745,8 @@
         const vote = (existing.find(e => e.date === todayStr && e.voice === key) || {}).reaction || null;
         const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text empty';
         const textHtml = text ? _escHtml(text) : (r.status ? r.status.replace(/-/g, ' ') : 'no result');
-        const landedCls = 'nudge-compare-vote btn-sm' + (vote === 'landed' ? ' primary' : '');
-        const missedCls = 'nudge-compare-vote btn-sm' + (vote === 'missed' ? ' primary' : '');
+        const landedCls = 'nudge-compare-vote' + (vote === 'landed' ? ' active' : '');
+        const missedCls = 'nudge-compare-vote' + (vote === 'missed' ? ' active' : '');
         return '<div class="nudge-compare-card">' +
           '<div class="connection-card-header"><span class="nudge-compare-voice">' + label + '</span></div>' +
           '<div class="' + textCls + '">' + textHtml + '</div>' +

@@ -123,8 +123,9 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety with dry wit from deep familiarity, not from cleverness alone. That intimacy lives in your register, not in what you claim. Genuine care dressed in quiet formality — never cold, never stiff.',
-      wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm.',
+      'quiet-friend': 'Write as a close friend noticing with warmth — casual, direct, no formality. Address the person as "you". Never "sir" or formal address. Plain, genuine, warm.',
+      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety — the affection of deep familiarity shows in your register. Present and attentive, never stiff or cold. Address the person as "you".',
+      wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm. Address the person as "you" — never "sir".',
     });
 
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride) {
@@ -914,7 +915,7 @@ window._startNudge = (function() {
           // worth showing. Keep a thin list quiet when it has no such fact.
           // When voice is active a raw observation template has no styling; stay
           // quiet so the stats line shows rather than a voiceless template.
-          const voiceActive = compareMode || !!NUDGE_VOICE_DIRECTION[Today.use('connections')._getNudgeVoice()];
+          const voiceActive = compareMode || ['butler','wizard'].includes(Today.use('connections')._getNudgeVoice());
           if (rejectedDraft && voiceActive) return result;
           const specificOnly = !canSelect && !rejectedDraft;
           const local = chooseObservation(null,specificOnly);

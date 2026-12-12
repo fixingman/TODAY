@@ -192,3 +192,4 @@
 .nudge-compare-votes { display: flex; gap: var(--space-2); }
 .nudge-compare-vote { font-family: var(--font-mono); font-size: var(--text-xs); padding: 4px 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; letter-spacing: 0.04em; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
 .nudge-compare-vote:hover { border-color: var(--muted); color: var(--text); }
+.nudge-compare-vote.active { border-color: var(--accent-focus-border); color: var(--accent); }
