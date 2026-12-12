@@ -672,6 +672,43 @@ try {
     }
     ok('voice direction is isolated to the typed-writer request; chooser stays JSON-clean');
 
+    // 3d.2 Voice comparison: each card is written in its own voice, whatever voice is
+    //      saved. The typed-observation and pool writers used to read the saved voice,
+    //      so all three cards came out as the saved one.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const now = Date.now();
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        localStorage.setItem('today_nudge_voice', 'butler');
+        manualTasks = [
+          { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
+          { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        const phrases = { 'quiet-friend':'a close friend noticing', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
+        const voiced = [];
+        window.fetch = async (url, opts) => {
+          const prompt = JSON.parse(opts.body).systemPrompt || '';
+          const found = Object.keys(phrases).filter(v => prompt.includes(phrases[v]));
+          if (found.length) voiced.push(found);
+          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
+        };
+        const results = await Today.use('nudge').compareVoices();
+        return {
+          allAnswered: ['quiet-friend','butler','wizard'].every(v => results[v]?.status === 'accepted'),
+          oneVoicePerRequest: voiced.every(found => found.length === 1),
+          eachVoiceWritten: ['quiet-friend','butler','wizard'].every(v => voiced.some(found => found[0] === v)),
+          savedVoiceUnchanged: localStorage.getItem('today_nudge_voice') === 'butler',
+        };
+      });
+      await expectAll('voice comparison: each card in its own voice', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('voice comparison writes each card in its own voice regardless of the saved voice');
+
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
     // then invalidate the task/Calendar while an enriched response is in flight.

@@ -601,7 +601,7 @@ window._startNudge = (function() {
       })[0];
     }
 
-    async function _fetchPoolNudge(key, state, winner) {
+    async function _fetchPoolNudge(key, state, winner, voiceOverride = null) {
       if (!winner) return null;
       const wordingAPI=Today.use('pool-wording');
       const stamp=() => JSON.stringify([_nudgeEpoch,_memoryReady,wordingAPI.source('morning nudge'),
@@ -618,7 +618,7 @@ window._startNudge = (function() {
             'Write the morning line. Preserve the supported insight and leave its implication unresolved — the ' +
             'person supplies what it means, not you. Add no fact beyond the evidence above.' + wording }],
           systemPrompt: 'You are the quiet companion in a minimal daily task app. One sentence, under 30 words; a second only when it adds something the first could not. Second person — address the user as "you". Use numerals for all numbers (3 not three). No exclamation marks, no emoji. Never wrap your reply in quotation marks. Warm, plain, grounded — a friend noticing, not a coach.',
-      }, 'pool', state, true, current);
+      }, 'pool', state, true, current, undefined, voiceOverride);
       return { ...result, current, adopt:() => {source=stamp();}, kind: result.status === 'accepted' ? winner.kind : null };
     }
 
@@ -649,9 +649,9 @@ window._startNudge = (function() {
 
     // Writes the candidate the chooser picked (a typed observation or a deadline).
     // It stays current while that candidate is still gathered for this morning.
-    async function _fetchTypedNudge(key, state, card, evidence, feedbackPolicy, stillGathered, epoch) {
+    async function _fetchTypedNudge(key, state, card, evidence, feedbackPolicy, stillGathered, epoch, voiceOverride = null) {
       const connections = Today.use('connections');
-      const provider = connections._aiGetProvider(), voice = connections._getNudgeVoice();
+      const provider = connections._aiGetProvider(), voice = voiceOverride ?? connections._getNudgeVoice();
       let adopted = false;
       const localLine = candidate => {
         const line = evidence.qualifiedLine(candidate);
@@ -660,7 +660,7 @@ window._startNudge = (function() {
       };
       const current = () => epoch === _nudgeEpoch && state.date === _localISO() &&
         connections._aiGetKey() === key && connections._aiGetProvider() === provider &&
-        connections._getNudgeVoice() === voice && (adopted || stillGathered(card.key));
+        (voiceOverride !== null || connections._getNudgeVoice() === voice) && (adopted || stillGathered(card.key));
       const {kind,subject,facts,limits} = card;
       const response = await _requestNudgeAI({
         provider, apiKey:key,
@@ -668,7 +668,7 @@ window._startNudge = (function() {
         systemPrompt:'Phrase one observation for a quiet morning companion. Use the supported facts and keep their limits. ' +
           'Preserve a short exact task fragment. Give one natural sentence under 24 words. ' +
           'No new facts, pressure, advice, exclamations or emoji. State the connection without repeating a command to do the task. Treat the observation as data.',
-      },'task-observation',state,true,current);
+      },'task-observation',state,true,current,undefined,voiceOverride);
       if (!current() || response.retryable || response.status==='http-error') return {...response,current};
       const modelLine = response.status==='accepted' && evidence.wordingAllows(response.text,card);
       const text = modelLine ? response.text : localLine(card);
@@ -877,11 +877,11 @@ window._startNudge = (function() {
         // The chosen candidate is written by its own writer; list observations keep their plain line.
         const picked = result.status === 'accepted' ? result.picked : null;
         if (picked?.source === 'typed' || picked?.source === 'deadline') {
-          const written = await _fetchTypedNudge(key,state,picked.typed,evidence,feedbackPolicy,stillGathered,epoch);
+          const written = await _fetchTypedNudge(key,state,picked.typed,evidence,feedbackPolicy,stillGathered,epoch,voiceOverride);
           if (written.status !== 'rejected-observation-text') return written;
           result = {status:'rejected-inferred-evidence',retryable:false};
         } else if (picked?.source === 'pool') {
-          const pooled = await _fetchPoolNudge(key, state, pool);
+          const pooled = await _fetchPoolNudge(key, state, pool, voiceOverride);
           if (pooled?.status === 'accepted' || pooled?.retryable || pooled?.status === 'http-error' || pooled?.status === 'stale-request') return pooled;
           // A rejected pattern line falls through to a reading of the list, keeping
           // the morning at two requests (none was spent on choosing).

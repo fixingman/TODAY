@@ -704,6 +704,9 @@
 
     const NUDGE_COMPARE_CACHE_KEY = 'today_nudge_compare_';
     let _nudgeCompareRunning = false;
+    // Per day and per build: a reload into a new version keeps sessionStorage, and the
+    // comparison is how a new build's voices get checked.
+    const _nudgeCompareKey = () => NUDGE_COMPARE_CACHE_KEY + _localISO() + '_' + (typeof APP_VERSION === 'string' ? APP_VERSION : '');
 
     async function _runNudgeCompare() {
       if (_nudgeCompareRunning) return;
@@ -715,13 +718,13 @@
       try {
         const cached = (() => {
           try {
-            const raw = sessionStorage.getItem(NUDGE_COMPARE_CACHE_KEY + _localISO());
+            const raw = sessionStorage.getItem(_nudgeCompareKey());
             return raw ? JSON.parse(raw) : null;
           } catch(e) { return null; }
         })();
         const results = cached || await Today.use('nudge').compareVoices();
         if (!cached) {
-          try { sessionStorage.setItem(NUDGE_COMPARE_CACHE_KEY + _localISO(), JSON.stringify(results)); } catch(e) {}
+          try { sessionStorage.setItem(_nudgeCompareKey(), JSON.stringify(results)); } catch(e) {}
         }
         _renderNudgeComparePanel(panel, results);
       } catch(e) {
