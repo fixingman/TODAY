@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.22.1 (engineering, app v3.22.1 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Voice comparison writes each card in its own voice (BUG-191) (app v3.22.1)
 
 See BUG-191.
