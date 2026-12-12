@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 189 | ⏳ Verify | The vote helper had 300ms to load; on a slow start the morning was written without past votes. | v3.20.3 |
 | 188 | ⏳ Verify | Voice direction injected into the chooser request caused non-JSON output, surfacing the stats fallback instead of AI text on voice mornings. | v3.20.2 |
 | 187 | ⏳ Verify | Hidden task details and the email arrow no longer add extra height on mobile. | v3.18.5 |
 | 182 | ⏳ Verify | A second tap on the already-chosen landed / not really answer removed the vote, so repeated votes looked like nothing happened. | v3.17.4 |
@@ -36,6 +37,23 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-189 — Morning note could ignore your landed / not really votes on a slow start
+
+Found from a CI flake (`nudge-feedback-test`, "next morning automatically labels the
+saved positive", passed on retry). `_morningFeedbackPolicy` raced the
+`feedback-policy.js` import against a 300ms timer. Normally the file comes from the
+service-worker cache in a few ms, but on a busy machine or a cold phone it can take
+longer; the morning request then went out with only the legacy "not really" list and
+none of the landed votes or the newer feedback rules.
+
+Fix: the cap is 2.5s. It runs alongside `nudge-evidence.js`, which the request
+already waits for, and a stuck load still gives up (the hanging-helper case passes).
+Test: the next-morning scenario on desktop now loads the helper over the network
+(service worker bypassed) with a 1.5s delay. With the old 300ms cap it fails with the
+same assertion CI hit; with 2.5s it passes.
 
 ---
 

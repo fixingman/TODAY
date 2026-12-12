@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The morning note keeps your votes on a slow start (BUG-189) (app v3.20.3)
+
+`_morningFeedbackPolicy` waits up to 2.5s (was 300ms) for `feedback-policy.js`. See
+BUG-189. Regression in `nudge-feedback-test` with a delayed,
+service-worker-bypassed load.
+
 ## Repair Bugs.md archive pointer and status summary (engineering, app v3.20.2 unchanged)
 
 Archive pointer was missing 10 bugs in the 120–154 range (120, 144, 146–147, 151–152, 154 long-standing gaps) and 7 recently archived bugs (158, 176, 181, 183–186). Status summary still said BUG-176 was open (it was re-verified and archived Dec 12) and did not mention the Dec 11 archival of BUG-181/183/184/186.
