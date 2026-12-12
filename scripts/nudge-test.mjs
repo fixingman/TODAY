@@ -615,7 +615,7 @@ try {
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
           companionFramePreserved: req.systemPrompt?.includes('a friend noticing, not a coach'),
           morningVoiceApplied: voice ? calls.some(c => c.body?.systemPrompt?.includes('Write as ' +
-            (voice === 'butler' ? 'a trusted butler of many years' : 'a soft-spoken sage')))
+            (voice === 'butler' ? 'a long-familiar attendant' : 'a soft-spoken observer')))
             : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('simple quiet morning note'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'
@@ -651,7 +651,7 @@ try {
         appMemory.taskOutcomes = [];
         appMemory.spokenLines = [];
         const calls = [];
-        const butlerPhrase = 'a trusted butler of many years';
+        const butlerPhrase = 'a long-familiar attendant';
         window.fetch = async (url, opts) => {
           const body = JSON.parse(opts.body);
           calls.push({ body });

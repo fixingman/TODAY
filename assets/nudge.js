@@ -123,9 +123,9 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      'quiet-friend': 'Write as a close friend noticing with warmth — casual, direct, no formality. Address the person as "you". Never "sir" or formal address. Plain, genuine, warm.',
-      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety — the affection of deep familiarity shows in your register. Present and attentive, never stiff or cold. Address the person as "you".',
-      wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm. Address the person as "you" — never "sir".',
+      'quiet-friend': 'Write as a close friend noticing with quiet warmth. Direct and genuine — no ceremony, no distance. Address as "you".',
+      butler: 'Write as a long-familiar attendant who has watched this person’s patterns for years. The familiarity earns a small dry warmth — an observation only someone paying close attention would make. Unhurried, quietly caring. Address as "you".',
+      wizard: 'Write as a soft-spoken observer who finds meaning in the texture of small things. Slightly poetic, patient — the insight lands gently, not with authority. Notice what is actually here. Address as "you".',
     });
 
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride) {
@@ -133,7 +133,9 @@ window._startNudge = (function() {
         const voice = voiceOverride ?? Today.use('connections')._getNudgeVoice();
         const direction = NUDGE_VOICE_DIRECTION[voice];
         if (direction) {
-          body = { ...body, systemPrompt: body.systemPrompt + '\n\n' + direction
+          const _tail = ' Warm, plain, grounded — a friend noticing, not a coach.';
+          const _base = body.systemPrompt.endsWith(_tail) ? body.systemPrompt.slice(0, -_tail.length) : body.systemPrompt;
+          body = { ...body, systemPrompt: _base + '\n\n' + direction
             + ' Keep the original reading grounded, calm and brief. Preserve its facts and uncertainty. Use humor about the situation only when welcome.' };
         }
       }
