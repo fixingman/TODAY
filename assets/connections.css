@@ -117,7 +117,7 @@
 .connection-row-actions select:focus-visible { outline: 2px solid var(--highlight-ui); outline-offset: 2px; }
 /* Phones: 16px so iOS does not zoom the page on focus (the shared all-inputs rule in
    index.html loses to the more specific row rule above, so it is restated here). */
-@media (max-width: 600px) { .connection-row-actions :is(.ai-key-input, select) { font-size: var(--text-lg); } }
+@media (max-width: 600px) { .connection-row-actions :is(.ai-key-input, select, input[type="checkbox"]) { font-size: var(--text-lg); } }
 .connection-row-actions .ai-key-input::placeholder { color: var(--muted); opacity: 0.7; }
 /* Name chips — multi-alias input in AI config */
 /* Your name card — B2: title + hint inline, chip list below */
