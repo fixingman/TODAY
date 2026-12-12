@@ -2,6 +2,26 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## "Add nudge voice compare mode in Connections" (app v3.21.0)
+
+Added a "Compare voices" toggle in the Connections panel (below the voice selector). When on, the voice selector is disabled and three parallel AI calls fire immediately — one per voice — using today's task list. All three results appear at once with landed/missed vote buttons. Results are cached in sessionStorage for the day so reopening the panel doesn't re-fetch.
+
+Votes are stored in `appMemory.nudgeCompare` (`{date, voice, text, reaction}`), trimmed to 90 entries, separate from the real morning nudge votes in `appMemory.spokenLines`. The namespaces never mix.
+
+Compare calls bypass the morning-only time gate and epoch stale checks so they work at any hour. The `voiceOverride` param was added to both `_requestNudgeAI` and `_fetchDayNudgeAI`; a non-null override activates `compareMode`, which skips the epoch/hour checks and sets `selectionIsCurrent` to always return true. `compareVoices()` is exported via `Today.define('nudge', ...)`.
+
+CSS: reused `.connection-card-header` and `btn-sm primary` to avoid exceeding the CSS ceiling on repeated rule bodies.
+
+## Fix morning nudge fallback and voice direction when AI reading is rejected (BUG-nudge-voice-fallback) (app v3.21.0)
+
+Two fixes to morning nudge voice quality:
+
+1. When voice (butler/wizard) is selected and the AI reading fails grounding checks, the fallback now returns the rejected status rather than the raw `qualifiedLine` template. `_raceAINudge` then shows the stats line (task count / yesterday summary) rather than a voiceless "You have already given X some recorded focus." line.
+
+2. Both voice direction prompts were revised to remove language that pushes the AI toward forward-projecting statements blocked by `broadAllows`/`alternateAllows`. Butler's "anticipate what they will need" replaced with "let what is here speak; your voice warms the manner, not the matter." Wizard's "what has been waiting, what the day quietly holds" replaced with "the small weight things carry on their own."
+
+BUG-nudge-voice-fallback filed.
+
 ## The morning note keeps your votes on a slow start (BUG-189) (app v3.20.3)
 
 `_morningFeedbackPolicy` waits up to 2.5s (was 300ms) for `feedback-policy.js`. See
