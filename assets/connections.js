@@ -702,6 +702,67 @@
 
     // AI config panel
 
+    const NUDGE_COMPARE_CACHE_KEY = 'today_nudge_compare_';
+    let _nudgeCompareRunning = false;
+
+    async function _runNudgeCompare() {
+      if (_nudgeCompareRunning) return;
+      _nudgeCompareRunning = true;
+      const panel = document.getElementById('nudgeComparePanel');
+      if (!panel) return;
+      panel.removeAttribute('hidden');
+      panel.innerHTML = '<div class="nudge-compare-loading">Loading…</div>';
+      try {
+        const cached = (() => {
+          try {
+            const raw = sessionStorage.getItem(NUDGE_COMPARE_CACHE_KEY + _localISO());
+            return raw ? JSON.parse(raw) : null;
+          } catch(e) { return null; }
+        })();
+        const results = cached || await Today.use('nudge').compareVoices();
+        if (!cached) {
+          try { sessionStorage.setItem(NUDGE_COMPARE_CACHE_KEY + _localISO(), JSON.stringify(results)); } catch(e) {}
+        }
+        _renderNudgeComparePanel(panel, results);
+      } catch(e) {
+        panel.innerHTML = '<div class="nudge-compare-loading">Could not load — check AI connection.</div>';
+      } finally {
+        _nudgeCompareRunning = false;
+      }
+    }
+
+    function _renderNudgeComparePanel(panel, results) {
+      const voices = [
+        { key: 'quiet-friend', label: 'Buddie' },
+        { key: 'butler',       label: 'Butler' },
+        { key: 'wizard',       label: 'Wizard' },
+      ];
+      const todayStr = typeof _localISO === 'function' ? _localISO() : new Date().toISOString().slice(0, 10);
+      const existing = typeof appMemory !== 'undefined' ? (appMemory.nudgeCompare || []) : [];
+      const cards = voices.map(({ key, label }) => {
+        const r = results[key] || {};
+        const text = r.status === 'accepted' ? (r.text || '') : '';
+        const vote = (existing.find(e => e.date === todayStr && e.voice === key) || {}).reaction || null;
+        const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text empty';
+        const textHtml = text ? _escHtml(text) : (r.status ? r.status.replace(/-/g, ' ') : 'no result');
+        const landedCls = 'nudge-compare-vote' + (vote === 'landed' ? ' active' : '');
+        const missedCls = 'nudge-compare-vote' + (vote === 'missed' ? ' active' : '');
+        return '<div class="nudge-compare-card">' +
+          '<div class="nudge-compare-card-header"><span class="nudge-compare-voice">' + label + '</span></div>' +
+          '<div class="' + textCls + '">' + textHtml + '</div>' +
+          (text ? '<div class="nudge-compare-votes">' +
+            '<button class="' + landedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="landed">landed</button>' +
+            '<button class="' + missedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="missed">missed</button>' +
+          '</div>' : '') +
+        '</div>';
+      });
+      panel.innerHTML = cards.join('');
+    }
+
+    function _escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
     const NUDGE_VOICE_KEY = 'today_nudge_voice';
     const NUDGE_VOICE_AT_KEY = 'today_nudge_voice_at';
     const NUDGE_VOICES = new Set(['quiet-friend', 'butler', 'wizard']);
@@ -948,6 +1009,35 @@
         _loadCalendar().then(calendar => calendar.refresh(true)).catch(() => {});
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
+      Today.ui.register('change', 'connections.nudge-compare', (_event, checkbox) => {
+        const voiceSelect = document.getElementById('nudgeVoice');
+        const panel = document.getElementById('nudgeComparePanel');
+        if (checkbox.checked) {
+          if (voiceSelect) voiceSelect.disabled = true;
+          _runNudgeCompare();
+        } else {
+          if (voiceSelect) voiceSelect.disabled = false;
+          if (panel) { panel.setAttribute('hidden', ''); panel.innerHTML = ''; }
+        }
+      });
+      Today.ui.register('click', 'connections.nudge-compare-vote', (_event, button) => {
+        const voice = button.dataset.voice;
+        const reaction = button.dataset.reaction;
+        if (!voice || !reaction) return;
+        const todayStr = typeof _localISO === 'function' ? _localISO() : new Date().toISOString().slice(0, 10);
+        const cached = (() => {
+          try {
+            const raw = sessionStorage.getItem(NUDGE_COMPARE_CACHE_KEY + todayStr);
+            return raw ? JSON.parse(raw) : null;
+          } catch(e) { return null; }
+        })();
+        const text = cached?.[voice]?.text || '';
+        if (typeof _memoryRecordCompareReaction === 'function') {
+          _memoryRecordCompareReaction(voice, text, reaction, todayStr);
+        }
+        const panel = document.getElementById('nudgeComparePanel');
+        if (panel && cached) _renderNudgeComparePanel(panel, cached);
+      });
       Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
         if (!NUDGE_VOICES.has(select.value)) return;
         const at = Math.max(Date.now(), (_nudgeVoiceBackup()?.at ?? 0) + 1);

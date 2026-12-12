@@ -123,6 +123,7 @@ if (!appMemory.taskAgeBuckets)              appMemory.taskAgeBuckets = { d1to3: 
 if (!appMemory.revokedKnownItems)           appMemory.revokedKnownItems = {};
 // 12b: What TODAY has said on its own initiative — the app's memory of its own voice.
 if (!appMemory.spokenLines)                 appMemory.spokenLines = [];
+if (!appMemory.nudgeCompare)                appMemory.nudgeCompare = [];
 // 12c Phase 0: dated task-outcome log. Every approved 12c candidate is a windowed
 // contrast, and the pre-existing stores (letgoReasons, soonPulls) are undated lifetime
 // counters — counters cannot produce a contrast.
@@ -389,6 +390,21 @@ function _memoryReactToLine(surface, date, reaction) {
   // _saveMemory is local only; a verdict must reach the other devices.
   if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
   return entry.reaction || null;
+}
+function _memoryRecordCompareReaction(voice, text, reaction, date) {
+  if (!appMemory.nudgeCompare) appMemory.nudgeCompare = [];
+  const existing = appMemory.nudgeCompare.find(e => e.date === date && e.voice === voice);
+  if (existing) {
+    if (reaction === 'landed' || reaction === 'missed') existing.reaction = reaction;
+    else delete existing.reaction;
+  } else {
+    const entry = { date, voice, text };
+    if (reaction === 'landed' || reaction === 'missed') entry.reaction = reaction;
+    appMemory.nudgeCompare.push(entry);
+  }
+  appMemory.nudgeCompare = appMemory.nudgeCompare.slice(-90);
+  _saveMemory();
+  if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
 }
 function _memorySetReactionReason(surface, date, reason) {
   const entry = _memoryLineFor(surface, date);

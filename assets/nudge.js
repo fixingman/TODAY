@@ -127,9 +127,9 @@ window._startNudge = (function() {
       wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm.',
     });
 
-    async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose) {
+    async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride) {
       if (canShorten) {
-        const voice = Today.use('connections')._getNudgeVoice();
+        const voice = voiceOverride ?? Today.use('connections')._getNudgeVoice();
         const direction = NUDGE_VOICE_DIRECTION[voice];
         if (direction) {
           body = { ...body, systemPrompt: body.systemPrompt + '\n\n' + direction
@@ -680,7 +680,7 @@ window._startNudge = (function() {
       }, adopt:() => { adopted = true; }};
     }
 
-    async function _fetchDayNudgeAI(review, cards, state, allowCalendar = true) {
+    async function _fetchDayNudgeAI(review, cards, state, allowCalendar = true, voiceOverride = null) {
       try {
         const key = Today.use('connections')._aiGetKey();
         if (!key || !navigator.onLine) return { status: key ? 'offline' : 'not-configured', retryable: true };
@@ -692,7 +692,8 @@ window._startNudge = (function() {
         ]);
         let support = calendar;
         if (support && !_calendarSupportStillCurrent(support)) support = null;
-        if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
+        const compareMode = voiceOverride !== null;
+        if (!compareMode && (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12))
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
         // Every source is gathered before anything is written (the owner, 2026-12-10): typed
@@ -809,7 +810,8 @@ window._startNudge = (function() {
           const liveReview = _reviewFreshAI ? safeJSON('today_day_review',null) : null;
           return gather(liveReview?.date===review?.date ? liveReview : null).cards;
         };
-        const selectionIsCurrent = () => epoch===_nudgeEpoch && state.date===_localISO() && _memoryReady
+        const selectionIsCurrent = compareMode ? () => true
+          : () => epoch===_nudgeEpoch && state.date===_localISO() && _memoryReady
           && Today.use('connections')._aiGetKey()===key
           && Today.use('connections')._aiGetProvider()===ordinaryBody.provider
           && shape(matchingChoice())===shape(listChoices.cards);
@@ -868,7 +870,7 @@ window._startNudge = (function() {
         const onlyWritten = offered.length === 1 && ['typed','deadline','pool'].includes(offered[0].source) ? offered[0] : null;
         let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
           : await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
-            state,!canSelect,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose);
+            state,!canSelect,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose, voiceOverride);
         // The chosen candidate is written by its own writer; list observations keep their plain line.
         const picked = result.status === 'accepted' ? result.picked : null;
         if (picked?.source === 'typed' || picked?.source === 'deadline') {
@@ -881,7 +883,7 @@ window._startNudge = (function() {
           // A rejected pattern line falls through to a reading of the list, keeping
           // the morning at two requests (none was spent on choosing).
           result = onlyWritten ? await _requestNudgeAI({ ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] },
-            allowCalendar ? 'task' : 'task-calendar-fallback', state, true, undefined, choose)
+            allowCalendar ? 'task' : 'task-calendar-fallback', state, true, undefined, choose, voiceOverride)
             : {status:'empty-response',retryable:false};
         }
         if (result.status === 'accepted' && !evidence.broadAllows(result.text,morningTasks,Date.now())) {
@@ -912,7 +914,7 @@ window._startNudge = (function() {
           // worth showing. Keep a thin list quiet when it has no such fact.
           // When voice is active a raw observation template has no styling; stay
           // quiet so the stats line shows rather than a voiceless template.
-          const voiceActive = !!NUDGE_VOICE_DIRECTION[Today.use('connections')._getNudgeVoice()];
+          const voiceActive = compareMode || !!NUDGE_VOICE_DIRECTION[Today.use('connections')._getNudgeVoice()];
           if (rejectedDraft && voiceActive) return result;
           const specificOnly = !canSelect && !rejectedDraft;
           const local = chooseObservation(null,specificOnly);
@@ -925,6 +927,16 @@ window._startNudge = (function() {
       }
     }
 
+    async function compareVoices() {
+      const review = safeJSON('today_day_review', null);
+      const voices = ['quiet-friend', 'butler', 'wizard'];
+      const makeState = () => ({ schema: 1, date: _localISO(), attempts: 0, status: 'in-progress', events: [] });
+      const results = await Promise.all(voices.map(voice =>
+        _fetchDayNudgeAI(review, [], makeState(), false, voice).catch(() => ({ status: 'internal-error', retryable: false }))
+      ));
+      return Object.fromEntries(voices.map((v, i) => [v, results[i]]));
+    }
+
     window.checkDayNudge = checkDayNudge;
     checkDayNudge._setMemoryReady = function(ready = true) {
       _memoryReady = !!ready;
@@ -933,7 +945,7 @@ window._startNudge = (function() {
     window.checkVersionNudge = checkVersionNudge;
     window.checkSundayNudge = checkSundayNudge;
     window.checkHabitNudge = checkHabitNudge;
-    Today.define('nudge', { memoryReady:()=>_memoryReady, generationAudit: _generationAudit, currentLine: _currentDayLine, auditLine: () => _nudgeAuditLine() });
+    Today.define('nudge', { memoryReady:()=>_memoryReady, generationAudit: _generationAudit, currentLine: _currentDayLine, auditLine: () => _nudgeAuditLine(), compareVoices });
     window.addEventListener('online', () => checkDayNudge());
     // device's audit (times, paths, elapsed seconds). Never synced; no prose, keys or votes.
     function _nudgeAuditLine() {
