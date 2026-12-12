@@ -2,6 +2,24 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## "Replace Document PiP with canvas-stream Video PiP in Focus mode" (app v3.22.0)
+
+Document Picture-in-Picture always renders a browser toolbar (URL bar + close button) and enforces a minimum size of around 200 px. The Video PiP API floats a `<video>` element with no toolbar and no enforced minimum.
+
+**Implementation** — `initPiP()` in `assets/focus.js` now creates a hidden off-screen `<canvas>` and streams it into a hidden `<video>` via `canvas.captureStream(10)`. When the tab is hidden and a task is active, `video.requestPictureInPicture()` opens the overlay. The canvas draws the task name, elapsed timer, and progress bar every 500 ms while PiP is open. MediaSession `play`/`pause` handlers wire to the focus toggle, giving the native PiP control row pause/resume behaviour. `_pipSync` and `_pipClose` are preserved as before.
+
+**Tradeoffs** — The "Open" and "Rest" buttons from the Document PiP panel are gone; the native Video PiP ↩ button returns to the tab, and MediaSession play/pause replaces the custom pause CTA.
+
+**Test** — `scripts/focus-test.mjs` test 12 updated: Document PiP mock (intercepting `documentPictureInPicture.requestWindow`) replaced with Video PiP mock (intercepting `document.createElement('video')`, mocking `play()` and `requestPictureInPicture`, stubbing `navigator.mediaSession.setActionHandler`). Verifies: PiP opens on tab hide, MediaSession play/pause are registered, `_pipSync` doesn't throw, `_pipClose` exits and clears handlers.
+
+## "Fix compare vote visual and voice register (BUG-nudge-compare-vote-voice)" (app v3.22.0)
+
+Two bugs in the nudge-compare panel introduced with v3.21.0:
+
+**Vote visual (BUG-nudge-compare-vote-voice)** — `.nudge-compare-vote.active` was added as `btn-sm primary`, but `.btn-sm.primary` is CSS-scoped to `.connection-row-actions`; the compare cards sit outside that container so the class never matched. Fix: reverted to an `active` class and added a 2-declaration `.nudge-compare-vote.active` rule directly on the compare selector.
+
+**Voice register** — Buddie and Wizard both produced "sir" (butler register) because `NUDGE_VOICE_DIRECTION` had no entry for `'quiet-friend'`, leaving Buddie with no direction, and Wizard had no explicit prohibition on formal address. Fix: added a `'quiet-friend'` direction (casual, no formality, never "sir"), appended `'Address the person as "you" — never "sir"'` to Wizard, and tightened Butler's direction to anchor warmth rather than dry wit. The fallback-gate `voiceActive` was also narrowed to only block raw-observation fallbacks for butler and wizard (the elaborate-styled voices), not for quiet-friend, preserving existing test coverage.
+
 ## "Add nudge voice compare mode in Connections" (app v3.21.0)
 
 Added a "Compare voices" toggle in the Connections panel (below the voice selector). When on, the voice selector is disabled and three parallel AI calls fire immediately — one per voice — using today's task list. All three results appear at once with landed/missed vote buttons. Results are cached in sessionStorage for the day so reopening the panel doesn't re-fetch.
