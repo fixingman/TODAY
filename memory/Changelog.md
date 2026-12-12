@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Restore the floating Focus timer (app v3.22.2)
+
+Prepare the canvas stream's first frame when Focus opens so video playback can start before requesting Picture-in-Picture. Keep a direct Float control for browsers that require a fresh click. Exercise real playback in the browser fixture and verify the native window in Chrome.
+
 ## Full validation for the master promotion of v3.22.1 (engineering, app v3.22.1 unchanged)
 
 Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
