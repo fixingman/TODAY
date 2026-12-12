@@ -182,12 +182,14 @@ window._startNudge = (function() {
       return result;
     }
 
+    // A slow start (cold phone, busy machine) can take well over 300ms to load this;
+    // the morning then went out without its votes. 2.5s still lets a stuck load give up.
     async function _morningFeedbackPolicy() {
       let timer;
       try {
         return await Promise.race([
           import('./feedback-policy.js').then(() => Today.use('feedback-policy')),
-          new Promise(resolve => { timer = setTimeout(() => resolve(null), 300); }),
+          new Promise(resolve => { timer = setTimeout(() => resolve(null), 2500); }),
         ]);
       } catch (_) { return null; }
       finally { clearTimeout(timer); }

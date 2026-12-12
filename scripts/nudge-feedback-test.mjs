@@ -96,7 +96,15 @@ async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1, feedba
     window.__replyHeaders = () => window.__dailyRequests.at(-1).resolve({ ok:true,
       json:() => new Promise(resolve => { window.__replyBody = text => resolve({ content:text }); }) });
   }, { hour, seed });
-  if (feedbackHelper !== 'normal') {
+  if (feedbackHelper === 'slow') {
+    // Through the network, not the service worker's cache, so the delay applies.
+    await page.setBypassServiceWorker(true);
+    await page.setRequestInterception(true);
+    // A slow load of the vote helper on the next morning (the first load stays fast).
+    let loads = 0;
+    page.on('request', request => request.url().endsWith('/assets/feedback-policy.js') && ++loads > 1
+      ? void setTimeout(() => request.continue(), 1500) : void request.continue());
+  } else if (feedbackHelper !== 'normal') {
     await page.setRequestInterception(true);
     page.on('request', request => {
       if (!request.url().endsWith('/assets/feedback-policy.js')) return void request.continue();
@@ -261,7 +269,7 @@ try {
 
   // Natural generation consumes persisted reactions; a vote never rewrites today.
   for (const mobile of [false, true]) {
-    const { context, page, errors } = await fixture(mobile);
+    const { context, page, errors } = await fixture(mobile, mobile ? {} : { feedbackHelper:'slow' });
     try {
       await resolve(page);
       initialMemory=await page.evaluate(()=>JSON.parse(localStorage.getItem('today_memory')));
