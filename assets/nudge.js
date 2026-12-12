@@ -123,8 +123,8 @@ window._startNudge = (function() {
       return 'accepted';
     }
     const NUDGE_VOICE_DIRECTION = Object.freeze({
-      butler: 'Write as a trusted butler of many years who knows this person’s rhythms and needs before they name them. Warm propriety with dry wit that comes from deep familiarity, not from cleverness alone. Speak to what you know of them; anticipate what they will need. Genuine care dressed in quiet formality — never cold, never stiff.',
-      wizard: 'Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of things: what has been waiting, what the day quietly holds. Patient and warm.',
+      butler: ‘Write as a trusted butler of many years who knows this person’s rhythms and has attended to what matters. Warm propriety with dry wit from deep familiarity, not from cleverness alone. Let what is here speak; your voice warms the manner, not the matter. Genuine care dressed in quiet formality — never cold, never stiff.’,
+      wizard: ‘Write as a soft-spoken sage who watches gently and finds meaning in small things. Slightly poetic, unhurried — the insight arrives with warmth, not authority. Notice the texture of what is here, the small weight things carry on their own. Patient and warm.’,
     });
 
     async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose) {
@@ -910,6 +910,10 @@ window._startNudge = (function() {
         if (!support && (rejectedDraft || missingWording) && selectionIsCurrent()) {
           // A broad reply without usable prose can still leave a specific fact
           // worth showing. Keep a thin list quiet when it has no such fact.
+          // When voice is active a raw observation template has no styling; stay
+          // quiet so the stats line shows rather than a voiceless template.
+          const voiceActive = !!NUDGE_VOICE_DIRECTION[Today.use('connections')._getNudgeVoice()];
+          if (rejectedDraft && voiceActive) return result;
           const specificOnly = !canSelect && !rejectedDraft;
           const local = chooseObservation(null,specificOnly);
           if (!specificOnly || local.status!=='empty-response') return local;
