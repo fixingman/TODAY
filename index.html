@@ -3496,14 +3496,14 @@ const DROPBOX_APP_KEY = 'e7xrc6xsw7etlqr';
 
 
 // ─ Version ─
-const DEV_HOURS     = '569h';
+const DEV_HOURS     = '570h';
 const INTERVAL_MS   = 7000;  // background sync every 7s
 const HISTORY_SHOWN = 2;     // streak days shown in info panel
 // Current entry first; mirror in memory/Changelog.md.
 const CHANGELOG = {
+  "3.22.4": "A Trello card with a partly done checklist no longer returns to the morning note each time you tick a box; it comes up at most once every two weeks.",
   "3.22.3": "If your tasks synced or changed while the morning note was being written, it showed the default line all day. It now writes again from the updated list.",
   "3.22.2": "The floating Focus timer opens again when you switch tabs after starting Focus. Use Float to open it directly at any time.",
-  "3.22.1": "Comparing nudge voices now writes every card in its own voice, and a new version shows fresh cards instead of the morning's. The app now notices a new version available within seconds of regaining focus, rather than waiting up to 30 minutes.",
 };
 
 // Version follows CHANGELOG; smoke checks SW parity.

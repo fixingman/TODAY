@@ -2,6 +2,17 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A half-done Trello checklist is mentioned once per two weeks, not every time a box is ticked (app v3.22.4)
+
+The typed checklist observation keyed on the card plus its done/total counts, so every
+tick made it a "new" observation and a card that stays half done could return morning
+after morning. The key is now the card alone; the existing 14-day heard window applies.
+Check in `scripts/fixtures/nudge-evidence-checks.mjs` (fails on the previous key).
+
+Also adds `nudge-test` 3d.4, a messy-morning case: voice selected, a sync changes the
+list during the first request, the window wakes, the next request gets a 503. It must
+end within 3 attempts with the accepted line on screen; it fails on v3.22.1.
+
 ## BUG-192 test also checks the accepted line replaces the default on screen (engineering, app v3.22.3 unchanged)
 
 `nudge-test` 3d.3 now waits until the visible morning note shows the accepted line,
