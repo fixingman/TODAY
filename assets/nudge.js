@@ -73,6 +73,7 @@ window._startNudge = (function() {
     const _GENERATION_KEY = 'today_nudge_generation_v1';
     const _MAX_ATTEMPTS = 3;
     const _RETRY_DELAYS = [30000, 120000];
+    const _STALE_RETRY_MS = 3000;
     const _REQUEST_TIMEOUT_MS = 12000;
     let _generation = safeJSON(_GENERATION_KEY, null);
 
@@ -463,7 +464,8 @@ window._startNudge = (function() {
         const isAIValid = () => {
           const valid=!poolResult?.current || poolResult.current();
           if (!valid && isCurrent() && state.status!=='stale-request') {
-            state.status='stale-request';state.terminal=true;state.retryAt=0;
+            // The list changed under the request (sync, edit): write again from the new list.
+            state.status='stale-request';state.terminal=false;state.retryAt=Date.now()+_STALE_RETRY_MS;
             _generationEvent(state,'pool','stale-request');
           }
           return valid;
@@ -484,8 +486,12 @@ window._startNudge = (function() {
               return _NUDGE_QUIET;
             }
             state.status = result.status;
-            state.terminal = !result.retryable && result.status !== 'accepted';
-            state.retryAt = result.retryable ? Date.now() + (_RETRY_DELAYS[state.attempts - 1] || 120000) : 0;
+            // A request overtaken by a list or sync change is not a failure: retry soon
+            // from the current list instead of showing the default line all day (BUG-{nudge-stale-gives-up}).
+            const stale = result.status === 'stale-request';
+            state.terminal = !stale && !result.retryable && result.status !== 'accepted';
+            state.retryAt = stale ? Date.now() + _STALE_RETRY_MS
+              : result.retryable ? Date.now() + (_RETRY_DELAYS[state.attempts - 1] || 120000) : 0;
             _generationEvent(state, 'attempt', result.status);
             const text = result.text;
             _nudgeKind = result.kind || null;

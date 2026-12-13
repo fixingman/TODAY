@@ -111,8 +111,8 @@ async function openPage({ extraSeed, hourOverride = 9, skipDismiss = false, cont
   await page.evaluate(() => {
     // State waits survive a busy/background renderer; fake Date.now must not move their deadline.
     const timeout = window.setTimeout.bind(window);
-    window.__nudgeTestWait = async (predicate, label) => {
-      const deadline = performance.now() + 5000;
+    window.__nudgeTestWait = async (predicate, label, ms = 5000) => {
+      const deadline = performance.now() + ms;
       while (!predicate()) {
         if (performance.now() > deadline) throw new Error('Nudge fixture did not reach: ' + label
           + ' audit=' + JSON.stringify(Today.use('nudge').generationAudit())
@@ -708,6 +708,41 @@ try {
       await page.close();
     }
     ok('voice comparison writes each card in its own voice regardless of the saved voice');
+
+    // 3d.3 The list changes while the morning request is in flight (a sync lands).
+    //      The answer is stale; the morning must write again from the new list, not
+    //      settle on the default line for the rest of the day.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const date = _localISO(), now = Date.now();
+        localStorage.removeItem('day_nudge_dismissed_' + date);
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        manualTasks = [
+          { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
+          { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let calls = 0;
+        window.fetch = async () => {
+          calls++;
+          // First request: a sync adds a task before the answer arrives.
+          if (calls === 1) manualTasks.unshift({ id: 'manual_sync', text: 'Water the herbs' });
+          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
+        };
+        checkDayNudge();
+        await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().events.some(e => e.status === 'stale-request'), 'stale answer');
+        await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().attempts >= 2
+          && !['started','stale-request'].includes(Today.use('nudge').generationAudit().status), 'retry settled', 15000);
+        const audit = Today.use('nudge').generationAudit();
+        return { retried: audit.attempts >= 2, accepted: audit.status === 'accepted', notDefault: !audit.events.some(e => e.path === 'display' && e.status === 'default') || audit.status === 'accepted' };
+      });
+      await expectAll('stale morning request retries from the current list', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('a morning request overtaken by a list change retries instead of ending on the default line');
 
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
