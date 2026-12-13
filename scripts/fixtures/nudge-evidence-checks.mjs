@@ -31,6 +31,12 @@ assert.equal(select(make(send,{...depend,text:'Noor needs the gallery photo to w
 const cards=[{id:'card',text:'Check display stands',checklist:{done:2,total:3}}];
 assert.equal(select({...make(),cards,freshCards:true}).kind,'checklist');
 assert.equal(select({...make(),cards,freshCards:false}),null);
+// A half-done card is mentioned once per 14 days, however many boxes get ticked meanwhile.
+const card = select({...make(),cards,freshCards:true});
+const heardCard = {surface:'morning nudge',date:'2026-12-06',text:'Part of the checklist is checked.'};
+heardCard.observationChoice = {key:card.key,reading:fingerprint(JSON.stringify([heardCard.date,heardCard.text,card.key]))};
+assert.equal(select({...make(),cards:[{...cards[0],checklist:{done:2,total:3}}],freshCards:true,history:[heardCard]}),null);
+assert.equal(select({...make(),cards:[{...cards[0],checklist:{done:3,total:5}}],freshCards:true,history:[heardCard]}),null,'ticking another box does not bring it back');
 const expired={text:'Finish the flyer needs 30 uninterrupted minutes; send before 08:00.'};
 const conditional={text:'Maybe check the draft before 14:00.'};
 assert.match(timingStatus(expired.text,now),/passed/);

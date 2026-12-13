@@ -746,6 +746,60 @@ try {
     }
     ok('a morning request overtaken by a list change retries instead of ending on the default line');
 
+    // 3d.4 Messy morning: everything that happens on a real start at once. A voice is
+    //      selected, a sync changes the list during the first request, the server
+    //      answers 503 to the next, and the window wakes mid-way. The morning must end
+    //      with an accepted line on screen, inside the attempt budget, in the saved voice.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const date = _localISO(), now = Date.now();
+        // Real retry delays are 3 s to 2 min; run them fast, keep their order.
+        const nativeTimeout = window.setTimeout.bind(window);
+        const nativeNow = Date.now.bind(Date); let skipped = 0;
+        Date.now = () => nativeNow() + skipped;
+        window.setTimeout = (fn, ms, ...args) => ms >= 3000 && ms <= 120000
+          ? nativeTimeout(() => { skipped += ms; fn(...args); }, 30) : nativeTimeout(fn, ms, ...args);
+        localStorage.removeItem('day_nudge_dismissed_' + date);
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        localStorage.setItem('today_nudge_voice', 'butler');
+        manualTasks = [
+          { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
+          { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let calls = 0; const prompts = [];
+        window.fetch = async (url, opts) => {
+          calls++; prompts.push(JSON.parse(opts.body).systemPrompt || '');
+          if (calls === 1) {                       // a sync lands while the AI writes
+            manualTasks.unshift({ id: 'manual_sync', text: 'Water the herbs' });
+            document.dispatchEvent(new Event('visibilitychange'));   // and the window wakes
+          }
+          if (calls === 2) return { ok: false, status: 503, json: async () => ({ error: 'Service unavailable' }) };
+          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
+        };
+        const defaultLine = () => document.querySelector('#dayNudge')?.textContent || '';
+        checkDayNudge();
+        await window.__nudgeTestWait(() => {
+          const a = Today.use('nudge').generationAudit(), c = localStorage.getItem('day_nudge_ai_' + _localISO());
+          return a.status === 'accepted' && !!c && defaultLine().includes(c);
+        }, 'accepted line on screen after a messy start', 15000);
+        const audit = Today.use('nudge').generationAudit();
+        return {
+          withinBudget: audit.attempts <= 3,
+          sawStale: audit.events.some(e => e.status === 'stale-request'),
+          saw503: audit.events.some(e => e.status === 'http-error'),
+          voiceUsed: prompts.some(p => p.includes('a trusted personal attendant')),
+          onScreen: document.getElementById('dayNudge').classList.contains('visible'),
+        };
+      });
+      await expectAll('messy morning: sync, wake and 503 still end with an accepted line on screen', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('messy morning (voice, mid-write sync, wake, 503) ends with an accepted line on screen');
+
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
     // then invalidate the task/Calendar while an enriched response is in flight.

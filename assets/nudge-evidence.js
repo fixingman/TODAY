@@ -72,7 +72,9 @@ function typedCandidates({tasks=[], cards=[], now, today, freshCards, history=[]
       const done = card.checklist?.done, total = card.checklist?.total;
       if (!subject || !card.id || !Number.isInteger(done) || !Number.isInteger(total) || done<=0 || done>=total) continue;
       add('checklist',card,subject,['Part of this card’s checklist is checked.'],
-        'No claim about overall task progress, remaining effort, or which checklist item is left.',[done,total]);
+        // One mention per card per 14 days: ticking another box is not a new observation,
+        // and a card that stays half done must not return every morning.
+        'No claim about overall task progress, remaining effort, or which checklist item is left.',[]);
     }
   }
   const order = candidate => morningPriority[typedKind[candidate.kind]];
