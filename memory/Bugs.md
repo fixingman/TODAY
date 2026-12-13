@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 193 | ⏳ Verify | Background retries could not draw, so the default line stayed on screen while the real note sat in storage. | v3.23.1 |
 | 192 | ⏳ Verify | A sync or edit landing mid-request made the answer stale; the stale result was terminal, so the default line stayed all day. | v3.22.3 |
 | 191 | ⏳ Verify | Typed-observation and pool mornings wrote all three comparison cards in the saved voice; the panel also kept the previous build's results. | v3.22.1 |
 | 190 | ⏳ Verify | Butler/wizard voice shows voiceless "You have already given X some recorded focus." when AI output fails grounding. | v3.21.0 |
@@ -40,6 +41,21 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-193 — A morning note written on a retry was saved but never shown
+
+Found while checking the BUG-192 test against a voiced line. A retry runs as a
+background check (`checkDayNudge(true, true)`, `canShow=false`). When it accepted a line,
+the race had not yet settled for that attempt, so it called `onShow`, which returned on
+`!canShow`; `_showNudge` also refused. The line was cached and recorded, but the default
+line stayed until the next foreground check. The BUG-192 test had passed only because the
+accepted text and the deadline fallback happened to be the same sentence.
+
+Fix: a retry's accepted line replaces an untouched default with the existing fade
+(`retry-swapped`); a touched or dismissed note is left alone. Test: `nudge-test` 3d.3
+fails without the swap.
 
 ---
 
