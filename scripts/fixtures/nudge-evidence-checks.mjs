@@ -275,10 +275,22 @@ for (const key of [timing.key,timing.legacyKey]) {
   const offered=offeredOrdinary(result.cards);
   const plain=offered.filter(card=>card.kind==='listed');
   assert.ok(offered.some(card=>card.kind==='checklist') && offered.some(card=>card.kind==='recorded-focus'),'recorded facts are offered');
-  assert.ok(plain.some(card=>/On the list 13 days\. Last worked on 2 days ago\./.test(card.basis)),'a plain task is offered with how long it has waited');
+  assert.ok(plain.some(card=>/On the list 13 days\. Last focus session 2 days ago; progress unknown\./.test(card.basis)),'a plain task is offered with how long it has waited');
   assert.ok(!offered.some(card=>/squats/.test(card.basis)),'a habit step is not a commitment to weigh');
   assert.ok(namesSubject('Your Lumen bookkeeping has had some focus.','Lumen: Optimise further the bookkeeping'),'a natural name is recognisable');
   assert.ok(!namesSubject('The shelves had some focus.','Lumen: Optimise further the bookkeeping'),'another task is not');
+}
+
+// Voiced lines about a plain item (2026-12-13 live trial on the real list).
+{
+  const {listedAllows} = require('../../assets/nudge-evidence.js');
+  const item={subject:'Fix the hallway lamp',basis:'Task: “Fix the hallway lamp”. On the list 13 days. Last focus session 2 days ago; progress unknown.'};
+  assert.ok(listedAllows('The hallway lamp has waited thirteen days, with a focus session two days ago.',item),'numbers in words that match the facts');
+  assert.ok(listedAllows('The lamp has sat on the list 13 days.',item),'a distinctive shortened name');
+  assert.ok(!listedAllows('The hallway lamp has sat twelve days.',item),'a number that is not a fact');
+  assert.ok(!listedAllows('The hallway lamp has sat 13 days with two days of progress to show.',item),'progress is unknown');
+  assert.ok(!listedAllows('The hallway lamp got two days of actual attention, just unfinished.',item),'attention and unfinished claim progress');
+  assert.ok(!listedAllows('The porch has waited 13 days.',item),'another item');
 }
 
 console.log('Typed state, timing clashes, freshness, novelty, broad fallback, deadline and gathering checks passed.');

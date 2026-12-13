@@ -276,15 +276,16 @@ const morningPriority = {deadline:0,'timing-conflict':0,handoff:1,returned:1.1,'
 const typedKind = {handoff:'handoff',return:'returned',focus:'recorded-focus',choice:'stated-aim',checklist:'checklist'};
 
 // What the chooser knows about a plain item: how long it has been on the list and
-// how long since it was last worked on. Without this every plain item looks alike,
+// when it last had a focus session. Without this every plain item looks alike,
 // and any recorded fact (focus, a ticked box) outranks a task that has sat for days.
 function listedBasis(subject, item, now, source = 'Task') {
   const added = Number(item.createdAt) || Number(/_(\d{13})$/.exec(String(item.id))?.[1]) || 0;
   const days = at => Math.floor((now - at) / DAY);
   const facts = [source + ': “' + subject + '”.'];
   if (added && added <= now) facts.push('On the list ' + days(added) + ' days.');
-  if (Number(item.lastActive) > 0 && item.lastActive <= now) facts.push('Last worked on ' + days(item.lastActive) + ' days ago.');
-  else facts.push('Not worked on yet.');
+  // lastActive only moves when a focus session runs: it says when, not how far along.
+  if (Number(item.lastActive) > 0 && item.lastActive <= now) facts.push('Last focus session ' + days(item.lastActive) + ' days ago; progress unknown.');
+  else facts.push('No focus session yet.');
   return facts.join(' ');
 }
 
@@ -463,14 +464,33 @@ function alternateAllows(line, tasks, now) {
 
 // A voice may name a task the way a person would ("your Lumen bookkeeping"), not only
 // by copying it word for word. The task stays recognisable when its key words are
-// there: all of them for a short name, most of them (at least two) for a longer one.
-const NAME_STOP = new Set(['the','a','an','and','or','for','with','to','of','in','on','at','my','your','further','some','get','ready']);
+// there: the main noun of a two-word name, most of them (at least two) for a longer one.
+const NAME_STOP = new Set(['the','a','an','and','or','for','with','to','of','in','on','at','my','your','further','some','get','ready',
+  'fix','buy','make','plan','check','send','call','write','clean','book','finish','start','sort','do']);
 function namesSubject(text, subject) {
   const words = normalize(subject).split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3 && !NAME_STOP.has(word));
   if (!words.length) return false;
   const said = new Set(normalize(text).split(/[^\p{L}\p{N}]+/u));
   const found = words.filter(word=>said.has(word) || [...said].some(other=>other.length>=5 && word.length>=5 && other.slice(0,5)===word.slice(0,5))).length;
-  return words.length<=2 ? found===words.length : found>=Math.max(2, Math.ceil(words.length*0.6));
+  // Two key words: the main noun is enough ("the decoration" for "xmas decoration").
+  if (words.length===1) return found===1;
+  if (words.length===2) return found===2 || said.has(words[1]);   // the head noun: "the lamp"
+  return found>=Math.max(2, Math.ceil(words.length*0.6));
+}
+
+// A voiced line about a plain item: recognisable name, only the given numbers (in
+// digits or words), no claim about progress (unknown) and no pressure.
+const WORD_NUMBERS = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
+  thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
+function listedAllows(text, picked) {
+  if (typeof text !== 'string' || !text || /[!\r\n]/.test(text) || text.trim().split(/\s+/).length > 24) return false;
+  const given = new Set((String(picked.basis).match(/\d+/g) || []).map(Number));
+  const said = [...(text.match(/\d+/g) || []).map(Number),
+    ...(text.toLowerCase().match(/\b[a-z]+\b/g) || []).filter(word => word in WORD_NUMBERS).map(word => WORD_NUMBERS[word])];
+  if (!said.every(n => given.has(n))) return false;
+  if (!namesSubject(text, picked.subject)) return false;
+  if (/\b(?:should|must|urgent|overdue|hurry|asap|deadline|due|today you|time to|get (?:it|this) done)\b/i.test(text)) return false;
+  return !/\b(?:progress|almost|nearly|halfway|finished|unfinished|done|complete[ds]?|started|underway|advanced|attention)\b/i.test(text);
 }
 
 function wordingAllows(line, card) {
@@ -501,7 +521,7 @@ function wordingAllows(line, card) {
   return true;
 }
 
-const api = Object.freeze({select,typedCandidates,timingStatus,readDeadline,deadlineCandidates,deadlineFallback,ordinaryChoices,morningCandidates,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows,namesSubject});
+const api = Object.freeze({select,typedCandidates,timingStatus,readDeadline,deadlineCandidates,deadlineFallback,ordinaryChoices,morningCandidates,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows,namesSubject,listedAllows});
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (root.Today) root.Today.define('nudge-evidence',api);
 })(globalThis);
