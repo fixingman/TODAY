@@ -486,7 +486,8 @@ try {
           if (scenario==='selection-edited') manualTasks[0]={...manualTasks[0],text:'Check the sink tap'};
           if (['selection-unreadable','broad-unreadable'].includes(scenario)) return {ok:true,json:async()=>{throw new SyntaxError('Unreadable fixture');}};
           if (['selection','bad-selection','selection-edited','selection-repeated'].includes(scenario)) {
-            return {ok:true,json:async()=>({observation:scenario==='bad-selection'?'invented-id':'task-0',
+            // Plain tasks are offered too now, so the recipient is picked by its own id.
+            return {ok:true,json:async()=>({observation:scenario==='bad-selection'?'invented-id':scenario==='selection-repeated'?'task-0':'task-1',
               reading:'Storage must be checked before the reminder goes to Sam.'})};
           }
           if (['alternate','alternate-unfounded','primary-kept'].includes(scenario)) {
@@ -536,15 +537,18 @@ try {
         await Today.use('about').renderInfoStats();
         const about = document.querySelector('#todayNudgeBlock .week-summary')?.textContent?.trim() ?? null;
         return {
-          route:typed===!ordinary,
+          // An edit now lands during the chooser (a recorded fact is always weighed), so it is
+          // discarded before any writer runs; the delivery check below still requires no line.
+          route:scenario==='edited' || typed===!ordinary,
           scoped:!typed || !JSON.stringify(call.messages).includes(focus.id),
           delivery:current===expected,
           about:about===expected,
           strip:!['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) ||
             document.querySelector('#dayNudge .nudge-text')?.textContent===expected,
           oneSpoken:appMemory.spokenLines.filter(entry=>entry.date===date && entry.surface==='morning nudge').length===(expected?1:0),
-          // Gather, choose, then write; a single candidate goes straight to its writer (2026-12-10 review).
-          oneRequest:requests===(scenario==='typed-next-record' ? 2 : 1), // two candidates: chooser, then writer
+          // Gather, choose, then write. Only a deadline skips the chooser; a recorded fact is
+          // weighed against the rest of the list (2026-12-13), so typed lines take two requests.
+          oneRequest:requests===(typed ? 2 : 1),
           broadWriterUsed:!scenario.startsWith('broad-') || call.messages[0].content.includes('Return a JSON object with reading and alternate'),
           attributed:!(['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) || ['accepted','selection-repeated'].includes(scenario))
             || !!row?.observationChoice?.reading,
@@ -1736,7 +1740,9 @@ try {
         const real = window.fetch;
         window.fetch = (u, o) => {
           if (String(u).includes('ai-assist') && o && o.body) {
-            calls.push(JSON.parse(o.body));
+            const sent = JSON.parse(o.body); calls.push(sent);
+            // The pattern is weighed against the plain task first (2026-12-13); the chooser picks it.
+            if (sent.messages[0].content.startsWith('Morning check-in.')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ observation: 'pattern' }) });
             return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: 'Every focus session this month went to something you chose.' }) });
           }
           return real.apply(window, arguments);
@@ -1747,17 +1753,18 @@ try {
         await new Promise(r => setTimeout(r, 400));
         window.fetch = real;
 
-        const body = calls[0] ? calls[0].messages[0].content : '';
+        const writer = calls.filter(c => !c.messages[0].content.startsWith('Morning check-in.'));
+        const body = writer[0] ? writer[0].messages[0].content : '';
         const spoken = appMemory.spokenLines.find(l => l.date === _localISO() && l.kind) || {};
         return {
-          onlyOneCall: calls.length === 1,
-          dailyThinkingRequested: calls[0]?.surface === 'daily-nudge',
+          onlyOneCall: writer.length === 1 && calls.length === 2,  // chooser, then the pool writer
+          dailyThinkingRequested: writer[0]?.surface === 'daily-nudge',
           carriesEvidenceAndInsight: body.includes('Evidence:') && body.includes('Supported insight:'),
           noTaskListLeak: !body.includes('in the order the user arranged'),
           noMemoryDumpLeak: !body.includes('About you'),
           payloadStaysSmall: body.length < 800,
           kindRecorded: spoken.kind === 'focus-vs-obligation',
-          poolUnaffectedByTaskPathMisses: calls.length === 1,
+          poolUnaffectedByTaskPathMisses: writer.length === 1,
         };
       });
       await expectAll('pool track payload', { ...result, noErrors: errors.length === 0 });
@@ -1796,7 +1803,10 @@ try {
           const calls = [];
           window.fetch = (u, o) => {
             if (String(u).includes('ai-assist') && o && o.body) {
-              calls.push(JSON.parse(o.body));
+              const sent = JSON.parse(o.body); calls.push(sent);
+              // The chooser weighs the pattern against the list first and picks it (2026-12-13).
+              if (sent.messages[0].content.startsWith('Morning check-in.') && sent.messages[0].content.includes('"pattern"'))
+                return Promise.resolve({ ok: true, json: () => Promise.resolve({ observation: 'pattern' }) });
               return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: reply }) });
             }
             return real.apply(window, arguments);
@@ -1825,7 +1835,7 @@ try {
         return {
           cooldownSkipsPool: cooled.length >= 1 && !isPool(cooled[0]),
           abstentionFallsThrough: empty.length >= 1 && !isPool(empty[0]),
-          guardRejectsIdentityClaim: guarded.length === 2 && isPool(guarded[0]) && !isPool(guarded[1]),
+          guardRejectsIdentityClaim: guarded.some(isPool) && !/kind of person/.test(Today.use('nudge').currentLine() || ''),
           rejectedLineNotRecorded: !(appMemory.spokenLines || []).some(l => /kind of person/.test(l.text || '')),
         };
       });

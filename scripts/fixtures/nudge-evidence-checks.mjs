@@ -262,4 +262,23 @@ for (const key of [timing.key,timing.legacyKey]) {
     assert.equal(wordingAllows(line,deadlineCard),false,line);
   assert.equal(qualifiedLine(deadlineCard),'“Reset Claude” is due tonight at 10 PM.');
 }
+
+// The whole list is weighed (2026-12-13): a recorded fact never hides the plain tasks,
+// plain tasks carry how long they have waited, and a habit's daily step is not offered.
+{
+  const {morningCandidates,offeredOrdinary,namesSubject} = require('../../assets/nudge-evidence.js');
+  const list=[{id:'manual_'+(now-13*day),text:'Fix the hallway lamp',lastActive:now-2*day},
+    {id:'manual_'+(now-day),text:'Plan bookshelf repairs',focusSessions:2,lastActive:now-day},
+    {id:'habit_task_h1::'+today,text:'At midday, do 10 squats.',createdAt:now-day}];
+  const halfDone=[{id:'card_1',text:'Sort the storage room',checklist:{done:4,total:9}}];
+  const result=morningCandidates({tasks:list,cards:halfDone,now,today,history:[],fingerprint,freshCards:true});
+  const offered=offeredOrdinary(result.cards);
+  const plain=offered.filter(card=>card.kind==='listed');
+  assert.ok(offered.some(card=>card.kind==='checklist') && offered.some(card=>card.kind==='recorded-focus'),'recorded facts are offered');
+  assert.ok(plain.some(card=>/On the list 13 days\. Last worked on 2 days ago\./.test(card.basis)),'a plain task is offered with how long it has waited');
+  assert.ok(!offered.some(card=>/squats/.test(card.basis)),'a habit step is not a commitment to weigh');
+  assert.ok(namesSubject('Your Lumen bookkeeping has had some focus.','Lumen: Optimise further the bookkeeping'),'a natural name is recognisable');
+  assert.ok(!namesSubject('The shelves had some focus.','Lumen: Optimise further the bookkeeping'),'another task is not');
+}
+
 console.log('Typed state, timing clashes, freshness, novelty, broad fallback, deadline and gathering checks passed.');

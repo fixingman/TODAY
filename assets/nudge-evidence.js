@@ -275,6 +275,19 @@ const morningPriority = {deadline:0,'timing-conflict':0,handoff:1,returned:1.1,'
 // Typed observation kinds, as the chooser and the ordering table name them.
 const typedKind = {handoff:'handoff',return:'returned',focus:'recorded-focus',choice:'stated-aim',checklist:'checklist'};
 
+// What the chooser knows about a plain item: how long it has been on the list and
+// how long since it was last worked on. Without this every plain item looks alike,
+// and any recorded fact (focus, a ticked box) outranks a task that has sat for days.
+function listedBasis(subject, item, now, source = 'Task') {
+  const added = Number(item.createdAt) || Number(/_(\d{13})$/.exec(String(item.id))?.[1]) || 0;
+  const days = at => Math.floor((now - at) / DAY);
+  const facts = [source + ': “' + subject + '”.'];
+  if (added && added <= now) facts.push('On the list ' + days(added) + ' days.');
+  if (Number(item.lastActive) > 0 && item.lastActive <= now) facts.push('Last worked on ' + days(item.lastActive) + ' days ago.');
+  else facts.push('Not worked on yet.');
+  return facts.join(' ');
+}
+
 function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerprint}) {
   const proposals = taskClashes(tasks,now,fingerprint);
   const add = (kind, id, basis, line, source=id, signal=normalize(basis)) => {
@@ -315,11 +328,14 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
       add('continuity','task-'+index,subject,'“'+stretch[1]+'” calls for an uninterrupted stretch.',task.id);
       continue;
     }
-    add('listed','task-'+index,subject,'On your list this morning is “'+subject+'”.',task.id);
+    // A habit's daily step is a routine, not a commitment to weigh.
+    if (String(task.id).startsWith('habit_task_')) continue;
+    add('listed','task-'+index,listedBasis(subject,task,now),'On your list this morning is “'+subject+'”.',task.id,normalize(subject));
+    proposals.at(-1).subject = subject;
   }
   for (const [index, card] of cards.entries()) {
     const subject = shortSubject(card.text);
-    if (subject) add('listed','card-'+index,subject,'“'+subject+'” is on your list this morning.',card.id);
+    if (subject) { add('listed','card-'+index,listedBasis(subject,card,now,'Trello card'),'“'+subject+'” is on your list this morning.',card.id,normalize(subject)); proposals.at(-1).subject = subject; }
   }
   if (review?.done > 0) {
     add('review','review','Yesterday has recorded completed work.',
@@ -352,7 +368,7 @@ function ordinaryChoices({tasks, cards, review, now, today, history=[], fingerpr
   }
   recognizable.sort((left,right)=>Number(left.repeated)-Number(right.repeated)
     || morningPriority[left.kind]-morningPriority[right.kind]);
-  return {bounded,cards:[...recognizable.slice(0,6-orientation.length),...orientation]};
+  return {bounded,cards:[...recognizable.slice(0,8-orientation.length),...orientation]};
 }
 
 // Every source's candidate in one list: deadlines, typed observations, the pool
@@ -373,7 +389,7 @@ function morningCandidates({tasks=[], cards=[], review, now, today, history=[], 
   const orientation = list.cards.filter(card=>card.kind==='orientation');
   const others = [...typed, ...pattern, ...list.cards.filter(card=>card.kind!=='orientation').map(card=>({...card,source:'list'}))]
     .sort((left,right)=>Number(left.repeated)-Number(right.repeated) || morningPriority[left.kind]-morningPriority[right.kind]);
-  const room = Math.max(0, 6 - orientation.length - deadlines.length);
+  const room = Math.max(0, 8 - orientation.length - deadlines.length);
   return {bounded:list.bounded || deadlines.length>0 || typed.length>0 || pattern.length>0,
     cards:[...deadlines, ...others.slice(0,room), ...orientation]};
 }
@@ -383,9 +399,9 @@ function morningCandidates({tasks=[], cards=[], review, now, today, history=[], 
 // nothing specific is left ("already knew" is the most common miss), and the
 // quiet note only when nothing else is.
 function offeredOrdinary(cards) {
-  const unheard=cards.filter(card=>!card.repeated && card.kind!=='orientation');
-  const specific=unheard.filter(card=>card.kind!=='listed');
-  const pool=specific.length ? specific : unheard;
+  // Recorded facts and plain items are weighed together: a task that has waited for
+  // days can matter more than a box already ticked.
+  const pool=cards.filter(card=>!card.repeated && card.kind!=='orientation');
   if (pool.length) return [...pool].sort((left,right)=>morningPriority[left.kind]-morningPriority[right.kind]);
   const quiet = cards.filter(card=>card.kind==='orientation');
   return quiet.length ? quiet : cards.slice(0,1);
@@ -445,6 +461,18 @@ function alternateAllows(line, tasks, now) {
   return !/\b(?:deadline|overdue|urgent|first|before|until|wait(?:ing|ed)?|stuck|should|must|easy|quick|finally|only|weather|heat|free|available|today.s the day)\b/i.test(line);
 }
 
+// A voice may name a task the way a person would ("your Lumen bookkeeping"), not only
+// by copying it word for word. The task stays recognisable when its key words are
+// there: all of them for a short name, most of them (at least two) for a longer one.
+const NAME_STOP = new Set(['the','a','an','and','or','for','with','to','of','in','on','at','my','your','further','some','get','ready']);
+function namesSubject(text, subject) {
+  const words = normalize(subject).split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3 && !NAME_STOP.has(word));
+  if (!words.length) return false;
+  const said = new Set(normalize(text).split(/[^\p{L}\p{N}]+/u));
+  const found = words.filter(word=>said.has(word) || [...said].some(other=>other.length>=5 && word.length>=5 && other.slice(0,5)===word.slice(0,5))).length;
+  return words.length<=2 ? found===words.length : found>=Math.max(2, Math.ceil(words.length*0.6));
+}
+
 function wordingAllows(line, card) {
   if (typeof line !== 'string' || /[\r\n!]/.test(line) || line.trim().split(/\s+/).length > 24) return false;
   const subject = normalize(card.subject);
@@ -455,7 +483,7 @@ function wordingAllows(line, card) {
   const aim = card.kind==='choice' ? card.facts[0].split(': ')[1]?.toLowerCase().replace(/\.$/,'') : '';
   const namesChoiceByPurpose = choiceNoun.length>=4 && text.split(/[^\p{L}]+/u).includes(choiceNoun)
     && aim && text.includes(aim);
-  if (!text.includes(subject) && !namesChoiceByPurpose && ![fragment,choiceName].some(value=>value!==subject &&
+  if (!text.includes(subject) && !namesChoiceByPurpose && !namesSubject(text, subject) && ![fragment,choiceName].some(value=>value!==subject &&
     value.split(' ').length>=2 && text.includes(value))) return false;
   if (card.kind==='handoff' && /(?:(?:\bso\s+|[:;]\s+)(?:send|give|pass)\b|\b(?:she|he|her|his|waiting|overdue|urgent|first|unsent|yet|still|hasn.t|haven.t|today|this morning|this afternoon)\b)/i.test(line)) return false;
   if (card.kind==='focus' && /\b(?:almost|closer|finished|complete|progress|quick|easy|today|yesterday)\b/i.test(line)) return false;
@@ -473,7 +501,7 @@ function wordingAllows(line, card) {
   return true;
 }
 
-const api = Object.freeze({select,typedCandidates,timingStatus,readDeadline,deadlineCandidates,deadlineFallback,ordinaryChoices,morningCandidates,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows});
+const api = Object.freeze({select,typedCandidates,timingStatus,readDeadline,deadlineCandidates,deadlineFallback,ordinaryChoices,morningCandidates,offeredOrdinary,chosenOrdinary,qualifiedLine,broadAllows,alternateAllows,wordingAllows,namesSubject});
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (root.Today) root.Today.define('nudge-evidence',api);
 })(globalThis);
