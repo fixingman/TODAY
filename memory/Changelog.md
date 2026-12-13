@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The morning note tries again when your list changes mid-write (BUG-192) (app v3.22.3)
+
+See BUG-192.
+
 ## Restore the floating Focus timer (app v3.22.2)
 
 Prepare the canvas stream's first frame when Focus opens so video playback can start before requesting Picture-in-Picture. Keep a direct Float control for browsers that require a fresh click. Exercise real playback in the browser fixture and verify the native window in Chrome.
