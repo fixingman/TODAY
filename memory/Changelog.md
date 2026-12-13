@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Code comment uses a fictional task example (engineering, app v3.23.1 unchanged)
+
+A `namesSubject` comment in nudge-evidence.js used a fragment of a real task as its example; it now uses a fictional one.
+
 ## Voiced lines about waiting tasks keep to the facts, and a retried note reaches the screen (BUG-193) (app v3.23.1)
 
 From live trials on the owner's real list (2026-12-13): Butler wrote "two days'
