@@ -472,7 +472,7 @@ function namesSubject(text, subject) {
   if (!words.length) return false;
   const said = new Set(normalize(text).split(/[^\p{L}\p{N}]+/u));
   const found = words.filter(word=>said.has(word) || [...said].some(other=>other.length>=5 && word.length>=5 && other.slice(0,5)===word.slice(0,5))).length;
-  // Two key words: the main noun is enough ("the decoration" for "xmas decoration").
+  // Two key words: the main noun is enough ("the lamp" for "hallway lamp").
   if (words.length===1) return found===1;
   if (words.length===2) return found===2 || said.has(words[1]);   // the head noun: "the lamp"
   return found>=Math.max(2, Math.ceil(words.length*0.6));
