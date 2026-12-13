@@ -2,6 +2,11 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## BUG-192 test also checks the accepted line replaces the default on screen (engineering, app v3.22.3 unchanged)
+
+`nudge-test` 3d.3 now waits until the visible morning note shows the accepted line,
+not only the internal status.
+
 ## The morning note tries again when your list changes mid-write (BUG-192) (app v3.22.3)
 
 See BUG-192.
