@@ -737,7 +737,9 @@ try {
         await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().attempts >= 2
           && !['started','stale-request'].includes(Today.use('nudge').generationAudit().status), 'retry settled', 15000);
         const audit = Today.use('nudge').generationAudit();
-        return { retried: audit.attempts >= 2, accepted: audit.status === 'accepted', notDefault: !audit.events.some(e => e.path === 'display' && e.status === 'default') || audit.status === 'accepted' };
+        // The accepted line replaces the default on screen.
+        await window.__nudgeTestWait(() => { const c = localStorage.getItem('day_nudge_ai_' + _localISO()); return !!c && document.querySelector('#dayNudge')?.textContent.includes(c); }, 'accepted line on screen', 8000);
+        return { shownOnScreen: document.getElementById('dayNudge').classList.contains('visible'), retried: audit.attempts >= 2, accepted: audit.status === 'accepted', notDefault: !audit.events.some(e => e.path === 'display' && e.status === 'default') || audit.status === 'accepted' };
       });
       await expectAll('stale morning request retries from the current list', { ...result, noErrors: errors.length === 0 });
       await page.close();
