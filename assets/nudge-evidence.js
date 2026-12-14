@@ -201,8 +201,10 @@ function deadlineCandidates({tasks=[], cards=[], now, fingerprint}) {
     if (!Number.isFinite(due.getTime())) continue;
     const start = new Date(now); start.setHours(0,0,0,0);
     const day = new Date(due); day.setHours(0,0,0,0);
-    const minute = due.getHours()*60+due.getMinutes();
-    add(card, {subject:clean(card.text), date:localISO(day), days:Math.round((day-start)/DAY), passed:due.getTime()<=now,
+    // Trello's picker can stamp the moment a date was set (21:07); only a round time reads as chosen.
+    const minute = due.getMinutes()%5===0 ? due.getHours()*60+due.getMinutes() : 0;
+    const dayEnd = new Date(day); dayEnd.setHours(23,59,59,999);
+    add(card, {subject:clean(card.text), date:localISO(day), days:Math.round((day-start)/DAY), passed:(minute ? due.getTime() : dayEnd.getTime())<=now,
       minute:minute ? minute : null, clock:minute ? String(due.getHours()).padStart(2,'0')+':'+String(due.getMinutes()).padStart(2,'0') : '',
       written:localISO(day)}, index, 'card');
   }

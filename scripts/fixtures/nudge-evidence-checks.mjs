@@ -221,6 +221,11 @@ for (const key of [timing.key,timing.legacyKey]) {
   assert.equal(deadlineCandidates({tasks:[{id:'x',text:'Renew passport by 12 Dec'}],now:dec10,fingerprint}).length,0);
   assert.equal(deadlineCandidates({cards:[{id:'c',text:'Ship the order',due:new Date(2026,11,11,15).toISOString()}],now:dec10,fingerprint})[0].line,
     '“Ship the order” is due tomorrow at 15:00.');
+  // A stamped, unround Trello time is not presented as an appointment, and not as passed.
+  assert.equal(deadlineCandidates({cards:[{id:'c',text:'Call the clinic',due:new Date(2026,11,10,21,7).toISOString()}],now:dec10,fingerprint})[0].line,
+    '“Call the clinic” is due today.');
+  assert.equal(deadlineCandidates({cards:[{id:'c',text:'Call the clinic',due:new Date(2026,11,10,21,30).toISOString()}],now:dec10,fingerprint})[0].line,
+    '“Call the clinic” is due tonight at 21:30.');
   assert.equal(deadlineFallback({tasks:[deadlineTask],now:dec10}),'“Reset Claude” is due tonight at 10 PM.');
   assert.equal(deadlineFallback({tasks:[{id:'n',text:'Sort the spare screws'}],now:dec10}),'');
 

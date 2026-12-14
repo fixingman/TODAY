@@ -804,6 +804,53 @@ try {
     }
     ok('messy morning (voice, mid-write sync, wake, 503) ends with an accepted line on screen');
 
+    // 3d.5 A retry whose answer arrives after the 5 s wait. Real retries make two model
+    //      calls and nearly always answer late; the late path must still replace an
+    //      untouched default (seen on a real list, 2026-12-14: accepted, kept default).
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const date = _localISO(), now = Date.now();
+        const nativeTimeout = window.setTimeout.bind(window);
+        const nativeNow = Date.now.bind(Date); let skipped = 0;
+        Date.now = () => nativeNow() + skipped;
+        window.setTimeout = (fn, ms, ...args) => ms >= 3000 && ms <= 120000
+          ? nativeTimeout(() => { skipped += ms; fn(...args); }, 30) : nativeTimeout(fn, ms, ...args);
+        localStorage.removeItem('day_nudge_dismissed_' + date);
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        manualTasks = [{ id: 'manual_' + now, text: 'Submit permit before 17:00 tomorrow' }];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let calls = 0;
+        window.fetch = async () => {
+          calls++;
+          if (calls === 1) return { ok: false, status: 503, json: async () => ({ error: 'Service unavailable' }) };
+          await new Promise(r => nativeTimeout(r, 400));   // after the (accelerated) 5 s wait
+          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
+        };
+        const strip = () => document.querySelector('#dayNudge .nudge-text')?.textContent || '';
+        checkDayNudge();
+        await window.__nudgeTestWait(() => strip().length > 0, 'default line on screen', 5000);
+        const defaultShown = strip();
+        await window.__nudgeTestWait(() => {
+          const c = localStorage.getItem('day_nudge_ai_' + _localISO());
+          return !!c && strip().includes(c);
+        }, 'late retry line on screen', 15000);
+        const audit = Today.use('nudge').generationAudit();
+        return {
+          startedOnDefault: !!defaultShown && !defaultShown.includes('fixed point'),
+          retried: audit.attempts >= 2 && audit.events.some(e => e.status === 'http-error'),
+          swapped: audit.events.some(e => e.path === 'display' && /swapped/.test(e.status)),
+          notKept: !audit.events.some(e => e.status === 'late-kept'),
+          onScreen: document.getElementById('dayNudge').classList.contains('visible'),
+        };
+      });
+      await expectAll('late retry answer replaces the untouched default', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('a retry that answers after the wait still replaces the untouched default');
+
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
     // then invalidate the task/Calendar while an enriched response is in flight.
