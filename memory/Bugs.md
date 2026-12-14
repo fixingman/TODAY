@@ -8,8 +8,8 @@
 |---|---|
 | ✅ Verified | Fixed and checked |
 | ⏳ Verify | Fix shipped, not checked yet |
-| 🔍 Open | Still being investigated |
 | 🔧 Local | Fix implemented locally; not pushed |
+| 🔍 Open | Still being investigated |
 | ↪ Merged | Tracked under the bug shown in the Reference column |
 | ⚠️ Stale | Old, unverified report that needs a fresh reproduction |
 | 🚫 Rejected | Platform limitation or deliberately not being fixed |
