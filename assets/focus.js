@@ -1326,7 +1326,7 @@ window._startFocus = (function() {
 
       // Task name
       ctx.font         = '300 11px "DM Mono","SF Mono",Monaco,monospace';
-      ctx.fillStyle    = pip.muted;
+      ctx.fillStyle    = pip.label;
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'top';
       let label = name;
