@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Order Bugs.md status key from resolved to open (engineering, app v3.23.4 unchanged)
+
+Placed `🔧 Local` above `🔍 Open` in `memory/Bugs.md` so the status key runs cleanly from resolved (`✅ Verified`) through shipped (`⏳ Verify`) and local (`🔧 Local`) to open (`🔍 Open`).
+
 ## The floating Focus timer is its own small window again, without video controls (app v3.23.4)
 
 Reverts the v3.22.0 switch to canvas-stream Video PiP (bd7f4853) and its follow-ups
