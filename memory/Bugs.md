@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 194 | ⏳ Verify | BUG-193 covered only a retry answering inside the wait; real retries answer late and were kept as the default. | v3.23.2 |
 | 193 | ⏳ Verify | Background retries could not draw, so the default line stayed on screen while the real note sat in storage. | v3.23.1 |
 | 192 | ⏳ Verify | A sync or edit landing mid-request made the answer stale; the stale result was terminal, so the default line stayed all day. | v3.22.3 |
 | 191 | ⏳ Verify | Typed-observation and pool mornings wrote all three comparison cards in the saved voice; the panel also kept the previous build's results. | v3.22.1 |
@@ -41,6 +42,23 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-194 — A retried morning note that answered after the 5 s wait still left the default on screen
+
+Found by replaying the morning with the owner's real list (backup loaded into a local
+browser, every outside request blocked, real Claude answers through the CLI login).
+Master and dev both ended `attempt:accepted` → `display:late-kept`: the line was saved,
+the plain sentence stayed. A retry runs as a background check and makes two model calls
+(about 18 s), so it always settles after the 5 s wait and goes through `onLate`, which
+required `canShow` (false for background checks) and the 20 s swap window. BUG-193 fixed
+only `onShow`, the path a retry takes when it beats the wait; its test answered instantly.
+
+Fix: in `onLate`, a background retry replaces an untouched, undismissed default before
+noon whenever it arrives (`retry-swapped`); the 20 s window still guards a first answer.
+Test: `nudge-test` 3d.5 (503, then a retry answering after the wait) failed with
+`late-kept` before the fix and passes after. Real-list replay: see the change note.
 
 ---
 

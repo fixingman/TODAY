@@ -2,6 +2,17 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A late retried note reaches the screen, and a Trello card's stamped due time is not read as an appointment (BUG-194) (app v3.23.2)
+
+BUG-194: background retries that answer after the 5 s wait
+now replace an untouched default (`onLate`), completing BUG-193.
+
+Trello due times: the voice comparison on 2026-12-14 built all three lines on a card
+"due tonight at 21:07". TODAY never writes due dates; Trello's picker can stamp the time
+the date was set. A card due time now counts only when its minute is a multiple of 5;
+otherwise the card is "due today" (or tomorrow) with no clock, and it is not treated as
+passed until the day ends. Checks in `nudge-evidence-checks.mjs`.
+
 ## Code comment uses a fictional task example (engineering, app v3.23.1 unchanged)
 
 A `namesSubject` comment in nudge-evidence.js used a fragment of a real task as its example; it now uses a fictional one.
