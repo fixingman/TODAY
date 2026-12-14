@@ -475,7 +475,6 @@ window._startFocus = (function() {
 
   // stale teardown must not rip the timer out from under it. (BUG-065)
   let focusGen = 0;
-  let preparePiP;
 
   // every render. Without this it re-opens focus on any render after you leave. (BUG-065)
   let _restoreAttempted = false;
@@ -689,7 +688,6 @@ window._startFocus = (function() {
     if (_hdr) {
       document.body.style.paddingTop = _hdr.getBoundingClientRect().height + 'px';
     }
-    preparePiP?.();
     if (prepareSuggestion) _focusPrepareAI();
   }
 
@@ -1269,159 +1267,323 @@ window._startFocus = (function() {
 
   //
   // Picture-in-Picture Focus Widget
-  // Canvas stream -> video element PiP — no browser toolbar, smaller minimum size.
-  // Auto-opens on tab hide while a user gesture is still active; Float opens it directly.
+  // Always-on-top floating timer using Document PiP API (Chrome 116+, FF 148+)
+  // Auto-opens when leaving tab during focus, persists until focus ends
   //
   (function initPiP() {
-    if (!document.pictureInPictureEnabled ||
-        typeof HTMLVideoElement.prototype.requestPictureInPicture !== 'function' ||
-        typeof HTMLCanvasElement.prototype.captureStream !== 'function') return;
+    // Feature detection — bail if not supported
+    if (!('documentPictureInPicture' in window)) return;
 
-    const W = 300, H = 155, BAR_H = 24;
+    let pipWindow = null;
+    let pipFillEl = null;
+    let pipTimeEl = null;
+    let pipBarEl  = null;
+    let openPipTimeout = null;
+    let _pipRestoredFromButton = false; // PiP "open app" was tapped — don't close PiP on restore
+    let _hadPiP  = false; // PiP was open before restore — reopen immediately on next restore
+    let _pipDone = false; // PiP is in complete state — pause button shows "Again"
 
-    // Hidden canvas drives the stream; hidden video requests PiP.
-    const canvas = document.createElement('canvas');
-    canvas.width  = W;
-    canvas.height = H;
-    canvas.style.cssText = 'position:absolute;left:-9999px;pointer-events:none;';
-    document.body.appendChild(canvas);
+    // Auto-open PiP when leaving tab during focus mode
+    // Note: Document PIP API requires a user gesture. Opening PIP on visibilitychange
+    // may fail if too much time has passed since the user clicked to start focus.
+    // We try immediately first, then with a short delay as fallback.
+    document.addEventListener('visibilitychange', function() {
+      if (!uiTaskId) return; // Not in focus mode
 
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    video.style.cssText = 'position:absolute;left:-9999px;pointer-events:none;';
-    document.body.appendChild(video);
+      clearTimeout(openPipTimeout);
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'focus-pip-btn';
-    button.textContent = 'Float';
-    button.setAttribute('aria-label', 'Floating focus timer');
-    button.disabled = true;
-    timeEl.before(button);
+      if (document.hidden) {
+        const st = getState(uiTaskId);
+        if (st.rem <= 0) return; // Timer complete — no PiP needed for a finished session
 
-    const ctx = canvas.getContext('2d');
-    let _drawInterval = null;
-    let opening = false;
-    const isOpen = () => document.pictureInPictureElement === video;
-
-    preparePiP = function() {
-      if (!video.srcObject) video.srcObject = canvas.captureStream(10);
-      // The canvas capture stream needs a drawn frame before play can resolve.
-      _drawPiP();
-      video.play().catch(() => {});
-    };
-
-    function _drawPiP() {
-      if (!uiTaskId) return;
-      const st  = getState(uiTaskId);
-      if (!st) return;
-      const rem    = Math.max(0, st.rem);
-      const done   = rem === 0;
-      const pip = _pipTokens();
-      const name   = getTaskName(uiTaskId);
-
-      ctx.fillStyle = pip.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Task name
-      ctx.font         = '300 11px "DM Mono","SF Mono",Monaco,monospace';
-      ctx.fillStyle    = pip.label;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'top';
-      let label = name;
-      const maxW = W - 40;
-      if (ctx.measureText(label).width > maxW) {
-        while (label.length > 0 && ctx.measureText(label + '…').width > maxW)
-          label = label.slice(0, -1);
-        label += '…';
-      }
-      ctx.fillText(label, W / 2, 18);
-
-      // Timer
-      ctx.font         = 'bold 56px "Syne",system-ui,sans-serif';
-      ctx.fillStyle    = done ? pip.muted : pip.accent;
-      ctx.textAlign    = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(fmt(rem), W / 2, (H - BAR_H) / 2 + 6);
-
-      // Progress bar
-      const barY = H - BAR_H;
-      ctx.fillStyle = pip.fillTrack;
-      ctx.fillRect(0, barY, W, BAR_H);
-      const pct = TOTAL > 0 ? (1 - rem / TOTAL) : 1;
-      ctx.fillStyle = pip.fillBar;
-      ctx.fillRect(0, barY, W * pct, BAR_H);
-    }
-
-    function _startDrawLoop() {
-      if (_drawInterval) clearInterval(_drawInterval);
-      _drawPiP();
-      _drawInterval = setInterval(function() { if (isOpen()) _drawPiP(); }, 500);
-    }
-
-    function _stopDrawLoop() {
-      if (_drawInterval) { clearInterval(_drawInterval); _drawInterval = null; }
-    }
-
-    async function openPiP() {
-      if (!uiTaskId || getState(uiTaskId).rem <= 0 || opening ||
-          document.pictureInPictureElement || video.readyState < HTMLMediaElement.HAVE_METADATA ||
-          navigator.userActivation?.isActive === false) return;
-      const generation = focusGen;
-      opening = true;
-      try {
-        await video.requestPictureInPicture();
-        if (generation !== focusGen || !uiTaskId) {
-          if (isOpen()) await document.exitPictureInPicture();
+        if (pipWindow && !pipWindow.closed) {
+          // PiP already open (kept alive from button restore) — sync and let it float up
+          if (window._pipSync && uiTaskId) {
+            const st2 = getState(uiTaskId);
+            window._pipSync(st2.rem, TOTAL);
+          }
+          // Start a new clock for the current task — old clock stops itself when
+          // it sees uiTaskId !== clockTaskId. (BUG-011 ghost chime)
+          startPiPClock();
           return;
         }
-      } catch {
-        return;
-      } finally {
-        opening = false;
-      }
 
-      button.setAttribute('aria-pressed', 'true');
-      navigator.mediaSession?.setActionHandler('play', function() {
-        if (!uiTaskId) return;
+        // No existing PiP — close any stale references and open fresh
+        pipWindow = null;
+        pipFillEl = null;
+        pipTimeEl = null;
+        pipBarEl  = null;
+
+        // Try opening immediately (might work if user gesture is still valid)
+        openPiP().catch(() => {});
+
+        // Also try after a short delay (in case immediate failed)
+        openPipTimeout = setTimeout(async function() {
+          if (!document.hidden) return; // User came back
+          if (!uiTaskId) return; // Focus ended
+          if (pipWindow && !pipWindow.closed) return; // Already opened
+          await openPiP().catch(() => {});
+        }, 150);
+
+      } else {
+        // Window restored — always sync PiP if open (handles complete state too). (BUG-025 extension)
+        _pipRestoredFromButton = false;
+        if (pipWindow && !pipWindow.closed && uiTaskId) {
+          const st = getState(uiTaskId);
+          if (window._pipSync) window._pipSync(st.rem, TOTAL);
+        }
+
+        // If PiP was open before restore but browser auto-closed it (manual dock/Alt+Tab restore),
+        // reopen PiP — but only for running/paused sessions; complete sessions don't need PiP.
+        const stRestore = getState(uiTaskId);
+        if (_hadPiP && uiTaskId && (!pipWindow || pipWindow.closed) && stRestore.rem > 0) {
+          openPiP().catch(() => {});
+        }
+      }
+    });
+
+    async function openPiP() {
+      if (!uiTaskId) return;
+      if (!document.hidden) return; // Only open when document is hidden
+      if (pipWindow && !pipWindow.closed) return; // Already open
+
+      try {
+        pipWindow = await documentPictureInPicture.requestWindow({
+          width: 300,
+          height: 200,
+          disallowReturnToOpener: true
+        });
+
+        _pipDone = false; // Fresh PiP — reset complete state
+        const taskName = getTaskName(uiTaskId);
         const st = getState(uiTaskId);
-        if (st && (st.paused || !st.running)) toggle();
-      });
-      navigator.mediaSession?.setActionHandler('pause', function() {
-        if (!uiTaskId) return;
-        const st = getState(uiTaskId);
-        if (st && st.running && !st.paused) toggle();
-      });
-      _startDrawLoop();
+        const baseUrl = window.location.origin;
+        const pip = _pipTokens();
+
+        // Full 300×200 design — big centered timer, full-width progress bar
+        pipWindow.document.body.innerHTML = `
+          <style>
+            :root {
+              --pip-bg:               ${pip.bg};
+              --pip-accent:           ${pip.accent};
+              --pip-text-muted:       ${pip.muted};
+              --pip-fill-track:       ${pip.fillTrack};
+              --pip-fill-bar:         ${pip.fillBar};
+              --pip-overlay:          ${pip.overlay};
+              --pip-btn-bg:           ${pip.btnBg};
+              --pip-btn-border:       ${pip.btnBorder};
+              --pip-btn-hover-bg:     ${pip.btnHoverBg};
+              --pip-btn-hover-border: ${pip.btnHoverBorder};
+            }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            @font-face {
+              font-family: 'Syne';
+              src: url('${baseUrl}/fonts/syne/syne-v24-latin_latin-ext-700.woff2') format('woff2');
+              font-weight: 700;
+            }
+            @font-face {
+              font-family: 'DM Mono';
+              src: url('${baseUrl}/fonts/DM%20Mono/dm-mono-v16-latin-300.woff2') format('woff2');
+              font-weight: 300;
+            }
+            html, body {
+              width: 100%;
+              height: 100%;
+              background: var(--pip-bg);
+              overflow: hidden;
+            }
+            .pip-widget {
+              width: 100%;
+              height: 100%;
+              display: flex;
+              flex-direction: column;
+              position: relative;
+            }
+            .pip-content {
+              flex: 1;
+              display: flex;
+              flex-direction: column;
+              justify-content: center;
+              align-items: center;
+              padding: 20px;
+            }
+            .pip-task {
+              font-family: 'DM Mono', 'SF Mono', Monaco, monospace;
+              font-size: 13px;
+              font-weight: 300;
+              color: var(--pip-text-muted);
+              letter-spacing: 0.02em;
+              margin-bottom: 8px;
+              text-align: center;
+              max-width: 260px;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .pip-time {
+              font-family: 'Syne', system-ui, sans-serif;
+              font-size: 72px;
+              font-weight: 700;
+              color: var(--pip-accent);
+              letter-spacing: -0.03em;
+              font-variant-numeric: tabular-nums;
+              line-height: 1;
+            }
+            .pip-bar {
+              width: 100%;
+              height: 32px;
+              background: var(--pip-fill-track);
+              position: relative;
+            }
+            .pip-fill {
+              position: absolute;
+              top: 0;
+              left: 0;
+              bottom: 0;
+              background: var(--pip-fill-bar);
+              /* No transition — animated by RAF in _pipSync for accuracy */
+            }
+            .pip-controls {
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 12px;
+              opacity: 0;
+              background: var(--pip-overlay);
+              transition: opacity 0.15s ease; /* motion-literal: PiP window has no app tokens */
+            }
+            .pip-bar:hover .pip-controls,
+            .pip-bar:focus-within .pip-controls,
+            .pip-bar.complete .pip-controls {
+              opacity: 1;
+            }
+            .pip-btn {
+              background: var(--pip-btn-bg);
+              border: 1px solid var(--pip-btn-border);
+              color: var(--pip-accent);
+              padding: 6px 16px;
+              border-radius: 5px;
+              font-family: 'DM Mono', 'SF Mono', Monaco, monospace;
+              font-size: 11px;
+              font-weight: 300;
+              cursor: pointer;
+              letter-spacing: 0.02em;
+              transition: background 0.15s ease, border-color 0.15s ease; /* motion-literal: PiP window has no app tokens */
+            }
+            .pip-btn:hover {
+              background: var(--pip-btn-hover-bg);
+              border-color: var(--pip-btn-hover-border);
+            }
+            .pip-btn:focus-visible {
+              outline: 2px solid var(--pip-accent);
+              outline-offset: 2px;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .pip-controls, .pip-btn { transition: none; }
+            }
+          </style>
+          <div class="pip-widget">
+            <div class="pip-content">
+              <div class="pip-task" id="pipTask">${esc(taskName)}</div>
+              <div class="pip-time" id="pipTime" role="timer" aria-label="Focus time remaining">${fmt(st.rem)}</div>
+            </div>
+            <div class="pip-bar">
+              <div class="pip-fill" id="pipFill" role="progressbar" aria-label="Focus session progress" aria-valuemin="0" aria-valuemax="1500" aria-valuenow="${TOTAL - st.rem}"></div>
+              <div class="pip-controls">
+                <button class="pip-btn" id="pipOpen" aria-label="Open TODAY">Open</button>
+                <button class="pip-btn" id="pipPause" aria-pressed="false" aria-label="Pause focus timer">Breathe</button>
+                <button class="pip-btn" id="pipClose" aria-label="End focus session">Rest</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Set PIP window title
+        pipWindow.document.title = '✦ TODAY';
+
+        pipFillEl = pipWindow.document.getElementById('pipFill');
+        pipTimeEl = pipWindow.document.getElementById('pipTime');
+        pipBarEl  = pipFillEl ? pipFillEl.parentElement : null;
+
+        // Set initial progress
+        const progress = (1 - st.rem / TOTAL) * 100;
+        pipFillEl.style.width = progress + '%';
+
+        // Wire up controls
+        pipWindow.document.getElementById('pipOpen').addEventListener('click', function() {
+          // User tapped "open app" inside PiP — set flag so visibilitychange
+          // doesn't close the PiP window on restore. It stays alive, hidden behind
+          // the main tab. When user minimizes again, existing PiP comes to front
+          // without needing a new requestWindow() call (no user gesture needed).
+          _pipRestoredFromButton = true;
+          window.focus();
+        });
+
+        const pauseBtn = pipWindow.document.getElementById('pipPause');
+        pauseBtn.addEventListener('click', function() {
+          if (_pipDone) {
+            // "Again" — restart the session
+            _pipDone = false;
+            const st = getState(uiTaskId);
+            st.rem       = TOTAL;
+            st.running   = true;
+            st.paused    = false;
+            st.wallStart = Date.now();
+            this.textContent = 'Breathe';
+            // Clear complete state from main UI — otherwise fill pulsates on restore (BUG-022)
+            fillEl.classList.remove('complete');
+            _pulseComplete(fillEl, false);
+            timeEl.classList.remove('complete');
+            timerEl.classList.remove('complete');
+            if (pipBarEl) pipBarEl.classList.remove('complete');
+            if (uiTaskEl) setProgress(0, uiTaskEl);
+            timeEl.textContent = fmt(TOTAL);
+            playStartSound();
+            startPiPClock();
+          } else {
+            toggle();
+            const newSt = getState(uiTaskId);
+            this.textContent = newSt.paused ? 'Resume' : 'Breathe';
+            this.setAttribute('aria-pressed', String(newSt.paused));
+            this.setAttribute('aria-label', newSt.paused ? 'Resume focus timer' : 'Pause focus timer');
+          }
+        });
+
+        pipWindow.document.getElementById('pipClose').addEventListener('click', function() {
+          _hadPiP = false; // User explicitly closed PiP — don't reopen on next restore
+          if (pipWindow) pipWindow.close();
+          closeUI(false);
+        });
+
+        // Clean up references when PiP is closed (user closed it or focus ended)
+        pipWindow.addEventListener('pagehide', function() {
+          // _hadPiP stays true if browser closed it (restore) — we want to reopen next time
+          // _hadPiP is set to false only on explicit user close (above)
+          pipWindow = null;
+          pipFillEl = null;
+          pipTimeEl = null;
+          pipBarEl  = null;
+        });
+
+        _hadPiP = true; // Track that PiP was open
+        // Start the PiP's own RAF-driven clock — wall-clock accurate
+        startPiPClock();
+
+      } catch (err) {
+        // Silent fail — user gesture may not be available
+      }
     }
 
-    button.addEventListener('click', function(e) {
-      e.stopPropagation();
-      if (isOpen()) document.exitPictureInPicture().catch(() => {});
-      else openPiP();
-    });
-    button.setAttribute('aria-pressed', 'false');
-
-    video.addEventListener('loadedmetadata', function() {
-      button.disabled = false;
-      if (document.hidden) openPiP();
-    });
-    video.addEventListener('leavepictureinpicture', function() {
-      button.setAttribute('aria-pressed', 'false');
-      _stopDrawLoop();
-      navigator.mediaSession?.setActionHandler('play', null);
-      navigator.mediaSession?.setActionHandler('pause', null);
-    });
-
-    document.addEventListener('visibilitychange', function() {
-      if (document.hidden) openPiP();
-    });
-
+    // Get task name from ID
     function getTaskName(taskId) {
-      const manual = manualTasks.find(function(t) { return t.id === taskId; });
+      const manual = manualTasks.find(t => t.id === taskId);
       if (manual) return manual.text;
-      const habit = habitsList.find(function(h) { return h.id === taskId; });
+      const habit = habitsList.find(h => h.id === taskId);
       if (habit) return habit.name;
       const taskEl = document.querySelector('.task[data-taskid="' + CSS.escape(taskId) + '"]');
       if (taskEl) {
@@ -1431,14 +1593,123 @@ window._startFocus = (function() {
       return 'Focus';
     }
 
-    window._pipSync = function() {
-      if (isOpen()) _drawPiP();
+    // Expose sync function — called on open and on pause/resume.
+    // The PiP drives its own display via RAF + wallStart (wall-clock accurate).
+    // We no longer depend on the throttled setTimeout ticks from the hidden tab.
+    window._pipSync = function(rem, total) {
+      if (!pipWindow || pipWindow.closed) return;
+      if (!pipFillEl || !pipTimeEl) return;
+      const progress = (1 - rem / total) * 100;
+      pipFillEl.style.width = progress + '%';
+      pipFillEl.setAttribute('aria-valuenow', String(Math.round((progress / 100) * total)));
+      pipTimeEl.textContent = fmt(rem);
+      if (rem === 0) {
+        _pipDone = true;
+        const pauseBtn = pipWindow.document.getElementById('pipPause');
+        if (pauseBtn) pauseBtn.textContent = 'Again';
+        if (pipBarEl) pipBarEl.classList.add('complete');
+      }
     };
 
+    // PiP drives its own countdown via RAF with a fixed reference point.
+    // Immune to tickFor's setTimeout drift and main tab throttling.
+    // refTime + refRem = the anchor: "at refTime, there were refRem seconds left"
+    function startPiPClock() {
+      if (!pipWindow || pipWindow.closed || !uiTaskId) return;
+
+      // Capture the task ID this clock was started for — by VALUE not reference.
+      // If uiTaskId changes (user switches tasks while PiP is alive from BUG-014 path),
+      // this clock must not fire completeFor on the new task. (BUG-011 ghost chime)
+      const clockTaskId = uiTaskId;
+
+      // Anchor to current wall-clock reality
+      const st = getState(clockTaskId);
+      const initialElapsed = st.wallStart ? Math.floor((Date.now() - st.wallStart) / 1000) : 0;
+      let refRem  = Math.max(0, st.rem - initialElapsed);
+      let refTime = Date.now();
+      let lastRem = refRem;
+      let wasPaused = st.paused || !st.running;
+      let rafId = null;
+
+      function pipTick() {
+        if (!pipWindow || pipWindow.closed || !pipFillEl || !pipTimeEl) return;
+        // If the task this clock was started for is no longer active, stop the RAF
+        if (uiTaskId !== clockTaskId) return;
+
+        const cur = getState(clockTaskId);
+        const nowPaused = cur.paused || !cur.running;
+
+        if (nowPaused) {
+          if (cur.rem === 0 && !cur.paused) {
+            // Timer completed (not just paused) — update PiP to done state and stop RAF
+            pipTimeEl.textContent = fmt(0);
+            pipFillEl.style.width = '100%';
+            pipFillEl.setAttribute('aria-valuenow', String(TOTAL));
+            _pipDone = true;
+            const pauseBtn = pipWindow.document.getElementById('pipPause');
+            if (pauseBtn) pauseBtn.textContent = 'Again';
+            if (pipBarEl) pipBarEl.classList.add('complete');
+            return;
+          }
+          // Regular pause — show frozen time, keep polling slowly
+          pipTimeEl.textContent = fmt(lastRem);
+          pipFillEl.style.width = ((1 - lastRem / TOTAL) * 100) + '%';
+          pipFillEl.setAttribute('aria-valuenow', String(TOTAL - lastRem));
+          wasPaused = true;
+          rafId = pipWindow.requestAnimationFrame(pipTick);
+          return;
+        }
+
+        if (wasPaused) {
+          // Just resumed — re-anchor reference point from current state
+          const elapsed2 = cur.wallStart ? Math.floor((Date.now() - cur.wallStart) / 1000) : 0;
+          refRem  = Math.max(0, cur.rem - elapsed2);
+          refTime = Date.now();
+          wasPaused = false;
+        }
+
+        // True remaining = refRem - time elapsed since refTime
+        const elapsed = (Date.now() - refTime) / 1000;
+        const currentRem = Math.max(0, refRem - elapsed);
+        lastRem = Math.ceil(currentRem); // ceil so display matches main timer
+
+        pipTimeEl.textContent = fmt(lastRem);
+        pipFillEl.style.width = ((1 - lastRem / TOTAL) * 100) + '%';
+        pipFillEl.setAttribute('aria-valuenow', String(TOTAL - lastRem));
+
+        if (lastRem <= 0) {
+          // Timer reached zero — trigger completion immediately from wall clock.
+          // Don't wait for the throttled tickFor tick in the hidden main tab.
+          completeFor(clockTaskId);
+          // completeFor doesn't call _pipSync — update PiP done state here directly.
+          // (The paused-branch detection on the next pipTick would handle it, but
+          //  this branch returns without scheduling the next RAF.) (BUG-025 extension)
+          if (pipWindow && !pipWindow.closed && pipTimeEl) {
+            pipTimeEl.textContent = fmt(0);
+            if (pipFillEl) pipFillEl.style.width = '100%';
+            if (pipFillEl) pipFillEl.setAttribute('aria-valuenow', String(TOTAL));
+            _pipDone = true;
+            const _pb = pipWindow.document.getElementById('pipPause');
+            if (_pb) _pb.textContent = 'Again';
+            if (pipBarEl) pipBarEl.classList.add('complete');
+          }
+          return;
+        }
+
+        rafId = pipWindow.requestAnimationFrame(pipTick);
+      }
+
+      rafId = pipWindow.requestAnimationFrame(pipTick);
+
+      pipWindow.addEventListener('pagehide', function() {
+        if (rafId && pipWindow) pipWindow.cancelAnimationFrame(rafId);
+      }, { once: true });
+    }
+
+    // Expose close function
     window._pipClose = function() {
-      _stopDrawLoop();
-      if (isOpen()) document.exitPictureInPicture().catch(() => {});
-      video.pause();
+      _hadPiP = false; // Focus ended — don't reopen PiP on next restore
+      if (pipWindow && !pipWindow.closed) pipWindow.close();
     };
   })();
   };

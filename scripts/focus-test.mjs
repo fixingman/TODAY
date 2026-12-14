@@ -4,7 +4,7 @@ import { chromePath } from './test-browser.mjs';
 //
 // Tests: mobile guard, desktop exports, task click opens timer, session persist,
 //        space-to-pause, escape-to-close, _focusOnCheck (no-session + active-session),
-//        session restore, _focusReanchor no-throw, Video PiP lifecycle, static wiring.
+//        session restore, _focusReanchor no-throw, Document PiP lifecycle, static wiring.
 //
 // Run from repo root:
 //   node scripts/focus-test.mjs --pre-extraction
@@ -87,11 +87,9 @@ async function openPage({ hoverHover = true, extraSeed = {}, pip = false, native
     };
     if (pip) {
       const state = window.__focusPipTest = {
-        pipRequests: 0,
-        pipExits: 0,
-        pipActive: false,
-        mediaSessionHandlers: {},
-        videoEl: null,
+        requests: [],
+        windows: [],
+        openerFocusCalls: 0,
       };
       let visibility = 'visible';
       Object.defineProperty(document, 'visibilityState', {
@@ -106,37 +104,31 @@ async function openPage({ hoverHover = true, extraSeed = {}, pip = false, native
         visibility = value;
         document.dispatchEvent(new Event('visibilitychange'));
       };
-      Object.defineProperty(document, 'pictureInPictureEnabled', {
-        configurable: true, value: true,
+      window.focus = () => { state.openerFocusCalls++; };
+      Object.defineProperty(window, 'documentPictureInPicture', {
+        configurable: true,
+        value: {
+          requestWindow: async options => {
+            state.requests.push(options);
+            const listeners = {};
+            const pipDocument = document.implementation.createHTMLDocument('TODAY');
+            const pipWindow = {
+              document: pipDocument,
+              closed: false,
+              addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+              requestAnimationFrame(fn) { return window.requestAnimationFrame(fn); },
+              cancelAnimationFrame(id) { window.cancelAnimationFrame(id); },
+              close() {
+                if (this.closed) return;
+                this.closed = true;
+                (listeners.pagehide || []).forEach(fn => fn());
+              },
+            };
+            state.windows.push(pipWindow);
+            return pipWindow;
+          },
+        },
       });
-      const _origCreate = document.createElement.bind(document);
-      document.createElement = function(tag, opts) {
-        const el = _origCreate(tag, opts);
-        if (tag === 'video' && !state.videoEl) {
-          state.videoEl = el;
-          el.requestPictureInPicture = async function() {
-            state.pipRequests++;
-            if (el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || el.paused) {
-              throw new DOMException('The canvas stream has no playing video frame', 'InvalidStateError');
-            }
-            state.pipActive = true;
-            Object.defineProperty(document, 'pictureInPictureElement', {
-              configurable: true, get: () => state.pipActive ? el : null,
-            });
-          };
-        }
-        return el;
-      };
-      document.exitPictureInPicture = async function() {
-        state.pipExits++;
-        state.pipActive = false;
-        if (state.videoEl) state.videoEl.dispatchEvent(new Event('leavepictureinpicture'));
-      };
-      const _origSetHandler = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
-      navigator.mediaSession.setActionHandler = function(type, fn) {
-        state.mediaSessionHandlers[type] = fn;
-        try { _origSetHandler(type, fn); } catch(e) {}
-      };
     }
     localStorage.clear();
     localStorage.setItem('splash_shown_at', String(Date.now()));
@@ -773,8 +765,8 @@ try {
       await page.close();
     }
 
-    // 12. Video PiP: canvas stream opens on tab hide, MediaSession wires play/pause,
-    //     _pipSync redraws without throwing and exit clears handlers.
+    // 12. Document PiP: real focus state drives the floating document and all
+    //     three controls feed back into the main session lifecycle.
     {
       const { page, errors } = await openPage({ pip: true });
       await page.click('.task-text');
@@ -782,58 +774,62 @@ try {
         () => document.querySelector('.focus-timer.open') !== null,
         { timeout: 3000 }
       );
-      // Only the OS window is simulated. A real, playing canvas frame must exist
-      // before a visibility change can request it.
-      await page.waitForFunction(() => {
-        const video = window.__focusPipTest.videoEl;
-        return !video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-      }, { timeout: 5000 });
       const result = await page.evaluate(async () => {
         const state = window.__focusPipTest;
-
-        // Hide tab — PiP should auto-open via video.requestPictureInPicture
         state.setVisibility('hidden');
-        await new Promise(r => setTimeout(r, 300));
+        await new Promise(resolve => setTimeout(resolve, 150));
+        const pip = state.windows[0];
+        const doc = pip?.document;
+        const open = doc?.getElementById('pipOpen');
+        const pause = doc?.getElementById('pipPause');
+        const rest = doc?.getElementById('pipClose');
+        const initial = {
+          openedOnce: state.requests.length === 1,
+          requestedSize: state.requests[0]?.width === 300 && state.requests[0]?.height === 200,
+          taskMirrored: doc?.getElementById('pipTask')?.textContent === 'Write the tests',
+          timerMirrored: doc?.getElementById('pipTime')?.textContent === '25:00',
+          controlsNamed: open?.getAttribute('aria-label') === 'Open TODAY'
+            && pause?.getAttribute('aria-label') === 'Pause focus timer'
+            && rest?.getAttribute('aria-label') === 'End focus session',
+        };
 
-        const pipOpened = state.pipRequests === 1 && state.pipActive;
-        const hasPlay   = typeof state.mediaSessionHandlers['play']  === 'function';
-        const hasPause  = typeof state.mediaSessionHandlers['pause'] === 'function';
+        open.click();
+        pause.click();
+        const paused = pause.textContent === 'Resume'
+          && pause.getAttribute('aria-pressed') === 'true'
+          && document.getElementById('focusPaused')?.classList.contains('show');
+        pause.click();
+        const resumed = pause.textContent === 'Breathe'
+          && pause.getAttribute('aria-pressed') === 'false'
+          && !document.getElementById('focusPaused')?.classList.contains('show');
 
-        // MediaSession pause should pause the focus timer
-        state.mediaSessionHandlers['pause']?.();
-        await new Promise(r => setTimeout(r, 60));
-        const pausedViaSession = !!document.getElementById('focusPaused')?.classList.contains('show');
+        window._pipSync(0, 1500);
+        const complete = doc.getElementById('pipTime')?.textContent === '00:00'
+          && pause.textContent === 'Again'
+          && doc.querySelector('.pip-bar')?.classList.contains('complete')
+          && doc.getElementById('pipFill')?.getAttribute('aria-valuenow') === '1500';
+        pause.click();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const restarted = doc.getElementById('pipTime')?.textContent === '25:00'
+          && pause.textContent === 'Breathe'
+          && !doc.querySelector('.pip-bar')?.classList.contains('complete');
 
-        // MediaSession play should resume it
-        state.mediaSessionHandlers['play']?.();
-        await new Promise(r => setTimeout(r, 60));
-        const resumedViaSession = !document.getElementById('focusPaused')?.classList.contains('show');
-
-        // _pipSync should not throw
-        let syncOk = false;
-        try { window._pipSync(900, 1500); syncOk = true; } catch(e) {}
-
-        // Simulate closing the native window before using the Float control.
-        await document.exitPictureInPicture();
-        await new Promise(r => setTimeout(r, 100));
-        const pipExited          = state.pipExits >= 1;
-        const playHandlerCleared  = state.mediaSessionHandlers['play']  === null;
-        const pauseHandlerCleared = state.mediaSessionHandlers['pause'] === null;
-
+        rest.click();
+        await new Promise(resolve => setTimeout(resolve, 260));
         return {
-          pipOpened, hasPlay, hasPause,
-          pausedViaSession, resumedViaSession, syncOk,
-          pipExited, playHandlerCleared, pauseHandlerCleared,
+          ...initial,
+          openReturnsToApp: state.openerFocusCalls === 1,
+          paused,
+          resumed,
+          complete,
+          restarted,
+          pipClosed: pip.closed === true,
+          focusClosed: !document.querySelector('.focus-timer.open'),
+          sessionCleared: localStorage.getItem('today_focus_session') === null,
         };
       });
-      await expectAll('focus Video PiP lifecycle', { ...result, noErrors: !errors.length });
-      await page.evaluate(() => window.__focusPipTest.setVisibility('visible'));
-      await page.click('.focus-pip-btn');
-      await page.waitForSelector('.focus-pip-btn[aria-pressed="true"]', { timeout: 5000 });
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(() => !window.__focusPipTest.pipActive);
-      await expectAll('focus Float control', { noErrors: !errors.length });
-      ok('focus Video PiP: prepares a real canvas frame, opens on tab hide or Float, and closes with Focus');
+      await expectAll('focus Document PiP lifecycle', { ...result, noErrors: !errors.length });
+      ok('focus Document PiP mirrors state and Open/Breathe/Again/Rest preserve the session lifecycle');
       await page.close();
     }
 

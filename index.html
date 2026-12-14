@@ -327,26 +327,6 @@
       padding: 0;
       cursor: pointer;
     }
-    .focus-pip-btn {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      font: inherit;
-      font-size: var(--text-xs);
-      padding: var(--space-1) var(--space-2);
-      min-height: 24px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .focus-pip-btn:hover,
-    .focus-pip-btn[aria-pressed="true"] { color: var(--accent); }
-    .focus-pip-btn:disabled,
-    .focus-timer.ai-active .focus-pip-btn,
-    .focus-timer.complete .focus-pip-btn { display: none; }
-
     .focus-timer-time.paused    { opacity: var(--opacity-subtle); }
     /* Completed — swap time text for restart label */
     .focus-timer-time.complete  {
@@ -749,9 +729,7 @@
        separate documents. They cannot inherit the opener's custom properties. */
     --color-art-muted:            #6b6b78;
     --color-pip-muted:            rgba(255,255,255,0.50);
-    --color-pip-fill-bar:         #c8f060;               /* Focus float: full-strength, it is a video frame */
-    --color-pip-fill-track:       rgba(200,240,96,0.16);
-    --color-pip-label:            rgba(255,255,255,0.78);
+    --color-pip-fill-bar:         rgba(200,240,96,0.20);
     --color-pip-overlay:          rgba(14,14,16,0.85);
     --color-pip-btn-bg:           rgba(200,240,96,0.15);
     --color-pip-btn-border:       rgba(200,240,96,0.30);

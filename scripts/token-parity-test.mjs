@@ -29,8 +29,6 @@ const required = [
   'color-pip-muted',
   'color-accent-timer-fill',
   'color-pip-fill-bar',
-  'color-pip-fill-track',
-  'color-pip-label',
   'color-pip-overlay',
   'color-pip-btn-bg',
   'color-pip-btn-border',
