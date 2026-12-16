@@ -2010,6 +2010,47 @@ try {
       ok('checkDayNudge: offline → rule-based fallback shows immediately');
       await page.close();
     }
+    // 8d. BUG-190: butler/wizard voice must stay quiet (not show voiceless orientation
+    //     template) when AI output fails grounding on a task with recorded focus.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const date = _localISO(), now = Date.now();
+        localStorage.removeItem('day_nudge_dismissed_' + date);
+        localStorage.removeItem('day_nudge_ai_' + date);
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        localStorage.setItem('today_nudge_voice', 'butler');
+        const taskId = 'manual_' + (now - 86400000);
+        manualTasks = [{ id: taskId, text: 'Review the architecture doc' }];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = [];
+        appMemory.spokenLines = [];
+        // Seed focus time so the orientation card "You have already given ... recorded focus."
+        // is eligible (canSelect = true) — the card BUG-190 incorrectly surfaced.
+        const focusKey = 'today_focus_sessions_v1';
+        const existing = JSON.parse(localStorage.getItem(focusKey) || '[]');
+        existing.push({ taskId, seconds: 1500, date });
+        localStorage.setItem(focusKey, JSON.stringify(existing));
+        // AI returns text that fails grounding (inferred beyond evidence).
+        window.fetch = async () => ({
+          ok: true,
+          json: async () => ({ content: "You're the kind of person who avoids obligations." }),
+        });
+        checkDayNudge._setMemoryReady();
+        checkDayNudge();
+        await new Promise(r => setTimeout(r, 200));
+        const nudgeText = document.getElementById('dayNudge')?.textContent || '';
+        const audit = Today.use('nudge').generationAudit();
+        return {
+          noOrientationCard: !nudgeText.includes('recorded focus'),
+          statusIsGroundingFail: audit.status === 'rejected-grounding',
+        };
+      });
+      await expectAll('BUG-190: butler voice + grounding fail stays quiet, no voiceless orientation card', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+
 
     // 9. Version / Sunday / habit badge nudges — all three fire in one page.
     {

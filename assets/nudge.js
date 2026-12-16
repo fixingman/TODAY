@@ -964,7 +964,7 @@ window._startNudge = (function() {
           // When voice is active a raw observation template has no styling; stay
           // quiet so the stats line shows rather than a voiceless template.
           const voiceActive = compareMode || ['butler','wizard'].includes(Today.use('connections')._getNudgeVoice());
-          if (rejectedDraft && voiceActive) return result;
+          if ((rejectedDraft || missingWording) && voiceActive) return result;
           const specificOnly = !canSelect && !rejectedDraft;
           const local = chooseObservation(null,specificOnly);
           if (!specificOnly || local.status!=='empty-response') return local;
