@@ -2,6 +2,25 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Buddie writes in its original voice again (app v3.23.5)
+
+v3.22.0 (2026-12-12) gave Buddie its own voice direction ("close friend… direct and genuine — no
+ceremony" plus "keep it calm and brief"), which replaced the base persona line "Warm, plain,
+grounded — a friend noticing, not a coach" and shortened lines. It was added to stop Butler's
+"sir" leaking into Buddie's comparison card; BUG-191 (v3.22.1) fixed that leak at its source by
+threading the compared voice through every writer. Buddie now has no direction again, so it
+uses the base persona unchanged. The waiting-task writer goes back to "under 24 words" (20 since
+v3.23.0). Owner, 2026-12-18: Buddie's tone changed and notes feel dull since the last few days.
+nudge-test voice comparison identifies Buddie by the base persona line.
+
+## "Fix BUG-190: butler/wizard voice no longer shows voiceless orientation card on grounding failure" (app v3.23.5)
+
+BUG-190 fix was incomplete. The `voiceActive` gate at the AI-fallback branch blocked `rejected-inferred-evidence` for butler/wizard but not `rejected-grounding`, `empty-response`, or `unreadable-response`. When a task had recorded focus (`canSelect = true`), a grounding failure caused `specificOnly = false`, which allowed the orientation-card pool to include the "You have already given … recorded focus." template — a voiceless plain-text line that ignored the active voice register entirely.
+
+Fix: extended the gate condition from `rejectedDraft && voiceActive` to `(rejectedDraft || missingWording) && voiceActive`, returning the AI failure result directly for any AI output problem when a styled voice is active. The morning stays quiet rather than showing an unstyled fallback.
+
+Test: added nudge-test 8d — seeds focus time on a task (makes the orientation card eligible), sets voice=butler, stubs AI to return grounding-rejected text, and asserts the morning shows no orientation card and audit status is `rejected-grounding`.
+
 ## Order Bugs.md status key from resolved to open (engineering, app v3.23.4 unchanged)
 
 Placed `🔧 Local` above `🔍 Open` in `memory/Bugs.md` so the status key runs cleanly from resolved (`✅ Verified`) through shipped (`⏳ Verify`) and local (`🔧 Local`) to open (`🔍 Open`).
