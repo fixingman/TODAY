@@ -692,7 +692,7 @@ try {
         ];
         trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
         appMemory.taskOutcomes = []; appMemory.spokenLines = [];
-        const phrases = { 'quiet-friend':'a close friend noticing', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
+        const phrases = { 'quiet-friend':'a friend noticing, not a coach', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
         const voiced = [];
         window.fetch = async (url, opts) => {
           const prompt = JSON.parse(opts.body).systemPrompt || '';
