@@ -2,6 +2,16 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning notes can be as long as they were in November (app v3.23.6)
+
+Since v3.19.0 (2026-12-10) the deadline, clash and waiting-task writers asked for "one natural
+sentence under 24 words" (20 for waiting tasks from v3.23.0), and `wordingAllows` and
+`listedAllows` rejected anything over 24 words. Notes fell from a November median of 26 words
+(17 to 30, from the backup's word counts) to 9 to 18 words. Every writer now uses the November
+rule, "One sentence, under 30 words; a second only when it adds something the first could not",
+and both checks allow 30 words, matching `_responseVerdict`. Owner, 2026-12-18: go back to how
+it was on length.
+
 ## Buddie writes in its original voice again (app v3.23.5)
 
 v3.22.0 (2026-12-12) gave Buddie its own voice direction ("close friend… direct and genuine — no
