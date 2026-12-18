@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog records the v4 TODAY dot idea and what must come first (engineering, app v3.23.7 unchanged)
+
+Adds an unrefined v4 candidate (proactive errands) with the owner's preconditions from
+2026-12-18: v3 hygiene (morning note, Gmail/Calendar context), the unused Focus enrichment,
+and fixing plus deep research before any design.
+
 ## Compare voices waits long enough, retries after a miss, and uses the app's own switch and dropdown arrow (app v3.23.7)
 
 Owner report (2026-12-18, desktop): all three Compare cards showed "request timeout"; the
