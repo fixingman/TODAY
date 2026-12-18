@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.23.6 (engineering, app v3.23.6 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Morning notes can be as long as they were in November (app v3.23.6)
 
 Since v3.19.0 (2026-12-10) the deadline, clash and waiting-task writers asked for "one natural
