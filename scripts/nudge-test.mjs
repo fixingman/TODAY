@@ -693,11 +693,11 @@ try {
         trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
         appMemory.taskOutcomes = []; appMemory.spokenLines = [];
         const phrases = { 'quiet-friend':'a friend noticing, not a coach', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
-        const voiced = [];
+        const voiced = []; let unvoiced = 0;
         window.fetch = async (url, opts) => {
           const prompt = JSON.parse(opts.body).systemPrompt || '';
           const found = Object.keys(phrases).filter(v => prompt.includes(phrases[v]));
-          if (found.length) voiced.push(found);
+          if (found.length) voiced.push(found); else unvoiced++;
           return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
         };
         const results = await Today.use('nudge').compareVoices();
@@ -706,12 +706,44 @@ try {
           oneVoicePerRequest: voiced.every(found => found.length === 1),
           eachVoiceWritten: ['quiet-friend','butler','wizard'].every(v => voiced.some(found => found[0] === v)),
           savedVoiceUnchanged: localStorage.getItem('today_nudge_voice') === 'butler',
+          // The choosing request carries no voice; comparing asks it once, not once per voice.
+          choosesOnce: unvoiced === 1,
         };
       });
       await expectAll('voice comparison: each card in its own voice', { ...result, noErrors: errors.length === 0 });
       await page.close();
     }
     ok('voice comparison writes each card in its own voice regardless of the saved voice');
+
+    // 3c.2 Comparing voices chooses once: with facts to weigh (two deadlines) the choosing
+    //      request (no voice) is sent a single time and every voice writes about what it chose.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const now = Date.now(), D = 86400000;
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        manualTasks = [
+          { id: 'manual_' + now,           text: 'Submit permit before 17:00 tomorrow' },
+          { id: 'manual_' + (now - 1),     text: 'Send invoice before 15:00 tomorrow' },
+          { id: 'manual_' + (now - 4 * D), text: 'Water the herbs' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let choosing = 0;
+        window.fetch = async (url, opts) => {
+          const body = JSON.parse(opts.body), user = body.messages?.at(-1)?.content || '';
+          const offered = user.match(/"id":"([^"]+)"/);
+          if (offered) { choosing++; return { ok: true, json: async () => ({ content: JSON.stringify({ observation: offered[1] }) }) }; }
+          return { ok: true, json: async () => ({ content: 'The hallway lamp has waited 9 days.' }) };
+        };
+        await Today.use('nudge').compareVoices();
+        return { choosesOnce: choosing === 1 };
+      });
+      await expectAll('voice comparison chooses once', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('voice comparison sends the choosing request once, not once per voice');
 
     // 3d.3 The list changes while the morning request is in flight (a sync lands).
     //      The answer is stale; the morning must write again from the new list, not

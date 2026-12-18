@@ -137,7 +137,7 @@ window._startNudge = (function() {
           const _tail = ' Warm, plain, grounded — a friend noticing, not a coach.';
           const _base = body.systemPrompt.endsWith(_tail) ? body.systemPrompt.slice(0, -_tail.length) : body.systemPrompt;
           body = { ...body, systemPrompt: _base + '\n\n' + direction
-            + ' Keep the original reading grounded, calm and brief. Preserve its facts and uncertainty. Use humor about the situation only when welcome.' };
+            + ' The voice shapes the wording, rhythm and imagery; it never changes the facts or their uncertainty. Use humor about the situation only when welcome.' };
         }
       }
       const controller = new AbortController();
@@ -722,7 +722,7 @@ window._startNudge = (function() {
       }, adopt:() => { adopted = true; }};
     }
 
-    async function _fetchDayNudgeAI(review, cards, state, allowCalendar = true, voiceOverride = null) {
+    async function _fetchDayNudgeAI(review, cards, state, allowCalendar = true, voiceOverride = null, sharedChoice = null) {
       try {
         const key = Today.use('connections')._aiGetKey();
         if (!key || !navigator.onLine) return { status: key ? 'offline' : 'not-configured', retryable: true };
@@ -911,9 +911,12 @@ window._startNudge = (function() {
         // Only a deadline due soon goes straight to its writer; everything else is weighed.
         const offered = canSelect ? evidence.offeredOrdinary(listChoices.cards) : [];
         const onlyWritten = offered.length === 1 && offered[0].source === 'deadline' ? offered[0] : null;
-        let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
-          : await _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
+        // Comparing voices chooses once: every voice writes about the same fact, and the
+        // choosing request is not repeated per voice (it carries no voice).
+        const choose_ = () => _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
             state,!canSelect,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose, voiceOverride);
+        let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
+          : canSelect && sharedChoice ? await (sharedChoice.promise ||= choose_()) : await choose_();
         // The chosen candidate is written by its own writer; list observations keep their plain line.
         const picked = result.status === 'accepted' ? result.picked : null;
         if (picked?.source === 'typed' || picked?.source === 'deadline') {
@@ -980,8 +983,9 @@ window._startNudge = (function() {
       const review = safeJSON('today_day_review', null);
       const voices = ['quiet-friend', 'butler', 'wizard'];
       const makeState = () => ({ schema: 1, date: _localISO(), attempts: 0, status: 'in-progress', events: [] });
+      const sharedChoice = {};
       const results = await Promise.all(voices.map(voice =>
-        _fetchDayNudgeAI(review, [], makeState(), false, voice).catch(() => ({ status: 'internal-error', retryable: false }))
+        _fetchDayNudgeAI(review, [], makeState(), false, voice, sharedChoice).catch(() => ({ status: 'internal-error', retryable: false }))
       ));
       return Object.fromEntries(voices.map((v, i) => [v, results[i]]));
     }
