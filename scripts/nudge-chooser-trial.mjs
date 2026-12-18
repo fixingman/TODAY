@@ -115,8 +115,8 @@ function serve(root) {
     if (path === '/') path = '/index.html';
     let body;
     try { body = await readFile(join(root, path)); } catch { res.writeHead(404); res.end(); return; }
-    // Trial only: CLI-routed calls are slower than the app's 12 s request limit.
-    if (VIA_CLI && path === '/assets/nudge.js') body = Buffer.from(String(body).replace('const _REQUEST_TIMEOUT_MS = 12000;', 'const _REQUEST_TIMEOUT_MS = 180000;'));
+    // Trial only: CLI-routed calls are slower than the app's 24 s request limit.
+    if (VIA_CLI && path === '/assets/nudge.js') body = Buffer.from(String(body).replace('const _REQUEST_TIMEOUT_MS = 24000;', 'const _REQUEST_TIMEOUT_MS = 180000;'));
     res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' }); res.end(body);
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r(server)));

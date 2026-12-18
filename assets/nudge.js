@@ -74,7 +74,8 @@ window._startNudge = (function() {
     const _MAX_ATTEMPTS = 3;
     const _RETRY_DELAYS = [30000, 120000];
     const _STALE_RETRY_MS = 3000;
-    const _REQUEST_TIMEOUT_MS = 12000;
+    // Daily nudges think first (adaptive); two calls per voice. Stay under the 26 s function limit.
+    const _REQUEST_TIMEOUT_MS = 24000;
     let _generation = safeJSON(_GENERATION_KEY, null);
 
     function _generationForToday() {

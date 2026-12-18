@@ -73,7 +73,7 @@
 <button type="button" class="ht-link ht-back" data-today-click="habit-task-editor.back"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>habits</button>
 <h3 class="ht-title" tabindex="-1"></h3>
 <p class="ht-sub">A task for this habit appears in Today each day.</p>
-<div class="ht-switch-row"><p id="htSwitchLabel">Daily task<small>Checking it also checks the habit. A new one at 3am.</small></p><button type="button" class="ht-switch" role="switch" aria-checked="false" aria-labelledby="htSwitchLabel" data-today-click="habit-task-editor.toggle"></button></div>
+<div class="ht-switch-row"><p id="htSwitchLabel">Daily task<small>Checking it also checks the habit. A new one at 3am.</small></p><button type="button" class="ht-switch switch" role="switch" aria-checked="false" aria-labelledby="htSwitchLabel" data-today-click="habit-task-editor.toggle"></button></div>
 <div class="ht-config">
 <fieldset class="ht-modes"><legend class="ht-label">How the task changes</legend>
 <label class="ht-mode"><input type="radio" name="mode" value="fresh" data-today-change="habit-task-editor.mode"><b>${STAR} Fresh each day</b><span>TODAY writes a new one each morning from your note and the tasks before it.</span></label>

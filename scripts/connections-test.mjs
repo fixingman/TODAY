@@ -429,6 +429,36 @@ try {
     await page.close();
   }
 
+  // 14b. Compare voices is the shared switch: a click turns it on, locks the voice choice,
+  //      and a missing card speaks plainly instead of naming an internal status.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(async () => {
+      // No AI key in the fixture: every card misses, so the plain wording and the no-replay rule show.
+      Today.use('connections').toggleConfig();
+      const toggle = document.getElementById('nudgeCompareToggle'), voice = document.getElementById('nudgeVoice');
+      const isSwitch = toggle.tagName === 'BUTTON' && toggle.getAttribute('role') === 'switch' && toggle.classList.contains('switch');
+      toggle.click();
+      const panel = document.getElementById('nudgeComparePanel');
+      const deadline = performance.now() + 3000;
+      while (panel.querySelectorAll('.nudge-compare-card').length < 3 && performance.now() < deadline) await new Promise(r => setTimeout(r, 20));
+      const texts = [...panel.querySelectorAll('.nudge-compare-text')].map(e => e.textContent);
+      const on = toggle.getAttribute('aria-checked') === 'true' && voice.disabled && !panel.hidden;
+      toggle.click();
+      return {
+        isSwitch, on,
+        plainMiss: texts.length === 3 && texts.every(t => t === 'Needs an AI connection.'),
+        missNotCached: !Object.keys(sessionStorage).some(k => k.startsWith('today_nudge_compare_')),
+        missNotTaskEmpty: !panel.querySelector('.empty'),
+        off: toggle.getAttribute('aria-checked') === 'false' && !voice.disabled && panel.hidden,
+        chevronDrawn: !!voice.closest('.select-field') && getComputedStyle(voice).appearance === 'none',
+      };
+    });
+    await expectAll('Compare voices switch', { ...result, noErrors: errors.length === 0 });
+    ok('Compare voices: shared switch toggles the comparison; misses read plainly; dropdown draws its chevron');
+    await page.close();
+  }
+
   // 15. saveAIKey: valid key saves to localStorage after successful fetch ping.
   {
     const { page, errors } = await openPage();

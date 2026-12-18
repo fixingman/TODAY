@@ -2,7 +2,7 @@
   "schema": 1,
   "iterations": 5,
   "payload": {
-    "runtimeShellRaw": 1244160,
+    "runtimeShellRaw": 1245184,
     "runtimeShellBrotli": 358400,
     "indexBrotli": 71680,
     "fontBytes": 118784,

@@ -722,8 +722,9 @@
             return raw ? JSON.parse(raw) : null;
           } catch(e) { return null; }
         })();
+        // Only a full set of written cards is kept; a miss must be retried, not replayed.
         const results = cached || await Today.use('nudge').compareVoices();
-        if (!cached) {
+        if (!cached && Object.values(results).every(r => r?.status === 'accepted')) {
           try { sessionStorage.setItem(_nudgeCompareKey(), JSON.stringify(results)); } catch(e) {}
         }
         _renderNudgeComparePanel(panel, results);
@@ -746,8 +747,8 @@
         const r = results[key] || {};
         const text = r.status === 'accepted' ? (r.text || '') : '';
         const vote = (existing.find(e => e.date === todayStr && e.voice === key) || {}).reaction || null;
-        const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text empty';
-        const textHtml = text ? _escHtml(text) : (r.status ? r.status.replace(/-/g, ' ') : 'no result');
+        const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text is-empty';
+        const textHtml = text ? _escHtml(text) : _nudgeCompareMiss(r.status);
         const landedCls = 'nudge-compare-vote' + (vote === 'landed' ? ' active' : '');
         const missedCls = 'nudge-compare-vote' + (vote === 'missed' ? ' active' : '');
         return '<div class="nudge-compare-card">' +
@@ -760,6 +761,15 @@
         '</div>';
       });
       panel.innerHTML = cards.join('');
+    }
+
+    // What a missing card says. Internal status names stay in the morning audit.
+    function _nudgeCompareMiss(status) {
+      if (status === 'request-timeout' || status === 'network-error' || status === 'http-error' || status === 'offline')
+        return 'Took too long. Switch Compare off and on to try again.';
+      if (status === 'not-configured') return 'Needs an AI connection.';
+      if (status === 'quiet' || status === 'empty-response') return 'Nothing worth saying this morning.';
+      return 'Could not write this one.';
     }
 
     function _escHtml(s) {
@@ -1012,10 +1022,12 @@
         _loadCalendar().then(calendar => calendar.refresh(true)).catch(() => {});
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
-      Today.ui.register('change', 'connections.nudge-compare', (_event, checkbox) => {
+      Today.ui.register('click', 'connections.nudge-compare', (_event, toggle) => {
         const voiceSelect = document.getElementById('nudgeVoice');
         const panel = document.getElementById('nudgeComparePanel');
-        if (checkbox.checked) {
+        const on = toggle.getAttribute('aria-checked') !== 'true';
+        toggle.setAttribute('aria-checked', String(on));
+        if (on) {
           if (voiceSelect) voiceSelect.disabled = true;
           _runNudgeCompare();
         } else {

@@ -187,7 +187,7 @@
 .ex-connections-view .connection-row-actions .ai-key-input { min-width: 0; flex: 1 1 calc(var(--space-20) * 2); }
 /* Explore's dropdown matches its other fields (the key input above it): same padding,
    type and height; the extra right padding keeps the browser's arrow off the border. */
-.ex-connections-view .connection-row-actions select { box-sizing: border-box; padding: var(--space-3); padding-inline-end: var(--space-6); font-size: var(--text-md); line-height: 1.6; min-height: calc(1.6em + var(--space-3) * 2 + 2px); background: var(--bg); }
+.ex-connections-view .connection-row-actions select { box-sizing: border-box; padding: var(--space-3); padding-inline-end: calc(var(--space-3) * 2 + 8px); font-size: var(--text-md); line-height: 1.6; min-height: calc(1.6em + var(--space-3) * 2 + 2px); background: var(--bg); }
 @media (max-width: 600px) { .ex-connections-view .connection-row-actions select { font-size: var(--text-lg); } } /* as Explore's fields: no iOS zoom */
 @media (min-width: 601px) {
   /* Desktop app windows can dock Connections into a much narrower column than the viewport. */
@@ -197,7 +197,7 @@
   }
   .ex-connections-view .nudge-voice-row .connection-row-title { white-space: normal; }
   .ex-connections-view .nudge-voice-row .connection-row-actions,
-  .ex-connections-view .nudge-voice-row select { width: 100%; }
+  .ex-connections-view .nudge-voice-row :is(.select-field, select) { width: 100%; }
 }
 .ex-connections-view .conn-check { display: none; }
 .ex-connections-view #aiConfigSection > .config-title { font-family: var(--font-mono); font-size: var(--text-sm2); color: var(--muted); }

@@ -986,9 +986,9 @@ try {
         const wait = ms => new Promise(r => setTimeout(r, ms));
         let now = Date.now();
         Date.now = () => now;
-        // Exercise AbortSignal cleanup without spending 12 real seconds.
+        // Exercise AbortSignal cleanup without spending 24 real seconds.
         const realTimeout = window.setTimeout;
-        window.setTimeout = (fn, ms, ...args) => realTimeout(fn, ms === 12000 ? 30 : ms, ...args);
+        window.setTimeout = (fn, ms, ...args) => realTimeout(fn, ms === 24000 ? 30 : ms, ...args);
         localStorage.setItem('today_ai_provider', 'claude');
         localStorage.setItem('today_ai_key_claude', 'SECRET_TEST_KEY');
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
