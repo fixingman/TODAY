@@ -73,6 +73,39 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 
 ---
 
+## ▸ v4 candidate — TODAY dot (proactive errands)
+
+**Status: unrefined idea, captured 2026-12-18. Not designed, not scheduled.** The owner's
+framing: like the "dot" products other assistants ship, TODAY could work on tasks in the
+background and bring back finished work, eventually running some errands on its own
+(emailing around, other automatable tasks).
+
+**Shape so far (a proposal, not a decision).** The morning note is already a small dot:
+proactive, once a day, built from context. A dot grows it in steps, each only after the
+previous one is trusted: (1) notice, (2) prepare without sending (find the thread, draft
+the reply, gather slots or links, break a vague task into a first step), (3) act after one
+approval, showing exactly what goes out, (4) act alone only for errands put on autopilot.
+
+**Before refining (owner, 2026-12-18):**
+- **v3 hygiene first.** The morning note must land, and Gmail and Calendar must reliably
+  find the right context for a task. A dot that acts on weak context acts wrongly with
+  confidence. See the morning-note checkpoint under Wallpaper Test and 15E.
+- **Step 2 is not proven.** Focus already prepares help for a task (Ask is now surfaced
+  directly in Focus mode, and enrichment adds context), yet the owner has used the
+  enriched Focus information almost not at all. Find out why before building more
+  preparation on the same idea.
+- **Fixing and deep research come first.** Survey how current proactive agents work and
+  where they fail; decide the trust model (activity log, undo, approval rules) and what
+  TODAY's privacy stance (device + Dropbox, no server copy) allows.
+
+**Known constraints for any version:** errands while TODAY is closed need a server-side
+runner with the person's data, a change for a device-and-Dropbox app; sending email needs a
+Gmail send or compose permission, which Google restricts more than read access, and would
+require app verification; nothing goes to another person without the owner's tap until they
+choose otherwise.
+
+---
+
 ## Item details
 
 ### 12c: Observation pool
