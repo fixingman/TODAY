@@ -485,7 +485,7 @@ function namesSubject(text, subject) {
 const WORD_NUMBERS = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
   thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
 function listedAllows(text, picked) {
-  if (typeof text !== 'string' || !text || /[!\r\n]/.test(text) || text.trim().split(/\s+/).length > 24) return false;
+  if (typeof text !== 'string' || !text || /[!\r\n]/.test(text) || text.trim().split(/\s+/).length > 30) return false;
   const given = new Set((String(picked.basis).match(/\d+/g) || []).map(Number));
   const said = [...(text.match(/\d+/g) || []).map(Number),
     ...(text.toLowerCase().match(/\b[a-z]+\b/g) || []).filter(word => word in WORD_NUMBERS).map(word => WORD_NUMBERS[word])];
@@ -496,7 +496,7 @@ function listedAllows(text, picked) {
 }
 
 function wordingAllows(line, card) {
-  if (typeof line !== 'string' || /[\r\n!]/.test(line) || line.trim().split(/\s+/).length > 24) return false;
+  if (typeof line !== 'string' || /[\r\n!]/.test(line) || line.trim().split(/\s+/).length > 30) return false;
   const subject = normalize(card.subject);
   const fragment = subject.replace(/^(?:sketch|revise|choose|pick|check|prepare) (?:the |a |an )?/,'');
   const text = normalize(line);
