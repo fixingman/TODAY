@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog and docs record the approved morning line rebuild plan (engineering, app v3.23.8 unchanged)
+
+docs/morning-line-rebuild.md holds the approved plan (gather → choose → voice → code check → fallback, test bench first) with the code review findings and the owner's decisions. Backlog: 15A gets its own priority row and item section; the old 15A acceptance row, open verdict loop, one-sentence checkpoint and Calendar writer row point to the rebuild; the v3.23.5–6 checkpoint becomes its baseline.
+
 ## Compare voices picks the fact once and every voice writes about it (app v3.23.8)
 
 Owner report (2026-12-18, production v3.23.6): Buddie and Butler timed out in Compare while
