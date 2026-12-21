@@ -1,6 +1,0 @@
----
-bump: minor
-title: Morning line test bench (rebuild Phase 0) — device-only morning snapshots on the dev site, test mornings from the local backup, scored old-vs-new runner
-about: The dev build can keep private snapshots of each morning on this device, to test future morning notes against real days. Nothing changes in the everyday app.
----
-Phase 0 of docs/morning-line-rebuild.md, built in the morning-line-test-bench workspace. `assets/morning-snapshot.js` records morning requests, replies, the shown line, `readLoad` and later votes on the device only, and only on the dev host with localStorage `nudge_pipeline_v2=1`. It is capped at 30 mornings and 400 KiB, kept out of backup and sync, and visible, exportable and clearable in Memory → Kept apart. `nudge.js` gains two lazy hooks, which are skipped for Compare voices. `readLoad` moves into `habit-task-policy.js` so snapshots can reuse it. `scripts/morning-bench-extract.mjs` builds replay mornings from the local backup into `~/.today-bench`. `nudge-chooser-trial.mjs --bench` scores old against new, 3 samples per morning and voice, with a line judge (`scripts/lib/morning-judge.mjs`). New `morning-snapshot-unit-test`. Data.md documents the key.

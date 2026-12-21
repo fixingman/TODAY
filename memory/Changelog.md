@@ -2,6 +2,18 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog checkpoint judges the v3.23.9 recovery on master, daily and Sunday (app v3.25.0)
+
+The dated 15A checkpoint now covers v3.23.5–6 plus the v3.23.9 recovery (direct writing, vote guidance, Sunday recap): 4 voted mornings and the next 2 Sundays on master. It is the rebuild's baseline. The open-verdict row and the superseded one-sentence row point to it.
+
+## Morning line test bench (rebuild Phase 0) — device-only morning snapshots on the dev site, test mornings from the local backup, scored old-vs-new runner (app v3.25.0)
+
+Phase 0 of docs/morning-line-rebuild.md, built in the morning-line-test-bench workspace. `assets/morning-snapshot.js` records morning requests, replies, the shown line, `readLoad` and later votes on the device only, and only on the dev host with localStorage `nudge_pipeline_v2=1`. It is capped at 30 mornings and 400 KiB, kept out of backup and sync, and visible, exportable and clearable in Memory → Kept apart. `nudge.js` gains two lazy hooks, which are skipped for Compare voices. `readLoad` moves into `habit-task-policy.js` so snapshots can reuse it. `scripts/morning-bench-extract.mjs` builds replay mornings from the local backup into `~/.today-bench`. `nudge-chooser-trial.mjs --bench` scores old against new, 3 samples per morning and voice, with a line judge (`scripts/lib/morning-judge.mjs`). New `morning-snapshot-unit-test`. Data.md documents the key.
+
+## BUG-180, 182, 187–195 verified by their regression tests on dev v3.24.0 and archived (app v3.25.0)
+
+Each archived record names the test that verified it; BUG-188 is verified by code check because v3.23.9 removed its dedicated test. Real-use confirmation is not implied. BUG-091/105/117/145 stay ⏳ Verify.
+
 ## Full validation for the master promotion of v3.24.0 (engineering, app v3.24.0 unchanged)
 
 Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
