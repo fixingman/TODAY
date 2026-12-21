@@ -38,8 +38,11 @@ try {
 
   // Reproduce the hosted race: Habits registers before init fills $.configPanel.
   // Hold a real startup yield, not a fixed sleep or a replacement application API.
-  async function gatedApp() {
+  async function gatedApp({hover=false}={}) {
     const app=await browser.newPage();await app.setBypassServiceWorker(true);
+    // Focus registers only on desktop hover hardware; its suites emulate that predicate, so its proof does too.
+    if(hover)await app.evaluateOnNewDocument(()=>{const native=window.matchMedia.bind(window),hardware={'(hover: hover)':true,'(hover: none)':false,'(pointer: fine)':true,'(pointer: coarse)':false,'(pointer: none)':false};
+      window.matchMedia=q=>Object.hasOwn(hardware,q)?{matches:hardware[q],media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:native(q);});
     await app.evaluateOnNewDocument(()=>{
       localStorage.clear();localStorage.setItem('splash_shown_at',String(Date.now()));
       localStorage.setItem('today_habits',JSON.stringify([{id:'habit_boot_fixture',name:'Fictional gated habit'}]));
@@ -59,7 +62,7 @@ try {
   // Withhold real boot, then finish it with the driver's rAF observer disabled.
   // The old observer misses completion; the timer-based helper must see the
   // successful seal and the eager owning APIs, without permitting an incomplete boot.
-  const observing=await gatedApp();
+  const observing=await gatedApp({hover:true});
   try {
     await assert.rejects(waitForAppReady(observing,{timeout:200,label:'Held fixture'}),/Held fixture startup did not settle:.*"booting":true.*"interactive":false/);
     assert.equal(await observing.$eval('body',node=>node.inert),true,'A timed-out fixture cannot release application startup');
