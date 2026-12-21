@@ -83,7 +83,8 @@ const WEIGHTS = {
   "insights-test": 4.766,
   "noticed-model-unit-test": 0.026,
   "habit-task-policy-unit-test": 0.042,
-  "habit-tasks-test": 34.233
+  "habit-tasks-test": 34.233,
+  "morning-snapshot-unit-test": 0.05
 };
 const context = env => Object.fromEntries(['GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT',
   'GITHUB_WORKFLOW_REF','GITHUB_EVENT_NAME','GITHUB_REF'].map(key=>[key,env[key]||null]));

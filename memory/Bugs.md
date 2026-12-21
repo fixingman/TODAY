@@ -16,23 +16,12 @@
 
 ## Status Summary
 
-Current publication/CI evidence is maintained once in the [release contract](../docs/ci-release-evidence.md#recorded-full-release-proof). Historical local and failed-run receipts below remain history; they do not supersede that result. Installed/account/usefulness verdicts remain separate. BUG-174–179 received accepted automated verification on November 26, 2026; BUG-176 reopened on November 28 after the focus-history symptom recurred, then re-verified and archived on December 12. BUG-181/183/184/186 archived December 11. BUG-091/105/117/145 remain open; BUG-158/176/185 were verified by the owner and archived on December 12.
+Current publication/CI evidence is maintained once in the [release contract](../docs/ci-release-evidence.md#recorded-full-release-proof). Historical local and failed-run receipts below remain history; they do not supersede that result. Installed/account/usefulness verdicts remain separate. BUG-174–179 received accepted automated verification on November 26, 2026; BUG-176 reopened on November 28 after the focus-history symptom recurred, then re-verified and archived on December 12. BUG-181/183/184/186 archived December 11. BUG-091/105/117/145 remain open; BUG-158/176/185 were verified by the owner and archived on December 12. BUG-180/182/187–195 were verified by their regression tests on dev v3.24.0 and archived on December 21 (BUG-188 by code check).
 
 > Descriptions state the symptom; status and release/reference have separate columns. Local versions are unreleased candidates.
 
 | # | Status | Description | Reference |
 |---|---|---|---|
-| 195 | ⏳ Verify | After a re-render or a second finger during a long-press, the drag copy stayed pinned on screen. | v3.24.0 |
-| 194 | ⏳ Verify | BUG-193 covered only a retry answering inside the wait; real retries answer late and were kept as the default. | v3.23.2 |
-| 193 | ⏳ Verify | Background retries could not draw, so the default line stayed on screen while the real note sat in storage. | v3.23.1 |
-| 192 | ⏳ Verify | A sync or edit landing mid-request made the answer stale; the stale result was terminal, so the default line stayed all day. | v3.22.3 |
-| 191 | ⏳ Verify | Typed-observation and pool mornings wrote all three comparison cards in the saved voice; the panel also kept the previous build's results. | v3.22.1 |
-| 190 | ⏳ Verify | Butler/wizard voice shows voiceless "You have already given X some recorded focus." when AI output fails grounding. | v3.21.0 |
-| 189 | ⏳ Verify | The vote helper had 300ms to load; on a slow start the morning was written without past votes. | v3.20.3 |
-| 188 | ⏳ Verify | Voice direction injected into the chooser request caused non-JSON output, surfacing the stats fallback instead of AI text on voice mornings. | v3.20.2 |
-| 187 | ⏳ Verify | Hidden task details and the email arrow no longer add extra height on mobile. | v3.18.5 |
-| 182 | ⏳ Verify | A second tap on the already-chosen landed / not really answer removed the vote, so repeated votes looked like nothing happened. | v3.17.4 |
-| 180 | ⏳ Verify | A "not really" hid a feeling comparison only until one new evening on each side, so the same insight returned within days; no number of votes retired it. | v3.17.2 |
 | 166 | 🚫 Rejected | After an overnight resume from the background, the morning shows no splash poem until the app fully restarts. | — |
 | 145 | ⏳ Verify | Living note hides unchanged interpretations when source records leave display windows, and puts a generic status under “A possibility”. | v3.5.0 |
 | 117 | ⏳ Verify | Gmail context includes automated booking and calendar notifications. | v2.93.20 |
@@ -43,153 +32,6 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
-
----
-
-## BUG-195 — A long-pressed task stays stuck as a narrow vertical copy at the top-left
-
-Reported from an iPhone screenshot on 2026-12-20 ("Buy orchid fertiliser" stuck as a one-letter-wide column over the header). It couldn't be reproduced on demand.
-
-**Cause.** Touch drag listened for `touchmove`/`touchend`/`touchcancel` on `document` only. When a re-render (sync arrival, rollover, a Soon pull) replaces the pressed row, iOS keeps firing the touch's events on the detached node, and those never bubble to `document`. So the drag never ended, and its ghost (a `position: fixed` clone) stayed. The long-press timer could also fire on a row already detached, cloning it at zero width, which gives the one-letter column. A second `touchstart` while a ghost was live started another ghost and orphaned the first.
-
-**Fix** (`assets/drag.js`). Touch events are relayed from the pressed element while it is detached. A press whose row is gone by the time the timer fires is abandoned. A move or end on a detached source cleans up instead of reinserting the stale node. A multi-finger start, or a start while a ghost exists, clears state and never drags. Cleanup also clears any stale `.dragging` in the list.
-
-**Test.** `drag-test` "a re-rendered row or a second finger never leaves a stuck ghost" fails before the fix (stuck ghosts, `.dragging` left behind) and passes after it. Installed check: long-press reordering still works on the iPhone, and no stuck copy appears over normal use.
-
----
-
-## BUG-194 — A retried morning note that answered after the 5 s wait still left the default on screen
-
-Found by replaying the morning with the owner's real list (backup loaded into a local
-browser, every outside request blocked, real Claude answers through the CLI login).
-Master and dev both ended `attempt:accepted` → `display:late-kept`: the line was saved,
-the plain sentence stayed. A retry runs as a background check and makes two model calls
-(about 18 s), so it always settles after the 5 s wait and goes through `onLate`, which
-required `canShow` (false for background checks) and the 20 s swap window. BUG-193 fixed
-only `onShow`, the path a retry takes when it beats the wait; its test answered instantly.
-
-Fix: in `onLate`, a background retry replaces an untouched, undismissed default before
-noon whenever it arrives (`retry-swapped`); the 20 s window still guards a first answer.
-Test: `nudge-test` 3d.5 (503, then a retry answering after the wait) failed with
-`late-kept` before the fix and passes after. Real-list replay: see the change note.
-
----
-
-## BUG-193 — A morning note written on a retry was saved but never shown
-
-Found while checking the BUG-192 test against a voiced line. A retry runs as a
-background check (`checkDayNudge(true, true)`, `canShow=false`). When it accepted a line,
-the race had not yet settled for that attempt, so it called `onShow`, which returned on
-`!canShow`; `_showNudge` also refused. The line was cached and recorded, but the default
-line stayed until the next foreground check. The BUG-192 test had passed only because the
-accepted text and the deadline fallback happened to be the same sentence.
-
-Fix: a retry's accepted line replaces an untouched default with the existing fade
-(`retry-swapped`); a touched or dismissed note is left alone. Test: `nudge-test` 3d.3
-fails without the swap.
-
----
-
-## BUG-192 — Morning note gave up for the day when the list changed during the AI request
-
-Reported 2026-12-13 01:43 with the device audit `attempt started, attempt started,
-task stale-request, attempt stale-request, display default`; the console showed a
-Dropbox restore and a network change at the same time. The chooser checks that the
-list it chose from still matches; a sync landing during the request changes it, the
-answer is correctly discarded as `stale-request`, but that status was
-`retryable:false` and the state terminal, so no further attempt ran.
-
-Fix: a stale answer schedules a retry 3 s later from the current list, within the
-existing 3-attempt budget (both the result path and the pool-currency path).
-Test: `nudge-test` 3d.3 adds a task during the first request; it requires a second
-attempt that is accepted. On the previous code it stops at one attempt, `stale-request`.
-
----
-
-## BUG-191 — Voice comparison showed the saved voice on every card
-
-Reported with a screenshot: on a checklist morning the Buddie and Wizard cards both said
-"sir" (Butler is the saved voice). `compareVoices` passes a voice override, but
-`_fetchTypedNudge` and `_fetchPoolNudge` read `_getNudgeVoice()` directly, so only
-the chooser fallback paths honoured it. Separately, the panel cached results in
-sessionStorage per day only; updating by reload keeps sessionStorage, so a new build
-showed the morning's old cards.
-
-Fix: the override is threaded through both writers (and their currency check stops
-comparing against the saved voice while comparing); the cache key adds `APP_VERSION`.
-Test: `nudge-test` 3d.2 runs the comparison with Butler saved and requires each card's
-request to carry its own voice. It fails on the previous code (`eachVoiceWritten:false`).
-
----
-
-## BUG-190 — Morning nudge shows raw observation template when voice is active and AI is rejected
-
-When butler or wizard voice is selected and the AI produces a reading that fails `broadAllows`/`alternateAllows` grounding checks (`rejected-inferred-evidence`), the `chooseObservation` fallback fires and returns the raw `qualifiedLine` template text (e.g. "You have already given 'Optimise accounting' some recorded focus.") with status `accepted`. This text has no voice styling and reads like a system observation, not a butler or wizard line.
-
-Root cause: `chooseObservation(null, false)` was called unconditionally on `rejectedDraft`, returning any available raw observation line as `{status:'accepted'}`. Voice selection was not considered.
-
-Secondary cause: the butler voice direction said "anticipate what they will need" — this pushed the AI toward forward-projecting language (`before the day catches you`, `worth picking up early`, `should`, `before`) which are exactly the phrases blocked by `broadAllows` and `alternateAllows`, increasing rejection frequency.
-
-Fix:
-1. `nudge.js` — before calling `chooseObservation` on `rejectedDraft`, check if voice is active. If so, return the rejected `result` instead; `_raceAINudge` then shows the stats fallback line (neutral and correct) rather than a voiceless template.
-2. `nudge.js` — updated both voice direction strings to remove projection-encouraging language. Butler changed "anticipate what they will need" to "let what is here speak; your voice warms the manner, not the matter." Wizard changed "what has been waiting, what the day quietly holds" to "the small weight things carry on their own" (removes "waiting" which is blocked by `alternateAllows`, removes "the day" framing that encourages projective statements).
-
-Verify: morning nudge with butler/wizard voice active shows either a voice-styled AI line or the stats line — never a raw `qualifiedLine` template.
-
----
-
-## BUG-189 — Morning note could ignore your landed / not really votes on a slow start
-
-Found from a CI flake (`nudge-feedback-test`, "next morning automatically labels the
-saved positive", passed on retry). `_morningFeedbackPolicy` raced the
-`feedback-policy.js` import against a 300ms timer. Normally the file comes from the
-service-worker cache in a few ms, but on a busy machine or a cold phone it can take
-longer; the morning request then went out with only the legacy "not really" list and
-none of the landed votes or the newer feedback rules.
-
-Fix: the cap is 2.5s. It runs alongside `nudge-evidence.js`, which the request
-already waits for, and a stuck load still gives up (the hanging-helper case passes).
-Test: the next-morning scenario on desktop now loads the helper over the network
-(service worker bypassed) with a 1.5s delay. With the old 300ms cap it fails with the
-same assertion CI hit; with 2.5s it passes.
-
----
-
-## BUG-188 — Morning nudge falls back to stats when butler or wizard voice is selected
-
-Voice direction (`NUDGE_VOICE_DIRECTION`) was injected via `canShorten=true` into the chooser request (`_requestNudgeAI` with `choose=chooseObservation`). The chooser must return `{"observation":"id"}`; prose instructions in the system prompt caused the model to output prose instead, breaking the selection. When no specific observation could be recovered (plain-list mornings), `text: null` was returned and `_raceAINudge` showed the stats line.
-
-Fix: `_fetchDayNudgeAI` now passes `!canSelect` as `canShorten`, so the chooser (canSelect=true) always gets `canShorten=false` and no voice direction; the typed writer (canSelect=false) keeps `canShorten=true`. A new test verifies that `calls[0].body.systemPrompt` does not carry the butler phrase while a later call does.
-
-**Live trial — December 11, 2026 (inconclusive):** 6 mornings (plain list and a resurfaced task, three voices) through the Claude login, build before the fix vs v3.20.2. Every morning in both builds ended on AI text; the old build showed the stats line first once (plain list, butler) before its AI line arrived, the fixed build never did on plain-list mornings. One sample per cell does not reproduce the reported stats-only ending, so this stays ⏳ until a real voice morning on v3.20.2 is seen.
-
----
-
-## BUG-187 — Extra gap around task details on mobile
-
-An invisible Pomodoro count could wrap onto an extra line; the email button could also increase line height on its own. Browser regression tests cover both. Verify on installed iOS in regular use.
-
----
-
-## BUG-182 — Tapping a HOW DAYS FELT vote again silently cleared it
-
-**Report (the owner, 2026-11-29):** after BUG-180, the device probe showed no feeling votes saved between Nov 10 and Nov 29 although the owner voted several times; a vote made while probing saved normally.
-
-**Cause:** `reflections.js` `feedbackVote()` toggled: `next = choice === row.reaction ? null : choice`. Tapping "not really" (or "landed") on a reading already carrying that answer cleared it, with no visible signal beyond the button losing its pressed state. Repeating a vote, the natural reaction when an insight keeps returning, erased it.
-
-**Fix:** a repeated tap keeps the vote; clearing stays explicit through undo (after "not really") and "clear vote" in feeling feedback. Test in `reflection-feedback-test.mjs`.
-
----
-
-## BUG-180 — HOW DAYS FELT shows the same insight for weeks despite "not really" votes
-
-**Report (the owner, 2026-11-28):** HOW DAYS FELT has shown the same item for weeks although he voted on it several times.
-
-**Evidence (backup, counts only):** 26 reflections Oct 28–Nov 26; 3 feedback records (landed Nov 4 on feeling-vs-focus; not really Nov 10 and one cleared vote on feeling-vs-revive); nothing saved after Nov 10. A local simulation on the backup shows feeling-vs-revive is again the only qualifying comparison and is shown; a "not really" tap saves locally. Why later votes are missing from the backup is not yet known (device/sync); a read-only console probe (counts only) was prepared.
-
-**Cause:** `feedback-policy.js` `suppressed()` lifted a "not really" hold as soon as one new evening fell on each side of the comparison; with near-daily reflections the same claim returned in a day or two with fresh wording, and repeated votes never retired it.
-
-**Fix:** a "not really" now holds the comparison until 4 new evenings on each side, or 14 days with at least one new evening each side; two "not really" votes on the same comparison retire it while the votes are kept (30 days); a later "landed" or a cleared vote lifts the hold. When nothing else qualifies, HOW DAYS FELT stays quiet. Tests in `feedback-policy-unit-test.mjs`.
 
 ---
 

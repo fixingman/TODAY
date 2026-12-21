@@ -193,7 +193,7 @@
           doneIds.delete(task.id);
         } else { delete task.habitTask; }
       }
-      const dayLoad = readLoad(day);
+      const dayLoad = policy.readLoad(day);
       for (const habit of habitsList) {
         const c = state.configs[habit.id]; if (habit.archived || !c?.enabled) continue;
         const id = policy.key(habit.id, day), taskId = policy.taskId(habit.id, day);
@@ -239,32 +239,6 @@
       for (const [habit, fallback] of drafts) void draftFresh(habit, fallback).catch(() => {});
     } finally { running = false; if (again) { again = false; schedule(); } }
     void refreshSets().catch(() => {});
-  }
-  // Aggregates only: carried-over count, calendar busy hours, yesterday's habits.
-  function readLoad(day) {
-    const calendarDay = _localISO();
-    const history = safeJSON('today_daily_history', []);
-    const carriedHistory = history.filter(r => r && r.date < day && r.dayStartCount != null).slice(-14).map(r => Number(r.dayStartCount));
-    // Today's carry-over and calendar describe the calendar day; between midnight and
-    // the 3am close the habit day is still yesterday, so they do not apply.
-    const sameDay = calendarDay === day;
-    const carried = sameDay && Number.isFinite(appMemory?.patterns?.dayStartCount) ? appMemory.patterns.dayStartCount : null;
-    let calendarHours = null;
-    try {
-      const snap = sameDay && Today.has('calendar') ? Today.use('calendar').timingSnapshot() : null;
-      if (snap && _localISO(new Date(snap.windowStart)) === day) {
-        const from = new Date(day + 'T08:00:00').getTime(), to = new Date(day + 'T22:00:00').getTime();
-        const spans = snap.events.map(e => [Math.max(from, e.start), Math.min(to, e.end)]).filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
-        let busy = 0, cursor = from;
-        for (const [a, b] of spans) { const start = Math.max(a, cursor); if (b > start) { busy += b - start; cursor = b; } }
-        calendarHours = busy / 3600000;
-      }
-    } catch { /* Calendar unavailable: the other two signals decide. */ }
-    // Yesterday's habits from completion records, after its 3am close (not the midnight snapshot).
-    const yesterday = new Date(day + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
-    const y = _localISO(yesterday), active = habitsList.filter(h => !h.archived);
-    const keptYesterday = active.filter(h => (habitCompletions[h.id] || []).includes(y)).length;
-    return policy.load({ carried, carriedHistory, calendarHours, keptYesterday, habitsYesterday: active.length });
   }
   // ── AI wording. Fresh tasks add bounded same-habit practice guidance; raw
   // completion dates, identifiers, counts and other habits remain on-device.

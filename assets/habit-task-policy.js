@@ -119,6 +119,34 @@
     const goodYesterday = habitsYesterday < 3 || !Number.isFinite(keptYesterday) || keptYesterday / habitsYesterday >= 0.67;
     return { load: calmCarry && calmCalendar && goodYesterday ? 'light' : 'normal', source };
   }
+  // Aggregates only: carried-over count, calendar busy hours, yesterday's habits.
+  function readLoad(day, includeInputs = false) {
+    const calendarDay = _localISO();
+    const history = safeJSON('today_daily_history', []);
+    const carriedHistory = history.filter(r => r && r.date < day && r.dayStartCount != null).slice(-14).map(r => Number(r.dayStartCount));
+    // Today's carry-over and calendar describe the calendar day; between midnight and
+    // the 3am close the habit day is still yesterday, so they do not apply.
+    const sameDay = calendarDay === day;
+    const carried = sameDay && Number.isFinite(appMemory?.patterns?.dayStartCount) ? appMemory.patterns.dayStartCount : null;
+    let calendarHours = null;
+    try {
+      const snap = sameDay && Today.has('calendar') ? Today.use('calendar').timingSnapshot() : null;
+      if (snap && _localISO(new Date(snap.windowStart)) === day) {
+        const from = new Date(day + 'T08:00:00').getTime(), to = new Date(day + 'T22:00:00').getTime();
+        const spans = snap.events.map(e => [Math.max(from, e.start), Math.min(to, e.end)]).filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+        let busy = 0, cursor = from;
+        for (const [a, b] of spans) { const start = Math.max(a, cursor); if (b > start) { busy += b - start; cursor = b; } }
+        calendarHours = busy / 3600000;
+      }
+    } catch { /* Calendar unavailable: the other two signals decide. */ }
+    // Yesterday's habits from completion records, after its 3am close (not the midnight snapshot).
+    const yesterday = new Date(day + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
+    const y = _localISO(yesterday), active = habitsList.filter(h => !h.archived);
+    const keptYesterday = active.filter(h => (habitCompletions[h.id] || []).includes(y)).length;
+    const inputs = { carried, carriedHistory, calendarHours, keptYesterday, habitsYesterday: active.length };
+    const result = load(inputs);
+    return includeInputs ? { ...result, ...inputs } : result;
+  }
   function signals({ habit, habits = [], day, completions = {}, events = {}, occurrences = {}, note = '', today = null }) {
     const own = new Set(completions[habit.id] || []);
     const window = Array.from({ length: 30 }, (_, i) => shift(day, -(i + 1)));
@@ -201,5 +229,5 @@
     let hash = 0; for (const char of day) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     return pool.length ? pool[hash % pool.length] : c.actions.find(a => a.id === c.defaultId) || c.actions[0];
   }
-  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, REASON_LIST });
+  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, readLoad, REASON_LIST });
 })(window);

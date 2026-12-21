@@ -71,7 +71,8 @@ export const SUITE = [
   "insights-test",
   "noticed-model-unit-test",
   "habit-task-policy-unit-test",
-  "habit-tasks-test"
+  "habit-tasks-test",
+  "morning-snapshot-unit-test"
 ];
 export const EXCLUDED = {
   "task-enrich-live-test": "Explicit opt-in deployed probe; real provider calls, never automatic CI.",
@@ -235,12 +236,14 @@ export const GROUPS = {
     "files": [
       "assets/nudge.js",
       "assets/nudge-evidence.js",
+      "assets/morning-snapshot.js",
       "scripts/fixtures/nudge-evidence-checks.mjs"
     ],
     "suites": [
       "nudge-test",
       "nudge-feedback-test",
-      "nudge-delivery-test"
+      "nudge-delivery-test",
+      "morning-snapshot-unit-test"
     ],
     "dependents": [
       "about", "memory", "calendar", "exploration"

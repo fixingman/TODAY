@@ -241,6 +241,14 @@ Local v2.100.0 defers recent-source invalidation during incomplete observation-m
 
 The dream file itself is `/Dreams{env}/{night|undated}_{id}.md` in the user's Dropbox (format: README § DreamBank files); the synced summary is `appMemory.dreams.index` above. Since v2.93.10, Memory can download one file on demand to read it: the response is held only in transient module/DOM state until Memory closes, never written into this local queue, `appMemory`, or the backup.
 
+### Morning snapshot keys (morning line rebuild, Phase 0a)
+
+| Key | Type | Notes |
+|-----|------|-------|
+| `today_morning_snapshots_v1` | JSON `{schema:1, clearedAt, entries[]}` | **Device only.** Up to 30 mornings, 400 KiB total and 24 KiB per morning. Captures task rows (30 Today, 8 Trello, 10 Soon, with omitted counts), the plain and AI lines shown, voice and app version, bounded morning model requests and replies, the chosen observation, `readLoad` inputs and result, and the later vote. Model inputs are capped at 4,096 characters for the system prompt and 8,192 for messages. Entry caps drop the oldest recorded calls first. |
+
+`assets/morning-snapshot.js` collects only on the dev host when localStorage key `nudge_pipeline_v2` equals `1`. The two lazy hooks in `nudge.js` record morning requests and strip displays. Compare voices is excluded. Vote changes and snapshot reads refresh from the existing local copy of `appMemory.spokenLines`. Memory → KEPT APART → MORNING SNAPSHOTS shows the records, exports a local JSON file on request, and clears stored records. Memory's existing clear-all timestamp also drops older snapshots. The backing store is outside the backup and sync payloads.
+
 ---
 
 ## ID Conventions

@@ -68,6 +68,7 @@ const CACHE_APP_SHELL = [
   '/assets/task-actions.js',
   '/assets/assistant.js',
   '/assets/nudge-evidence.js',
+  '/assets/morning-snapshot.js',
   '/assets/nudge.js',
   '/assets/day-lifecycle.js',
   '/assets/focus-session.js',

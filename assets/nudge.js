@@ -61,6 +61,8 @@ window._startNudge = (function() {
           && !localStorage.getItem('day_nudge_dismissed_' + e.detail.date)) _dismissMorningNudge();
     });
 
+    const _sn=(m,a)=>import('./morning-snapshot.js').then(()=>Today.use('morning-snapshot')[m](a)).catch(()=>{});
+
     function _parseAIText(data) {
       if (data.error) return null;
       const line = (data.content || data.message || '').trim();
@@ -74,7 +76,7 @@ window._startNudge = (function() {
     const _MAX_ATTEMPTS = 3;
     const _RETRY_DELAYS = [30000, 120000];
     const _STALE_RETRY_MS = 3000;
-    // Daily nudges think first (adaptive); two calls per voice. Stay under the 26 s function limit.
+    // Stay under the 26 s function limit.
     const _REQUEST_TIMEOUT_MS = 24000;
     let _generation = safeJSON(_GENERATION_KEY, null);
 
@@ -176,6 +178,7 @@ window._startNudge = (function() {
       } finally { clearTimeout(timer); }
       if (!current()) result = {status:'stale-request',retryable:false};
       _generationEvent(state, path, result.status === 'accepted' ? 'response-valid' : result.status, result.httpStatus);
+      if(voiceOverride==null)_sn('call',{date:state.date,path,body,result,text});
       if (canShorten && result.status === 'rejected-length' && new Date().getHours() < 12
           && epoch === _nudgeEpoch && state === _generationForToday()) {
         return _requestNudgeAI({ ...body, messages: [...body.messages,
@@ -345,6 +348,7 @@ window._startNudge = (function() {
           _generationEvent(st, 'display', !isAI ? 'default' : _wasFallback ? (own ? 'upgraded' : 'upgraded-synced') : (own ? 'line' : 'line-synced'), undefined, performance.now());
         }
         nudgeEl.innerHTML = `<span class="nudge-star">✦</span><span class="nudge-text">${esc(text)}</span>`;
+        _sn('shown',{text,isAI});
         _breathe(nudgeEl.querySelector('.nudge-star'), _KF_BREATHE_SMALL, 2400);
         if (!nudgeEl.classList.contains('show')) {
           nudgeEl.classList.add('show');
