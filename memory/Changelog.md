@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Startup proof emulates the desktop hover hardware Focus requires (engineering, app v3.24.0 unchanged)
+
+Dev run 50888883545 failed `browser-fixture-test`: Focus registers only on desktop hover hardware (`focus.js`), and the Linux runner's held-boot page had none. So the Focus and Focus wording conditions in the suspended-frame proof could never hold there. The proof's gated page now emulates the same hover/pointer predicates that `focus-test` and `focus-wording-test` use. The old frame-polled observer must still time out, and all nineteen conditions must still become ready through timer polling. Other gated-page checks keep native input.
+
 ## Observe the remaining suites' startup without depending on animation frames (engineering, app v3.24.0 unchanged)
 
 Hosted run 50865736859 timed out in Focus startup and passed on retry. Its wait polled on animation frames, which a ready background CI tab can stop. Fourteen more suites now use the shared timer-polled `waitForAppReady` for their startup waits: Focus, Focus wording, Habit tasks, Platform, Netlify policy, Visual, Task enrich, Smoke, Service worker, Reflection feedback, Insights, Habits, Gmail and Connections. Each keeps its own total deadline and owner condition; the helper gains `args` for conditions that need a task id. The suspended-frame proof in `browser-fixture-test` now covers every converted suite's condition: the old observer still misses completion while all nineteen suites become ready. Focus wording also waits for the actual task or habit row before reading it, which fixes the null `classList` failure from run 49011147092. Splash, Startup and Performance measure startup and frames themselves and are deliberately unchanged, although they have the same exposure. No application, timeout or retry behavior changes.
