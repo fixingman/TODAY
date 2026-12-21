@@ -36,6 +36,8 @@ Hosted run 50865736859 timed out in `focus-test` startup and passed on its diagn
 
 `focus-wording-test` `ask` waits for the actual task or habit row before reading it. Run 49011147092 read a habit row that `toggleHabits()` had not rendered yet (`Cannot read properties of null (reading 'classList')`).
 
+`platform-test`'s theme-witness sidebar loop (open until `entering` clears, close until hidden) polls on a 50ms timer within its unchanged 30-second default deadline. It timed out once under a 14-suite parallel local run, and its pass condition is unchanged. The animation must still really finish; only the observer stops depending on frames.
+
 `splash-test`, `startup-test` and `performance-test` still use frame-polled boot waits and carry the same background-tab exposure. They are left unchanged on purpose, because they measure startup and frames themselves. Retries, timeout increases and app/runtime changes are not repairs.
 
 ## Publishing orchestration (engineering candidate, November 9)

@@ -428,9 +428,10 @@ try {
     });
     for(let pass=0;pass<2;pass++)for(const [id,button]of [['habits','#habitsBtn'],['about','#infoBtn'],['memory','#todayLogo'],['explore','#trelloBtn']]){
       await page.click(button);
-      await page.waitForFunction(id=>Today.use('sidebar').isOpen(id)&&!document.getElementById('sidebarRoot').classList.contains('entering'),{},id);
+      // Observe on a timer, not animation frames: a ready background CI tab can stop rAF polling (Test-matrix, December 21).
+      await page.waitForFunction(id=>Today.use('sidebar').isOpen(id)&&!document.getElementById('sidebarRoot').classList.contains('entering'),{timeout:30000,polling:50},id);
       await page.click('#sidebarRoot [data-sidebar-close],#sidebarRoot [data-ex-action="hide"]');
-      await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden);
+      await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden,{timeout:30000,polling:50});
     }
     const state=await page.evaluate(()=>({changes:__sidebarThemeChanges,stillSameDocument:__themeWitness===document.querySelector('meta[name="theme-color"]'),theme:__themeWitness.content,base:getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()}));
     if(state.changes.length||!state.stillSameDocument||state.theme!==state.base)await fail('sidebar actions must not retrigger native origin UI through theme changes',state);
