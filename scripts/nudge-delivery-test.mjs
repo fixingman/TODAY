@@ -346,12 +346,12 @@ try {
     const device = mobile ? 'mobile' : 'desktop';
     for (const scenario of ['complete-overlap', 'complete-named', 'complete-unrelated',
       'sync-line', 'sync-done', 'sync-overlap', 'voted-sync-done', 'noon-cache', 'next-day-cache']) {
-      const { context, page, errors } = await fixture(mobile);
+      // Seed the whole list before the held morning request. These cases edit the list after acceptance.
+      const created = new Date(2026, 9, 14, 9).getTime();
+      const tasks = ['Choose a library book', 'Water the plants', 'Buy a library card']
+        .map((text,index) => ({id:'manual_'+(created+index),text}));
+      const { context, page, errors } = await fixture(mobile, {seed:{today_manual:JSON.stringify(tasks)}});
       try {
-        await page.evaluate(() => {
-          Today.use('task-actions').addTaskFromText('Water the plants');
-          Today.use('task-actions').addTaskFromText('Buy a library card');
-        });
         if (scenario === 'sync-line') {
           await page.evaluate(() => window.__expireDisplayWait());
           await page.waitForFunction(() => document.getElementById('dayNudge').classList.contains('visible'));

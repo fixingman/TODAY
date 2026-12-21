@@ -962,9 +962,36 @@ test('a retained single-miss verdict cannot add another week after its sentence 
   return _observationGateExplain(weekShape,k) === null;
 });
 
-test('two misses still block the fallback without a persisted retirement date', () =>
-  _observationGateExplain(weekShape,{todayISO:TODAY,surface:'sunday',spokenLines:[],
-    kindVerdicts:{'week-shape':{missed:2,retired:null}}}) === 'marked as not landing twice');
+test('two recent misses pause Sunday and old misses give a fresh week another chance', () => {
+  const miss = date => ({date, kind:'week-shape', surface:'Sunday reflection', reaction:'missed'});
+  const k = {todayISO:TODAY,surface:'sunday',spokenLines:[miss(ago(7)),miss(ago(14))]};
+  return _observationGateExplain(weekShape,k) === 'marked as not landing twice'
+    && _observationGateExplain(weekShape,{...k,spokenLines:[miss(ago(28)),miss(ago(35))],
+      kindVerdicts:{'week-shape':{retired:ago(28),missed:2}}}) === null
+    && /retired/.test(_observationGateExplain(weekShape,{...k,spokenLines:[],
+      kindVerdicts:{'week-shape':{retired:ago(27),missed:2}}}));
+});
+
+test('a disputed Sunday claim waits for new evidence, while usefulness feedback leaves fresh choices open', () => {
+  const vote={date:ago(7),kind:'week-shape',surface:'Sunday reflection',reaction:'missed'};
+  const previous = weekRows(3,0,0).map(row=>({...row,date:ago(8)}));
+  const outcomes = [...previous,...weekRows(3,0,0)];
+  const k={todayISO:TODAY,surface:'sunday',outcomes,spokenLines:[{...vote,reactionReason:'not_true'}]};
+  const changed=_buildWeekShapeFallback([...previous,...weekRows(0,3,0)],TODAY);
+  return _observationGateExplain(weekShape,k)==='needs fresh supporting evidence'
+    && _observationGateExplain(changed,k)===null
+    && _observationGateExplain(weekShape,{...k,spokenLines:[
+      {...vote,reactionReason:'wrong_moment'},{...vote,date:ago(14),reactionReason:'already_knew'}],
+      kindVerdicts:{'week-shape':{retired:ago(7),missed:2}}})===null;
+});
+
+test('a prior landed theme breaks a close Sunday ranking without bypassing eligibility', () => {
+  const other = {kind:'soon-pullback',score:40,evidence:'Recorded outcome',insight:'A fresh return'};
+  const preferred = {...weekShape,score:39};
+  const k={todayISO:TODAY,surface:'sunday',spokenLines:[{date:ago(8),kind:'week-shape',surface:'Sunday reflection',reaction:'landed'}]};
+  return _observationNoveltyGate([other,preferred],k)[0]===preferred
+    && _observationNoveltyGate([other,preferred],{...k,spokenLines:[{...k.spokenLines[0],date:ago(2)}]})[0]===other;
+});
 
 test('fallback respects retirement even when its voted lines have expired', () =>
   /retired/.test(_observationGateExplain(weekShape,{todayISO:TODAY,
@@ -1003,9 +1030,11 @@ console.log('\nobservation pool — habit return\n');
     const said = d => ({ spokenLines: [{ kind: 'habit-return', date: ago(d), surface: 'nudge' }], surface: 'nudge', todayISO: TODAY });
     return _observationNoveltyGate([habit], said(4)).length === 0 && _observationNoveltyGate([habit], said(5)).length === 1;
   });
-  test('two "not landing" votes retire habit-return like any other kind', () =>
-    _observationNoveltyGate([habit], { spokenLines: [{ kind: 'habit-return', date: ago(30), reaction: 'missed' },
-      { kind: 'habit-return', date: ago(40), reaction: 'missed' }], surface: 'nudge', todayISO: TODAY }).length === 0);
+  test('morning topics recover after two older misses age out', () => {
+    const k = ages => ({spokenLines:ages.map(n=>({kind:'habit-return',date:ago(n),reaction:'missed'})),surface:'nudge',todayISO:TODAY});
+    return _observationNoveltyGate([habit],k([7,14])).length===0
+      && _observationNoveltyGate([habit],k([28,35])).length===1;
+  });
   test('Rules 35: always/never about the person or praise of character is rejected; a rhythm is not', () =>
     !_weekReflectionTextIsGrounded('You always come back to Stretch after a gap', habit)
     && !_weekReflectionTextIsGrounded('Good instinct returning to Stretch', habit)

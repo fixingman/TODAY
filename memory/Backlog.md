@@ -111,6 +111,8 @@ choose otherwise.
 
 ### 15A: Morning line rebuild
 
+**Recovery in progress:** Daily returns to direct writing from the morning context. Sunday keeps a recorded recap visible when feedback or a failed request leaves no AI line, and old Sunday topic suppression expires after four weeks. Real-use acceptance remains open.
+
 **Approved 2026-12-18.** Full plan, code findings and decisions: [docs/morning-line-rebuild.md](../docs/morning-line-rebuild.md). This replaces round-after-round prompt patching. The 5 December nudge graph had the same skeleton but was never finished, because the line never worked well enough to finish it.
 
 **Why it misses.** "Already knew": every fact the line can use is already on screen. Dry voices: one rule-heavy writer prompt with the voice appended last, plus fixed template sentences shared by all voices.

@@ -779,7 +779,7 @@ try {
   }
 
   // 17. A pre-policy cached line is invalidated instead of surviving the new
-  //     evidence contract. With no qualifying pattern, the block stays silent.
+  //     evidence contract. With no qualifying pattern, show the recorded week.
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(() => {
@@ -794,12 +794,13 @@ try {
       return {
         cacheRemoved: !localStorage.getItem('week_reflection_' + today),
         policyStamped: localStorage.getItem('week_policy_' + today) === _weekReflectionPolicy,
-        hidden: !!(el && el.style.display === 'none'),
+        recapVisible: el?.style.display !== 'none' && !!el?.querySelector('.week-summary')?.textContent,
+        noReactionForRecap: !el?.querySelector('[data-react]'),
         oldTextGone: !(el && el.textContent.includes('202 days in')),
       };
     });
     await expectAll('Sunday old-cache invalidation', { ...result, noErrors: errors.length === 0 });
-    ok('Sunday reflection: old ungrounded cache is removed and a flat week stays silent');
+    ok('Sunday reflection: old ungrounded cache is removed and a flat week shows the recorded recap');
     await page.close();
   }
 
@@ -958,6 +959,44 @@ try {
     },{expected,previous:before.previous});
     await expectAll('Sunday next-week delivery ('+feedbackSource+')',{...result,noErrors:errors.length===0});
     ok('Sunday after one miss: fresh weekly evidence reaches the existing block once ('+feedbackSource+')');
+    await page.close();
+  }
+
+  for (const blocked of [true, false]) {
+    const {page,errors} = await openPage();
+    const result = await page.evaluate(async blocked => {
+      const today = _localISO(), about = Today.use('about');
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const prior = _localISO(yesterday);
+      localStorage.setItem('today_daily_history',JSON.stringify([{date:prior,tasksDone:3,focusMins:20}]));
+      appMemory.taskOutcomes = Array.from({length:3},(_,i)=>({id:'sunday-recovery-'+i,date:prior,outcome:'done'}));
+      appMemory.spokenLines = [];
+      appMemory.kindVerdicts = blocked ? {'week-shape':{retired:today,missed:2}} : {};
+      localStorage.removeItem('week_reflection_'+today);
+      let calls = 0;
+      const realFetch=window.fetch;
+      window.fetch = (url,options) => {
+        if (url !== '/.netlify/functions/ai-assist') return realFetch(url,options);
+        calls++;
+        return Promise.resolve({ok:false,status:503});
+      };
+      const getDay = Date.prototype.getDay;
+      try {
+        Date.prototype.getDay = () => 0;
+        about.renderInfoStats();
+        await new Promise(resolve=>setTimeout(resolve,150));
+      } finally { Date.prototype.getDay = getDay; }
+      const block = document.getElementById('sundayBlock');
+      return {
+        recapStaysVisible: block.style.display !== 'none' && block.textContent.includes('3 done'),
+        rightRequestCount: calls === (blocked ? 0 : 1),
+        recapHasNoVote: !block.querySelector('[data-react]'),
+        noCachedProse: !localStorage.getItem('week_reflection_'+today),
+      };
+    },blocked);
+    await expectAll('Sunday recap survives '+(blocked ? 'retired topics' : 'writer failure'),
+      {...result,noErrors:errors.length===0});
     await page.close();
   }
 

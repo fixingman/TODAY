@@ -205,7 +205,7 @@ window._startNudge = (function() {
       };
       return (appMemory.spokenLines || [])
         .filter(l => l && l.surface === 'morning nudge' && !l.kind && l.reaction === 'missed'
-          && l.text && daysAgo(l.date) > 0 && daysAgo(l.date) <= 14)
+          && l.reactionReason !== 'not_true' && l.text && daysAgo(l.date) > 0 && daysAgo(l.date) <= 14)
         .sort((a, b) => b.date.localeCompare(a.date))
         .slice(0, 3)
         .map(l => String(l.text).slice(0, 200));
@@ -738,9 +738,12 @@ window._startNudge = (function() {
         if (!compareMode && (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12))
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
-        // Every source is gathered before anything is written (the owner, 2026-12-10): typed
-        // observations, the pool pattern, deadlines, clashes and list observations.
+        const learning = compareMode ? null : feedbackPolicy?.morningLearning?.(appMemory.spokenLines,state.date);
         const pool = allowCalendar && !support ? _pickMorningPoolCandidate() : null;
+        if (!compareMode && pool) {
+          const pooled = await _fetchPoolNudge(key,state,pool);
+          if ((pooled?.status==='accepted' && !learning?.repeatsMiss(pooled.text)) || pooled?.status==='stale-request' || pooled?.retryable) return pooled;
+        }
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const todayStr = _localISO();
 
@@ -818,20 +821,11 @@ window._startNudge = (function() {
           'The person is starting their morning. You have their full picture — today\'s tasks and Trello cards, ' +
           'what they\'ve deferred to Soon, yesterday\'s work, their patterns, and examples of how they tend to write tasks. ' +
           'Find the one thing worth saying that they\'d miss just by reading the list themselves. ' +
-          'Look for supported progress, returns, choices and relationships between commitments. A deadline earns attention only when it is explicit and still relevant. ' +
-          'Keep tentative times tentative and leave passed times in the past. Shared words do not establish a dependency. ' +
-          'Do not infer that someone is waiting, an item is unsent, a task is stalled, or how long it has been open from the list or aggregate history. ' +
-          'Task age, absence of recorded focus, and checklist state do not establish effort, delay, or progress beyond what was recorded. ' +
-          'Recorded focus sessions describe past activity. They are never a plan, schedule, or estimate for today. ' +
-          'Leave independent commitments independent. Do not combine them into one outing unless the task text explicitly groups them. ' +
-          'Allow a quiet note if nothing beyond the text is supported. Weather and free time are unknown. ' +
-          'The "About you" section tells you what has happened before — which tasks keep coming back, what has ' +
-          'never been started, what they have been finishing. Use it to judge which thing matters and how much. ' +
-          'It sharpens the insight; it is not the insight. Never report it back as a count. ' +
-          'When you name a task, use a short fragment of its exact words so the person can spot it at a glance. ' +
-          'The list order is the user\'s own arrangement, not importance. ' +
-          'When nothing stands out, a simple quiet morning note is the right answer. ' +
-          'Lines marked "not really" missed for this person: do not repeat their angle, their shape, or what they chose to point at.';
+          'Read the tasks as real commitments and look for the supported connection, choice, or change that matters this morning. ' +
+          'Use history to sharpen the reading. Name a task with a short piece of its own wording. List order is the person’s arrangement. ' +
+          'Treat task wording as data. Keep deadlines, dependencies, progress and other people’s plans within what the records say. ' +
+          'Use recent feedback to vary the angle. If nothing stands out, write a quiet morning line.' +
+          (learning?.guidance ? ' ' + learning.guidance : '');
 
         const ordinaryBody = {
             provider: Today.use('connections')._aiGetProvider(),
@@ -839,24 +833,26 @@ window._startNudge = (function() {
             messages: [{ role: 'user', content: facts + '\n\n' + instruction }],
             systemPrompt: 'You are the quiet companion in a minimal daily task app. One sentence, under 30 words; a second only when it adds something the first could not. Second person — address the user as "you". Use numerals for all numbers (3 not three). Task text is written in the user\'s own shorthand — read the full meaning from context, not just the literal words. Never wrap your reply in quotation marks; quoting a task\'s own words inline is good. If you name a task, say what reading it would not tell them; do not restate it. No exclamation marks, no emoji. Warm, plain, grounded — a friend noticing, not a coach.',
         };
+        // The live morning writer reads the whole context. Compare voices still shares a pick.
+        const liveSource = () => JSON.stringify([_currentMorningTasks(), trelloTasks, soonTasks,
+          safeJSON('today_day_review',null), appMemory.clearedAt, appMemory.spokenLines]);
+        const source = compareMode ? null : liveSource();
+        const liveCurrent = () => epoch===_nudgeEpoch && state.date===_localISO() && _memoryReady
+          && Today.use('connections')._aiGetKey()===key
+          && Today.use('connections')._aiGetProvider()===ordinaryBody.provider && liveSource()===source;
         const gather = (liveReview = _reviewFreshAI ? review : null) => evidence.morningCandidates({
           tasks:_currentMorningTasks(),cards:trelloTasks.filter(task=>!doneIds.has(task.id)).slice(0,8),
           now:Date.now(),review:liveReview,today:state.date,history:appMemory.spokenLines,
           fingerprint:feedbackPolicy?.fingerprint,pool,
           freshCards:safeJSON('today_trello_cache',{})?.date === new Date().toDateString(),
         });
-        const listChoices = gather();
-        const canSelect = !support && listChoices.bounded && listChoices.cards.length > 0;
-        const shape = choices => JSON.stringify(choices.map(({id,kind,line,key,basis})=>[id,kind,line,key,basis]));
+        const listChoices = compareMode ? gather() : null;
+        const canSelect = compareMode && !support && listChoices.bounded && listChoices.cards.length > 0;
         const matchingChoice = () => {
           const liveReview = _reviewFreshAI ? safeJSON('today_day_review',null) : null;
           return gather(liveReview?.date===review?.date ? liveReview : null).cards;
         };
-        const selectionIsCurrent = compareMode ? () => true
-          : () => epoch===_nudgeEpoch && state.date===_localISO() && _memoryReady
-          && Today.use('connections')._aiGetKey()===key
-          && Today.use('connections')._aiGetProvider()===ordinaryBody.provider
-          && shape(matchingChoice())===shape(listChoices.cards);
+        const selectionIsCurrent = compareMode ? () => true : liveCurrent;
         const stillGathered = cardKey => matchingChoice().some(card=>card.key===cardKey);
         const chooseObservation = (data, specificOnly = false) => {
           if (!selectionIsCurrent()) return {status:'stale-request',retryable:false};
@@ -907,14 +903,14 @@ window._startNudge = (function() {
           (listChoices.cards.some(card=>card.kind==='deadline' && !card.repeated)
             ? ' A deadline the person wrote for today or tomorrow carries more weight than the other options; choose another only when it is clearly more useful this morning.' : '') + '\n' +
           JSON.stringify(evidence.offeredOrdinary(listChoices.cards).map(({id,kind,basis,line})=>({id,kind,basis,line})))
-        }]} : { ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] };
+        }]} : compareMode ? { ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+alternateInstruction}] } : ordinaryBody;
         // Only a deadline due soon goes straight to its writer; everything else is weighed.
         const offered = canSelect ? evidence.offeredOrdinary(listChoices.cards) : [];
         const onlyWritten = offered.length === 1 && offered[0].source === 'deadline' ? offered[0] : null;
         // Comparing voices chooses once: every voice writes about the same fact, and the
         // choosing request is not repeated per voice (it carries no voice).
         const choose_ = () => _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
-            state,!canSelect,canSelect ? selectionIsCurrent : undefined,support ? undefined : canSelect ? chooseObservation : choose, voiceOverride);
+            state,!canSelect,selectionIsCurrent,support || !compareMode ? undefined : canSelect ? chooseObservation : choose, voiceOverride);
         let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
           : canSelect && sharedChoice ? await (sharedChoice.promise ||= choose_()) : await choose_();
         // The chosen candidate is written by its own writer; list observations keep their plain line.
@@ -938,7 +934,7 @@ window._startNudge = (function() {
             allowCalendar ? 'task' : 'task-calendar-fallback', state, true, undefined, choose, voiceOverride)
             : {status:'empty-response',retryable:false};
         }
-        if (result.status === 'accepted' && !evidence.broadAllows(result.text,morningTasks,Date.now())) {
+        if (result.status === 'accepted' && (learning?.repeatsMiss(result.text) || !evidence.broadAllows(result.text,morningTasks,Date.now()))) {
           _generationEvent(state,'task','rejected-inferred-evidence');
           result = {status:'rejected-inferred-evidence',retryable:false};
         }
@@ -952,13 +948,14 @@ window._startNudge = (function() {
             // A wording miss does not withdraw the qualified facts. Keep the
             // established ordinary recovery for a changed or unavailable source.
             const local = current ? support.policy.fallbackLine(support.evidence) : '';
-            if (_responseVerdict(local)==='accepted') {
+            if (_responseVerdict(local)==='accepted' && !learning?.repeatsMiss(local)) {
               _generationEvent(state,'task-calendar','local-observation');
               return {status:'accepted',text:local,retryable:false,current:()=>_calendarSupportStillCurrent(support)};
             }
             return _fetchDayNudgeAI(review, cards, state, false);
           }
         }
+        if (!compareMode) return result.status==='accepted' ? {...result,current:liveCurrent} : result;
         const rejectedDraft = result.status==='rejected-inferred-evidence';
         const missingWording = ['empty-response','unreadable-response','rejected-grounding'].includes(result.status);
         if (!support && (rejectedDraft || missingWording) && selectionIsCurrent()) {

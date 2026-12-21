@@ -23,6 +23,22 @@ assert.equal(p.taskReadingFeedback([line('2026-03-08','spring')],'2026-03-09').m
 assert.equal(p.taskReadingFeedback([line('2026-11-01','fall')],'2026-11-02').missed.length,1);
 const revised = structuredClone(ledger); revised[0].reaction=null;
 assert.deepEqual(p.taskReadingFeedback(revised,today).missed,['second miss','third miss']);
+const missed = (text, reason, date='2026-10-23') => line(date,text,'missed',{reactionReason:reason});
+const falseLine = missed('The courier is already waiting.', 'not_true');
+const visible = missed('The shelf brackets are on the list.', 'already_knew');
+const late = missed('There is something to reflect on this week.', 'wrong_moment');
+const landed = line('2026-10-22','You have a plan and a backup.','landed');
+const learning = p.morningLearning([falseLine, visible, landed],today);
+assert.ok(learning.guidance.includes('directly supported') && learning.guidance.includes('visible task titles'));
+assert.ok(learning.guidance.includes('earlier lines that landed'));
+assert.ok(learning.repeatsMiss('THE COURIER IS ALREADY WAITING!'));
+assert.ok(!learning.repeatsMiss('The courier confirmed a pickup today.'));
+assert.deepEqual(p.taskReadingFeedback([falseLine, visible, landed],today).missed,[visible.text]);
+assert.ok(!/not_true|already_knew|courier|shelf brackets/.test(learning.guidance));
+assert.ok(p.morningLearning([late],today).guidance.includes('relevant this morning'));
+assert.ok(p.morningLearning([missed('A general remark.','not_useful')],today).guidance.includes('choice or commitment'));
+assert.equal(p.morningLearning([falseLine], '2026-11-07').guidance,'');
+assert.equal(p.morningLearning([{...falseLine,reaction:'landed'}],today).repeatsMiss(falseLine.text),false);
 const c = {kind:'feeling-vs-revive',feeling:'calm',more_context:'when you brought a task back from Past',
   less_context:'when you finished tasks without bringing one back',more_dates:['2026-10-20','2026-10-19','2026-10-18','2026-10-17'],
   less_dates:['2026-10-16','2026-10-15','2026-10-14','2026-10-13']};

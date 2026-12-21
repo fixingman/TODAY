@@ -32,14 +32,38 @@ function day(value) {
   const n = Date.parse(value + 'T00:00:00Z');
   return Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === value ? n : NaN;
 }
-function taskReadingFeedback(lines, today) {
+function morningVotes(lines, today) {
   const now = day(today);
-  const eligible = (Array.isArray(lines) ? lines : []).filter(row => row && row.surface === 'morning nudge'
-    && !row.kind && ['landed', 'missed'].includes(row.reaction) && typeof row.text === 'string' && row.text.trim()
+  return (Array.isArray(lines) ? lines : []).filter(row => row?.surface === 'morning nudge'
+    && ['landed', 'missed'].includes(row.reaction) && typeof row.text === 'string' && row.text.trim()
     && (now - day(row.date)) / 86400000 >= 1 && (now - day(row.date)) / 86400000 <= 14)
     .sort((a,b) => b.date.localeCompare(a.date) || String(b.reactedAt || '').localeCompare(String(a.reactedAt || '')) || a.text.localeCompare(b.text));
+}
+function taskReadingFeedback(lines, today) {
+  const eligible = morningVotes(lines, today).filter(row => !row.kind && row.reactionReason !== 'not_true');
   return Object.fromEntries(['landed', 'missed'].map(reaction => [reaction,
     eligible.filter(row => row.reaction === reaction).slice(0,2).map(row => row.text.trim().slice(0,200))]));
+}
+const nextReadingInstructions = new Map([
+  ['not_true', 'Choose a claim directly supported by the current records. Avoid assumptions about progress, plans or people.'],
+  ['already_knew', 'Lead with a supported change, pattern, or connection that the visible task titles alone do not tell the reader.'],
+  ['not_useful', 'Prefer a supported observation that matters to a choice or commitment today.'],
+  ['wrong_moment', 'Use something relevant this morning. Leave broader reflection for another moment.'],
+]);
+function readingKey(text) {
+  return String(text || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+function morningLearning(lines, today) {
+  const recent = morningVotes(lines, today);
+  const missed = recent.filter(row => row.reaction === 'missed');
+  const guidance = [...new Set(missed.map(row => nextReadingInstructions.get(row.reactionReason)).filter(Boolean))].slice(0,2);
+  if (recent.some(row => !row.kind && row.reaction === 'landed'))
+    guidance.push('Learn from how earlier lines that landed were useful. Use today’s facts and fresh wording.');
+  const avoid = new Set(missed.map(row => readingKey(row.text)));
+  return {
+    guidance: guidance.join(' '),
+    repeatsMiss: text => !!text && avoid.has(readingKey(text)),
+  };
 }
 function feedbackText(feedback) {
   return ['landed', 'missed'].map(reaction => feedback[reaction].length
@@ -210,7 +234,7 @@ function canonicalReading(candidate, versions, records) {
   return records.filter(r => !r.expired && r.claim === claim && supportKey(r.support) === source)
     .sort((a,b) => b.reactedAt.localeCompare(a.reactedAt) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))[0] || null;
 }
-const api = Object.freeze({ key, fingerprint, stamp, taskReadingFeedback, feedbackText, feedbackInstruction,
+const api = Object.freeze({ key, fingerprint, stamp, taskReadingFeedback, morningLearning, feedbackText, feedbackInstruction,
   claimKey, makeReading, mergeRecords, suppressed, canonicalReading, dayContext, usableReflectionText, wordingLabels, wordingGuidance });
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.Today.define('feedback-policy', api);

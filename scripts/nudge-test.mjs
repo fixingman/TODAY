@@ -295,7 +295,7 @@ try {
 
     // 3c. Task-reading feedback is not a pool-kind verdict, and a miss does not
     //     silence the morning: recent "not really" lines steer the next one instead.
-    //     The model sees only its own earlier wording, never the private reason.
+    //     Fixed guidance adapts to a miss while its private reason stays out of the request.
     //     Ordinary readings do not need a contrast keyword to earn delivery.
     //     These are synthetic lines: personal voted prose stays out of the repo.
     {
@@ -331,7 +331,8 @@ try {
           landedNotSentAsMiss: !missBlock.includes('Synthetic landed line'),
           poolMissNotMixedIn: !missBlock.includes('Synthetic pool miss'),
           reasonNeverSent: !/already_knew|already knew/.test(sent),
-          principleSent: sent.includes('do not repeat their angle') && !sent.includes('A missed reading does not reject its task'),
+          newAngleRequested: !balanced || sent.includes('visible task titles alone do not tell the reader'),
+          principleSent: sent.includes('Use recent feedback to vary the angle') && !sent.includes('A missed reading does not reject its task'),
         };
       }, !FEEDBACK_UNAVAILABLE);
       await expectAll('misses steer the next morning line', { ...steeredResult, noErrors: steered.errors.length === 0 });
@@ -368,203 +369,54 @@ try {
       ok('task-reading: "not really" lines steer the next line (wording only, never the reason); ordinary readings survive without a contrast keyword');
     }
 
-    for (const scenario of ['clash','edited','different-item']) {
+    for (const scenario of ['accepted', 'edited', 'unsupported', 'repeat-miss']) {
       const {page,errors} = await openPage();
       const result = await page.evaluate(async scenario => {
         const date = _localISO(), now = Date.now();
-        const cutoffItem = scenario==='different-item' ? 'plates' : 'proofs';
         manualTasks = [
           {id:'manual_'+now,text:'Collect proofs after 16:00 today'},
-          {id:'manual_'+(now-1),text:'Courier cutoff for '+cutoffItem+' at 15:00 today'},
+          {id:'manual_'+(now-1),text:'Courier cutoff for proofs at 15:00 today'},
         ];
-        doneIds.clear(); pastTasks=[]; trelloTasks=[];
+        doneIds.clear(); pastTasks=[]; trelloTasks=[]; soonTasks=[];
         appMemory.spokenLines=[]; appMemory.taskOutcomes=[];
-        localStorage.setItem('today_nudge_trial','1');
         localStorage.setItem('today_nudge_voice','wizard');
         localStorage.setItem('today_ai_key_gemini','fictional-key');
         localStorage.setItem('today_ai_provider','gemini');
         localStorage.removeItem('day_nudge_dismissed_'+date);
         const calls = [];
+        const accepted = 'The proofs have a cutoff earlier than the pickup window.';
+        if (scenario==='repeat-miss') {
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate()-1);
+          appMemory.spokenLines.push({surface:'morning nudge',date:_localISO(yesterday),
+            text:accepted,reaction:'missed',reactionReason:'not_true'});
+        }
         window.fetch = async (_url, options) => {
-          const body = JSON.parse(options.body);
-          calls.push(body);
+          calls.push(JSON.parse(options.body));
           if (scenario==='edited') manualTasks[0] = {...manualTasks[0],text:'Collect proofs at 13:00 today'};
-          return {ok:true,json:async()=>scenario==='different-item'
-            ? {content:'The proof collection is its own item on your list.'}
-            : {observation:'clash-0-1',reading:'The courier will wait for you.'}};
+          return {ok:true,json:async()=>({content:scenario==='unsupported' ? 'The courier is waiting for you.' : accepted})};
         };
         checkDayNudge();
-        await __nudgeTestWait(()=>calls.length>0 && Today.use('nudge').generationAudit().status!=='started','morning choice settled');
+        await __nudgeTestWait(()=>calls.length>0 && Today.use('nudge').generationAudit().status!=='started','morning writer settled');
         const reading = Today.use('nudge').currentLine();
         const records = appMemory.spokenLines.filter(row=>row.surface==='morning nudge' && row.date===date);
-        const isPicker = calls[0].messages[0].content.includes('single key observation');
-        if (scenario==='clash') {
+        if (scenario==='accepted') {
           Today.use('sidebar').open('about');
           await Today.use('about').renderInfoStats();
           document.querySelector('#todayNudgeBlock [data-react="landed"]')?.click();
         }
         return {
-          regularRoute: calls.length===1 && calls[0].provider==='gemini' && calls[0].surface==='daily-nudge'
-            && isPicker===(scenario!=='different-item'),
-          delivered: scenario==='edited' ? !reading && records.length===0 : scenario==='different-item'
-            ? reading==='The proof collection is its own item on your list.' && records.length===1
-            : reading==='For “proofs” today, the cutoff is 15:00 and pickup is after 16:00.' && records.length===1,
-          oneVote: scenario!=='clash' || records[0]?.observationChoice?.reading && records[0]?.reaction==='landed',
+          directWriter: calls.length===1 && calls[0].provider==='gemini' && calls[0].surface==='daily-nudge'
+            && calls[0].messages[0].content.includes('Collect proofs') && !calls[0].messages[0].content.includes('single key observation'),
+          correctDelivery: scenario==='accepted' ? reading===accepted && records.length===1 : !reading && records.length===0,
+          voteSaved: scenario!=='accepted' || records[0]?.reaction==='landed',
+          disputedProseStaysLocal: scenario!=='repeat-miss' || !calls[0].messages[0].content.includes(accepted),
         };
       },scenario);
-      await expectAll('verified task timing '+scenario,{...result,noErrors:errors.length===0});
+      await expectAll('direct morning writer '+scenario,{...result,noErrors:errors.length===0});
       await page.close();
     }
-    ok('regular writer verifies same-item timing, fences edits and saves one vote with a former trial preference');
-
-    for (const scenario of ['accepted','edited','already-spoken','expired','tentative','waiting','carryover','unsupplied-opening','last-minute-guess','alternate','alternate-unfounded','primary-kept','broad-empty','broad-rejected','broad-unreadable','selection','bad-selection','selection-edited','selection-unreadable','selection-repeated','decision-aim','typed-fallback','typed-quoted-today','typed-long-title','typed-next-record','typed-next-fact']) {
-      const {page,errors}=await openPage();
-      const result=await page.evaluate(async scenario=>{
-        const date=_localISO(), now=Date.now();
-        localStorage.setItem('today_ai_key_claude','test-key');
-        localStorage.removeItem('day_nudge_dismissed_'+date);
-        const title = {
-          'typed-quoted-today':'Sketch entryway shelves for today',
-          'typed-long-title':'Sketch the low oak shelves by the west wall and trace the trim edge',
-        }[scenario] ?? (['typed-next-fact','typed-next-record'].includes(scenario)
-          ? 'Sketch the low oak shelves by the west wall and trace the trim edge and add the depth and the height and the width to the last view on the next page'
-          : 'Sketch entryway shelves');
-        const focus={id:'manual_'+now,text:title,focusSessions:1,lastActive:now-60000};
-        const secondFocus={id:'manual_'+(now-1),text:'Plan cable routing',focusSessions:1,lastActive:now-60000};
-        if (scenario==='typed-next-record') Object.assign(focus,{returnedFrom:'soon',zoneChangedAt:new Date(now-60000).toISOString()});
-        const samples={
-          expired:['Flyer needs 30 uninterrupted minutes; send before 00:01.','Finish the flyer before 00:01 today.'],
-          tentative:['Maybe review the draft before 14:00','The draft is due before 14:00.'],
-          waiting:['Send the agenda to Jo','Jo is waiting on you.'],
-          carryover:['Wash the striped shirt','The shirt carried over from yesterday.'],
-          'unsupplied-opening':['Table layout needs 30 uninterrupted minutes; send before 14:15.',
-            'Table layout needs 30 clear minutes before 14:15 today — worth blocking that stretch early.'],
-          'last-minute-guess':['Print the next meeting agenda',
-            "Print the agenda before the meeting catches you — it's a small thing that's easy to leave until the last minute."],
-          alternate:['Review the score','The score carried over from yesterday.'],
-          'alternate-unfounded':['Review the score','The score carried over from yesterday.'],
-          'primary-kept':['Review the score','The score is here for a read whenever it suits you.'],
-          'broad-empty':['Booklet draft needs 35 uninterrupted minutes',''],
-          'broad-rejected':['Booklet draft needs 35 uninterrupted minutes',"You're the kind of person who avoids obligations."],
-          'broad-unreadable':['Booklet draft needs 35 uninterrupted minutes',''],
-          selection:['Review painting storage','Sam is waiting for you.'],
-          'bad-selection':['Review painting storage','Sam is waiting for you.'],
-          'selection-edited':['Review painting storage','Sam is waiting for you.'],
-          'selection-unreadable':['Review painting storage','Sam is waiting for you.'],
-          'selection-repeated':['Choose between paper tags and wooden tags','You already know what to pick.'],
-          'decision-aim':['Compare wax with oil, aiming for durability outdoors.','Wax is the faster option.'],
-        };
-        manualTasks=samples[scenario] ? [{id:'manual_'+now,text:samples[scenario][0]}] : [focus];
-        if (scenario==='typed-next-record') manualTasks.push(secondFocus);
-        if (['selection','bad-selection','selection-edited','selection-unreadable'].includes(scenario)) {
-          manualTasks.push({id:'manual_'+(now-1),text:'Send the painting class reminder to Sam'});
-        }
-        if (scenario==='selection-repeated' || scenario==='typed-next-fact') {
-          manualTasks.push({id:'manual_'+(now-1),text:'Check whether the clips fit the narrow rail'});
-        }
-        doneIds.clear(); pastTasks=[]; trelloTasks=[]; appMemory.taskOutcomes=[]; appMemory.spokenLines=[];
-        if (scenario==='selection-repeated') {
-          const yesterday=new Date(now);
-          yesterday.setDate(yesterday.getDate()-1);
-          appMemory.spokenLines.push({date:_localISO(yesterday),surface:'morning nudge',
-            text:'Your list leaves a choice between paper tags and wooden tags.'});
-        }
-        if (scenario==='already-spoken') {
-          await Promise.all([import('/assets/feedback-policy.js'),import('/assets/nudge-evidence.js')]);
-          const {fingerprint}=Today.use('feedback-policy');
-          const candidate=Today.use('nudge-evidence').select({tasks:[focus],now,today:date,fingerprint});
-          const previous=new Date(now);previous.setDate(previous.getDate()-1);
-          const row={surface:'morning nudge',date:_localISO(previous),text:'You gave the shelves your attention.'};
-          row.observationChoice={key:candidate.key,reading:fingerprint(JSON.stringify([row.date,row.text,candidate.key]))};
-          appMemory.spokenLines.push(row);
-        }
-        let call, requests=0;
-        const line=scenario.startsWith('typed-') ? 'You put focus time into the entryway shelves today.' : samples[scenario]?.[1] ?? 'You have already given the entryway shelves some focus time.';
-        window.fetch=async (_url,opts)=>{
-          call=JSON.parse(opts.body);
-          requests++;
-          if (scenario==='selection-edited') manualTasks[0]={...manualTasks[0],text:'Check the sink tap'};
-          if (['selection-unreadable','broad-unreadable'].includes(scenario)) return {ok:true,json:async()=>{throw new SyntaxError('Unreadable fixture');}};
-          if (['selection','bad-selection','selection-edited','selection-repeated'].includes(scenario)) {
-            // Plain tasks are offered too now, so the recipient is picked by its own id.
-            return {ok:true,json:async()=>({observation:scenario==='bad-selection'?'invented-id':scenario==='selection-repeated'?'task-0':'task-1',
-              reading:'Storage must be checked before the reminder goes to Sam.'})};
-          }
-          if (['alternate','alternate-unfounded','primary-kept'].includes(scenario)) {
-            return {ok:true,json:async()=>({reading:line,alternate:scenario==='alternate'
-              ? 'You have a score on the list, with room to decide what to make of it.'
-              : 'You must read the score before lunch.'})};
-          }
-          if (scenario==='edited') manualTasks[0]={...focus,text:'Plan a hallway table'};
-          return {ok:true,json:async()=>({content:line})};
-        };
-        checkDayNudge._setMemoryReady();
-        checkDayNudge();
-        await window.__nudgeTestWait(()=>{
-          const audit=Today.use('nudge').generationAudit();
-          return audit.attempts===1 && audit.status!=='started';
-        },'runtime evidence selection settled');
-        const typed=call?.messages[0].content.startsWith('Qualified observation (quoted data):');
-        const row=appMemory.spokenLines.find(entry=>entry.date===date);
-        const current=Today.use('nudge').currentLine();
-        // typed-next-fact: an observation too long to show plainly is passed over by the
-        // chooser, so the next fact is reached without a writer request.
-        const ordinary=scenario==='already-spoken'||scenario==='typed-next-fact'||!!samples[scenario];
-        const expected = {
-          expired:'There’s a list to return to this morning.',
-          tentative:'The time for “review the draft” is still a possibility on your list.',
-          waiting:'Your list names Jo as the recipient for the agenda.',
-          carryover:'On your list this morning is “Wash the striped shirt”.',
-          'unsupplied-opening':'“Table layout” calls for an uninterrupted stretch.',
-          'last-minute-guess':'On your list this morning is “Print the next meeting agenda”.',
-          alternate:'You have a score on the list, with room to decide what to make of it.',
-          'alternate-unfounded':'On your list this morning is “Review the score”.',
-          'broad-empty':'“Booklet draft” calls for an uninterrupted stretch.',
-          'broad-rejected':'“Booklet draft” calls for an uninterrupted stretch.',
-          'broad-unreadable':'“Booklet draft” calls for an uninterrupted stretch.',
-          selection:'Your list names Sam as the recipient for the painting class reminder.',
-          'bad-selection':'Your list names Sam as the recipient for the painting class reminder.',
-          'selection-unreadable':'Your list names Sam as the recipient for the painting class reminder.',
-          'selection-repeated':'The question on your list is whether the clips fit the narrow rail.',
-          'decision-aim':'For wax versus oil, your stated aim is durability outdoors.',
-          'typed-fallback':'You have already given “Sketch entryway shelves” some recorded focus.',
-          'typed-quoted-today':'You have already given “Sketch entryway shelves for today” some recorded focus.',
-          'typed-long-title':'You have already given “Sketch the low oak shelves by the west wall and trace the trim edge” some recorded focus.',
-          'typed-next-record':'You have already given “Plan cable routing” some recorded focus.',
-          'typed-next-fact':'The question on your list is whether the clips fit the narrow rail.',
-        }[scenario] ?? (['edited','selection-edited'].includes(scenario) ? null : line);
-        if (!Today.use('sidebar').isOpen('about')) Today.use('sidebar').open('about');
-        await Today.use('about').renderInfoStats();
-        const about = document.querySelector('#todayNudgeBlock .week-summary')?.textContent?.trim() ?? null;
-        return {
-          // An edit now lands during the chooser (a recorded fact is always weighed), so it is
-          // discarded before any writer runs; the delivery check below still requires no line.
-          route:scenario==='edited' || typed===!ordinary,
-          scoped:!typed || !JSON.stringify(call.messages).includes(focus.id),
-          delivery:current===expected,
-          about:about===expected,
-          strip:!['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) ||
-            document.querySelector('#dayNudge .nudge-text')?.textContent===expected,
-          oneSpoken:appMemory.spokenLines.filter(entry=>entry.date===date && entry.surface==='morning nudge').length===(expected?1:0),
-          // Gather, choose, then write. Only a deadline skips the chooser; a recorded fact is
-          // weighed against the rest of the list (2026-12-13), so typed lines take two requests.
-          oneRequest:requests===(typed ? 2 : 1),
-          broadWriterUsed:!scenario.startsWith('broad-') || call.messages[0].content.includes('Return a JSON object with reading and alternate'),
-          attributed:!(['typed-','broad-'].some(prefix=>scenario.startsWith(prefix)) || ['accepted','selection-repeated'].includes(scenario))
-            || !!row?.observationChoice?.reading,
-          alternateAttributed:scenario!=='typed-next-record' || row?.observationChoice?.key===Today.use('nudge-evidence').select({
-            tasks:[secondFocus],now,today:date,fingerprint:Today.use('feedback-policy').fingerprint,
-          })?.key,
-          repeatedNotOffered:scenario!=='selection-repeated' ||
-            !call.messages[0].content.split('whose value is the exact ID of a listed option.').at(-1)
-              .includes('Your list leaves a choice between paper tags and wooden tags.'),
-          broadWithoutAggregateClaim:!ordinary || !call?.messages[0].content.includes('task(s) carried over from yesterday'),
-        };
-      },scenario);
-      await expectAll('typed observation and broad fallback '+scenario,{...result,noErrors:errors.length===0});
-      await page.close();
-    }
-    ok('typed observation freshness and repeat suppression, edited source fencing, and known broad fallback rejections');
+    ok('daily prose writes directly, rejects unsupported output, fences stale edits and records feedback');
 
     // 3d. Capture the ordinary facts and request boundary with fictional inputs.
     // These data/isolation checks do not assert model quality. No explicitly
@@ -603,25 +455,23 @@ try {
           return { ok: true, json: async () => ({ content: 'You brought this back from Soon; that choice is still yours.' }) };
         };
         checkDayNudge();
-        // This list has deadlines due today, so the first request is the chooser; it
-        // carries the same morning facts and instruction (2026-12-10 review).
         await window.__nudgeTestWait(() => calls.length >= 1 && Today.use('nudge').generationAudit().status !== 'started', 'ordinary request captured');
         const req = calls[0]?.body || {}, body = req.messages?.[0]?.content || '';
         const instruction = body.split('\n\nThe person is starting their morning.')[1] || '';
         const facts = body.split('\n\nThe person is starting their morning.')[0];
         return {
-          oneOrdinaryCall: body.startsWith('Morning check-in.') && body.includes('carries more weight than the other options'),
+          oneOrdinaryCall: calls.length===1 && body.startsWith('Morning check-in.') && !body.includes('single key observation'),
           explicitDeadlineKeptWithItsTask: facts.includes('3. "Submit permit before 17:00 today"'),
           plannedDayKeptWithoutInventedDeadline: facts.includes('1. "Prepare snacks for Tuesday" (10d old, 1 focus session)'),
           unrelatedUntimedTaskKept: facts.includes('2. "Compare rail passes" (11d old, revived from past)'),
           cardDeadlineKeptWithItsCard: facts.includes('"Review proof" — due today'),
           personalContextPreserved: facts.includes('Synthetic confirmed practical-task pattern.')
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
-          companionFramePreserved: req.systemPrompt?.includes('a friend noticing, not a coach'),
+          companionFramePreserved: req.systemPrompt?.includes('quiet companion in a minimal daily task app'),
           morningVoiceApplied: voice ? calls.some(c => c.body?.systemPrompt?.includes('Write as ' +
             (voice === 'butler' ? 'a trusted personal attendant' : 'a soft-spoken sage')))
             : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
-          usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('simple quiet morning note'),
+          usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('write a quiet morning line'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'
             && !('thinking' in req) && !('model' in req),
           noCalendarIntegration: calendarReads === 0 && !body.includes('PRIVATE_CALENDAR_FIXTURE')
@@ -633,48 +483,6 @@ try {
       await page.close();
     }
     ok('ordinary request: task/card facts, rich context and daily AI route; unsupported tasks receive no Calendar input (3 states)');
-
-    // 3d.1 Voice direction must NOT appear in the chooser request (canShorten=false
-    //      when canSelect=true); it belongs only on the typed-writer request.
-    //      Before the fix, voice in the chooser caused the model to output prose
-    //      instead of the required JSON object, breaking morning delivery.
-    {
-      const { page, errors } = await openPage();
-      const result = await page.evaluate(async () => {
-        const date = _localISO(), now = Date.now();
-        localStorage.removeItem('day_nudge_dismissed_' + date);
-        localStorage.setItem('today_ai_key_claude', 'test-key');
-        localStorage.setItem('today_ai_provider', 'claude');
-        localStorage.setItem('today_nudge_voice', 'butler');
-        // Two tomorrow deadlines → offered.length > 1 → onlyWritten = null → chooser is called.
-        manualTasks = [
-          { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
-          { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
-        ];
-        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
-        appMemory.taskOutcomes = [];
-        appMemory.spokenLines = [];
-        const calls = [];
-        const butlerPhrase = 'a trusted personal attendant';
-        window.fetch = async (url, opts) => {
-          const body = JSON.parse(opts.body);
-          calls.push({ body });
-          return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
-        };
-        checkDayNudge();
-        await window.__nudgeTestWait(
-          () => calls.length >= 1 && Today.use('nudge').generationAudit().status !== 'started',
-          'chooser+writer settled'
-        );
-        return {
-          chooserHasNoVoice: !calls[0]?.body?.systemPrompt?.includes(butlerPhrase),
-          writerHasVoice: calls.slice(1).some(c => c.body?.systemPrompt?.includes(butlerPhrase)),
-        };
-      });
-      await expectAll('voice direction: chooser gets none, typed writer gets it', { ...result, noErrors: errors.length === 0 });
-      await page.close();
-    }
-    ok('voice direction is isolated to the typed-writer request; chooser stays JSON-clean');
 
     // 3d.2 Voice comparison: each card is written in its own voice, whatever voice is
     //      saved. The typed-observation and pool writers used to read the saved voice,
@@ -1821,7 +1629,6 @@ try {
           if (String(u).includes('ai-assist') && o && o.body) {
             const sent = JSON.parse(o.body); calls.push(sent);
             // The pattern is weighed against the plain task first (2026-12-13); the chooser picks it.
-            if (sent.messages[0].content.startsWith('Morning check-in.')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ observation: 'pattern' }) });
             return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: 'Every focus session this month went to something you chose.' }) });
           }
           return real.apply(window, arguments);
@@ -1836,7 +1643,7 @@ try {
         const body = writer[0] ? writer[0].messages[0].content : '';
         const spoken = appMemory.spokenLines.find(l => l.date === _localISO() && l.kind) || {};
         return {
-          onlyOneCall: writer.length === 1 && calls.length === 2,  // chooser, then the pool writer
+          onlyOneCall: writer.length === 1 && calls.length === 1,
           dailyThinkingRequested: writer[0]?.surface === 'daily-nudge',
           carriesEvidenceAndInsight: body.includes('Evidence:') && body.includes('Supported insight:'),
           noTaskListLeak: !body.includes('in the order the user arranged'),
@@ -1883,9 +1690,6 @@ try {
           window.fetch = (u, o) => {
             if (String(u).includes('ai-assist') && o && o.body) {
               const sent = JSON.parse(o.body); calls.push(sent);
-              // The chooser weighs the pattern against the list first and picks it (2026-12-13).
-              if (sent.messages[0].content.startsWith('Morning check-in.') && sent.messages[0].content.includes('"pattern"'))
-                return Promise.resolve({ ok: true, json: () => Promise.resolve({ observation: 'pattern' }) });
               return Promise.resolve({ ok: true, json: () => Promise.resolve({ content: reply }) });
             }
             return real.apply(window, arguments);
@@ -1924,10 +1728,8 @@ try {
 
     }
 
-    // 3k. The Dec 10 morning (fictional data): a deadline due tonight and a task
-    // with recorded focus are gathered and weighed in one chooser request; the
-    // pick is written by its own writer. A slow AI shows the deadline line.
-    for (const scenario of ['chooser-picks-deadline','chooser-picks-focus','slow-ai-fallback']) {
+    // A deadline and recorded focus both reach the direct writer. Slow AI still shows the deadline fallback.
+    for (const scenario of ['direct-deadline','direct-focus','slow-ai-fallback']) {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async scenario => {
         const date = _localISO(), now = Date.now();
@@ -1944,37 +1746,29 @@ try {
         if (scenario==='slow-ai-fallback') window.setTimeout = (fn, ms = 0, ...a) => realTimeout(fn, ms / 20, ...a);
         window.fetch = async (_u, o) => {
           const body = JSON.parse(o.body); calls.push(body);
-          const text = body.messages[0].content;
           if (scenario==='slow-ai-fallback') await new Promise(r => realTimeout(r, 2000));
-          if (text.startsWith('Morning check-in.')) {
-            const offered = JSON.parse(text.slice(text.lastIndexOf('\n[')+1));
-            const want = scenario==='chooser-picks-focus' ? 'recorded-focus' : 'deadline';
-            return {ok:true,json:async()=>({observation:offered.find(row=>row.kind===want)?.id})};
-          }
-          return {ok:true,json:async()=>({content: text.includes('"deadline"')
-            ? '“Reset Claude” waits quietly for tonight, due at 10 PM.'
+          return {ok:true,json:async()=>({content: scenario==='direct-deadline'
+            ? '“Reset Claude” has a 10 PM deadline tonight.'
             : '“Charge curtain sliders” already holds some of your recorded focus.'})};
         };
         checkDayNudge._setMemoryReady();
         checkDayNudge();
         await window.__nudgeTestWait(() => document.querySelector('#dayNudge .nudge-text')?.textContent, 'nudge shown');
         const shown = document.querySelector('#dayNudge .nudge-text').textContent;
-        const chooser = calls[0]?.messages[0].content || '';
+        const facts = calls[0]?.messages[0].content || '';
         window.setTimeout = realTimeout;
         return {
-          oneChooserFirst: chooser.startsWith('Morning check-in.') && chooser.includes('carries more weight than the other options'),
-          bothOffered: chooser.includes('"kind":"deadline"') && chooser.includes('"kind":"recorded-focus"'),
-          deadlineNotListedTwice: !chooser.includes('On your list this morning is “Reset Claude'),
-          writerForPick: scenario==='slow-ai-fallback' || calls.length===2 && calls[1].messages[0].content.startsWith('Qualified observation'),
-          shownLine: scenario==='chooser-picks-deadline' ? shown==='“Reset Claude” waits quietly for tonight, due at 10 PM.'
-            : scenario==='chooser-picks-focus' ? shown==='“Charge curtain sliders” already holds some of your recorded focus.'
+          directWriter: calls.length===1 && facts.startsWith('Morning check-in.') && !facts.includes('single key observation'),
+          bothInContext: facts.includes('Reset Claude before ') && facts.includes('Charge curtain sliders" (1 focus session)'),
+          shownLine: scenario==='direct-deadline' ? shown==='“Reset Claude” has a 10 PM deadline tonight.'
+            : scenario==='direct-focus' ? shown==='“Charge curtain sliders” already holds some of your recorded focus.'
             : shown==='“Reset Claude” is due tonight at 10 PM.',
         };
       }, scenario);
-      await expectAll('gather, choose, write: '+scenario, { ...result, noErrors: errors.length === 0 });
+      await expectAll('direct morning with a deadline: '+scenario, { ...result, noErrors: errors.length === 0 });
       await page.close();
     }
-    ok('morning nudge: deadline and focus weighed in one chooser request, the pick written by its writer; a slow AI shows the deadline');
+    ok('morning nudge: deadline and focus reach the direct writer; a slow AI shows the deadline');
 
     // 7d. Eligibility wiring in the browser. focus-vs-obligation is a 30-day
     //     aggregate; it may reach the morning only when an obligation-framed task is

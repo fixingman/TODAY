@@ -135,9 +135,9 @@ async function state(page) {
       feedback:!!document.querySelector('#dayNudgeReact [data-react="landed"]') };
   });
 }
-async function resolve(page) {
-  await page.evaluate(line => window.__reply(line), LINE);
-  try { await page.waitForFunction(line => localStorage.getItem('day_nudge_ai_' + _localISO()) === line, {timeout:5000}, LINE); }
+async function resolve(page, text=LINE) {
+  await page.evaluate(line => window.__reply(line), text);
+  try { await page.waitForFunction(line => localStorage.getItem('day_nudge_ai_' + _localISO()) === line, {timeout:5000}, text); }
   catch (_) { throw Error('Feedback fixture response did not settle: '+JSON.stringify(await page.evaluate(()=>({date:_localISO(),audit:Today.use('nudge').generationAudit(),calls:__dailyRequests.length,cached:localStorage.getItem('day_nudge_ai_'+_localISO())})))); }
 }
 async function press(page, mobile, selector) {
@@ -287,7 +287,7 @@ try {
       const request = () => page.evaluate(() => __dailyRequests[0].body.messages[0].content);
       let sent = await request();
       assert.ok(sent.includes('Recent morning lines the person marked "landed":\n- '+LINE), 'next morning automatically labels the saved positive');
-      assert.ok(sent.includes('do not repeat their angle') && !sent.includes('A missed reading does not reject its task'), 'existing writing instruction stays fixed');
+      assert.ok(sent.includes('Use recent feedback to vary the angle') && !sent.includes('A missed reading does not reject its task'), 'recent misses guide wording rather than excluding a topic');
       await resolve(page);
       // A newer revision from another device is adopted through the real merge path.
       await page.evaluate(() => {
@@ -296,13 +296,14 @@ try {
           memory:{spokenLines:[{...previous,reaction:'missed',reactedAt:new Date(Date.now()+1000).toISOString()}]}});
       });
       assert.equal(await page.evaluate(() => __dailyRequests.length), 1, 'synced revision does not regenerate an accepted line');
-      await page.evaluate(() => __advance(86400000));
+      const alternate = 'Choosing the narrow shelf still leaves you room to sort the smaller items.';
+      await page.evaluate(line => {sessionStorage.setItem('feedback_fixture_reply',line);__advance(86400000);},alternate);
       await page.reload({waitUntil:'load'});
       await page.waitForFunction(() => _appReady && __initialSyncSettled && __dailyRequests.length === 1);
       sent = await request();
       assert.ok(sent.includes('Recent morning lines the person marked "not really":\n- '+LINE), 'a synced revision steers the next generation');
       assert.ok(!sent.includes('Recent morning lines the person marked "landed":'), 'the former positive is not retained as a positive');
-      await resolve(page);
+      await resolve(page,alternate);
       await page.evaluate(() => {
         const previous=appMemory.spokenLines.find(r=>r.surface==='morning nudge'&&r.date==='2026-10-18');
         const cleared={...previous,reactedAt:new Date(Date.now()+1000).toISOString()};delete cleared.reaction;
@@ -314,7 +315,7 @@ try {
       await page.waitForFunction(() => _appReady && __initialSyncSettled && __dailyRequests.length === 1);
       sent = await request();
       assert.ok(!sent.includes('Recent morning lines the person marked'), 'a newer cleared vote disappears from both labelled groups');
-      await resolve(page);
+      await resolve(page,alternate);
       assert.deepEqual(errors,[]);
       console.log(`  ✓ ${mobile?'mobile':'desktop'} automatic feedback cycle: vote, next day, synced revision and clear; accepted lines retained`);
     } finally { await context.close(); }

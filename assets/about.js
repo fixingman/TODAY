@@ -429,6 +429,12 @@
           _debugSundayAudit(_today);
 
           _nudgeBlockShow(_sundayBlock, _nudgeStagger++ * 60);
+          const totals = _week.reduce(([done, focus], day) => [done + (day.tasks || 0), focus + (day.focus || 0)], [0, 0]);
+          const activity = [totals[0] && totals[0] + ' done', totals[1] && _formatFocusTime(totals[1]) + ' focused'].filter(Boolean).join(' · ');
+          const showWeek = () => {
+            _sundayBlock.innerHTML = '<div class="week-label">' + _weekLabel + '</div><div class="week-summary">' +
+              esc(activity || 'No activity recorded this week.') + '</div>';
+          };
           const _weekPolicyKey = 'week_policy_' + _today;
           let _cached = localStorage.getItem(_cacheKey);
           const _weekPolicyCurrent = localStorage.getItem(_weekPolicyKey) === WEEK_REFLECTION_POLICY;
@@ -449,16 +455,13 @@
               _summaryHTML(_cached, _weekSurface);
           } else if (!_weekInsight) {
             _setSundayAuditGeneration('blocked-no-insight');
-
-            _sundayBlock.style.display = 'none';
+            showWeek();
           } else if (!Today.use('connections')._aiGetKey() || !navigator.onLine) {
             _setSundayAuditGeneration(Today.use('connections')._aiGetKey()
               ? 'blocked-offline' : 'blocked-no-ai-key', { kind: _weekInsight.kind });
-            _sundayBlock.style.display = 'none';
+            showWeek();
           } else {
-            _sundayBlock.innerHTML =
-              '<div class="week-label">' + _weekLabel + '</div>' +
-              '<div class="week-summary loading">reflecting…</div>';
+            showWeek();
             localStorage.setItem(_weekPolicyKey, WEEK_REFLECTION_POLICY);
             _pruneLS('week_policy_', _weekPolicyKey);
             const clear = appMemory.clearedAt, source = _sundaySourceKey();
@@ -475,8 +478,6 @@
                     const react = _reactionHTML(_weekSurface,text);
                     if (react) { el.classList.add('reactable'); el.insertAdjacentHTML('afterend', react); }
                   }
-                } else {
-                  if (!_aiSurfaceGet('week_reflection')) _sundayBlock.style.display = 'none';
                 }
               });
             }

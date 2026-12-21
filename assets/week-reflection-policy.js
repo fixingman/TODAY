@@ -288,12 +288,13 @@
   // Reconstruct prior signals from retained outcomes; a new surface needs a week plus material evidence.
   function _observationMateriallyChanged(candidate, outcomes, priorISO) {
     if (!candidate || !candidate.kind || !candidate.signal || !Array.isArray(outcomes)) return false;
-    const prior = _buildOutcomeCandidates(outcomes, priorISO)
-      .find(row => row.kind === candidate.kind);
+    const prior = candidate.kind === 'week-shape' ? _buildWeekShapeFallback(outcomes, priorISO)
+      : _buildOutcomeCandidates(outcomes, priorISO).find(row => row.kind === candidate.kind);
     if (!prior || !prior.signal) return false;
     const before = prior.signal;
     const now = candidate.signal;
     switch (candidate.kind) {
+      case 'week-shape': return now.shape !== before.shape;
       case 'focus-vs-obligation':
         return now.chosenFocus >= before.chosenFocus + 3;
       case 'obligation-completion':
@@ -328,16 +329,17 @@
 
     const spoken = Array.isArray(k.spokenLines) ? k.spokenLines : [];
 
-    // 12e — the person's own verdicts. kindVerdicts (v2.87.0) is the permanent
-    // record: a retired kind stays out until "bring back" in the Memory panel. The
-    // reactions on the 30-day spokenLines are read too, so the gate works without
-    // the slot. One `missed` extends outcome-kind cooldowns; two retire a kind. `landed`
-    // never blocks: recognition is not a reason to repeat.
-    const verdict = k.kindVerdicts && k.kindVerdicts[candidate.kind];
-    if (verdict && verdict.retired) return 'retired by you on ' + verdict.retired;
-    const misses = Math.max(
-      verdict ? (Number(verdict.missed) || 0) : 0,
-      spoken.filter(l => l && l.kind === candidate.kind && l.reaction === 'missed').length);
+    const verdict = k.kindVerdicts?.[candidate.kind];
+    const learns = ['nudge','sunday'].includes(_surfaceGroup(k.surface));
+    const recent = date => { const age = _daysBetweenISO(date,today); return age >= 0 && age < 28; };
+    const missed = spoken.filter(l => l?.kind===candidate.kind && l.reaction==='missed'
+      && (!learns || recent(String(l.reactedAt || l.date).slice(0,10))));
+    const disputed = learns && missed.filter(l=>l.reactionReason==='not_true').sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if (disputed && !_observationMateriallyChanged(candidate,k.outcomes,disputed.date)) return 'needs fresh supporting evidence';
+    if (verdict?.retired && (!learns || recent(verdict.retired) && !missed.some(l=>l.reactionReason)))
+      return 'retired by you on ' + verdict.retired;
+    const misses = learns ? missed.filter(l=>!l.reactionReason).length
+      : Math.max(Number(verdict?.missed)||0,missed.length);
     if (misses >= 2) return 'marked as not landing twice';
 
     const baseCooldown = Object.prototype.hasOwnProperty.call(_KIND_COOLDOWN_DAYS, candidate.kind)
@@ -376,12 +378,7 @@
     return null;
   }
 
-  // ── 12c: per-surface eligibility ─────────────────────────────────────────
-  // Spec item 4, skipped in Phase 3 — and the direct cause of the first pool line
-  // reading like a month insight at 8am. The morning nudge frames a day, so it may
-  // only carry kinds that can point at something on the list right now. Sunday
-  // frames a week and may carry any outcome kind. A kind eligible on both is still
-  // said once: cooldowns are cross-surface.
+  // The morning needs a present-day hook. Sunday reflects on the week.
   const _SURFACE_KINDS = {
     nudge:  new Set(['letgo-return', 'soon-pullback', 'focus-vs-obligation', 'habit-return']),
     sunday: null, // null = every kind
@@ -407,9 +404,17 @@
 
   // Same-surface cooldowns are strict. Cross-surface cooldowns reopen only after a
   // week plus material new evidence; a different container is not itself novelty.
+  function _readingFit(candidate,k) {
+    const votes = (k?.spokenLines || []).filter(l => l?.kind===candidate.kind && l.reaction
+      && _surfaceGroup(l.surface)===_surfaceGroup(k.surface)
+      && l.date<k.todayISO && _daysBetweenISO(l.date,k.todayISO)<=28);
+    const latest = votes.sort((a,b)=>b.date.localeCompare(a.date))[0];
+    return (candidate.score || 0)+(latest?.reaction==='landed' ? 3 : latest?.reactionReason ? -3 : 0);
+  }
   function _observationNoveltyGate(candidates, knowledge) {
     if (!Array.isArray(candidates)) return [];
-    return candidates.filter(c => _observationGateExplain(c, knowledge) === null);
+    return candidates.filter(c => _observationGateExplain(c, knowledge) === null)
+      .sort((a,b)=>_readingFit(b,knowledge)-_readingFit(a,knowledge));
   }
 
   // A habit checked again yesterday after 2+ missed days. The return, not the gap, is
@@ -575,7 +580,7 @@
           selected:false, reopenedByMaterialChange:false });
       }
     }
-    const selected = candidateRows.find(row => row.survivesGate);
+    const selected = candidateRows.filter(row => row.survivesGate).sort((a,b)=>_readingFit(b,k)-_readingFit(a,k))[0];
     if (selected) selected.selected = true;
     const recentSpoken = _outcomesWithin(k.spokenLines, 45, date).map(line => ({
       date: line.date,
