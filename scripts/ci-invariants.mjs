@@ -37,8 +37,9 @@ const named = [...new Set(paths)].filter(path => /\.(?:md|js|cjs|mjs|html|css|js
 if (named.length) throw new Error('Personal name in public files (write "the owner"):\n  ' + named.join('\n  '));
 // The bug status key stays plain; how a bug was checked belongs in its own record.
 const statusKey = readFileSync(join(root,'memory/Bugs.md'),'utf8');
-for (const row of ['| ✅ Verified | Fixed and checked |', '| ⏳ Verify | Fix shipped, not checked yet |'])
-  if (!statusKey.includes(row)) throw new Error('memory/Bugs.md status key changed: expected "' + row + '"');
+if (!statusKey.includes('| ✅ Verified | Fixed and checked |')) throw new Error('memory/Bugs.md status key changed: expected "| ✅ Verified | Fixed and checked |"');
+// A fix ships verified by its regression test; there is no "waiting to be checked" state.
+if (statusKey.includes('⏳')) throw new Error('memory/Bugs.md: the ⏳ Verify status was retired on 2026-12-21; a shipped fix is ✅ Verified by its test');
 run(process.execPath,['scripts/performance-test.mjs','--payload-only']);
 run('bash',['memory/validate-files.sh']);
 run('git',['diff','--check']); run('git',['diff','--cached','--check']);

@@ -115,7 +115,7 @@ async function runMorning(browser, origin, morning, voice, candidate) {
   // Same time zone as the fictional clock, so due times and the morning hour read true.
   await page.emulateTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   await installFixtureClock(page, clock);
-  const requests = [], pageErrors = [];
+  const requests = [], evidence = [], pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e.message).slice(0, 160)));
   await page.setBypassServiceWorker(true);
   await page.emulateMediaFeatures([{ name:'prefers-reduced-motion', value:'reduce' }]);
@@ -127,6 +127,7 @@ async function runMorning(browser, origin, morning, voice, candidate) {
     let body;
     try { body = JSON.parse(await request.fetchPostData() || '{}'); } catch { return request.abort().catch(() => {}); }
     if (body.surface !== 'daily-nudge') return request.abort().catch(() => {});
+    if (typeof body.messages?.[0]?.content === 'string') evidence.push(body.messages[0].content);
     requests.push(body.messages?.[0]?.content?.startsWith('Morning check-in.') ? 'choose/read'
       : body.messages?.[0]?.content?.startsWith('Qualified observation') ? 'observation writer'
       : body.messages?.[0]?.content?.startsWith('Evidence:') ? 'pool writer' : 'other');
@@ -193,7 +194,7 @@ async function runMorning(browser, origin, morning, voice, candidate) {
       events: events.map(e => e.path + ' ' + e.status),
     };
   });
-  return { ...out, requests, pageErrors };
+  return { ...out, requests, evidence, pageErrors };
   } finally {
     pending.abort();
     await context.close().catch(() => {});
@@ -332,11 +333,13 @@ async function replay(morning, index) {
     // Limit calls within each worker as well as limiting simultaneous mornings.
     for (const row of rows) for (const res of [row.current, row.new]) {
       if (interrupted) return;
+      // Private model input is used for judging only and never written to the report.
+      const sent = res.evidence || []; delete res.evidence;
       if (!res.ai) continue;
       res.words = words(res.line);
       if (MOCK) continue;
       const replayed = { ...morning, source:'replay', coverage:null, screen:{ ...morning.screen, plainLine:res.plainLine } };
-      [res.restates, res.truth] = (await Promise.all([judgeRestates(replayed, res.line), judgeTrue(replayed, res.line)])).map(v => v.verdict);
+      [res.restates, res.truth] = (await Promise.all([judgeRestates(replayed, res.line), judgeTrue(replayed, res.line, sent)])).map(v => v.verdict);
     }
     if (!MOCK) for (const build of ['current', 'new']) for (let sample = 0; sample < SAMPLES; sample++) {
       if (interrupted) return;

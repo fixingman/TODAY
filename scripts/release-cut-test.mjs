@@ -11,13 +11,13 @@ const index = (entries = [["3.10.3", "Newest."], ["3.10.2", "Middle."], ["3.10.1
   `<script>\nconst DEV_HOURS     = '501h';\nconst CHANGELOG = {\n${entries.map(([k, v]) => `  "${k}": "${v}",`).join('\n')}\n};\n</script>\n`;
 const sw = v => `// header\nconst CACHE_VERSION  = 'today-v${v}';\nconst files = ['/'];\n`;
 const changelog = '# TODAY — Changelog\n\n> intro\n\n## Older release (app v3.10.3)\n\nOld body.\n';
-const bugs = '# Bugs\n\n| # | Status | Description | Reference |\n|---|---|---|---|\n| 166 | ⏳ Verify | Old. | v3.10.2 |\n\n---\n\n## BUG-166 — Old\n\nOld detail.\n';
+const bugs = '# Bugs\n\n| # | Status | Description | Reference |\n|---|---|---|---|\n| 166 | ✅ Verified | Old. | v3.10.2 |\n\n---\n\n## BUG-166 — Old\n\nOld detail.\n';
 const note = (file, head, body = 'Detail.') => parseNote(file, `---\n${head}\n---\n${body}\n`);
 
 // ── Parsing ──────────────────────────────────────────────────────────────────
 const fix = note('timer-fix.md', 'bump: patch\ntitle: Habit focus timer survives (BUG-{timer})\nabout: The focus timer no longer disappears.', 'Root cause: BUG-{timer}.');
 assert.equal(fix.kind, 'change'); assert.equal(fix.slug, 'timer-fix');
-const bug = note('timer.md', 'bug: Habit focus loses its timer\nstatus: ⏳ Verify\nsummary: The timer disappears on re-render.');
+const bug = note('timer.md', 'bug: Habit focus loses its timer\nstatus: ✅ Verified\nsummary: The timer disappears on re-render.');
 assert.equal(bug.kind, 'bug');
 for (const [file, head] of [
   ['Bad_Name.md', 'bump: patch\ntitle: t\nabout: a'],
@@ -55,7 +55,7 @@ console.log('  ✓ versions follow the Rules table; bug numbers continue after t
   new Function(out.index.match(/<script>([\s\S]*)<\/script>/)[1]);
   assert.match(out.sw, /const CACHE_VERSION {2}= 'today-v3\.11\.0';/);
   assert.match(out.changelog, /> intro\n\n## Daily tasks \(app v3\.11\.0\)\n\nDetail\.\n\n## Habit focus timer survives \(BUG-167\) \(app v3\.11\.0\)\n\nRoot cause: BUG-167\.\n\n## Older release/);
-  assert.match(out.bugs, /\|---\|---\|---\|---\|\n\| 167 \| ⏳ Verify \| The timer disappears on re-render\. \| v3\.11\.0 \|\n\| 166 /);
+  assert.match(out.bugs, /\|---\|---\|---\|---\|\n\| 167 \| ✅ Verified \| The timer disappears on re-render\. \| v3\.11\.0 \|\n\| 166 /);
   assert.match(out.bugs, /\n## BUG-167 — Habit focus loses its timer\n\nDetail\.\n\n---\n\n## BUG-166 — Old/);
 }
 {
@@ -68,8 +68,8 @@ console.log('  ✓ versions follow the Rules table; bug numbers continue after t
   const rejected = note('no-fix.md', 'bug: Not fixing\nstatus: 🚫 Rejected\nsummary: Decided against.');
   assert.match(cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [docs, rejected], maxBug: 166 }).bugs, /\| 167 \| 🚫 Rejected \| Decided against\. \| — \|/);
   // A fix in an engineering cut still records which release carried it.
-  const ciFix = note('ci-fix.md', 'bug: CI combiner\nstatus: ⏳ Verify\nsummary: Combiner misses flat downloads.');
-  assert.match(cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [docs, ciFix], maxBug: 166 }).bugs, /\| 167 \| ⏳ Verify \| Combiner misses flat downloads\. \| v3\.10\.3 \(engineering\) \|/);
+  const ciFix = note('ci-fix.md', 'bug: CI combiner\nstatus: ✅ Verified\nsummary: Combiner misses flat downloads.');
+  assert.match(cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [docs, ciFix], maxBug: 166 }).bugs, /\| 167 \| ✅ Verified \| Combiner misses flat downloads\. \| v3\.10\.3 \(engineering\) \|/);
 }
 assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [], maxBug: 1 }), /Nothing to release/);
 assert.throws(() => cut({ index: index(), sw: sw('3.10.3'), changelog, bugs, notes: [bug], maxBug: 1 }), /change note/);
@@ -104,9 +104,9 @@ try {
   const logs = [], quiet = { log: m => logs.push(m) };
   const a = session('a'), b = session('b');
   work(a, 'poem', 'bump: patch\ntitle: Poem fix\nabout: The poem stays.', { 'poem.js': 'a' });
-  work(a, 'poem-bug', 'bug: Poem shows the wrong day\nstatus: ⏳ Verify\nsummary: Wrong poem.');
+  work(a, 'poem-bug', 'bug: Poem shows the wrong day\nstatus: ✅ Verified\nsummary: Wrong poem.');
   work(b, 'keyboard', 'bump: patch\ntitle: Keyboard fix\nabout: The input follows the keyboard.', { 'keyboard.js': 'b' });
-  work(b, 'keyboard-bug', 'bug: Input hides behind the keyboard\nstatus: ⏳ Verify\nsummary: Hidden input.');
+  work(b, 'keyboard-bug', 'bug: Input hides behind the keyboard\nstatus: ✅ Verified\nsummary: Hidden input.');
 
   // Both cut against the same dev and claim the same number and version.
   assert.equal(main(['--dry-run'], a, quiet), 0); assert.match(logs.at(-1), /Would release v3\.10\.4/);
@@ -123,7 +123,7 @@ try {
   const read = p => readFileSync(join(final, p), 'utf8');
   assert.deepEqual(read('index.html').match(/^ {2}"[\d.]+"/gm), ['  "3.10.5"', '  "3.10.4"', '  "3.10.3"']);
   assert.match(read('sw.js'), /today-v3\.10\.5/);
-  assert.match(read('memory/Bugs.md'), /\| 168 \| ⏳ Verify \| Hidden input\. \| v3\.10\.5 \|\n\| 167 \| ⏳ Verify \| Wrong poem\. \| v3\.10\.4 \|/);
+  assert.match(read('memory/Bugs.md'), /\| 168 \| ✅ Verified \| Hidden input\. \| v3\.10\.5 \|\n\| 167 \| ✅ Verified \| Wrong poem\. \| v3\.10\.4 \|/);
   assert.match(read('memory/Changelog.md'), /## Keyboard fix \(app v3\.10\.5\)[\s\S]*## Poem fix \(app v3\.10\.4\)/);
   assert.ok(existsSync(join(final, 'poem.js')) && existsSync(join(final, 'keyboard.js')), 'both sessions\' work arrives');
   assert.deepEqual(execFileSync('ls', [join(final, NOTES)], { encoding: 'utf8' }).trim().split('\n'), ['README.md'], 'notes are consumed');
@@ -155,9 +155,9 @@ try {
   // --check: reads notes only; the two problems a cut would hit late are reported now.
   {
     const chk = session('chk'); const before = run(chk, 'rev-parse', 'HEAD');
-    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ⏳ Verify\nsummary: s\n---\n');
+    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ✅ Verified\nsummary: s\n---\n');
     assert.throws(() => main(['--check'], chk, quiet), /add the detail below the front matter/);
-    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ⏳ Verify\nsummary: s\n---\nDetail.\n');
+    writeFileSync(join(chk, `${NOTES}/lone-bug.md`), '---\nbug: Lone\nstatus: ✅ Verified\nsummary: s\n---\nDetail.\n');
     assert.throws(() => main(['--check'], chk, quiet), /Bug notes need a change note/);
     writeFileSync(join(chk, `${NOTES}/lone-fix.md`), '---\nbump: patch\ntitle: Fix (BUG-{lone-bugg})\nabout: Fixed.\n---\nShips it.\n');
     assert.throws(() => main(['--check'], chk, quiet), /BUG-\{lone-bugg\} names no bug note/);

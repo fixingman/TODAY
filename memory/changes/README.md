@@ -24,7 +24,7 @@ A new bug, `memory/changes/<slug>.md`, gets the next free number at cut time:
 ```
 ---
 bug: Habit focus loses its timer on re-render
-status: ⏳ Verify      # ⏳ Verify | 🔧 Local | 🚫 Rejected | 🔍 Open
+status: ✅ Verified    # ✅ Verified (fix ships with a passing regression test) | 🔧 Local | 🚫 Rejected | 🔍 Open
 summary: One line for the status table.
 ---
 Report, root cause, fix and how it was verified.

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const NOTES = 'memory/changes';
 const BUMPS = ['none', 'patch', 'minor', 'major'];
-const STATUSES = ['⏳ Verify', '🔧 Local', '🚫 Rejected', '🔍 Open'];
+const STATUSES = ['✅ Verified', '🔧 Local', '🚫 Rejected', '🔍 Open'];
 const FIELDS = { change: ['bump', 'title', 'about'], bug: ['bug', 'status', 'summary'] };
 export const HELP = `Usage: npm run release:cut --prefix scripts [-- --dry-run] [--full | --check]
 
@@ -134,7 +134,7 @@ export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
   if (newBugs.length) {
     const ordered = [...newBugs].sort((a, b) => assigned[b.slug] - assigned[a.slug]);
     // A fix shipped in an engineering cut still names its release; only rejected/open bugs have none.
-    const reference = n => !['⏳ Verify', '🔧 Local'].includes(n.status) ? '—' : appChanged ? `v${version}` : `v${current} (engineering)`;
+    const reference = n => !['✅ Verified', '🔧 Local'].includes(n.status) ? '—' : appChanged ? `v${version}` : `v${current} (engineering)`;
     const rows = ordered.map(n => `| ${assigned[n.slug]} | ${n.status} | ${fill(n.summary)} | ${reference(n)} |\n`).join('');
     const divider = '|---|---|---|---|\n', at = bugs.indexOf(divider);
     if (at < 0) fail('memory/Bugs.md: status table not found');
