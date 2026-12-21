@@ -6,6 +6,7 @@
 
 import { createServer }    from 'node:http';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath }   from 'node:url';
@@ -130,12 +131,8 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
   );
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
   // Wait for app boot.
-  await page.waitForFunction(
-    () => !document.body.hasAttribute('data-booting') &&
-          performance.getEntriesByName('today:interactive').length > 0 &&
-          typeof Today?.use('habits')._saveHabits === 'function',
-    { timeout: 15000 },
-  );
+  await waitForAppReady(page, { timeout: 15000, label: 'Habit tasks fixture',
+    ready: () => typeof Today.use('habits')._saveHabits === 'function' });
   // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
   await page.waitForFunction(() => Today.use('styles').ready('habits'), { timeout: 15000 });
   // Silence side-effects.
@@ -153,7 +150,7 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
   });
   // If there is a habit_tasks config, wait for lazy modules.
   if (htSeed) {
-    await page.waitForFunction(() => Today.has('habit-tasks'), { timeout: 8000 });
+    await waitForAppReady(page, { timeout: 8000, label: 'Habit tasks module', ready: () => Today.has('habit-tasks') });
   }
   return { page, errors };
 }
@@ -526,7 +523,8 @@ try {
       loadStored: await page.evaluate(key => ['light', 'normal', 'heavy'].includes(Today.use('habit-tasks').read().occurrences[key]?.load), TASK_ID.replace('habit_task_', '')),
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read one chapter before dinner', { timeout: 5000 }, TASK_ID);
+    await waitForAppReady(page, { timeout: 5000, label: 'Habit tasks reload',
+      ready: id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read one chapter before dinner', args: [TASK_ID] });
     await page.evaluate(async () => {
       window.__fixtureTimeShift = 8 * 60 * 60 * 1000;
       await Today.use('habit-tasks').reconcile();
@@ -648,7 +646,8 @@ try {
     await page.waitForFunction(id => manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 8000 }, TASK_ID);
     if (calls !== 3) await fail('a timeout should retry before publishing the fallback', { calls });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', { timeout: 5000 }, TASK_ID);
+    await waitForAppReady(page, { timeout: 5000, label: 'Habit tasks reload',
+      ready: id => Today.has('habit-tasks') && manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes', args: [TASK_ID] });
     await page.waitForNetworkIdle({ idleTime: 100, timeout: 5000 });
     await expectAll('a timed-out fallback stays after reload', await page.evaluate(id => ({
       fallback: manualTasks.find(t => t.id === id)?.text === 'Read for 20 minutes',

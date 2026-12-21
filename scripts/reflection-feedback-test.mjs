@@ -1,6 +1,7 @@
 // Fictional browser stores only; no account, provider or real reflection access.
 import assert from 'node:assert/strict';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { dirname, join, extname } from 'node:path';
@@ -42,7 +43,7 @@ async function page(){
   },stamp);
   stage='navigate';await page.goto(url,{waitUntil:'domcontentloaded'});
   stage='wait for components';
-  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&performance.getEntriesByName('today:interactive').length>0&&typeof Today?.use('reflections').reflectionReflect==='function');
+  await waitForAppReady(page,{timeout:30000,label:'Reflection feedback fixture',ready:()=>typeof Today.use('reflections').reflectionReflect==='function'});
   await page.evaluate(()=>{
     appMemory.taskOutcomes=JSON.parse(localStorage.getItem('fixture-outcomes'));
     window.dropboxAutoSave=()=>{};window.dropboxBackup=()=>{};

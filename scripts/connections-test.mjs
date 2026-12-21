@@ -16,7 +16,7 @@ import { createServer } from 'node:http';
 import { chromePath } from './test-browser.mjs';
 import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { waitForFonts } from './browser-fixture.mjs';
+import { waitForFonts, waitForAppReady } from './browser-fixture.mjs';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -83,12 +83,10 @@ async function openPage(extraSeed) {
     { extra: extraSeed || null }
   );
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForFunction(
-    () => !document.body.hasAttribute('data-booting') && performance.getEntriesByName('today:interactive').length > 0 && typeof Today?.use('connections').renderConnections === 'function' &&
-          typeof Today?.use('connections').saveAIKey === 'function' &&
-          !!$.configPanel,
-    { timeout: 15000 }
-  );
+  await waitForAppReady(page, { timeout: 15000, label: 'Connections fixture',
+    ready: () => typeof Today.use('connections').renderConnections === 'function' &&
+          typeof Today.use('connections').saveAIKey === 'function' &&
+          !!$.configPanel });
   // The panel opens once connections.css is in, as it is shortly after start (idle warm-up).
   await page.waitForFunction(() => Today.use('styles').ready('connections'), { timeout: 15000 });
   await page.evaluate(() => {

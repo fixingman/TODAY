@@ -9,7 +9,7 @@ import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { prepareSecurityHeaders } from '../netlify/prepare-security-headers.mjs';
-import { installFixtureClock, waitForFonts, openSidebar } from './browser-fixture.mjs';
+import { installFixtureClock, waitForFonts, openSidebar, waitForAppReady } from './browser-fixture.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const config=await readFile(join(root,'netlify.toml'),'utf8');
 // Run the actual hosting skip command against a real fictional Git history.
@@ -77,7 +77,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1200,height:900});await installFixtureClock(page,new Date(2026,10,15,12).getTime());
   await page.evaluateOnNewDocument(()=>{localStorage.setItem('splash_shown_at',String(Date.now()));window.__violations=[];document.addEventListener('securitypolicyviolation',e=>__violations.push({directive:e.effectiveDirective,blocked:e.blockedURI}));});
   await page.goto(origin,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&performance.getEntriesByName('today:interactive').length,{timeout:15000,polling:50});await waitForFonts(page);
+  await waitForAppReady(page,{timeout:15000,label:'Netlify policy fixture'});await waitForFonts(page);
   if(!restricted){await page.waitForSelector('#nl-badge-frame');assert.equal(hudRequests,1);assert.equal(await page.evaluate(()=>__hudRan),true);}
   else{
    await page.waitForFunction(()=>__violations.some(v=>v.directive==='script-src-elem'&&v.blocked.includes('/.netlify/scripts/hud')),{timeout:5000,polling:50});
@@ -91,7 +91,7 @@ try{
    // The completed install has cached every public shell dependency before offline use.
    await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;if(r.installing)await new Promise(resolve=>r.installing.addEventListener('statechange',function(){if(this.state==='activated')resolve();}));});
    await page.setOfflineMode(true);await page.reload({waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&performance.getEntriesByName('today:interactive').length,{timeout:15000,polling:50});
+   await waitForAppReady(page,{timeout:15000,label:'Netlify policy reload'});
    assert.equal(await page.evaluate(()=>!!window.__hudRan||!!document.getElementById('nl-badge-frame')),false);
    assert.equal(await page.$eval('#errorIndicator',n=>n.dataset.count),'0');assert.deepEqual(errors,[]);
   }

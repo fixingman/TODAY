@@ -1,4 +1,4 @@
-import { waitForFonts } from './browser-fixture.mjs';
+import { waitForFonts, waitForAppReady } from './browser-fixture.mjs';
 import { chromePath } from './test-browser.mjs';
 // TODAY — visual regression test
 // Takes repeat screenshots of 6 canonical UI states and diffs against stored PNG baselines.
@@ -98,14 +98,13 @@ const browser = await puppeteer.launch({
 await mkdir(BASELINES, { recursive: true });
 
 async function waitForApp(page) {
-  await page.waitForFunction(
-    () => {
+  await waitForAppReady(page, { timeout: 15000, label: 'Visual fixture',
+    ready: () => {
       const bar = document.getElementById('addTaskBar');
       return bar && getComputedStyle(bar).opacity === '1'
              && getComputedStyle(bar).display !== 'none';
     },
-    { timeout: 15000 },
-  ).catch(() => { throw new Error('app never became ready (add bar never appeared)'); });
+  }).catch(error => { throw new Error('app never became ready (add bar never appeared)', { cause: error }); });
   await waitForFonts(page);
   // Flush any pending microtasks / rAFs (animations already disabled via reduced-motion)
   await new Promise(r => setTimeout(r, 120));

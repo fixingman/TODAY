@@ -1,6 +1,7 @@
 // Gmail search → judge → grounding, ownership fences and focus/phone card regression tests.
 import { createServer } from 'node:http';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,7 +54,7 @@ try {
     localStorage.setItem('today_ai_key_claude', 'claude-test-key');
   });
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof window.Today?.use('gmail')?.contentQuery === 'function');
+  await waitForAppReady(page, { timeout: 30000, label: 'Gmail fixture', ready: () => typeof Today.use('gmail').contentQuery === 'function' });
   assert(await page.evaluate(() => matchMedia('(hover: hover)').matches),
     'test browser exposes the desktop hover input required by focus mode');
   await page.evaluate(async () => {
@@ -759,7 +760,7 @@ try {
 
   const peer=await browser.newPage();
   await peer.goto(URL_BASE,{waitUntil:'domcontentloaded'});
-  await peer.waitForFunction(()=>window.Today?.use('gmail'));
+  await waitForAppReady(peer,{timeout:30000,label:'Gmail peer fixture',ready:()=>!!Today.use('gmail')});
   await peer.evaluate(()=>{window.__sawMailCache=false;window.addEventListener('storage',event=>{if(event.key==='gmail_enrichment_mail_peer')window.__sawMailCache=true;});});
   await page.evaluate(async()=>{
     __mailOwner('mail_peer','Reply about contract');
@@ -820,7 +821,7 @@ try {
         };
       },{mailExpected});
       await capture.goto(URL_BASE,{waitUntil:'domcontentloaded'});
-      await capture.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&typeof window.addManual==='function');
+      await waitForAppReady(capture,{timeout:30000,label:'Gmail capture fixture',ready:()=>typeof window.addManual==='function'});
       await capture.evaluate(()=>{dropboxAutoSave=()=>{};});
       await capture.type('#newTask',taskText);await capture.keyboard.press('Enter');
       await capture.waitForSelector('.agent-indicator',{timeout:5000});

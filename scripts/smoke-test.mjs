@@ -1,5 +1,6 @@
 import { readFileSync as _rfs095 } from 'node:fs';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 // TODAY — smoke test
 // Answers one question before every push: does the app basically work?
 // Boots the app in headless Chrome, waits out the splash, adds a task,
@@ -437,7 +438,7 @@ try {
   // 3rd-party net noise) — but it's correct HERE: classic-script modules, no hydration, no
   // external scripts, and we listen to `pageerror` (uncaught exceptions) not `console`,
   // so favicon/404/missing-Netlify-function noise can't trip it. The real white-screen
-  // net is the `waitForFunction` add-bar wait below — a fatal init error leaves the page
+  // net is the `waitForAppReady` add-bar wait below — a fatal init error leaves the page
   // blank and trips that timeout, which is more reliable than error-string matching.
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(e.message));
@@ -452,13 +453,12 @@ try {
   ok('page loaded');
 
   // ── 2. Splash dismisses — add bar fades in at end of init ──────────────
-  await page.waitForFunction(
-    () => {
+  await waitForAppReady(page, { timeout: 15000, label: 'Smoke fixture',
+    ready: () => {
       const bar = document.getElementById('addTaskBar');
       return bar && getComputedStyle(bar).opacity === '1' && getComputedStyle(bar).display !== 'none';
     },
-    { timeout: 15000 }
-  ).catch(() => fail('splash never dismissed / add bar never became visible'));
+  }).catch(error => fail('splash never dismissed / add bar never became visible: ' + error.message));
   ok('splash dismissed, add bar visible');
 
   // ── 3. Connections privacy reassurance — one local visit only ───────────

@@ -1,6 +1,7 @@
 // TODAY — real service-worker install, upgrade, cache, and offline navigation test.
 import assert from 'node:assert/strict';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
@@ -170,7 +171,7 @@ try {
   const beforeShell=new Map(requests);holdShell=true;
   try {
     await page.reload({waitUntil:'load',timeout:15000});
-    await page.waitForFunction(()=>performance.getEntriesByName('today:interactive').length===1);
+    await waitForAppReady(page,{timeout:30000,label:'Warm shell fixture',ready:()=>performance.getEntriesByName('today:interactive').length===1});
     assert.equal(heldShell.length,0,'a warm app load must not request the origin shell');
     assert.equal(requests.get('/'),beforeShell.get('/'),'warm HTML comes from the installed cache');
     const aliases=await page.evaluate(async current=>{

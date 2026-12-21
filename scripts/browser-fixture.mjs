@@ -49,13 +49,13 @@ export async function browserState(page) {
 
 // Startup/model readiness is not paint readiness: a hidden device tab can stop
 // animation-frame polling after the application has completed its MessageChannel yields.
-export async function waitForAppReady(page, {timeout=15000, label='App fixture', ready}={}) {
+export async function waitForAppReady(page, {timeout=15000, label='App fixture', ready, args=[]}={}) {
   const deadline=performance.now()+timeout, errors=[];
   const onError=error=>errors.push(error.message);page.on('pageerror',onError);
   try {
     await page.waitForFunction(()=>!!document.body&&!document.body.hasAttribute('data-booting')&&
       performance.getEntriesByName('today:interactive').length>0,{timeout,polling:50});
-    if(ready)await page.waitForFunction(ready,{timeout:Math.max(1,deadline-performance.now()),polling:50});
+    if(ready)await page.waitForFunction(ready,{timeout:Math.max(1,deadline-performance.now()),polling:50},...args);
   } catch(error) {
     let state;
     try {state=await page.evaluate(()=>({visibility:document.visibilityState,readyState:document.readyState,

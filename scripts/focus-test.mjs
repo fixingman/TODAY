@@ -1,4 +1,4 @@
-import { waitForFonts, installFixtureClock } from './browser-fixture.mjs';
+import { waitForFonts, installFixtureClock, waitForAppReady } from './browser-fixture.mjs';
 import { chromePath } from './test-browser.mjs';
 // TODAY — focus mode module regression test
 //
@@ -163,18 +163,14 @@ async function openPage({ hoverHover = true, extraSeed = {}, pip = false, native
   },hoverHover);
   await expectAll('JS/CSS input fixture agrees without changing declarations',input);
   if (hoverHover) {
-    await page.waitForFunction(
-      () => typeof window._focusOnCheck === 'function' &&
+    await waitForAppReady(page, { timeout: STARTUP_MS, label: 'Focus fixture',
+      ready: () => typeof window._focusOnCheck === 'function' &&
             typeof window._tryRestoreFocusSession === 'function' &&
             typeof window._focusReanchor === 'function' &&
-            !!document.getElementById('addTaskBar'),
-      { timeout: STARTUP_MS }
-    );
+            !!document.getElementById('addTaskBar') });
   } else {
-    await page.waitForFunction(
-      () => !!document.getElementById('addTaskBar'),
-      { timeout: STARTUP_MS }
-    );
+    await waitForAppReady(page, { timeout: STARTUP_MS, label: 'Focus touch fixture',
+      ready: () => !!document.getElementById('addTaskBar') });
   }
   await page.evaluate(() => {
     window.dropboxBackup          = () => {};

@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { createServer } from 'node:http';
 import { PNG } from 'pngjs';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -148,7 +149,7 @@ async function openPage(options = {}) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(URL_BASE, { waitUntil: 'load', timeout: 15000 });
-  await page.waitForFunction(() => window.__platformTest.swRegistrations.length === 1, { timeout: 3000 });
+  await waitForAppReady(page, { timeout: 3000, label: 'Platform fixture', ready: () => window.__platformTest.swRegistrations.length === 1 });
   // The panel opens once connections.css is in, as it is shortly after start (idle warm-up).
   await page.waitForFunction(() => Today.use('styles').ready('connections'), { timeout: 15000 });
   await page.evaluate(()=>Today.use('sidebar').open('about'));
@@ -219,7 +220,7 @@ async function checkDesktopAppHeader() {
       boot.observe(document,{subtree:true,attributes:true,attributeFilter:['data-booting']});
     });
     await page.reload({waitUntil:'load',timeout:15000});
-    await page.waitForFunction(()=>!document.body.hasAttribute('data-booting')&&performance.getEntriesByName('today:interactive').length>0,{timeout:15000});
+    await waitForAppReady(page,{timeout:15000,label:'Desktop PWA fixture'});
     const modes=await page.evaluate(()=>({standalone:matchMedia('(display-mode: standalone)').matches,
       wco:matchMedia('(display-mode: window-controls-overlay)').matches,browser:matchMedia('(display-mode: browser)').matches,
       hover:matchMedia('(hover: hover)').matches,fine:matchMedia('(pointer: fine)').matches}));

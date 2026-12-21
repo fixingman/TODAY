@@ -73,12 +73,23 @@ try {
       ['Dropbox',()=>typeof dropboxBackup==='function'&&typeof mergeRemoteData==='function'&&Today.use('nudge').memoryReady()],
       ['Explore',undefined],
       ['Sidebar',()=>!!Today.use('sidebar')],
+      // December 21: the remaining startup owners, each with its own suite predicate.
+      ['Focus',()=>typeof window._focusOnCheck==='function'&&typeof window._tryRestoreFocusSession==='function'&&typeof window._focusReanchor==='function'&&!!document.getElementById('addTaskBar')],
+      ['Focus wording',()=>typeof _focusOnCheck==='function'],
+      ['Habits and habit tasks',()=>typeof Today.use('habits')._saveHabits==='function'],
+      ['Platform, Netlify policy and warm shell',()=>performance.getEntriesByName('today:interactive').length===1],
+      ['Visual and smoke add bar',()=>{const bar=document.getElementById('addTaskBar');return bar&&getComputedStyle(bar).opacity==='1'&&getComputedStyle(bar).display!=='none';}],
+      ['Task enrich',()=>typeof window._agentEnrichTask==='function'&&getComputedStyle(document.getElementById('addTaskBar')).opacity==='1'],
+      ['Reflection feedback',()=>typeof Today.use('reflections').reflectionReflect==='function'],
+      ['Insights',()=>typeof window._memoryForAI==='function'&&typeof window._saveMemory==='function'&&!!document.getElementById('addTaskBar')],
+      ['Gmail',()=>typeof Today.use('gmail').contentQuery==='function'&&typeof window.addManual==='function'],
+      ['Connections',()=>typeof Today.use('connections').renderConnections==='function'&&typeof Today.use('connections').saveAIKey==='function'&&!!$.configPanel],
     ])await waitForAppReady(observing,{timeout:10000,label,ready});
     await missed;
     await assert.rejects(waitForAppReady(observing,{timeout:200,label:'Missing owner fixture',ready:()=>false}),/Missing owner fixture startup did not settle:.*"booting":false.*"interactive":true/);
     assert.equal(await observing.evaluate(()=>performance.getEntriesByName('today:interactive').length),1,'The helper cannot fabricate another startup seal');
   } finally {await observing.close();}
-  console.log('  ✓ real boot with suspended frame polling: old observer times out, all five startup prerequisites become ready; held boot and missing owner still fail within their deadlines');
+  console.log('  ✓ real boot with suspended frame polling: old observer times out, the startup prerequisites of all nineteen suites become ready; held boot and missing owner still fail within their deadlines');
 
   const old=await gatedApp();
   // Habits' styles first, so the open runs at once (as after the idle warm-up) and reaches the uncached node.

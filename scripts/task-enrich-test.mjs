@@ -1,6 +1,6 @@
 import nodeAssert from 'node:assert/strict';
 import { chromePath } from './test-browser.mjs';
-import { waitForFonts } from './browser-fixture.mjs';
+import { waitForFonts, waitForAppReady } from './browser-fixture.mjs';
 import { runProbe, validResult, parseArgs, LOOKUP } from './task-enrich-live-test.mjs';
 // Client and Netlify task-enrichment regression tests. No live provider calls.
 import { createServer } from 'node:http';
@@ -264,8 +264,8 @@ try {
     localStorage.setItem('splash_shown_at',String(Date.now()));
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof window._agentEnrichTask === 'function');
-  await page.waitForFunction(() => getComputedStyle(document.getElementById('addTaskBar')).opacity === '1');
+  await waitForAppReady(page, { timeout: 30000, label: 'Task enrich fixture',
+    ready: () => typeof window._agentEnrichTask === 'function' && getComputedStyle(document.getElementById('addTaskBar')).opacity === '1' });
 
   await page.evaluate(() => {
     window.__agentSeed = (id, text) => {

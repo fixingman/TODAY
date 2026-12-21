@@ -1,4 +1,4 @@
-import { installFixtureClock, waitForFonts } from './browser-fixture.mjs';
+import { installFixtureClock, waitForFonts, waitForAppReady } from './browser-fixture.mjs';
 import { chromePath } from './test-browser.mjs';
 // TODAY — Habits regression test
 //
@@ -93,10 +93,8 @@ async function openPage(now = FIXTURE_NOW) {
     { habit_a: [TWO_DAYS_AGO, YESTERDAY], habit_b: [] }
   );
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForFunction(
-    () => !document.body.hasAttribute('data-booting') && performance.getEntriesByName('today:interactive').length > 0 && typeof Today?.use('habits')._saveHabits === 'function',
-    { timeout: 15000 }
-  );
+  await waitForAppReady(page, { timeout: 15000, label: 'Habits fixture',
+    ready: () => typeof Today.use('habits')._saveHabits === 'function' });
   // Panels open once their stylesheets are in, as they are shortly after start (idle warm-up).
   await page.waitForFunction(() => Today.use('styles').ready('habits'), { timeout: 15000 });
   await page.evaluate(()=>Today.use('sidebar').open('habits'));

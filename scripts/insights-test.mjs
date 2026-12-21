@@ -10,6 +10,7 @@
 
 import { createServer } from 'node:http';
 import { chromePath } from './test-browser.mjs';
+import { waitForAppReady } from './browser-fixture.mjs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,12 +71,10 @@ async function openPage({ memory = null, extraSeed = {} } = {}) {
     for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
   }, { mem: memory, seed: extraSeed });
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForFunction(
-    () => typeof window._memoryForAI === 'function' &&
+  await waitForAppReady(page, { timeout: 15000, label: 'Insights fixture',
+    ready: () => typeof window._memoryForAI === 'function' &&
           typeof window._saveMemory === 'function' &&
-          !!document.getElementById('addTaskBar'),
-    { timeout: 15000 }
-  );
+          !!document.getElementById('addTaskBar') });
   await page.evaluate(() => {
     window.dropboxBackup   = () => {};
     window.dropboxAutoSave = () => {};
