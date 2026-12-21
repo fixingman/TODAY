@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning snapshots work in the everyday app, off by default, with a copy in the person's own Dropbox (app v3.26.0)
+
+The Phase 0 capture was limited to the dev site, which holds no real mornings. A per-device switch in Memory → Kept apart replaces the host and flag check. `morning-snapshot.js` copies its store to `/Morning Snapshots{env}/{device}.json` through the existing `dropbox-files` upload helper: debounced, marked pending until it succeeds, retried on reconnect or next load. Clearing snapshots or all memory empties the file. It stays out of the backup. `morning-bench-extract.mjs` reads that folder and merges devices, voted captures first. Tests: `morning-snapshot-unit-test` (off by default, upload retry, clear, races, merge).
+
 ## Retire the waiting-to-be-checked bug status; archive BUG-091, 105, 117, 145; the morning bench judges see the app's own evidence (engineering, app v3.25.0 unchanged)
 
 A shipped fix is now ✅ Verified by its regression test. `release-cut.mjs` no longer accepts the hourglass status, and `ci-invariants` rejects it in Bugs.md. BUG-091/105/117 (gmail-test) and BUG-145 (exploration-test) pass on dev v3.25.0 and move to the archive; real-use behaviour is not separately confirmed.
