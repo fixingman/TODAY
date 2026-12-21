@@ -4,18 +4,23 @@
 // yesterday, load inputs, the line's kind and the later vote) is read from app state
 // here, so the startup shell carries almost nothing. Nothing here changes what the
 // person sees, and a failure here never reaches the morning.
-// Stored on this device and available in Memory for inspection, export and clearing.
+// Off until the person turns it on in Memory, per device. Kept on this device and copied to
+// one file per device in their own Dropbox (/Morning Snapshots), apart from the backup.
 (function(root) {
 'use strict';
 
 const KEY = 'today_morning_snapshots_v1';
+const ON_KEY = 'today_morning_snapshots_on';
+const PENDING_KEY = 'today_morning_snapshots_pending';
+const DEVICE_KEY = 'today_morning_snapshots_device';
+const UPLOAD_DELAY = 4000;
 const KEEP_DAYS = 30;
 const TEXT_MAX = 300, USER_MAX = 8192, ENTRY_MAX = 24 * 1024, STORE_MAX = 400 * 1024;
 const DAY = 86400000;
 
 const clip = (value, max = TEXT_MAX) => typeof value === 'string' ? value.slice(0, max) : null;
 const size = value => new TextEncoder().encode(JSON.stringify(value)).length;
-const enabled = () => root.location?.hostname === 'dev--today-here.netlify.app' && localStorage.getItem('nudge_pipeline_v2') === '1';
+const enabled = () => localStorage.getItem(ON_KEY) === '1';
 const empty = () => ({ schema: 1, clearedAt: null, entries: [] });
 const json = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -68,12 +73,53 @@ function prune(store, day = today()) {
   return store;
 }
 function write(store) {
-  prune(withVotes(store));
+  prune(enabled() ? withVotes(store) : store);
   for (let attempt = 0; attempt < 2; attempt++) {
-    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+    const next = JSON.stringify(store);
+    if (next === localStorage.getItem(KEY)) return true;
+    try { localStorage.setItem(KEY, next); markPending(); return true; }
     catch (_) { if (store.entries.length > 1) store.entries.splice(0, Math.ceil(store.entries.length / 3)); }
   }
   return false;
+}
+
+// ── Dropbox copy: this device's whole store in one file, overwritten. A clear uploads the
+// empty store, so the file empties too. The mark outlives the page: an upload that could
+// not run (offline, not connected, app closed) goes out the next time this module loads.
+let timer = null, uploading = false;
+function markPending() {
+  try { localStorage.setItem(PENDING_KEY, String(Date.now()) + Math.random()); } catch (_) {}
+  schedule();
+}
+function schedule() {
+  if (typeof setTimeout !== 'function') return;
+  clearTimeout(timer);
+  timer = setTimeout(() => { void upload(); }, UPLOAD_DELAY);
+}
+function device() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!/^[a-z0-9]{8}$/.test(id || '')) {
+    id = Array.from({ length: 8 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+async function upload() {
+  const mark = localStorage.getItem(PENDING_KEY);
+  if (!mark || uploading || root.navigator?.onLine === false || !root.Today?.has('dropbox-files')) return false;
+  uploading = true;
+  let ok = false;
+  try {
+    const files = root.Today.use('dropbox-files'), id = device();
+    const body = JSON.stringify({ schema: 1, device: id, updatedAt: new Date().toISOString(), entries: read().entries });
+    ok = (await files.upload(`${files.snapshotsDir}/${id}.json`, body))?.ok === true;
+    if (ok && localStorage.getItem(PENDING_KEY) === mark) localStorage.removeItem(PENDING_KEY);
+  } catch (_) { ok = false; }
+  uploading = false;
+  // Something was saved while this upload ran: send that too.
+  if (ok && localStorage.getItem(PENDING_KEY)) schedule();
+  if (ok) rerender();
+  return ok;
 }
 
 function update(change, date = today()) {
@@ -168,6 +214,7 @@ function clear() {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...empty(), clearedAt: new Date().toISOString() }));
   } catch (_) { localStorage.removeItem(KEY); }
+  markPending();
 }
 function exportLocal() {
   const blob = new Blob([JSON.stringify({ schema: 1, entries: list() }, null, 2)], { type: 'application/json' });
@@ -183,19 +230,22 @@ const escape = text => String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<':
 // Memory row, inside KEPT APART.
 let clearPending = false;
 function renderMemory(container) {
-  if (!container || !enabled() || typeof document === 'undefined') return;
-  const entries = list(), count = entries.length;
+  if (!container || typeof document === 'undefined') return;
+  const on = enabled(), entries = list(), count = entries.length;
   const old = document.getElementById('snapshotMemoryBlock');
   const focused = old?.contains(document.activeElement) ? document.activeElement.dataset.todayClick : null;
+  const waiting = !!localStorage.getItem(PENDING_KEY);
   const text = count
-    ? `${count} morning${count === 1 ? '' : 's'} kept on this device`
-    : 'what each morning line had to go on lands here, to test the morning line';
+    ? `${count} morning${count === 1 ? '' : 's'} kept here${waiting ? ', not in your Dropbox yet' : ' and in your Dropbox'}`
+    : on ? 'the next morning note starts it' : 'nothing kept';
   const actions = !count ? '' : clearPending
     ? '<button type="button" class="memory-item-btn" data-today-click="snapshot.clear-confirm">yes, clear</button><button type="button" class="memory-item-btn" data-today-click="snapshot.clear-cancel">cancel</button>'
     : '<button type="button" class="memory-item-btn" data-today-click="snapshot.export">export</button><button type="button" class="memory-item-btn" data-today-click="snapshot.clear-request">clear</button>';
   const open = new Set([...old?.querySelectorAll('details[open]') || []].map(el => el.dataset.snapshotDate));
   const records = entries.slice().reverse().map(e => `<details data-snapshot-date="${e.date}"${open.has(e.date) ? ' open' : ''}><summary>${e.date}</summary><pre>${escape(JSON.stringify(e, null, 2))}</pre></details>`).join('');
-  const html = '<div class="memory-type-block" id="snapshotMemoryBlock"><div class="memory-type-header"><span class="memory-type-name">MORNING SNAPSHOTS</span></div>' +
+  const html = '<div class="memory-type-block" id="snapshotMemoryBlock"><div class="memory-type-header"><span class="memory-type-name" id="snapshotLabel">MORNING SNAPSHOTS</span>' +
+    `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="snapshotLabel" aria-describedby="snapshotHint" data-today-click="snapshot.toggle"></button></div>` +
+    '<p class="memory-landing-note" id="snapshotHint">Keeps your list and the morning note for 30 days, on this device and in your own Dropbox, to test future notes on.</p>' +
     `<div class="memory-item"><span class="memory-item-text">${text}</span>${actions}</div>${records}</div>`;
   if (old) old.outerHTML = html; else container.insertAdjacentHTML('beforeend', html);
   if (focused) {
@@ -203,8 +253,12 @@ function renderMemory(container) {
     (buttons.find(b => b.dataset.todayClick === focused) || buttons[0])?.focus({ preventScroll: true });
   }
 }
-function rerender() { const kept = document.getElementById('memoryKept'); if (kept) renderMemory(kept); }
+function rerender() { const kept = root.document?.getElementById('memoryKept'); if (kept) renderMemory(kept); }
 if (root.Today?.ui?.register) {
+  root.Today.ui.register('click', 'snapshot.toggle', () => {
+    localStorage.setItem(ON_KEY, enabled() ? '0' : '1');
+    clearPending = false; rerender();
+  });
   root.Today.ui.register('click', 'snapshot.export', exportLocal);
   root.Today.ui.register('click', 'snapshot.clear-request', () => { clearPending = true; rerender(); document.querySelector('[data-today-click="snapshot.clear-confirm"]')?.focus(); });
   root.Today.ui.register('click', 'snapshot.clear-cancel', () => { clearPending = false; rerender(); });
@@ -214,14 +268,16 @@ if (root.Today?.ui?.register) {
 // Votes can land after the capture, including a reason selected in About.
 function refresh() {
   const store = read();
-  if (enabled() && store.entries.length) write(store);
+  if (store.entries.length) write(store);
+  if (localStorage.getItem(PENDING_KEY)) schedule();
 }
 try { refresh(); } catch (_) {}
+root.addEventListener?.('online', schedule);
 root.document?.addEventListener('today:spoken-reaction-change', e => {
   if (e.detail?.surface === 'morning nudge') refresh();
 });
 
-const api = Object.freeze({ KEY, call, shown, list, clear, renderMemory });
+const api = Object.freeze({ KEY, call, shown, list, clear, upload, renderMemory });
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (root.Today) root.Today.define('morning-snapshot', api);
 })(globalThis);

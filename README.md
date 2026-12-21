@@ -31,6 +31,7 @@ Most task apps have the same bug: they remember everything, and opening them fee
 - **About digest** — the day's line, a weekly reflection on Sundays, and a "Noticed" block that surfaces what TODAY has learned (peak hour, streak proximity, recurring themes) — only when something changes, never as filler
 - **Meeting mode** — record an in-room meeting (desktop or iPhone), get action items extracted in the meeting's own language, with your items pre-selected
 - **Dreams** — tell the mic a dream, whenever it comes back to you: you get a short reading, and the dream is kept as a dated file in your own Dropbox (see [DreamBank files](#dreambank-files))
+- **Morning snapshots** — off unless you switch it on in Memory: keeps your list and the morning note for 30 days, on that device and in your own Dropbox under `/Morning Snapshots/`, to test future notes against real days
 - **Exploration and Memory** — return to a question and talk it through with relevant TODAY context. Open the living note, inspect sources and correct tentative readings in focused views; earlier notes and small experiments are optional. One living Markdown document stays in your Dropbox; [how it works](docs/exploration-integration.md)
 - The AI observes, it never coaches: "usually", never "should"
 

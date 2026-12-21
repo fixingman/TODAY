@@ -27,6 +27,8 @@
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
+/* A block switched on or off: the switch sits at the end of its header. */
+.memory-type-header:has(> .switch) { align-items: center; justify-content: space-between; }
 /* Only upright DM Mono ships, so quiet states are muted, never synthetic italic. */
 .memory-empty,
 .memory-pending {

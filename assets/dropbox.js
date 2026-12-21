@@ -2356,7 +2356,7 @@
     window.dropboxAutoSave = dropboxAutoSave;
     if (window.Today) Today.define('dropbox-files', {
       explorationPath: `/Life Exploration${_env}/living.md`, ensureToken: _dropboxEnsureToken,
-      dreamsDir: DREAMS_DIR, upload: _dbxDreamUpload, move: _dbxDreamMove,
+      dreamsDir: DREAMS_DIR, snapshotsDir: `/Morning Snapshots${_env}`, upload: _dbxDreamUpload, move: _dbxDreamMove,
       remove: _dbxDreamDelete, download: _dbxDreamDownload,
     });
 

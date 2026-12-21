@@ -157,6 +157,53 @@ async function openPage() {
 }
 
 try {
+  // Morning snapshots: off until switched on, then one file in the person's own Dropbox.
+  for (const width of [1200, 390]) {
+    const { page, errors } = await openPage();
+    await page.setViewport({ width, height: 900 });
+    await page.evaluate(() => {
+      localStorage.setItem('dropbox_token', 'test-token');
+      const send = window.fetch, sent = window.__snapshotUploads = [];
+      window.fetch = async (url, opts) => {
+        if (!String(url).startsWith('https://content.dropboxapi.com/2/files/upload')) return send(url, opts);
+        const path = JSON.parse(opts.headers['Dropbox-API-Arg']).path;
+        if (path.startsWith('/Morning Snapshots')) sent.push({ path, body: JSON.parse(opts.body) });
+        return new Response('{}', { status: 200 });
+      };
+      Today.use('memory').toggle();
+    });
+    const toggle = '#snapshotMemoryBlock [role="switch"]';
+    await page.waitForSelector(toggle, { timeout: 15000 });
+    const before = await page.evaluate(async toggle => {
+      Today.use('morning-snapshot').shown({ text: 'Must not be kept', isAI: true });
+      return { off: document.querySelector(toggle).getAttribute('aria-checked') === 'false',
+        nothingKept: !localStorage.getItem('today_morning_snapshots_v1') };
+    }, toggle);
+    await page.focus(toggle); await page.keyboard.press('Enter');
+    const after = await page.evaluate(async toggle => {
+      const el = document.querySelector(toggle), snapshots = Today.use('morning-snapshot');
+      await snapshots.shown({ text: 'A fictional morning', isAI: true });
+      const uploaded = await snapshots.upload(), sent = window.__snapshotUploads;
+      const block = document.getElementById('snapshotMemoryBlock'), box = document.querySelector(toggle).getBoundingClientRect(), row = block.getBoundingClientRect();
+      const saysBoth = block.textContent.includes('1 morning kept here and in your Dropbox');
+      const inside = box.right <= row.right + 1 && box.left > row.left + row.width / 2 && block.scrollWidth <= block.clientWidth + 1;
+      document.querySelector('[data-today-click="snapshot.clear-request"]').click();
+      document.querySelector('[data-today-click="snapshot.clear-confirm"]').click();
+      const cleared = await snapshots.upload();
+      return { on: el.getAttribute('aria-checked') === 'true', focusKept: document.activeElement?.closest('#snapshotMemoryBlock') !== null,
+        uploaded, saysBoth, inside, ownFile: /^\/Morning Snapshots.*\/[a-z0-9]{8}\.json$/.test(sent[0]?.path || ''),
+        line: sent[0]?.body.entries[0]?.line.text === 'A fictional morning',
+        cleared, emptied: sent[1]?.path === sent[0]?.path && sent[1]?.body.entries.length === 0 };
+    }, toggle);
+    if (process.env.SNAPSHOT_SHOT) {
+      await page.evaluate(() => { const b = document.getElementById('snapshotMemoryBlock'); b.scrollIntoView({ block: 'center' }); });
+      await page.screenshot({ path: `${process.env.SNAPSHOT_SHOT}-${width}.png` });
+    }
+    await expectAll('morning snapshots switch ' + width, { ...before, ...after, noErrors: errors.length === 0 });
+    await page.close();
+  }
+  ok('morning snapshots stay off until switched on, save to their own Dropbox file, and clear it (desktop and phone width)');
+
   // Quiet row actions remain visible and usable when reached by keyboard.
   {
     const { page, errors } = await openPage();

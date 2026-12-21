@@ -9,8 +9,9 @@ const plain = v => JSON.parse(JSON.stringify(v));
 const src = readFileSync(new URL('../assets/morning-snapshot.js', import.meta.url), 'utf8');
 const NOW = new Date(2026, 11, 20, 8, 30).getTime();
 
-function load({ today = '2026-12-20', host = 'dev--today-here.netlify.app', flag = '1' } = {}) {
-  const store = new Map([['nudge_pipeline_v2', flag]]);
+const ON = 'today_morning_snapshots_on', PENDING = 'today_morning_snapshots_pending';
+function load({ today = '2026-12-20', on = '1', reply = () => ({ ok: true }), seed = [] } = {}) {
+  const store = new Map([...(on == null ? [] : [[ON, on]]), ...seed]), uploads = [];
   const fixtureTime = () => new Date(today + 'T08:30:00').getTime();
   class FixtureDate extends Date {
     constructor(...args) { super(...(args.length ? args : [fixtureTime()])); }
@@ -18,7 +19,7 @@ function load({ today = '2026-12-20', host = 'dev--today-here.netlify.app', flag
   }
   const ctx = {
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-    Date: FixtureDate, TextEncoder, console, location: { hostname: host },
+    Date: FixtureDate, TextEncoder, console,
     appMemory: { spokenLines: [], patterns: { dayStartCount: 2, dayStartDate: today } },
     manualTasks: [{ id: 'manual_' + (NOW - 4 * 86400000), text: 'Water the herbs', focusSessions: 1 }, { id: 'manual_' + (NOW - 86400000), text: 'Fold the laundry' }],
     doneIds: null, pastTasks: [], soonTasks: [{ id: 'manual_1', text: 'Sketch the bench', zoneChangedAt: '2026-12-10T10:00:00Z' }],
@@ -28,11 +29,11 @@ function load({ today = '2026-12-20', host = 'dev--today-here.netlify.app', flag
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext('doneIds = new Set(); var Today;', ctx);
-  ctx.Today = { define(name, api) { ctx.name = name; ctx.api = api; }, has: n => n === 'habit-task-policy',
-    use: n => n === 'habit-task-policy' ? { readLoad: (date, inputs) => ({ load: 'normal', carried: date === today && inputs ? 2 : null }) } : n === 'connections' ? { _getCreatedFromId: id => Number(String(id).split('_')[1]) || null, _getNudgeVoice: () => 'butler' }
+  ctx.Today = { define(name, api) { ctx.name = name; ctx.api = api; }, has: n => n === 'habit-task-policy' || n === 'dropbox-files',
+    use: n => n === 'dropbox-files' ? { snapshotsDir: '/Morning Snapshots', upload: async (path, body) => { uploads.push({ path, body: JSON.parse(body) }); return reply(uploads.length); } } : n === 'habit-task-policy' ? { readLoad: (date, inputs) => ({ load: 'normal', carried: date === today && inputs ? 2 : null }) } : n === 'connections' ? { _getCreatedFromId: id => Number(String(id).split('_')[1]) || null, _getNudgeVoice: () => 'butler' }
       : n === 'nudge' ? { generationAudit: () => ({ events: [{ path: 'attempt', status: 'started' }] }) } : null };
   vm.runInContext(src, ctx);
-  return { api: ctx.api, store, ctx, setToday: d => { today = d; ctx._localISO = () => d; } };
+  return { api: ctx.api, store, ctx, uploads, setToday: d => { today = d; ctx._localISO = () => d; } };
 }
 
 // ── capture: the list, the chooser's menu and pick, the line ────────────────
@@ -122,6 +123,48 @@ function load({ today = '2026-12-20', host = 'dev--today-here.netlify.app', flag
   console.log('  ✓ local clear removes records and late prior-day replies stay out');
 }
 
+// ── the Dropbox copy: one file per device, retried, emptied by a clear ───────
+{
+  const { api, store, uploads } = load({ reply: n => ({ ok: n !== 1 }) });
+  api.shown({ text: 'Morning one' });
+  assert.ok(store.has(PENDING), 'a save waits for upload');
+  assert.equal(await api.upload(), false);
+  assert.ok(store.has(PENDING), 'a failed upload stays pending');
+  assert.equal(await api.upload(), true);
+  assert.ok(!store.has(PENDING));
+  assert.equal(await api.upload(), false, 'nothing new, nothing sent');
+  assert.match(uploads[1].path, /^\/Morning Snapshots\/[a-z0-9]{8}\.json$/);
+  assert.equal(uploads[1].body.entries[0].line.text, 'Morning one');
+  store.set(ON, '0'); api.clear();
+  assert.equal(await api.upload(), true, 'a clear empties the file even when switched off');
+  assert.equal(uploads[2].path, uploads[1].path); assert.deepEqual(plain(uploads[2].body.entries), []);
+  console.log('  ✓ one file per device; failure retries; clear empties the Dropbox copy');
+}
+{
+  // Clear all memory after switching off still empties the copy on the next load.
+  const first = load(); first.api.shown({ text: 'old' }); await first.api.upload();
+  const seed = [...first.store]; seed.push([ON, '0']);
+  const later = load({ on: null, seed });
+  later.ctx.appMemory.clearedAt = '9999-12-31T23:59:59Z';
+  assert.equal(later.api.list().length, 0);
+  assert.equal(await later.api.upload(), true);
+  assert.deepEqual(plain(later.uploads[0].body.entries), []);
+  // A save during an upload is not lost.
+  let release; const race = load({ reply: () => new Promise(r => { release = () => r({ ok: true }); }) });
+  race.api.shown({ text: 'first' }); const running = race.api.upload();
+  race.api.shown({ text: 'second' }); release(); await running;
+  assert.ok(race.store.has(PENDING), 'the newer save still waits');
+  console.log('  ✓ clear-all reaches Dropbox; a save during an upload stays pending');
+}
+{
+  const { mergeSnapshots } = await import('./morning-bench-extract.mjs');
+  const merged = mergeSnapshots([
+    { entries: [{ date: '2026-12-20', capturedAt: '2', line: { ai: false } }, { date: '2026-12-21', capturedAt: '1', line: { ai: true } }] },
+    { entries: [{ date: '2026-12-20', capturedAt: '1', line: { ai: true }, vote: { reaction: 'landed' } }, { date: '2026-12-21', capturedAt: '3', line: { ai: true } }] }, null]);
+  assert.deepEqual(merged.entries.map(e => [e.date, e.capturedAt]), [['2026-12-20', '1'], ['2026-12-21', '3']]);
+  console.log('  ✓ two devices merge to one capture per morning, voted first');
+}
+
 // ── boundary: never in the backup payload; two lazy hooks; Compare voices excluded ──
 {
   const dropbox = readFileSync(new URL('../assets/dropbox.js', import.meta.url), 'utf8');
@@ -132,13 +175,14 @@ function load({ today = '2026-12-20', host = 'dev--today-here.netlify.app', flag
   assert.ok(!index.includes('/assets/morning-snapshot.js') && nudge.includes("import('./morning-snapshot.js')"), 'loaded lazily');
   assert.ok(sw.includes("'/assets/morning-snapshot.js'"), 'precached');
   assert.ok(nudge.includes("if(voiceOverride==null)_sn('call',"), 'Compare voices is not captured');
-  for (const options of [{ flag: '0' }, { host: 'today-here.netlify.app' }]) {
-    const { api, store } = load(options);
+  for (const on of [null, '0']) {
+    const { api, store, uploads } = load({ on });
     api.call({ body: { messages: [{ role: 'user', content: 'must stay out' }] } });
     api.shown({ text: 'must stay out' });
-    assert.equal(store.has(api.KEY), false, 'capture needs dev and the flag');
+    assert.equal(store.has(api.KEY), false, 'capture is off until switched on');
+    assert.equal(await api.upload(), false); assert.equal(uploads.length, 0, 'nothing uploads while off');
   }
-  assert.doesNotMatch(src, /dropbox|fetch\(/i, 'snapshot module has no network operations');
+  assert.doesNotMatch(src, /fetch\(|netlify/i, 'the only way out is the Dropbox file helper');
   assert.equal((nudge.match(/_sn\('/g) || []).length, 2, 'two hooks only');
   console.log('  ✓ backup boundary, lazy load, precache, two hooks, Compare voices exclusion');
 }

@@ -6,8 +6,8 @@
 // never sent anywhere except the local Claude login that the eval runner uses.
 // This file holds no data. It reads the backup read-only and writes outside the repo.
 //
-// Run:  node scripts/morning-bench-extract.mjs [--backup=PATH] [--snapshots=LOCAL_EXPORT] [--out=DIR]
-//       defaults: the production backup in Dropbox, ~/.today-bench/mornings
+// Run:  node scripts/morning-bench-extract.mjs [--backup=PATH] [--snapshots=EXPORT_OR_DIR] [--out=DIR]
+//       defaults: the production backup in Dropbox and the Morning Snapshots folder beside it, ~/.today-bench/mornings
 // Prints counts only.
 //
 // Morning format (shared with the on-device snapshots from Phase 0a):
@@ -15,9 +15,9 @@
 //     rebuild:'exact'|'good'|'partial'|'line-only', state:{…localStorage seed…},
 //     screen:{ tasks, cards, plainLine }, voted:{ text, kind, reaction, reason } | null }
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { privateDir, writePrivate } from './lib/morning-bench-files.mjs';
 
@@ -270,6 +270,24 @@ export function snapshotMorning(backup, entry) {
     voted: line && entry.vote ? { text: line, kind: entry.line?.kind || null, reaction: entry.vote.reaction, reason: entry.vote.reason || null } : null };
 }
 
+// One file per device. A date seen on two devices keeps the capture with a vote, then the
+// one with an AI line, then the latest.
+export function mergeSnapshots(files) {
+  const rank = e => (e.vote ? 2 : 0) + (e.line?.aiText || e.line?.ai ? 1 : 0);
+  const byDate = new Map();
+  for (const e of files.flatMap(f => Array.isArray(f?.entries) ? f.entries : [])) {
+    if (!e?.date) continue;
+    const kept = byDate.get(e.date);
+    if (!kept || rank(e) > rank(kept) || (rank(e) === rank(kept) && (e.capturedAt || '') > (kept.capturedAt || ''))) byDate.set(e.date, e);
+  }
+  return { schema: 1, entries: [...byDate.values()] };
+}
+export function readSnapshots(path) {
+  if (!existsSync(path)) return null;
+  const files = statSync(path).isDirectory() ? readdirSync(path).filter(f => f.endsWith('.json')).map(f => join(path, f)) : [path];
+  return mergeSnapshots(files.map(f => JSON.parse(readFileSync(f, 'utf8'))));
+}
+
 export function extract(backup, snapshots = null) {
   const universe = taskUniverse(backup);
   const captured = (snapshots?.entries || []).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e?.date) && e.screen).map(e => snapshotMorning(backup, e));
@@ -291,7 +309,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outDir = privateDir(join(arg('out') || DEFAULT_BENCH, 'mornings'), root, true);
   const backup = JSON.parse(readFileSync(backupPath, 'utf8'));
   const snapshotPath = arg('snapshots');
-  const snapshots = snapshotPath ? JSON.parse(readFileSync(snapshotPath, 'utf8')) : null;
+  if (snapshotPath && !existsSync(snapshotPath)) throw new Error('No snapshots at the given path');
+  const snapshots = readSnapshots(snapshotPath || join(dirname(backupPath), 'Morning Snapshots'));
   const { mornings, replay } = extract(backup, snapshots);
   for (const m of mornings) writePrivate(outDir, m.id + '.json', JSON.stringify(m, null, 1));
   writePrivate(outDir, 'manifest.json', JSON.stringify({ all: [...new Set(mornings.map(m => m.id))], replay: replay.map(m => m.id) }));

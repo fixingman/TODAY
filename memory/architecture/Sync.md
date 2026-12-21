@@ -31,6 +31,7 @@ All paths are relative to TODAY's Dropbox app access; `{env}` is empty on produc
 |------|------|
 | Backup snapshot (one JSON, overwritten) | `/today-backup{env}.json` |
 | DreamBank dream files (one Markdown per dream, not part of the backup) | `/Dreams{env}/{day|undated}_{id}.md` — see `Data.md` → DreamBank keys |
+| Morning snapshots (opt-in, one file per device, not part of the backup) | `/Morning Snapshots{env}/{device}.json` — see `Data.md` → Morning snapshot keys |
 
 **Historical focus counters (November 28 repair):** An incoming backup’s valid past-day `stat_focus_mins_date` / `stat_focus_mins_today` pair also contributes to that date’s daily-history maximum, even when `daily_history` is absent or partial. Apply this in automatic merge and manual Restore; never carry that counter into today or sum it with another device. Invalid/current/future dates and invalid/non-positive minute values create no historical row. Existing schema and 30-row cap stay unchanged. BUG-176 remains reopened; the reproduced path does not establish the cause or recovery of the owner’s historical loss.
 
