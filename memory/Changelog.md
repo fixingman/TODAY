@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Retire the waiting-to-be-checked bug status; archive BUG-091, 105, 117, 145; the morning bench judges see the app's own evidence (engineering, app v3.25.0 unchanged)
+
+A shipped fix is now ✅ Verified by its regression test. `release-cut.mjs` no longer accepts the hourglass status, and `ci-invariants` rejects it in Bugs.md. BUG-091/105/117 (gmail-test) and BUG-145 (exploration-test) pass on dev v3.25.0 and move to the archive; real-use behaviour is not separately confirmed.
+
+Morning bench: the truth judge now receives the messages the app sent its writer, so app-derived facts are no longer marked false for missing evidence. The restating judge also sees the last seven morning notes. Model inputs are used for judging only and never written to reports.
+
 ## Backlog checkpoint judges the v3.23.9 recovery on master, daily and Sunday (app v3.25.0)
 
 The dated 15A checkpoint now covers v3.23.5–6 plus the v3.23.9 recovery (direct writing, vote guidance, Sunday recap): 4 voted mornings and the next 2 Sundays on master. It is the rebuild's baseline. The open-verdict row and the superseded one-sentence row point to it.
