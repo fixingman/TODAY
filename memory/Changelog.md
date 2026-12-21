@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Platform sidebar theme loop observes motion on a timer (engineering, app v3.24.0 unchanged)
+
+`platform-test`'s theme-witness loop opens and closes each sidebar twice. It waited for `entering` to clear and for the root to hide with Puppeteer's default frame polling, which a ready background tab can stop. It timed out once in a 14-suite parallel local run and then passed alone. Both waits now poll every 50 ms, inside the unchanged 30-second default deadline. The pass condition is the same: the real entry animation must finish and the sidebar must hide. No timeout increase, retry or application change.
+
 ## Startup proof emulates the desktop hover hardware Focus requires (engineering, app v3.24.0 unchanged)
 
 Dev run 50888883545 failed `browser-fixture-test`: Focus registers only on desktop hover hardware (`focus.js`), and the Linux runner's held-boot page had none. So the Focus and Focus wording conditions in the suspended-frame proof could never hold there. The proof's gated page now emulates the same hover/pointer predicates that `focus-test` and `focus-wording-test` use. The old frame-polled observer must still time out, and all nineteen conditions must still become ready through timer polling. Other gated-page checks keep native input.
