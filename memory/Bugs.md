@@ -22,6 +22,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 195 | ⏳ Verify | After a re-render or a second finger during a long-press, the drag copy stayed pinned on screen. | v3.24.0 |
 | 194 | ⏳ Verify | BUG-193 covered only a retry answering inside the wait; real retries answer late and were kept as the default. | v3.23.2 |
 | 193 | ⏳ Verify | Background retries could not draw, so the default line stayed on screen while the real note sat in storage. | v3.23.1 |
 | 192 | ⏳ Verify | A sync or edit landing mid-request made the answer stale; the stale result was terminal, so the default line stayed all day. | v3.22.3 |
@@ -42,6 +43,18 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–087 (all), verified BUG-088–119, 120, 121–144, 146–154, 155–165, 167–179, 181, 183–186 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, awaiting-verification, rejected, and merge pointers only.*
+
+---
+
+## BUG-195 — A long-pressed task stays stuck as a narrow vertical copy at the top-left
+
+Reported from an iPhone screenshot on 2026-12-20 ("Buy orchid fertiliser" stuck as a one-letter-wide column over the header). It couldn't be reproduced on demand.
+
+**Cause.** Touch drag listened for `touchmove`/`touchend`/`touchcancel` on `document` only. When a re-render (sync arrival, rollover, a Soon pull) replaces the pressed row, iOS keeps firing the touch's events on the detached node, and those never bubble to `document`. So the drag never ended, and its ghost (a `position: fixed` clone) stayed. The long-press timer could also fire on a row already detached, cloning it at zero width, which gives the one-letter column. A second `touchstart` while a ghost was live started another ghost and orphaned the first.
+
+**Fix** (`assets/drag.js`). Touch events are relayed from the pressed element while it is detached. A press whose row is gone by the time the timer fires is abandoned. A move or end on a detached source cleans up instead of reinserting the stale node. A multi-finger start, or a start while a ghost exists, clears state and never drags. Cleanup also clears any stale `.dragging` in the list.
+
+**Test.** `drag-test` "a re-rendered row or a second finger never leaves a stuck ghost" fails before the fix (stuck ghosts, `.dragging` left behind) and passes after it. Installed check: long-press reordering still works on the iPhone, and no stuck copy appears over normal use.
 
 ---
 
