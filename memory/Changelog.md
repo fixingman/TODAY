@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Restore direct daily writing and keep Sunday reflections available (app v3.23.9)
+
+Restore the direct morning writer alongside the existing qualified-pattern path. Recent feedback guides the next reading without sending private reason labels or disputed prose. Sunday keeps a recorded recap visible while the reflection is pending or unavailable. Older votes stop suppressing daily and Sunday topics, and a disputed pattern waits for fresh support. Coverage includes historical Sunday replays, mobile and desktop delivery, feedback revision and clearing, and ordinary writing when qualified topics are unavailable.
+
 ## Backlog and docs record the approved morning line rebuild plan (engineering, app v3.23.8 unchanged)
 
 docs/morning-line-rebuild.md holds the approved plan (gather → choose → voice → code check → fallback, test bench first) with the code review findings and the owner's decisions. Backlog: 15A gets its own priority row and item section; the old 15A acceptance row, open verdict loop, one-sentence checkpoint and Calendar writer row point to the rebuild; the v3.23.5–6 checkpoint becomes its baseline.
