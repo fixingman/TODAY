@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Observe the remaining suites' startup without depending on animation frames (engineering, app v3.24.0 unchanged)
+
+Hosted run 50865736859 timed out in Focus startup and passed on retry. Its wait polled on animation frames, which a ready background CI tab can stop. Fourteen more suites now use the shared timer-polled `waitForAppReady` for their startup waits: Focus, Focus wording, Habit tasks, Platform, Netlify policy, Visual, Task enrich, Smoke, Service worker, Reflection feedback, Insights, Habits, Gmail and Connections. Each keeps its own total deadline and owner condition; the helper gains `args` for conditions that need a task id. The suspended-frame proof in `browser-fixture-test` now covers every converted suite's condition: the old observer still misses completion while all nineteen suites become ready. Focus wording also waits for the actual task or habit row before reading it, which fixes the null `classList` failure from run 49011147092. Splash, Startup and Performance measure startup and frames themselves and are deliberately unchanged, although they have the same exposure. No application, timeout or retry behavior changes.
+
 ## The 72 Japanese micro-seasons get their own Season block in About (app v3.24.0)
 
 The 24 solar terms previously returned from `_noticedLines()` and took over the whole Noticed block on their day, under a "Noticed" label, although a calendar term is not something TODAY learned about the person. They now render in a new `#seasonBlock` (About, between Today and Noticed).
