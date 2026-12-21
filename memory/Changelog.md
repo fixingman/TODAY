@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Rebuild plan names the v3.23.9 recovery as its baseline and the existing chooser trial as its bench (engineering, app v3.23.9 unchanged)
+
+docs/morning-line-rebuild.md: "What already exists" now describes v3.23.9 (direct daily writing restored, Compare still chooses once, Sunday recap stays visible) as the baseline the rebuild must beat; whether daily chooses first is left to the test mornings. Phase 0c says the bench already exists (nudge-chooser-trial.mjs, writing-evaluator.mjs) and lists what it lacks: real mornings, scoring, repeated runs.
+
 ## Restore direct daily writing and keep Sunday reflections available (app v3.23.9)
 
 Restore the direct morning writer alongside the existing qualified-pattern path. Recent feedback guides the next reading without sending private reason labels or disputed prose. Sunday keeps a recorded recap visible while the reflection is pending or unavailable. Older votes stop suppressing daily and Sunday topics, and a disputed pattern waits for fresh support. Coverage includes historical Sunday replays, mobile and desktop delivery, feedback revision and clearing, and ordinary writing when qualified topics are unavailable.
