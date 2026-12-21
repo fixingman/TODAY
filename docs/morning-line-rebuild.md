@@ -11,16 +11,15 @@ Approved by the owner on 2026-12-18. It is based on a research report on how AI 
 
 ## What already exists
 
-The pipeline already **chooses, then writes**:
-- The chooser picks one checked fact by ID (`nudge.js` ~901).
-- Separate writers word it: typed, listed and pool.
-- Compare voices shares that one choice across all voices.
+**Since v3.23.9 (2026-12-21 recovery)** the daily morning goes back to **direct writing**: one writer reads the whole morning context, recent votes guide the next line, and the qualified-pattern (pool) path stays. Choose-then-write is still there for Compare voices, which picks the fact once and shares it across voices (`sharedChoice`). Sunday keeps a recorded recap visible when no reflection is ready. That recovery is the **baseline** the rebuild must beat on the test mornings.
 
-So this is not a new pipeline. The rebuild replaces three parts of the existing one:
+So this is not a new pipeline from scratch. The rebuild changes three things:
 
 1. **What gets gathered:** facts that aren't on screen, each marked on screen or not.
 2. **The writer prompts:** one short prompt per voice with example pairs, writing 3–4 drafts. This replaces the voice suffix and the shared template sentences.
 3. **The wording regexes:** a code check that names, dates and numbers match the chosen fact.
+
+Whether the daily path chooses first (as Compare does) or keeps direct writing is decided by the test mornings, not in advance: both run old vs new in the eval runner.
 
 Also new: the chooser may answer "nothing", which leads to an honest fallback line.
 
@@ -47,7 +46,7 @@ Everything lands on dev behind the flag `nudge_pipeline_v2`. The current line ke
   - the voted lines with their reasons, used as known failures.
 
   They are read locally only: never committed, never sent anywhere except the Claude login. Fictional mornings only fill gaps real days don't cover, such as an empty day, everything overdue or no history. One limit: past Calendar and Trello wording are not in the backup, so those parts are approximate.
-- **0c. Eval runner.** Extend `scripts/nudge-chooser-trial.mjs`, which already runs through the Claude login. Its "fictional data only" header changes to match the owner's approval, and real mornings stay in a folder outside the repo. It runs the old and new versions on every test morning, 3 samples each. It prints pass rates for: true, restates the screen, which voice wrote it, and under 30 words.
+- **0c. Eval runner (extends what exists).** The bench already exists: `scripts/nudge-chooser-trial.mjs` runs two builds of the real app side by side through the Claude login, and `scripts/writing-evaluator.mjs` flags unsupported claims. What it lacks: its 10 mornings are fictional, nothing is scored, and each morning runs once. Phase 0 adds real test mornings, automatic scores per vote reason, and repeated runs. Its "fictional data only" header changes to match the owner's approval, and real mornings stay in a folder outside the repo. It runs the old and new versions on every test morning, 3 samples each. It prints pass rates for: true, restates the screen, which voice wrote it, and under 30 words.
 - **Gate:** the runner scores the current pipeline badly on "restates the screen" for the mornings voted "already knew". If it doesn't, fix the checks first.
 
 ### Phase 1: voice step (moved earlier, because it doesn't need new facts)
