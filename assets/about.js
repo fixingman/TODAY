@@ -84,7 +84,7 @@
       Today.use('sidebar').open('about');
     }
     function _mountAbout(container) {
-      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="aboutTitle" tabindex="-1">ℹ&#xFE0E; About</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide About"></button></div><div class="ex-sheet-scroll" id="infoContent"><div id="sundayBlock" style="display:none"></div><div id="todayNudgeBlock" style="display:none"></div><div id="noticedBlock" style="display:none"></div><div id="infoStats"></div><div class="panel-section" id="weekSection" style="display:none"><div class="config-label">This week</div><button id="weekMoreBtn" class="copy-cta" data-today-click="memory.toggle" aria-label="Open memory">see more</button><div id="weekGrid"></div></div><div class="panel-section"><div class="config-label">Read me</div><div class="panel-haiku"><button type="button" class="poem-block" id="poemBlock" aria-label="Share today's poem" data-today-click="about.poem"><div id="dailyPoem">Only today shows<br>Done rests, quietly proud<br>Morning clears the slate</div><span id="poemShareBtn" class="btn-poem-share copy-cta" aria-hidden="true">share</span></button><button id="installBtn" class="btn-install" style="display:none;margin-top:var(--space-3)" data-today-click="platform.install"><span class="install-icon">⬇&#xFE0E;</span> Install app</button></div></div><div class="panel-section"><div class="config-label">Changelog</div><div id="changelogPanel"></div></div><div class="panel-section panel-section--flush"><a id="coffeeBtn" href="https://buymeacoffee.com/today.here" target="_blank" rel="noopener" class="btn-coffee">☕ Buy me a coffee</a><div id="devHours" class="dev-hours" title="Hours spent building this with Claude"><span class="dev-hours-val"></span></div></div></div><div class="ex-sheet-foot"></div>`;
+      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="aboutTitle" tabindex="-1">ℹ&#xFE0E; About</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide About"></button></div><div class="ex-sheet-scroll" id="infoContent"><div id="sundayBlock" style="display:none"></div><div id="todayNudgeBlock" style="display:none"></div><div id="seasonBlock" style="display:none"></div><div id="noticedBlock" style="display:none"></div><div id="infoStats"></div><div class="panel-section" id="weekSection" style="display:none"><div class="config-label">This week</div><button id="weekMoreBtn" class="copy-cta" data-today-click="memory.toggle" aria-label="Open memory">see more</button><div id="weekGrid"></div></div><div class="panel-section"><div class="config-label">Read me</div><div class="panel-haiku"><button type="button" class="poem-block" id="poemBlock" aria-label="Share today's poem" data-today-click="about.poem"><div id="dailyPoem">Only today shows<br>Done rests, quietly proud<br>Morning clears the slate</div><span id="poemShareBtn" class="btn-poem-share copy-cta" aria-hidden="true">share</span></button><button id="installBtn" class="btn-install" style="display:none;margin-top:var(--space-3)" data-today-click="platform.install"><span class="install-icon">⬇&#xFE0E;</span> Install app</button></div></div><div class="panel-section"><div class="config-label">Changelog</div><div id="changelogPanel"></div></div><div class="panel-section panel-section--flush"><a id="coffeeBtn" href="https://buymeacoffee.com/today.here" target="_blank" rel="noopener" class="btn-coffee">☕ Buy me a coffee</a><div id="devHours" class="dev-hours" title="Hours spent building this with Claude"><span class="dev-hours-val"></span></div></div></div><div class="ex-sheet-foot"></div>`;
       Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
       $.configPanel.classList.remove('open');
       Today.use('connections')._endConnectionsPrivacyVisit();
@@ -523,36 +523,35 @@
       }
 
 
+      // Solar term and micro-season: its own block, not Noticed (Components.md).
+      const _seasonEl = document.getElementById('seasonBlock');
+      if (_seasonEl && typeof _seasonMomentForDate === 'function') {
+        const _moment = _seasonMomentForDate(_today);
+        if (_moment) {
+          _seasonEl.innerHTML = '<div class="week-label">' + esc(_moment.term) + '</div>' +
+            (_moment.line ? '<div class="season-ko">' + esc(_moment.ko) + '</div>' : '') +
+            '<div class="week-summary">' + esc(_moment.line || _moment.ko) + '</div>';
+          _nudgeBlockShow(_seasonEl, _nudgeStagger++ * 60);
+        } else {
+          _seasonEl.style.display = 'none';
+        }
+      }
+
       const _noticedEl = document.getElementById('noticedBlock');
       if (_noticedEl && typeof _noticedLines === 'function') {
         const _nKey = 'noticed_lines_' + _today;
-        const _prior = safeJSON(_nKey, []);
-        const _fresh = _noticedLines(); // can't duplicate prior — show-once bookkeeping
-        const _isSeason = e => e && typeof e === 'object' && e._season;
-        let _all;
-        if (_prior.some(_isSeason)) {
-
-          _all = _prior.filter(_isSeason);
-        } else if (_fresh.some(_isSeason)) {
-
-          _all = _fresh.filter(_isSeason);
+        const _prior = safeJSON(_nKey, []).filter(l => typeof l === 'string');
+        const _fresh = _noticedLines().filter(l => typeof l === 'string');
+        const _all = _prior.concat(_fresh).slice(0, 2);
+        if (_fresh.length) {
           _pruneLS('noticed_lines_', _nKey);
           localStorage.setItem(_nKey, JSON.stringify(_all));
-        } else {
-          _all = _prior.concat(_fresh).slice(0, 2);
-          if (_fresh.length) {
-            _pruneLS('noticed_lines_', _nKey);
-            localStorage.setItem(_nKey, JSON.stringify(_all));
-          }
         }
         if (_all.length) {
           const _noticedWasHidden = _noticedEl.style.display === 'none';
           _noticedEl.innerHTML = '<div class="week-label">Noticed</div>' +
             _all.map((l, i) => {
               const _cls = '"week-summary' + (i >= _prior.length ? ' _nudge-fresh' : '') + '"';
-              if (_isSeason(l)) {
-                return '<div class=' + _cls + '><span class="noticed-term">' + esc(l.term) + '</span>' + esc(l.line) + '</div>';
-              }
               return '<div class=' + _cls + '>' + esc(l) + '</div>';
             }).join('');
           _nudgeBlockShow(_noticedEl, _nudgeStagger++ * 60);

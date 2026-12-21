@@ -2566,6 +2566,7 @@
   /* Sibling of #sundayBlock — same shell, quieter: the day's nudge line resurfaced.
      Plain border, no tint, muted label — reference, not announcement. */
   #todayNudgeBlock,
+  #seasonBlock,
   #noticedBlock {
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
@@ -2575,7 +2576,9 @@
   #todayNudgeBlock .week-label { color: var(--muted); }
   /* #noticedBlock shares that shell: what TODAY has noticed, delta-gated
      (v2.35.0, Personalization.md G3). Hidden when nothing is newsworthy. */
-  #noticedBlock .week-label { color: var(--muted); }
+  #noticedBlock .week-label,
+  #seasonBlock .week-label { color: var(--muted); }
+  .season-ko { font-size: var(--text-xs); color: var(--muted); margin-bottom: 2px; }
   #noticedBlock .week-summary + .week-summary { margin-top: 2px; }
   .week-label { font-size: var(--text-micro); color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 3px; }
   .week-summary { font-size: var(--text-base); color: var(--text); line-height: 1.5; }
@@ -2634,7 +2637,6 @@
   .morning-nudge.react-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
   .morning-nudge-react-body { min-height: 0; overflow: hidden; }
   .morning-nudge-react .nudge-react { max-height: none; opacity: 1; margin-top: 0; }
-  .noticed-term { display: block; font-size: var(--text-xs); color: var(--muted); margin-bottom: 2px; }
   ._nudge-entering {
     animation: fadeIn var(--dur-slow) var(--ease-out) both;
   }

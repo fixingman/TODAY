@@ -230,6 +230,8 @@
       const LONG_PRESS_MS = 380;
       let pressTimer = null, touchSrc = null, touchListId = null;
       let ghost = null, ghostOffX = 0, ghostOffY = 0;
+      let detachRelay = null;
+      const handlers = {};
 
       function _rowCfgTouch(el) {
         if (!el) return null;
@@ -282,8 +284,10 @@
 
       function _cleanup() {
         _cancelPress();
+        if (detachRelay) { detachRelay(); detachRelay = null; }
         if (ghost) { ghost.remove(); ghost = null; }
         if (touchSrc) { touchSrc.classList.remove('dragging'); }
+        if (touchListId) document.querySelectorAll('#' + touchListId + ' .dragging').forEach(r => r.classList.remove('dragging'));
         touchSrc = null; touchListId = null;
       }
 
@@ -318,8 +322,18 @@
             e.target.tagName === 'A' || e.target.closest('button')) return;
         if (cfg.listId === 'habitList' && cfg.row.classList.contains('editing')) return;
 
+        if (e.touches.length > 1 || ghost) { _cleanup(); return; }
+        // Detached rows' events skip document: relay them (BUG-{touch-ghost-stuck}).
+        if (detachRelay) detachRelay();
+        const pressed = e.target;
+        const relay = ev => { if (!pressed.isConnected) handlers[ev.type](ev); };
+        ['touchmove', 'touchend', 'touchcancel'].forEach(type =>
+          pressed.addEventListener(type, relay, { passive: type !== 'touchmove' }));
+        detachRelay = () => ['touchmove', 'touchend', 'touchcancel'].forEach(type =>
+          pressed.removeEventListener(type, relay));
         const t = e.touches[0];
         pressTimer = setTimeout(() => {
+          if (!cfg.row.isConnected) { _cleanup(); return; }
           _haptic('heavy');
           touchSrc    = cfg.row;
           touchListId = cfg.listId;
@@ -327,12 +341,13 @@
         }, LONG_PRESS_MS);
       }, { passive: true });
 
-      document.addEventListener('touchmove', function(e) {
+      handlers.touchmove = function(e) {
         if (!touchSrc) {
           _cancelPress();
           return;
         }
         e.preventDefault();
+        if (!touchSrc.isConnected) { _cleanup(); return; }
         const t  = e.touches[0];
         _moveGhost(t.clientX, t.clientY);
 
@@ -349,23 +364,25 @@
           else list.appendChild(touchSrc);
           _animateReorder(snapshot, touchSrc);
         }
-      }, { passive: false });
+      };
+      document.addEventListener('touchmove', handlers.touchmove, { passive: false });
 
-      document.addEventListener('touchend', function() {
+      handlers.touchend = function() {
         _cancelPress();
+        if (detachRelay) { detachRelay(); detachRelay = null; }
         if (!touchSrc) return;
+        if (!touchSrc.isConnected) { _cleanup(); return; }
         _haptic('selection');
         _saveReorderedList(touchListId);
         const settledRow = touchSrc;
         const settledGhost = ghost;
         ghost = null; touchSrc = null; touchListId = null;
         _settleGhost(settledRow, settledGhost);
-      }, { passive: true });
+      };
+      document.addEventListener('touchend', handlers.touchend, { passive: true });
 
-      document.addEventListener('touchcancel', function() {
-        _cancelPress();
-        if (touchSrc) _cleanup();
-      }, { passive: true });
+      handlers.touchcancel = function() { _cleanup(); };
+      document.addEventListener('touchcancel', handlers.touchcancel, { passive: true });
     })();
   };
 })();

@@ -430,6 +430,56 @@ try {
   await expectAll('touch cancellation paths', cancelResult);
   ok('movement cancels pending long-press and touchcancel removes live drag state');
 
+  // A re-render (sync, rollover, Soon pull) can replace the pressed row. Touch
+  // events then fire on the detached node and never bubble to document, so a
+  // document-only touchend left a zero-width ghost pinned at the top-left.
+  await reset();
+  const rerenderResult = await page.evaluate(async () => {
+    const fire = (el, type, touches) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: touches, configurable: true });
+      el.dispatchEvent(event);
+    };
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const touch = { clientX: 12, clientY: 12 };
+    const ids = () => [...document.querySelectorAll('#manualList [data-taskid]')].map(row => row.dataset.taskid).join(',');
+
+    let source = document.querySelector('[data-taskid="m-a"]');
+    fire(source, 'touchstart', [touch]);
+    source.replaceWith(source.cloneNode(true));
+    await wait(430);
+    const pressAbandoned = !document.querySelector('.touch-drag-ghost');
+    fire(source, 'touchend', []);
+
+    source = document.querySelector('[data-taskid="m-a"]');
+    fire(source, 'touchstart', [touch]);
+    await wait(430);
+    const activated = !!document.querySelector('.touch-drag-ghost');
+    source.replaceWith(source.cloneNode(true));
+    fire(source, 'touchmove', [{ clientX: 12, clientY: 200 }]);
+    fire(source, 'touchend', []);
+    await wait(_motionDuration('--dur-base') + 50);
+    const detachedEndCleaned = !document.querySelector('.touch-drag-ghost, .dragging');
+
+    source = document.querySelector('[data-taskid="m-b"]');
+    fire(source, 'touchstart', [touch]);
+    fire(source, 'touchstart', [touch, { clientX: 40, clientY: 40 }]);
+    await wait(430);
+    const secondFingerNoGhost = document.querySelectorAll('.touch-drag-ghost').length === 0;
+    fire(source, 'touchend', []);
+    await wait(_motionDuration('--dur-base') + 50);
+    return {
+      pressAbandoned,
+      activated,
+      detachedEndCleaned,
+      secondFingerNoGhost,
+      noGhostLeft: !document.querySelector('.touch-drag-ghost, .dragging, .drag-over'),
+      orderUnchanged: ids() === 'm-a,m-b,m-c',
+    };
+  });
+  await expectAll('touch drag survives a re-render', rerenderResult);
+  ok('touch drag: a re-rendered row or a second finger never leaves a stuck ghost (BUG-{touch-ghost-stuck})');
+
   // Touch guards mirror the delegated desktop safety checks, and a target from a
   // different list must never become a reorder destination.
   await reset();

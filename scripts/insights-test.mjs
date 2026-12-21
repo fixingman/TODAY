@@ -732,6 +732,8 @@ try {
         southAutumn: febSouth?.term.includes('Start of Autumn'),
         northSummerSolstice: junNorth?.term.includes('Summer Solstice'),
         southWinterSolstice: junSouth?.term.includes('Winter Solstice'),
+        northMicroSeason: febNorth?.ko.includes('East wind starts to melt the ice'),
+        southMicroSeason: febSouth?.ko.includes('Cool winds blow'),
         ordinaryDayNull: _seasonMomentForDate('2026-06-22', false) === null,
       };
     });
@@ -759,7 +761,8 @@ try {
     // appMemory is a bare let binding shared in the global lexical scope —
     // it must NOT be assigned to window (callers access it by name across scripts).
     wiringResult.noWindowAppMemory = !modSrc.includes('window.appMemory');
-    wiringResult.noticedUsesSeasonHelper = modSrc.includes('const seasonMoment = _seasonMomentForDate(todayISO);');
+    // Season moments have their own About block; Noticed no longer returns them.
+    wiringResult.noticedLeavesSeasonOut = !modSrc.includes('_season: true');
     wiringResult.sharedHemisphereDetection = poemUtilsSrc.includes('function _isSouthernTimezone()') &&
       poemUtilsSrc.includes('if (_isSouthernTimezone()) m = (m + 6) % 12;');
     await expectAll('static wiring', wiringResult);

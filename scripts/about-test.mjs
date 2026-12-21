@@ -356,9 +356,6 @@ try {
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(() => {
-      // Keep fixed-date solar moments from replacing the fixture on their day.
-      if (!appMemory.noticed) appMemory.noticed = {};
-      appMemory.noticed.seasonDate = _localISO();
       Today.use('about').renderInfoStats();
       const el = document.getElementById('noticedBlock');
       return {
@@ -368,6 +365,77 @@ try {
     });
     await expectAll('renderInfoStats Noticed block', { ...result, noErrors: errors.length === 0 });
     ok('renderInfoStats: Noticed block visible with seeded content');
+    await page.close();
+  }
+
+  // 8b. Season block: a solar-term day gets its own block (term label, first
+  // micro-season, line); Noticed keeps its own lines instead of being replaced.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const realLocalISO = _localISO;
+      const today = '2026-12-21';
+      window._localISO = d => d ? realLocalISO(d) : today;
+      // A day cache written before the Season block existed held the season object.
+      localStorage.setItem('noticed_lines_' + today, JSON.stringify([
+        { _season: true, term: 'old', line: 'old season entry' }, 'noticed something interesting',
+      ]));
+      const south = _isSouthernTimezone();
+      Today.use('about').renderInfoStats();
+      const season = document.getElementById('seasonBlock');
+      const noticed = document.getElementById('noticedBlock');
+      const label = season?.querySelector('.week-label')?.textContent || '';
+      const ko = season?.querySelector('.season-ko')?.textContent || '';
+      window._localISO = realLocalISO;
+      return {
+        seasonVisible: !!(season && season.style.display !== 'none'),
+        termIsLabel: label.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
+        microSeason: ko.includes(south ? 'Self-heal withers' : 'Self-heal sprouts'),
+        noNoticedLabelOnSeason: !season.textContent.includes('Noticed'),
+        noticedKeepsItsLine: noticed.style.display !== 'none' && noticed.textContent.includes('noticed something interesting'),
+        oldSeasonEntryDropped: !noticed.textContent.includes('old season entry'),
+        seasonBeforeNoticed: !!(season.compareDocumentPosition(noticed) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+    await expectAll('renderInfoStats Season block', { ...result, noErrors: errors.length === 0 });
+    ok('renderInfoStats: solar-term day shows its own Season block and Noticed keeps its lines');
+    await page.close();
+  }
+
+  // 8b2. A later micro-season day: term label, micro-season as the line.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const realLocalISO = _localISO;
+      window._localISO = d => d ? realLocalISO(d) : '2026-12-27';
+      const south = _isSouthernTimezone();
+      Today.use('about').renderInfoStats();
+      window._localISO = realLocalISO;
+      const season = document.getElementById('seasonBlock');
+      return {
+        visible: season.style.display !== 'none',
+        termLabel: season.querySelector('.week-label').textContent.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
+        microSeasonIsLine: !!season.querySelector('.week-summary') && !season.querySelector('.season-ko'),
+      };
+    });
+    await expectAll('renderInfoStats later micro-season', { ...result, noErrors: errors.length === 0 });
+    ok('renderInfoStats: a later micro-season day shows the term label and the micro-season as its line');
+    await page.close();
+  }
+
+  // 8c. Ordinary day: Season block stays hidden.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const realLocalISO = _localISO;
+      window._localISO = d => d ? realLocalISO(d) : '2026-12-22';
+      Today.use('about').renderInfoStats();
+      window._localISO = realLocalISO;
+      const season = document.getElementById('seasonBlock');
+      return { hidden: !!season && season.style.display === 'none' };
+    });
+    await expectAll('renderInfoStats Season block hidden', { ...result, noErrors: errors.length === 0 });
+    ok('renderInfoStats: Season block hidden on an ordinary day');
     await page.close();
   }
 

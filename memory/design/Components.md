@@ -305,12 +305,23 @@ Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Tr
 
 ## Noticed Block (About panel, v2.35.0)
 
-`#noticedBlock` — what TODAY has learned, surfaced as **deltas, never facts** (Personalization.md G3, resolved). Four line types from `_noticedLines()` in `insights.js`, max 2 shown: habit milestone crossings (7/14/30/50/100), best-streak proximity, peak hour established/moved, theme of the week.
+`#noticedBlock` — what TODAY has learned, surfaced as **deltas, never facts** (Personalization.md G3, resolved). Line types from `_noticedLines()` in `insights.js`, max 2 shown: habit milestone crossings (7/14/30/50/100), best-streak proximity, peak hour established/moved, theme of the week, focus-hour milestones. The calendar is not one of them: solar terms have their own Season block (below) and never take Noticed's place.
 
 - **Shell:** `#todayNudgeBlock`'s quiet shell — plain `--border`, muted "Noticed" label. Same register as Today block: reference, not announcement.
 - **Delta-gating is the design:** each line fires once when something *changes* (show-once bookkeeping in `appMemory.noticed`, device-local), then never again. Empty → block hidden. Silence weeks are correct, not broken.
 - **Day cache:** `noticed_lines_<date>` (`_pruneLS`-cleaned) keeps the day's lines visible on re-open so they don't vanish between morning and evening.
 - **Wallpaper Test:** W1 by construction (a line exists only when something changed); W2 escapes 1+2+3. W3 due 2026-08-02: does a line land as "it knows me" or as noise?
+
+## Season Block (About panel, v3.24.0)
+
+`#seasonBlock`, between the Today and Noticed blocks, appears on the start day of each of the 72 Japanese micro-seasons (七十二候), about every five days (`seasonMomentForDate()` / `microSeasons` in `noticed-model.js`, hemisphere-shifted by half a year). Same quiet shell as Noticed.
+
+- **Label = the current solar term** (`冬至 · Winter Solstice`, `.week-label`, muted). There is no "Noticed" header, because the calendar is not something TODAY learned about the person.
+- **Term day** (a term's first micro-season): the micro-season as a small second line (`.season-ko`, `--text-xs` muted), then the term's line (`.week-summary`).
+- **The term's other two micro-season days:** the micro-season itself is the line. The term's line shows only on its own day.
+- **Sources:** names and meanings follow the 1874 almanac (略本暦; Japanese Wikipedia 七十二候). English labels are plain renderings of those meanings, with Nippon.com's "The 72 Seasons of Japan" (2015) as reference; credited in the `noticed-model.js` header. Start dates are typical and can drift a day between years.
+- **Owner decision 2026-12-21:** all 72, not only term days. The Wallpaper Test risk of showing it every five days was accepted, and each line still differs.
+- Deterministic and stateless: it shows on every About open that day, with no show-once bookkeeping. Day caches from before v3.24.0 may hold a season object; Noticed drops it.
 
 ---
 

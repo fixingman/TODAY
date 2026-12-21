@@ -1225,7 +1225,6 @@ function _memoryForAI(scope) {
 
 // gates: appMemory.noticed (device-local "shown here", BUG-058 sync reverted v2.39.3) and synced
 
-// Season moments follow the viewer's hemisphere.
 function _noticedEligible(key, todayISO) {
   if (!appMemory.noticedDates) appMemory.noticedDates = {};
   const d = appMemory.noticedDates[key];
@@ -1236,6 +1235,7 @@ function _noticedStamp(key, todayISO) {
   if (!appMemory.noticedDates[key]) appMemory.noticedDates[key] = todayISO;
 }
 
+// Season moments follow the viewer's hemisphere.
 function _seasonMomentForDate(todayISO, southern) {
   const isSouthern = southern === undefined
     ? (typeof _isSouthernTimezone === 'function' && _isSouthernTimezone())
@@ -1250,25 +1250,6 @@ function _noticedLines() {
   let dirty = false;
   const todayISO = _localISO();
   const _hr12 = Today.use('noticed-model').formatHour;
-
-  // 0 · Season moment — 24 sekki solar terms (v2.60.0, expanded from 6 in v2.37.0).
-  // Astronomical — sun’s ecliptic longitude every 15°. Dates pinned to typical MM-DD;
-  // off by ±1 day in some years, fine for a quiet line. Wallpaper escape by
-  // construction: each date shows once, ~24 appearances per year.
-  // Each entry is { term, line } — term is the Japanese sekki name + English gloss,
-  // rendered as a muted label above the evocative line. Season gets the full
-  // Noticed block; other signals are deferred to the next panel open (v2.70.1).
-  const seasonMoment = _seasonMomentForDate(todayISO);
-  if (seasonMoment && n.seasonDate !== todayISO) {
-    const seasonElig = 'season:' + todayISO;
-    if (_noticedEligible(seasonElig, todayISO)) {
-      n.seasonDate = todayISO;
-      _noticedStamp(seasonElig, todayISO);
-      _saveMemory();
-      // Season owns the full Noticed block — return early, other signals deferred
-      return [{ _season: true, term: seasonMoment.term, line: seasonMoment.line }];
-    }
-  }
 
   // 1 · Habit streak milestone — once per habit per milestone
   if (typeof habitsList !== 'undefined' && typeof habitCompletions !== 'undefined') {
