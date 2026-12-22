@@ -21,6 +21,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 201 | ✅ Verified | A tap, a dismissal or noon during the 0.3 s fade to a late morning line did not stop the swap, so the line changed under the finger. The conditions are now checked again after the fade. | v3.27.3 |
 | 200 | ✅ Verified | Rarely, Chrome cuts off one of the app's own files while TODAY opens (`net::ERR_ABORTED`, only seen through the service worker). Startup then stopped and the page stayed unusable until a manual reload. The page now reloads itself once. Verified with an injected abort in `startup-test`; why Chrome aborts the file is unknown. | v3.27.1 |
 | 199 | ✅ Verified | With no insight to show but an earlier vote on file, Memory drew the section title over an empty section. | v3.26.5 |
 | 198 | ✅ Verified | When the checks rejected what a voice wrote, its card quietly showed the app's own fixed sentence, so two voices could be word for word the same. | v3.26.4 |
@@ -32,6 +33,12 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–106, 108–165 and 167–195 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, rejected, and merge pointers only.*
+
+---
+
+## BUG-201 — late-line-fade
+
+Found in a November 28 review and fixed in a working copy that was never shipped; found again on December 23 while clearing old copies. The recovered test failed on v3.27.2 (a touched line was still replaced) and passes with the fix.
 
 ---
 

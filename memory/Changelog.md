@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A late morning line no longer replaces one you just touched or dismissed (BUG-201) (app v3.27.3)
+
+Fixes BUG-201. The late swap checked its conditions, started a 0.3 s fade, then wrote the new line without checking again. The same check now runs before the fade and before writing, for a late first answer and for a background retry. `nudge-delivery-test` holds the real fade open on desktop and mobile through finish, cancel, touch, dismissal, noon, a new day, sync and the 20-second window.
+
 ## One yes keeps evenings for a year (app v3.27.2)
 
 Removes the one-time "keep a year / stay at 30 days" question from v3.27.0, which never reached production, and its `keepDays` field. A `remember` policy keeps evenings for 365 days whenever it was given; any other policy stays at 30. The owner decided this on 2026-12-22: nobody else had used the feature.
