@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## HOW DAYS FELT compares weekends, finished tasks and focus time, and stops repeating itself (app v3.28.0)
+
+Three comparisons join the four about commitments. "Many" and "more" are against the median of the surrounding daily history, stored with the evening as yes/no two days later, because that history covers only a month. A finding already shown on an earlier day steps aside until four new evenings on each side; the list of shown findings stays on the device and is deleted with the evenings.
+
+The chance check covers all seven. Simulated with 250 runs each: coincidences pass 3.6–5.6% of the time; a real 30-point tendency in one comparison is found about 1 time in 25 at 21 evenings, 1 in 6 at 60 and 3 in 4 at 150. The older comparisons lose a little (80% to 73% at 150).
+
+Weekends make fixtures depend on the date, so borderline ones in `reflections-test` were strengthened and the suite was run as if on every day of the week.
+
 ## A late morning line no longer replaces one you just touched or dismissed (BUG-201) (app v3.27.3)
 
 Fixes BUG-201. The late swap checked its conditions, started a 0.3 s fade, then wrote the new line without checking again. The same check now runs before the fade and before writing, for a late first answer and for a background retry. `nudge-delivery-test` holds the real fade open on desktop and mobile through finish, cancel, touch, dismissal, noon, a new day, sync and the 20-second window.
