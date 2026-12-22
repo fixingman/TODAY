@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## One yes keeps evenings for a year (app v3.27.2)
+
+Removes the one-time "keep a year / stay at 30 days" question from v3.27.0, which never reached production, and its `keepDays` field. A `remember` policy keeps evenings for 365 days whenever it was given; any other policy stays at 30. The owner decided this on 2026-12-22: nobody else had used the feature.
+
 ## The missing-file check uses a file every device needs (engineering, app v3.27.1 unchanged)
 
 Hosted run 51188852623 failed `browser-fixture-test` twice: it blocked `focus-session.js`, which startup needs only with a mouse, and the Linux runners report none. It now blocks `util.js`.
