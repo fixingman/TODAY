@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A frozen sound test stops after 15 seconds and names the step (engineering, app v3.26.2 unchanged)
+
+`sound-test` froze once in dev CI (run 50930906552, 2026-12-22) and was cut off at the 2-minute suite limit with nothing in the log to show where; the retry passed. Each browser call now has a 15-second limit, and every run prints how long each step took. The slowest step took 1.4 s on a Mac, also with six copies at once. Lower the limit once CI logs show normal times there. A page frozen on purpose failed after 17 s with the right step named.
+
 ## Compare voices always picks one task for all three voices (app v3.26.2)
 
 Before, a list with nothing clear to pick (no deadline, stated choice or shared word) let each voice read the whole list and pick for itself, so the cards could be about different tasks. The choice is now made once for any list (`canSelect` in `nudge.js`). The daily note is unchanged. `nudge-test` covers a plain list and fails on the old code.
