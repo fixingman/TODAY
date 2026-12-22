@@ -33,7 +33,7 @@ async function page(){
     localStorage.clear();localStorage.setItem('fixture-ready','1');
     localStorage.setItem('splash_shown_at',String(Date.now()));
     localStorage.setItem('today_manual',JSON.stringify([{id:'task_1',text:'Fictional task'}]));
-    localStorage.setItem('today_reflection_policy',JSON.stringify({choice:'remember',updatedAt:stamp,keepDays:30}));
+    localStorage.setItem('today_reflection_policy',JSON.stringify({choice:'remember',updatedAt:stamp}));
     localStorage.setItem('today_ai_provider','claude');localStorage.setItem('today_ai_key_claude','fictional-test-key');
     const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const list=Array.from({length:8},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return{date:iso(d),feeling:i<4?'calm':['alive','present','tense','drained'][i-4],updatedAt:stamp};});

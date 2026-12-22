@@ -599,7 +599,7 @@ later section or automated suite was added.
 |---|----------|----------|
 | 14.16 | Open Memory panel, policy = `remember`, 3 entries | HOW DAYS FELT hidden; no count, subtitle or inferred message |
 | 14.17 | Dominant feeling but no qualifying commitment comparison | HOW DAYS FELT hidden; no AI request |
-| 14.17b | Older consent without `keepDays` | Memory asks once: keep a year / stay at 30 days. Nothing is kept past 30 days before a yes |
+| 14.17b | Policy = `remember`, given at any time | Evenings are kept for a year; Memory asks nothing more. Any other policy: 30 days |
 | 14.17c | A gap that shuffled feelings match more than 5% of the time | HOW DAYS FELT hidden; no AI request |
 | 14.18 | AI configured + qualifying commitment relationship | Panel sends only the selected aggregate; one complete relationship sentence replaces `reflecting…` |
 | 14.19 | AI returns over 40 words, no terminal punctuation, multiple feelings, causal language, or swaps the supplied contexts | Output withheld; opted-in block hides; no clipped or ungrounded prose shown |

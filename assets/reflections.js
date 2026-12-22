@@ -19,7 +19,7 @@
     const INTRO_KEY       = 'today_reflection_intro_seen_at'; // local-only, never synced
     const FEEDBACK_KEY = 'today_reflection_feedback';
     const FEEDBACK_CLEAR_KEY = 'today_reflection_feedback_cleared_at';
-    // People who agreed before the year was offered agreed to 30 days; only their own yes changes that.
+    // A remembered evening is kept for a year; without that yes, 30 days.
     const KEEP_DEFAULT    = 30, KEEP_YEAR = 365;
     const OFFER_COOLDOWN_DAYS = 7;
 
@@ -90,22 +90,12 @@
     }
 
     function _savePolicy(choice) {
-      const policy = { choice, updatedAt: new Date().toISOString(), ...(choice === 'remember' ? { keepDays: KEEP_YEAR } : {}) };
+      const policy = { choice, updatedAt: new Date().toISOString() };
       localStorage.setItem(POLICY_KEY, JSON.stringify(policy));
       return policy;
     }
 
-    function _keepDays() { return _loadPolicy()?.keepDays === KEEP_YEAR ? KEEP_YEAR : KEEP_DEFAULT; }
-
-    // The consent itself is unchanged, so its date (and the feedback tied to it) stays.
-    function reflectionKeep(days) {
-      const policy = _loadPolicy();
-      if (policy?.choice !== 'remember' || ![KEEP_DEFAULT, KEEP_YEAR].includes(days)) return;
-      localStorage.setItem(POLICY_KEY, JSON.stringify({ ...policy, keepDays: days }));
-      _refreshOpenMemory(); _refreshMemoryBlock();
-      if (typeof _setLastLocalChange === 'function') _setLastLocalChange();
-      if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
-    }
+    function _keepDays() { return _loadPolicy()?.choice === 'remember' ? KEEP_YEAR : KEEP_DEFAULT; }
 
     function _loadReflections() {
       const raw = safeJSON(DATA_KEY, []);
@@ -353,16 +343,7 @@
           container.appendChild(ack); return;
         }
         // Nothing qualifies: no title over an empty section. Earlier votes stay in the Memory footer.
-        if (!candidate) {
-          if (policy.keepDays) return;
-          const ask = document.createElement('div'); ask.id = 'reflectionMemoryBlock'; ask.className = 'memory-type-block reflection-memory-block';
-          ask.innerHTML = `<div class="memory-type-header"><span class="memory-type-name">HOW DAYS FELT</span></div>` +
-            `<div class="memory-item"><span class="memory-item-text">Evenings are kept for 30 days, too few to find a real pattern. Keep them for a year, with a few yes/no facts about each day? On this device, and in your Dropbox if connected.</span></div>` +
-            `<div class="nudge-react open reflection-reaction"><button type="button" class="nudge-react-btn" data-today-click="reflections.keep" data-days="365">keep a year</button>` +
-            `<button type="button" class="nudge-react-btn" data-today-click="reflections.keep" data-days="30">stay at 30 days</button></div>`;
-          container.appendChild(ask);
-          return;
-        }
+        if (!candidate) return;
         if (!_reflectResult && !_reflectPending && !_reflectTriggered && canReflect) {
           _reflectTriggered = true;
           const key = evidence.key;
@@ -797,13 +778,6 @@
               localPolicy.updatedAt !== remotePolicy.updatedAt) {
             localStorage.setItem(POLICY_KEY, JSON.stringify(remotePolicy));
             changed = true;
-          } else {
-            // Same consent: a yes to the year on any device holds; an older build drops the field.
-            const keepDays = Math.max(localPolicy.keepDays || 0, remotePolicy.keepDays || 0);
-            if (keepDays && keepDays !== localPolicy.keepDays) {
-              localStorage.setItem(POLICY_KEY, JSON.stringify({ ...localPolicy, keepDays }));
-              changed = true;
-            }
           }
         }
       }
@@ -891,7 +865,6 @@
         reflectionRemember,
         reflectionDecline,
         reflectionSelect,
-        reflectionKeep,
         _reflectionRenderMemory,
         reflectionRememberAgain,
         reflectionReflect,
@@ -904,7 +877,6 @@
       Today.ui.register('click', 'reflections.remember', reflectionRemember);
       Today.ui.register('click', 'reflections.decline', reflectionDecline);
       Today.ui.register('click', 'reflections.select', (_event, button) => reflectionSelect(button.dataset.feeling));
-      Today.ui.register('click', 'reflections.keep', (_event, button) => reflectionKeep(Number(button.dataset.days)));
       Today.ui.register('click', 'reflections.remember-again', reflectionRememberAgain);
       Today.ui.register('click', 'reflections.feedback-open', feedbackOpen);
       Today.ui.register('click', 'reflections.feedback-vote', (_event, button) => feedbackVote(button.dataset.readingId, button.dataset.reaction));
