@@ -13,10 +13,17 @@ const start=performanceSource.indexOf('async function armInteraction('),end=perf
 const armInteraction=vm.runInNewContext('('+performanceSource.slice(start,end)+')');
 const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const file=path==='/'?'index.html':path;res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.json':'application/json','.woff2':'font/woff2','.css':'text/css','.svg':'image/svg+xml'})[extname(file)]||'application/octet-stream');res.end(await readFile(join(ROOT,file)));}catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await puppeteer.launch({executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
+// Each step normally takes well under 2 seconds. A frozen page fails after STEP_LIMIT_MS
+// and the log names the step, instead of hanging until the suite's 2-minute limit.
+const STEP_LIMIT_MS=15000,times=[];
+let current=null;
+function step(name){const now=performance.now();if(current)times.push(current.name+' '+Math.round(now-current.at)+'ms');current=name&&{name,at:now};}
+step('launch browser');
+const browser=await puppeteer.launch({protocolTimeout:STEP_LIMIT_MS,executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
 async function fixture(mode='fake'){
+ step(mode+': open app');
  const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];
- page.on('pageerror',error=>errors.push(error.message));await page.setViewport({width:1280,height:900});
+ page.setDefaultTimeout(STEP_LIMIT_MS);page.on('pageerror',error=>errors.push(error.message));await page.setViewport({width:1280,height:900});
  await page.evaluateOnNewDocument(mode=>{
   localStorage.clear();localStorage.setItem('splash_shown_at',String(Date.now()));localStorage.setItem('today_manual',JSON.stringify([{id:'manual_1700000000000',text:'Check audio readiness',addedAt:new Date().toISOString()}]));
   if(mode==='native')return;
@@ -50,6 +57,7 @@ async function fixture(mode='fake'){
  },mode);
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
  await page.waitForFunction(()=>typeof window._focusOnCheck==='function'&&document.querySelector('#manualList .task-text'));
+ step(mode+': checks');
  return {context,page,errors};
 }
 try{
@@ -59,11 +67,11 @@ try{
   assert.ok(before.constructs[0].duration<200,'slow default-output initialization must not block startup past the unchanged 200ms ceiling');
   assert.deepEqual(before.constructs[0].sink,{type:'none'});assert.deepEqual(before.outputs,[{context:0,sink:''}]);
   assert.equal(before.notes,0);assert.equal(before.resumes,0,'output preparation must not unlock or play before input');
-  await armInteraction(page,'focus');await page.click('#manualList .task-text');
+  step('first Focus tap');await armInteraction(page,'focus');await page.click('#manualList .task-text');
   const timing=await page.evaluate(()=>window.__todayInteraction);
   assert.ok(timing.duration<300,'pending output setup must not block the first Focus gesture');
   assert.equal(await page.evaluate(()=>__audio.notes.length),0,'an early tone waits for the real output instead of being lost to the silent sink');
-  await page.evaluate(()=>__audio.releases[0]());await page.waitForFunction(()=>__audio.notes.length===1);
+  step('staged: late and closed outputs');await page.evaluate(()=>__audio.releases[0]());await page.waitForFunction(()=>__audio.notes.length===1);
   assert.deepEqual(await page.evaluate(()=>__audio.notes[0].frequencies),[520,680]);
   await page.evaluate(()=>{_sharedAudioCtx.close();playStartSound();_sharedAudioCtx.close();playStartSound();});
   await page.evaluate(()=>__audio.releases[1]());
@@ -74,6 +82,7 @@ try{
   await page.waitForFunction(()=>__audio.notes.length===3);
   assert.deepEqual(await page.evaluate(()=>__audio.notes.at(-1).frequencies),[600,480,380],
     'multiple cues during output initialization retain only the latest rather than playing a burst');
+  step('staged: expired cue');
   await page.evaluate(async()=>{
     _sharedAudioCtx.close();
     const now=performance.now.bind(performance);let offset=0;
@@ -100,7 +109,7 @@ try{
  {
   const {context,page,errors}=await fixture();
   const before=await page.evaluate(()=>({created:__audio.constructs.length,notes:__audio.notes.length,resumes:__audio.resumes.length}));
-  await armInteraction(page,'focus');await page.click('#manualList .task-text');
+  step('first Focus tap');await armInteraction(page,'focus');await page.click('#manualList .task-text');
   const timing=await page.evaluate(()=>window.__todayInteraction),calls=await page.evaluate(()=>window.__audio);
   console.log('  audio input evidence:',JSON.stringify({before,duration:timing.duration,constructs:calls.constructs}));
   assert.ok(timing.duration<300,'cold audio preparation cannot block first Focus past the unchanged 300ms input ceiling');
@@ -127,4 +136,9 @@ try{
   assert.ok(await page.evaluate(()=>_sharedAudioCtx===window.__nativeAudio),'gesture resumes the existing native context');assert.deepEqual(errors,[]);await context.close();
  }
  console.log('  ✓ cold first-input audio regression, gesture unlock, all five sounds, closed/refused/unsupported fallback and real autoplay policy');
-}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+}catch(error){
+ console.error('✗ stopped at step "'+current?.name+'" after '+Math.round(performance.now()-current?.at)+'ms');
+ throw error;
+}finally{
+ step(null);console.log('  step times: '+times.join(' · '));
+ await browser.close();await new Promise(resolve=>server.close(resolve));}
