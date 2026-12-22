@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Compare voices always picks one task for all three voices (app v3.26.2)
+
+Before, a list with nothing clear to pick (no deadline, stated choice or shared word) let each voice read the whole list and pick for itself, so the cards could be about different tasks. The choice is now made once for any list (`canSelect` in `nudge.js`). The daily note is unchanged. `nudge-test` covers a plain list and fails on the old code.
+
+## Landed and missed work again on the Compare voices cards (BUG-197) (app v3.26.2)
+
+See BUG-197. `connections.js` votes on the cards shown; `insights.js` keeps the note text with the vote.
+
 ## A morning note left open past midnight can still be voted on (BUG-196) (app v3.26.1)
 
 See BUG-196. Votes and reasons use the date of the line shown (`about.js`, `nudge.js`, `insights.js`).
