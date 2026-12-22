@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Full validation for the master promotion of v3.26.3 (engineering, app v3.26.3 unchanged)
+
+Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
+
 ## Add optional miss reasons in Compare voices (app v3.26.3)
 
 Adds optional voice, clarity, novelty, usefulness and accuracy reasons to comparison ratings. Reasons stay with the rated sample and clear when its text changes or its vote changes to landed. Connections tests cover choosing a reason, switching to landed and reopening the comparison.
