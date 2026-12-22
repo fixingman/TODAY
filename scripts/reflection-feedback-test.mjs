@@ -141,6 +141,7 @@ try{
   await open(a);await open(a);
   assert.equal(await a.$('.reflection-reading'),null,'Unchanged missed claim stays withheld after reopen');
   assert.ok(await a.$('#reflectionFeedbackManage summary'),'Feedback remains reachable while the insight is absent');
+  assert.ok(await a.$('#memoryFooter #reflectionFeedbackManage')&&!await a.$('#reflectionMemoryBlock'),'No HOW DAYS FELT title without an insight; earlier feedback sits in the Memory footer');
   assert.equal(await a.evaluate(()=>window.__requests.length),1);
   assert.ok(await a.evaluate(()=>{
     const RealDate=Date, future=Date.now()+86400000;
