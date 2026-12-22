@@ -67,13 +67,14 @@ try {
 
   // One script that fails to load stops startup, which catches its own error. The failed wait
   // must name the file even though the wait began after the page had loaded (run 51178032248).
+  // util.js is needed on every device; the Focus files are not needed without a mouse, as on CI.
   {
     const broken=await browser.newPage();await broken.setBypassServiceWorker(true);await broken.setRequestInterception(true);
-    broken.on('request',request=>request.url().endsWith('/assets/focus-session.js')?request.abort():request.continue());
+    broken.on('request',request=>request.url().endsWith('/assets/util.js')?request.abort():request.continue());
     await broken.goto(`http://127.0.0.1:${server.address().port}/app-fixture`,{waitUntil:'load'});
     await broken.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{timeout:10000,polling:50});
     await assert.rejects(waitForAppReady(broken,{timeout:1000}),error=>/"booting":false,"interactive":false/.test(error.message)&&
-      /file failed \/assets\/focus-session\.js: net::ERR_FAILED/.test(error.cause.message),'a missing script is named');
+      /file failed \/assets\/util\.js: net::ERR_FAILED/.test(error.cause.message),'a missing script is named');
     await broken.close();
     console.log('  ✓ a script that failed to load is named when startup never finishes');
   }
