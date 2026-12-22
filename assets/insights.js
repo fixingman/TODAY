@@ -391,10 +391,15 @@ function _memoryReactToLine(surface, date, reaction) {
   if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
   return entry.reaction || null;
 }
-function _memoryRecordCompareReaction(voice, text, reaction, date) {
+function _memoryRecordCompareReaction(voice, text, reaction, date, reason) {
   if (!appMemory.nudgeCompare) appMemory.nudgeCompare = [];
   const existing = appMemory.nudgeCompare.find(e => e.date === date && e.voice === voice);
-  if (existing) {
+  if (reason) {
+    if (existing?.text !== text || existing.reaction !== 'missed') return;
+    if (existing.reason === reason) delete existing.reason;
+    else existing.reason = reason;
+  } else if (existing) {
+    if (existing.text !== text || reaction !== 'missed') delete existing.reason;
     existing.text = text;   // the note voted on, also when a new build wrote another
     if (reaction === 'landed' || reaction === 'missed') existing.reaction = reaction;
     else delete existing.reaction;

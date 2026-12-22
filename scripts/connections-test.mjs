@@ -482,12 +482,17 @@ try {
     const button = (voice, reaction) => `.nudge-compare-vote[data-voice="${voice}"][data-reaction="${reaction}"]`;
     await page.waitForSelector(button('butler', 'missed'), { timeout: 8000 });
     await page.click(button('butler', 'missed'));
+    const reason = voice => `.nudge-compare-reason[data-voice="${voice}"][data-reason="voice_off"]`;
+    await page.click(reason('butler'));
     await page.click(button('quiet-friend', 'missed'));
+    await page.click(reason('quiet-friend'));
     await page.click(button('quiet-friend', 'landed'));
     const read = () => page.evaluate(() => ({
-      cards: document.querySelectorAll('.nudge-compare-votes').length,
+      cards: document.querySelectorAll('.nudge-compare-card:has(.nudge-compare-vote)').length,
       on: [...document.querySelectorAll('.nudge-compare-vote.active')].map(b => b.dataset.voice + ':' + b.dataset.reaction).join(),
       pressed: document.querySelectorAll('.nudge-compare-vote[aria-pressed="true"]').length,
+      pickedReason: document.querySelector('.nudge-compare-reason[aria-pressed="true"]')?.dataset.voice,
+      reasons: appMemory.nudgeCompare.map(v => v.reason || null),
       saved: appMemory.nudgeCompare.map(v => [v.date === _localISO(), v.voice, v.reaction, v.text].join('|')).join(),
     }));
     const first = await read();
@@ -499,7 +504,8 @@ try {
       lit: first.on === 'quiet-friend:landed,butler:missed', pressed: first.pressed === 2,
       cards: first.cards === (missing ? 2 : 3),
       savedWithNote: first.saved === ['butler|missed', 'quiet-friend|landed'].map(v => 'true|' + v + '|The permit lands tomorrow at 17:00 — that is the fixed point.').join(),
-      keptOnReopen: again.on === first.on, noErrors: errors.length === 0 });
+      optionalReason: first.pickedReason === 'butler' && first.reasons[0] === 'voice_off' && first.reasons[1] === null,
+      keptOnReopen: again.on === first.on && again.pickedReason === 'butler', noErrors: errors.length === 0 });
     await page.close();
   }
   ok('Compare voices: landed and missed light up, save their note and survive reopening');

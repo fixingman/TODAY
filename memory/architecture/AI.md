@@ -140,6 +140,8 @@ A fresh qualified pool pattern can still use its existing writer. Otherwise the 
 
 ### Typed morning observations
 
+Compare voices keeps an optional miss reason with the voted sentence. A changed sentence or a switch to landed clears its reason. These comparison ratings stay separate from the daily writer’s feedback.
+
 Compare voices can select a code-qualified observation from current manual or Trello records. Recent focus requires both an existing session count and recent task activity. A return from Soon requires the recorded source and a recent zone change. Explicit handoffs need two current tasks that name the same artifact and recipient. A stated choice must include its aim, and a checklist observation requires a same-day Trello cache. The existing Calendar and history adapters retain their projections. Sunday keeps its own policy.
 
 Only the selected observation and its limits go to the writer. Existing observation-choice attribution stores a fingerprint per accepted reading, with no new backup fields. Matching unchanged evidence is withheld for fourteen days and a pending candidate must still match the active snapshot. If there is no unique supported candidate, the ordinary reader remains available. It retains task, Trello, Soon, prior work and pattern input. Yesterday is projected as an aggregate without a carryover total. Tentative or passed clock times are labeled locally and the response checks known inferred deadline, waiting, and carryover claims. Ordinary generation can return an independent lower-scope alternate in the same response. Use it only when the primary is rejected and it clears both output checks. Those checks do not prove arbitrary free-text entailment.

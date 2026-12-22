@@ -737,6 +737,10 @@
       }
     }
 
+    const compareReasons = {
+      voice_off: 'Voice off', unclear_wording: 'Unclear wording', already_knew: 'Already knew',
+      not_useful: 'Didn’t help', not_true: 'Not true',
+    };
     function _renderNudgeComparePanel(panel, { date, results }) {
       const voices = [
         { key: 'quiet-friend', label: 'Buddie' },
@@ -747,7 +751,8 @@
       const cards = voices.map(({ key, label }) => {
         const r = results[key] || {};
         const text = r.status === 'accepted' ? (r.text || '') : '';
-        const vote = (existing.find(e => e.date === date && e.voice === key) || {}).reaction || null;
+        const saved = existing.find(e => e.date === date && e.voice === key && e.text === text);
+        const vote = saved?.reaction;
         const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text is-empty';
         const textHtml = text ? _escHtml(text) : _nudgeCompareMiss(r.status);
         const landedCls = 'nudge-compare-vote' + (vote === 'landed' ? ' active' : '');
@@ -759,6 +764,10 @@
             '<button class="' + landedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="landed" aria-pressed="' + (vote === 'landed') + '">landed</button>' +
             '<button class="' + missedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="missed" aria-pressed="' + (vote === 'missed') + '">missed</button>' +
           '</div>' : '') +
+          (vote === 'missed' ? '<div class="nudge-compare-votes" role="group" aria-label="Optional reason for ' + label + '">' +
+            Object.entries(compareReasons).map(([reason, copy]) =>
+              '<button type="button" class="nudge-compare-reason" data-today-click="connections.nudge-compare-vote" data-voice="' +
+              key + '" data-reason="' + reason + '" aria-pressed="' + (saved.reason === reason) + '">' + copy + '</button>').join('') + '</div>' : '') +
         '</div>';
       });
       panel.innerHTML = cards.join('');
@@ -1038,13 +1047,14 @@
       });
       Today.ui.register('click', 'connections.nudge-compare-vote', (_event, button) => {
         const voice = button.dataset.voice;
-        const reaction = button.dataset.reaction;
+        const {reaction, reason} = button.dataset;
         const shown = _nudgeCompareShown, text = shown?.results[voice]?.text;
-        if (!voice || !reaction || !text) return;
-        _memoryRecordCompareReaction(voice, text, reaction, shown.date);
+        if (!text || !(reason ? Object.hasOwn(compareReasons,reason) : reaction)) return;
+        _memoryRecordCompareReaction(voice, text, reaction, shown.date, reason);
         const panel = document.getElementById('nudgeComparePanel');
         _renderNudgeComparePanel(panel, shown);
-        panel.querySelector('[data-voice="' + voice + '"][data-reaction="' + reaction + '"]')?.focus({ preventScroll: true });
+        const choice = reason ? '[data-reason="' + reason + '"]' : '[data-reaction="' + reaction + '"]';
+        panel.querySelector('[data-voice="' + voice + '"]' + choice)?.focus({ preventScroll: true });
       });
       Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
         if (!NUDGE_VOICES.has(select.value)) return;
