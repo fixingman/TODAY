@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The missing-file check uses a file every device needs (engineering, app v3.27.1 unchanged)
+
+Hosted run 51188852623 failed `browser-fixture-test` twice: it blocked `focus-session.js`, which startup needs only with a mouse, and the Linux runners report none. It now blocks `util.js`.
+
 ## TODAY recovers when a startup file is cut off (BUG-200) (app v3.27.1)
 
 Fixes BUG-200: a classic script that fails while the page is loading triggers one reload before startup begins, at most once a minute. Covered by `startup-test`.
