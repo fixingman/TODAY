@@ -140,6 +140,8 @@ A fresh qualified pool pattern can still use its existing writer. Otherwise the 
 
 ### Typed morning observations
 
+Compare voices picks one observation for any list, then each voice writes about it with the daily note's own prompt. A rejected line gets one more try; after that the card says it could not be written. A fixed sentence is never shown under a voice's name.
+
 Compare voices keeps an optional miss reason with the voted sentence. A changed sentence or a switch to landed clears its reason. These comparison ratings stay separate from the daily writer’s feedback.
 
 Compare voices can select a code-qualified observation from current manual or Trello records. Recent focus requires both an existing session count and recent task activity. A return from Soon requires the recorded source and a recent zone change. Explicit handoffs need two current tasks that name the same artifact and recipient. A stated choice must include its aim, and a checklist observation requires a same-day Trello cache. The existing Calendar and history adapters retain their projections. Sunday keeps its own policy.

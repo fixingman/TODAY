@@ -503,9 +503,9 @@ try {
         const phrases = { 'quiet-friend':'a friend noticing, not a coach', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
         const voiced = []; let unvoiced = 0;
         window.fetch = async (url, opts) => {
-          const prompt = JSON.parse(opts.body).systemPrompt || '';
-          const found = Object.keys(phrases).filter(v => prompt.includes(phrases[v]));
-          if (found.length) voiced.push(found); else unvoiced++;
+          const request = JSON.parse(opts.body), prompt = request.systemPrompt || '';
+          if (request.messages[0].content.includes('Choose one verified observation')) unvoiced++;
+          else voiced.push(Object.keys(phrases).filter(v => prompt.includes(phrases[v])));
           return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
         };
         const results = await Today.use('nudge').compareVoices();
@@ -568,27 +568,33 @@ try {
         ];
         trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
         appMemory.taskOutcomes = []; appMemory.spokenLines = [];
-        let choosing = 0; const written = [];
+        let choosing = 0; const written = [], refused = new Set();
+        const fixed = 'On your list this morning is “Water the herbs”.';
         window.fetch = async (url, opts) => {
-          const message = JSON.parse(opts.body).messages[0].content;
-          if (message.startsWith('Item on the list')) {
+          const { messages, systemPrompt } = JSON.parse(opts.body), message = messages[0].content;
+          if (message.includes('Write only about this observation')) {
             written.push(message);
-            return { ok: true, json: async () => ({ content: 'The herbs have been on your list for 4 days.' }) };
+            // Butler answers with the app's fixed sentence once, Wizard always: neither may be shown.
+            const voice = systemPrompt.includes('personal attendant') ? 'butler' : systemPrompt.includes('soft-spoken sage') ? 'wizard' : 'friend';
+            const plain = voice === 'wizard' || voice === 'butler' && !refused.has(voice); refused.add(voice);
+            return { ok: true, json: async () => ({ content: plain ? fixed : 'The herbs, says the ' + voice + ', have had 4 quiet days.' }) };
           }
           choosing++;
           return { ok: true, json: async () => ({ observation: 'task-2' }) };
         };
-        const results = Object.values(await Today.use('nudge').compareVoices());
+        const results = await Today.use('nudge').compareVoices();
         return {
           choosesOnce: choosing === 1,
-          sameTask: written.length === 3 && written.every(m => m === written[0] && m.includes('Water the herbs')),
-          allShown: results.every(r => r.status === 'accepted' && r.text === 'The herbs have been on your list for 4 days.'),
+          sameTask: written.length === 5 && written.every(m => m === written[0] && m.includes('Water the herbs')),
+          friendWritten: results['quiet-friend'].text === 'The herbs, says the friend, have had 4 quiet days.',
+          butlerRetried: results.butler.text === 'The herbs, says the butler, have had 4 quiet days.',
+          wizardHonest: results.wizard.status !== 'accepted' && !results.wizard.text,
         };
       });
       await expectAll('voice comparison on a plain list', { ...result, noErrors: errors.length === 0 });
       await page.close();
     }
-    ok('voice comparison on a plain list: one choice, every voice writes about it');
+    ok('voice comparison on a plain list: one choice, each voice writes it itself, a fixed sentence is never shown');
 
     // 3d.3 The list changes while the morning request is in flight (a sync lands).
     //      The answer is stale; the morning must write again from the new list, not
