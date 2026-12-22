@@ -426,12 +426,21 @@ try {
       __themeObserver.observe(__themeWitness,{attributes:true,attributeFilter:['content'],attributeOldValue:true});
       Today.use('sidebar').close(true);
     });
+    // A panel that never settles says why: a missed click, unloaded styles or a stopped animation.
+    const settled=(pass,id,step,ready,...args)=>page.waitForFunction(ready,{timeout:30000,polling:50},...args).catch(async error=>{
+      const probe=page.evaluate(async()=>{const sb=Today.use('sidebar'),root=document.getElementById('sidebarRoot');
+        const frames=await Promise.race([new Promise(done=>requestAnimationFrame(()=>done(true))),new Promise(done=>setTimeout(()=>done(false),1000))]);
+        return {openPanel:['habits','about','memory','explore'].find(id=>sb.isOpen(id))||null,classes:root?.className,hidden:root?.hidden,busy:root?.getAttribute('aria-busy'),
+          visibility:document.visibilityState,framesRunning:frames,animations:root?.getAnimations({subtree:true}).map(a=>[a.animationName,a.playState,Math.round(a.currentTime||0)])};}).catch(()=>null);
+      const state=await Promise.race([probe,new Promise(done=>setTimeout(()=>done(null),5000))]);
+      throw new Error('sidebar '+id+' did not '+step+' (pass '+(pass+1)+'): '+(state?JSON.stringify(state):'page not answering'),{cause:error});
+    });
     for(let pass=0;pass<2;pass++)for(const [id,button]of [['habits','#habitsBtn'],['about','#infoBtn'],['memory','#todayLogo'],['explore','#trelloBtn']]){
       await page.click(button);
       // Observe on a timer, not animation frames: a ready background CI tab can stop rAF polling (Test-matrix, December 21).
-      await page.waitForFunction(id=>Today.use('sidebar').isOpen(id)&&!document.getElementById('sidebarRoot').classList.contains('entering'),{timeout:30000,polling:50},id);
+      await settled(pass,id,'open',id=>Today.use('sidebar').isOpen(id)&&!document.getElementById('sidebarRoot').classList.contains('entering'),id);
       await page.click('#sidebarRoot [data-sidebar-close],#sidebarRoot [data-ex-action="hide"]');
-      await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden,{timeout:30000,polling:50});
+      await settled(pass,id,'close',()=>document.getElementById('sidebarRoot').hidden);
     }
     const state=await page.evaluate(()=>({changes:__sidebarThemeChanges,stillSameDocument:__themeWitness===document.querySelector('meta[name="theme-color"]'),theme:__themeWitness.content,base:getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()}));
     if(state.changes.length||!state.stillSameDocument||state.theme!==state.base)await fail('sidebar actions must not retrigger native origin UI through theme changes',state);
