@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.png':'image/png' };
@@ -25,8 +25,7 @@ const server = createServer(async (req, res) => {
   catch { res.writeHead(404); res.end(); }
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
-const puppeteer = (await import('puppeteer-core')).default;
-const browser = await puppeteer.launch({ executablePath: await chromePath(), headless: 'new' });
+const browser = await launchBrowser({ executablePath: await chromePath(), headless: 'new' });
 try {
   const page = await browser.newPage();
   await page.setBypassServiceWorker(true); // precache would serve CSS and hide the requests counted here

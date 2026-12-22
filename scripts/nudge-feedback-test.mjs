@@ -1,12 +1,11 @@
 // Real startup + UI/wake integration. Never calls checkDayNudge, _onWake,
 // _setMemoryReady or renderInfoStats to manufacture delivery. Fictional input only.
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LINE = 'Choosing a library book leaves the choice of what comes next with you.';
@@ -157,7 +156,7 @@ async function press(page, mobile, selector) {
 }
 
 try {
-  browser = await puppeteer.launch({executablePath:await chromePath(),
+  browser = await launchBrowser({executablePath:await chromePath(),
     headless:'new',args:['--no-first-run','--disable-extensions'],pipe:true});
   let initialMemory;
   // A miss saves immediately, then offers an optional reason where the person voted.

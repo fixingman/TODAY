@@ -1,12 +1,11 @@
 import { waitForFonts } from './browser-fixture.mjs';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 // TODAY — automated accessibility regression audit.
 // Covers reachable page states; manual VoiceOver/PiP checks remain in Test-matrix.md.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = await chromePath();
@@ -33,7 +32,7 @@ const BASE = `http://localhost:${server.address().port}`;
 // hover=2 (hover), pointer=4 (fine). Verified both directions on macOS 2026-09-06.
 const DESKTOP_INPUT = '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4';
 // Match smoke-test's pipe transport; avoid discovering the WebSocket URL from stdout.
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', pipe: true, args: ['--no-first-run', '--disable-extensions', DESKTOP_INPUT] });
+const browser = await launchBrowser({ executablePath: CHROME, headless: 'new', pipe: true, args: ['--no-first-run', '--disable-extensions', DESKTOP_INPUT] });
 const fail = message => { throw new Error(message); };
 const ok = message => console.log('  ✓ ' + message);
 

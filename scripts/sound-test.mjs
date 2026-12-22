@@ -1,12 +1,11 @@
 // Real app: prepare audio before input, unlock on gesture, retain the existing tones.
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {dirname,extname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-import puppeteer from 'puppeteer-core';
 const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..');
 const performanceSource=await readFile(join(ROOT,'scripts/performance-test.mjs'),'utf8');
 const start=performanceSource.indexOf('async function armInteraction('),end=performanceSource.indexOf('\nasync function ',start+1);
@@ -19,7 +18,7 @@ const STEP_LIMIT_MS=15000,times=[];
 let current=null;
 function step(name){const now=performance.now();if(current)times.push(current.name+' '+Math.round(now-current.at)+'ms');current=name&&{name,at:now};}
 step('launch browser');
-const browser=await puppeteer.launch({protocolTimeout:STEP_LIMIT_MS,executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
+const browser=await launchBrowser({protocolTimeout:STEP_LIMIT_MS,executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
 async function fixture(mode='fake'){
  step(mode+': open app');
  const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];

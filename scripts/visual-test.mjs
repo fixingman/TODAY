@@ -1,5 +1,5 @@
 import { waitForFonts, waitForAppReady } from './browser-fixture.mjs';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 // TODAY — visual regression test
 // Takes repeat screenshots of 6 canonical UI states and diffs against stored PNG baselines.
 // Catches layout, colour, and spacing regressions that DOM assertions cannot.
@@ -52,13 +52,7 @@ const DIFF_THRESHOLD = 0.1;
 const MAX_DIFF_PX    = 1000;
 
 // ── Deps ────────────────────────────────────────────────────────────────────
-let puppeteer, pixelmatch, PNG;
-try {
-  puppeteer = (await import('puppeteer-core')).default;
-} catch {
-  console.error('✗ puppeteer-core not installed — run: cd scripts && npm install');
-  process.exit(1);
-}
+let pixelmatch, PNG;
 try {
   pixelmatch = (await import('pixelmatch')).default;
   ({ PNG }   = await import('pngjs'));
@@ -88,7 +82,7 @@ const BASE = `http://localhost:${server.address().port}`;
 // Match smoke-test: declare a desktop hover/pointer input so @media (hover:hover) rules fire
 const DESKTOP_INPUT =
   '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4';
-const browser = await puppeteer.launch({
+const browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
   args: ['--no-first-run', '--disable-extensions', DESKTOP_INPUT],

@@ -1,6 +1,6 @@
 // TODAY — real service-worker install, upgrade, cache, and offline navigation test.
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { waitForAppReady } from './browser-fixture.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -95,8 +95,7 @@ let browser;
 let page;
 let secondPage;
 try {
-  const puppeteer = (await import('puppeteer-core')).default;
-  browser = await puppeteer.launch({
+  browser = await launchBrowser({
     executablePath: CHROME,
     headless: 'new',
     // CI's headless Linux Chrome reports no pointing device; the update card is

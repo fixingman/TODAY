@@ -1,11 +1,10 @@
 // Causal controls for missing fonts, day boundaries and effective browser state.
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
-import puppeteer from 'puppeteer-core';
 import { waitForFonts, installFixtureClock, browserState, openSidebar, waitForAppReady } from './browser-fixture.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const index=await readFile(join(root,'index.html'),'utf8');
@@ -20,8 +19,26 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
-  browser=await puppeteer.launch({executablePath:await chromePath(),
+  browser=await launchBrowser({executablePath:await chromePath(),
     headless:'new',args:['--no-first-run','--disable-extensions']});
+  // A page Chrome takes to be out of view stops drawing: clicks and animations then never finish.
+  // launchBrowser keeps it drawing; without that, a failed wait says there were no frames.
+  {
+    const hide=async page=>{const session=await page.createCDPSession(),{windowId}=await session.send('Browser.getWindowForTarget');
+      await session.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'minimized'}});await session.detach();};
+    const context=await browser.createBrowserContext(),covered=await context.newPage();
+    await covered.setContent('<style>@keyframes k{to{opacity:.5}}.go{animation:k 50ms}</style><button onclick="this.className=\'go\'">Go</button>');
+    await hide(covered);
+    await covered.click('button');
+    await covered.evaluate(()=>Promise.all(document.querySelector('button').getAnimations().map(a=>a.finished)));
+    await covered.emulateFocusedPage(false);
+    await assert.rejects(covered.waitForFunction(()=>window.never,{timeout:1000}),/"frames":0,"visibility":"hidden"/,'a stopped page is named in the failure');
+    await context.close();
+    const direct=(await readdir(join(root,'scripts'))).filter(name=>name.endsWith('-test.mjs')&&!['performance-test.mjs','performance-harness-test.mjs','console-probe-test.mjs','browser-fixture-test.mjs'].includes(name));
+    for(const name of direct){const calls=(await readFile(join(root,'scripts',name),'utf8')).match(/puppeteer\.launch\(/g)||[];
+      assert.equal(calls.length,name==='platform-test.mjs'?1:0,name+' opens its browser with launchBrowser');}
+    console.log('  ✓ covered pages keep drawing; a page that stopped is named; suites share one launcher');
+  }
   const page=await browser.newPage();
   await page.setRequestInterception(true);
   let missing=true;

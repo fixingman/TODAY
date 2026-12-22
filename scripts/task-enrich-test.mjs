@@ -1,5 +1,5 @@
 import nodeAssert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { waitForFonts, waitForAppReady } from './browser-fixture.mjs';
 import { runProbe, validResult, parseArgs, LOOKUP } from './task-enrich-live-test.mjs';
 // Client and Netlify task-enrichment regression tests. No live provider calls.
@@ -239,9 +239,6 @@ try {
   else process.env.ANTHROPIC_API_KEY = oldEnvKey;
 }
 
-let puppeteer;
-try { puppeteer = (await import('puppeteer-core')).default; }
-catch { console.error('✗ puppeteer-core not installed — run: cd scripts && npm install'); process.exit(1); }
 
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -257,7 +254,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   const desktopInput = '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4';
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-first-run', '--disable-extensions', desktopInput] });
+  browser = await launchBrowser({ executablePath: CHROME, headless: 'new', args: ['--no-first-run', '--disable-extensions', desktopInput] });
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
     window.__nativeEnrichmentFetch = window.fetch.bind(window);

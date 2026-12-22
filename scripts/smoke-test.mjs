@@ -1,5 +1,5 @@
 import { readFileSync as _rfs095 } from 'node:fs';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { waitForAppReady } from './browser-fixture.mjs';
 // TODAY — smoke test
 // Answers one question before every push: does the app basically work?
@@ -383,13 +383,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CHROME = await chromePath();
 
-let puppeteer;
-try {
-  puppeteer = (await import('puppeteer-core')).default;
-} catch {
-  console.error('✗ puppeteer-core not installed — run: cd scripts && npm install');
-  process.exit(1);
-}
 
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
@@ -421,7 +414,7 @@ const ok = (msg) => console.log('  ✓ ' + msg);
 // launch-time input settings can. Declare the desktop these assertions assume:
 // hover=2 (hover), pointer=4 (fine). Verified both directions on macOS 2026-09-06.
 const DESKTOP_INPUT = '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4';
-const browser = await puppeteer.launch({
+const browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
   // Avoid the flaky discovery of Chrome's WebSocket endpoint from process output.

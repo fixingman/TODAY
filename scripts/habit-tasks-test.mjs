@@ -5,7 +5,7 @@
 //   node scripts/habit-tasks-test.mjs
 
 import { createServer }    from 'node:http';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { waitForAppReady } from './browser-fixture.mjs';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
@@ -17,9 +17,6 @@ const CHROME = await chromePath();
 const MIME   = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
   '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
 
-let puppeteer;
-try { puppeteer = (await import('puppeteer-core')).default; }
-catch { console.error('✗ puppeteer-core not installed — run: cd scripts && npm install'); process.exit(1); }
 
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -69,7 +66,7 @@ const HT_SEED = {
   occurrences: {},
 };
 
-browser = await puppeteer.launch({
+browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
   args: ['--no-first-run', '--disable-extensions'],

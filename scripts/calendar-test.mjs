@@ -1,5 +1,5 @@
 import { waitForFonts } from './browser-fixture.mjs';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 // Offline contract for 10b: separate consent, bounded reads, transient context.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -235,7 +235,6 @@ ok('lazy connection owner is wired and precached, without another eager startup 
 const { createServer } = await import('node:http');
 const { extname, join } = await import('node:path');
 const { readFile } = await import('node:fs/promises');
-const puppeteer = (await import('puppeteer-core')).default;
 const server = createServer(async (req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
   const path = pathname === '/' ? '/index.html' : pathname;
@@ -248,7 +247,7 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
-  browser = await puppeteer.launch({ executablePath: await chromePath(),
+  browser = await launchBrowser({ executablePath: await chromePath(),
     headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
   const page = await browser.newPage();
   const fixtureNow = Date.UTC(2026,9,28,12);

@@ -1,13 +1,12 @@
 // Fictional, account-free verification of the policy Netlify will serve after its build command.
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer-core';
 import { prepareSecurityHeaders } from '../netlify/prepare-security-headers.mjs';
 import { installFixtureClock, waitForFonts, openSidebar, waitForAppReady } from './browser-fixture.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
@@ -70,7 +69,7 @@ const server=createServer(async(req,res)=>{try{
  res.writeHead(200,headers);res.end(body);
 }catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin=`http://127.0.0.1:${server.address().port}`;
-const browser=await puppeteer.launch({executablePath:await chromePath(),headless:true,args:['--no-first-run','--disable-extensions']});
+const browser=await launchBrowser({executablePath:await chromePath(),headless:true,args:['--no-first-run','--disable-extensions']});
 try{
  for(restricted of [false,true]){
   hudRequests=0;const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];

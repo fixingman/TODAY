@@ -5,7 +5,7 @@
 // Run from repo root: node scripts/platform-test.mjs
 
 import assert from 'node:assert/strict';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser, keepDrawing } from './test-browser.mjs';
 import { waitForAppReady } from './browser-fixture.mjs';
 import { createServer } from 'node:http';
 import { PNG } from 'pngjs';
@@ -44,7 +44,7 @@ const fail = async (message, detail) => {
   process.exit(1);
 };
 
-browser = await puppeteer.launch({
+browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
   args: ['--no-first-run', '--disable-extensions'],
@@ -203,7 +203,7 @@ async function checkDesktopAppHeader() {
   try {
     await mkdir(evidence,{recursive:true});
     const target=await appBrowser.waitForTarget(t=>t.url()===url,{timeout:15000});
-    const page=await target.page(),errors=[];
+    const page=await keepDrawing(await target.page()),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.setViewport({width:1280,height:800});
     // The app target exists before its document commits; storage is denied until the real origin loads.

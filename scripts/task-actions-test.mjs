@@ -9,7 +9,7 @@
 //   node scripts/task-actions-test.mjs                    # post-extraction (12 tests)
 
 import { createServer } from 'node:http';
-import { chromePath } from './test-browser.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,9 +21,6 @@ const PRE_EXTRACTION = process.argv.includes('--pre-extraction');
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
   '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
 
-let puppeteer;
-try { puppeteer = (await import('puppeteer-core')).default; }
-catch { console.error('✗ puppeteer-core not installed — run: cd scripts && npm install'); process.exit(1); }
 
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -58,7 +55,7 @@ const expectAll = async (label, result) => {
 // launch-time input settings can. Declare the desktop these assertions assume:
 // hover=2 (hover), pointer=4 (fine). Verified both directions on macOS 2026-09-06.
 const DESKTOP_INPUT = '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4';
-browser = await puppeteer.launch({
+browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
   args: ['--no-first-run', '--disable-extensions', DESKTOP_INPUT],
