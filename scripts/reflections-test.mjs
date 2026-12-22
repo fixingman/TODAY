@@ -597,10 +597,10 @@ try {
       const list = Array.from({ length: 16 }, (_, i) => {
         const d = new Date(); d.setDate(d.getDate() - i);
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const chosenFeelings = ['drained', 'present', 'off', 'calm', 'alive', 'tense', 'present', 'off'];
+        const chosenFeelings = ['joyful', 'present', 'off', 'calm', 'alive', 'tense', 'present', 'off'];
         return {
           date,
-          feeling: i < 8 ? (i < 6 ? 'drained' : 'calm') : chosenFeelings[i - 8],
+          feeling: i < 8 ? 'drained' : chosenFeelings[i - 8],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -667,7 +667,7 @@ try {
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
-          feeling: i < 4 ? (i < 3 ? 'calm' : 'drained') : ['present', 'off', 'alive', 'tense'][i - 4],
+          feeling: i < 4 ? 'calm' : ['present', 'off', 'alive', 'tense'][i - 4],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -718,7 +718,7 @@ try {
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
-          feeling: i < 4 ? (i < 3 ? 'alive' : 'off') : ['tense', 'present', 'calm', 'drained'][i - 4],
+          feeling: i < 4 ? 'alive' : ['tense', 'present', 'calm', 'drained'][i - 4],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -807,7 +807,7 @@ try {
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
-          feeling: i < 4 ? (i < 3 ? 'present' : 'off') : ['tense', 'drained', 'alive', 'calm'][i - 4],
+          feeling: i < 4 ? 'present' : ['tense', 'drained', 'alive', 'calm'][i - 4],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -858,7 +858,7 @@ try {
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
-          feeling: i < 8 ? (i < 6 ? 'drained' : 'calm') : ['drained', 'present', 'off', 'calm', 'alive', 'tense', 'present', 'off'][i - 8],
+          feeling: i < 8 ? 'drained' : ['joyful', 'present', 'off', 'calm', 'alive', 'tense', 'present', 'off'][i - 8],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -933,9 +933,9 @@ try {
       };
       const now = new Date();
       const iso = date => date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-      const fixture = (firstAge = 0) => Array.from({ length: 8 }, (_, i) => {
+      const fixture = (firstAge = 0) => Array.from({ length: 10 }, (_, i) => {
         const d = new Date(now); d.setDate(d.getDate() - (i < 4 ? firstAge + i : i));
-        return { date: iso(d), feeling: i < 4 ? 'calm' : ['alive', 'present', 'tense', 'drained'][i - 4], updatedAt: now.toISOString() };
+        return { date: iso(d), feeling: i < 4 ? 'calm' : ['alive', 'present', 'tense', 'drained', 'sad', 'joyful'][i - 4], updatedAt: now.toISOString() };
       });
       let list = fixture();
       const outcomes = kind => list.map((r, i) => ({ id: 'fresh_' + i, date: r.date, outcome: i < 4 ? kind : 'done', obligation: null, focusSessions: 0 }));
@@ -1141,6 +1141,78 @@ try {
     console.log('  chance check over 120 evenings: ' + spent + 'ms');
     await expectAll('a year of evenings', { ...checks, noErrors: !errors.length });
     ok('a yes keeps a year without a second question; day facts outlive the task log; coincidences stay silent');
+    await page.close();
+  }
+
+  // ── 5.10 Weekends, finished tasks, focus time; a shown finding makes room ──
+  {
+    const { page, errors } = await openPage({
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date(Date.now() - 86400000).toISOString() }),
+      today_ai_provider: 'claude', today_ai_key_claude: 'test-key',
+    });
+    const result = await page.evaluate(async () => {
+      const api = Today.use('reflections'), iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
+      const stored = () => JSON.parse(localStorage.getItem('today_reflections') || '[]');
+      const waitFor = async test => { const end = performance.now() + 3000; while (!test()) { if (performance.now() > end) return false; await new Promise(r => setTimeout(r, 10)); } return true; };
+      const requests = [], reading = () => document.querySelector('.reflection-reading')?.textContent || '';
+      window.fetch = async (_url, options) => {
+        const r = JSON.parse(JSON.parse(options.body).messages[0].content).relationship; if (r) requests.push(r);
+        return { ok: true, json: async () => (r ? { message: `In your evening reflections, ${r.feeling} appeared more often ${r.more_context} than ${r.less_context}.` } : { content: 'none' }) };
+      };
+      appMemory.taskOutcomes = [];
+      const weekend = date => [0, 6].includes(new Date(date + 'T12:00:00').getDay()), others = ['alive', 'present', 'tense', 'drained', 'sad'];
+      const evening = (n, feeling, usual) => ({ date: iso(n), feeling, updatedAt: new Date(Date.now() - n * 60000).toISOString(), day: {}, ...(usual ? { usual } : {}) });
+      const show = async list => { localStorage.setItem('today_reflections', JSON.stringify(list)); requests.length = 0; api._reflectionMergeRemote({}); await waitFor(reading); return requests.at(-1); };
+      const out = {};
+      Today.use('memory').toggle();
+      const first = await show(Array.from({ length: 60 }, (_, i) => evening(i, weekend(iso(i)) ? 'calm' : others[i % 5])));
+      out.weekend = first?.kind === 'feeling-vs-weekend' && reading().includes('more often on weekends than on weekdays');
+      for (const [fact, kind, more, less] of [['done', 'feeling-vs-finished', 'on days you finished many tasks', 'on days you finished few tasks'],
+        ['focus', 'feeling-vs-focus-time', 'on days with more focus time', 'on days with less focus time']]) {
+        const asked = await show(Array.from({ length: 60 }, (_, i) => evening(i, i % 2 ? 'joyful' : others[(i >> 1) % 5], { [fact]: i % 2 === 1 })));
+        out[fact] = asked?.kind === kind && reading().includes(`more often ${more} than ${less}`);
+        out[fact + 'Aggregate'] = !/"usual"|\d{4}-\d\d-\d\d/.test(JSON.stringify(asked));
+      }
+      // Two findings hold at once: the stronger is shown today, the other tomorrow, then silence until new evenings.
+      localStorage.removeItem('today_reflection_seen');
+      const both = extra => Array.from({ length: 80 + extra }, (_, i) => { const n = i - extra; return evening(n, i % 2 ? 'joyful' : (i >> 1) % 2 ? 'calm' : others[(i >> 2) % 5], { done: i % 2 === 1, focus: (i >> 1) % 2 === 1 }); });
+      const today = await show(both(0)); await waitFor(() => localStorage.getItem('today_reflection_seen'));
+      const top = reading();
+      api._reflectionMergeRemote({}); await new Promise(r => setTimeout(r, 40));
+      out.staysToday = reading() === top && requests.length === 1;
+      const RealDate = window.Date; let ahead = 0;
+      window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + ahead])); } static now() { return RealDate.now() + ahead; } };
+      ahead = 86400000; requests.length = 0; document.dispatchEvent(new Event('today:reflection-evidence-change'));
+      await waitFor(() => reading() && reading() !== top);
+      out.nextTomorrow = !!requests[0] && JSON.stringify([requests[0].kind, requests[0].feeling]) !== JSON.stringify([today.kind, today.feeling]);
+      const claims = () => JSON.parse(localStorage.getItem('today_reflection_seen') || '{"rows":[]}').rows.length;
+      for (let i = 2; i < 12 && document.getElementById('reflectionMemoryBlock'); i++) { ahead = i * 86400000; document.dispatchEvent(new Event('today:reflection-evidence-change')); await new Promise(r => setTimeout(r, 60)); }
+      out.thenQuiet = !document.getElementById('reflectionMemoryBlock') && claims() >= 2;
+      // Sixteen new evenings bring the strongest one back.
+      ahead = 0; const base = both(0); ahead = 16 * 86400000;
+      const later = Array.from({ length: 16 }, (_, i) => ({ ...evening(i, i % 2 ? 'joyful' : 'sad', { done: i % 2 === 1, focus: (i >> 1) % 2 === 1 }) }));
+      const back = await show([...later, ...base]);
+      out.returns = !!back;
+      window.Date = RealDate;
+      // Usual: settled two days later, set once, and kept when the history moves on or another device lacks it.
+      localStorage.setItem('today_daily_history', JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ date: iso(i + 1), tasksDone: i === 4 ? 9 : 3, focusMins: i === 4 ? 0 : 50 }))));
+      localStorage.setItem('today_reflections', JSON.stringify([5, 1].map(n => evening(n, 'calm')))); api._reflectionMergeRemote({});
+      const usual = n => JSON.stringify(stored().find(r => r.date === iso(n))?.usual);
+      out.usual = usual(5) === '{"done":true,"focus":false}' && usual(1) === undefined;
+      localStorage.setItem('today_daily_history', '[]');
+      api._reflectionMergeRemote({ reflections: [{ date: iso(5), feeling: 'tense', updatedAt: new Date(Date.now() + 1000).toISOString() }] });
+      out.usualStays = usual(5) === '{"done":true,"focus":false}' && stored().find(r => r.date === iso(5)).feeling === 'tense';
+      out.seenLocal = !JSON.stringify(api._reflectionBackupFields()).includes('today_reflection_seen');
+      api._reflectionClearFromAllMemory(); out.seenCleared = localStorage.getItem('today_reflection_seen') === null;
+      const began = performance.now(); localStorage.setItem('today_reflection_policy', JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() })); localStorage.removeItem('today_reflections_cleared_at');
+      localStorage.setItem('today_reflections', JSON.stringify(Array.from({ length: 365 }, (_, i) => evening(i, i % 2 ? 'joyful' : others[(i * 7) % 5], { done: i % 3 === 1, focus: i % 2 === 1 })))); api._reflectionMergeRemote({});
+      out.yearQuick = performance.now() - began < 1500; out.ms = Math.round(performance.now() - began);
+      return out;
+    });
+    const { ms, ...checks } = result;
+    console.log('  chance check over 365 evenings: ' + ms + 'ms');
+    await expectAll('varied comparisons', { ...checks, noErrors: !errors.length });
+    ok('weekends, finished tasks and focus time compare against the usual; a shown finding makes room and returns with new evenings');
     await page.close();
   }
 

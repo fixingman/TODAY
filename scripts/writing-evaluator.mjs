@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const EVALUATOR_VERSION = 'writing-v2';
 const SURFACES = new Set(['morning-nudge', 'how-days-felt']);
 const FEELINGS = new Set(['joyful', 'scattered', 'alive', 'tense', 'content', 'frustrated', 'calm', 'drained', 'present', 'sad', 'off']);
-const KINDS = new Set(['feeling-vs-obligation', 'feeling-vs-release', 'feeling-vs-focus', 'feeling-vs-revive']);
+const KINDS = new Set(['feeling-vs-obligation', 'feeling-vs-release', 'feeling-vs-focus', 'feeling-vs-revive',
+  'feeling-vs-weekend', 'feeling-vs-finished', 'feeling-vs-focus-time']);
 const ISSUE_CODES = new Set(['unsupported-claim', 'comparison', 'population', 'causal', 'clarity', 'format']);
 const MAX_REPLY_BYTES = 16384;
 

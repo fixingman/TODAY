@@ -72,6 +72,7 @@ function feedbackText(feedback) {
 }
 const feedbackInstruction = 'Earlier voted lines describe readings in earlier moments, not facts about today. Learn from what landed without copying it. A missed reading does not reject its task: a different reading may help when today\'s facts support it. No vote supplies a reason or a permanent preference.';
 function dayContext(context) {
+  if (context.startsWith('on ')) return context;
   return 'on days ' + context.replace(/^when /, '').replace(/^after finishing /, 'you finished ').replace(/^after handling /, 'you handled ')
     .replace(/recorded focus$/, 'a recorded focus session').replace(/a "have to"$/, 'a "have to" task');
 }
@@ -229,13 +230,26 @@ function suppressed(candidate, records, today = Date.now()) {
   const waited = (now - Date.parse(last.reactedAt)) / 86400000 >= RETURN_DAYS;
   return !(waited && more >= 1 && less >= 1);
 }
+// A finding stays for the day it is first shown, then makes room for the next one. It returns
+// once each side has RETURN_EVENINGS new evenings.
+function alreadySeen(candidate, rows, today) {
+  const claim = claimKey(candidate), row = rows.find(r => r.claim === claim);
+  if (!row || row.date >= today) return false;
+  return [candidate.more_dates, candidate.less_dates].some(dates => dates.filter(date => date > row.through).length < RETURN_EVENINGS);
+}
+function markSeen(candidate, rows, today) {
+  const claim = claimKey(candidate);
+  if (rows.some(r => r.claim === claim && r.date === today)) return rows;
+  const through = [...candidate.more_dates, ...candidate.less_dates].sort().at(-1);
+  return [{ claim, date: today, through }, ...rows.filter(r => r.claim !== claim)].slice(0, 60);
+}
 function canonicalReading(candidate, versions, records) {
   const claim = claimKey(candidate), source = supportKey(support(candidate, versions));
   return records.filter(r => !r.expired && r.claim === claim && supportKey(r.support) === source)
     .sort((a,b) => b.reactedAt.localeCompare(a.reactedAt) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))[0] || null;
 }
 const api = Object.freeze({ key, fingerprint, stamp, taskReadingFeedback, morningLearning, feedbackText, feedbackInstruction,
-  claimKey, makeReading, mergeRecords, suppressed, canonicalReading, dayContext, usableReflectionText, wordingLabels, wordingGuidance });
+  claimKey, makeReading, mergeRecords, suppressed, alreadySeen, markSeen, canonicalReading, dayContext, usableReflectionText, wordingLabels, wordingGuidance });
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.Today.define('feedback-policy', api);
 })(typeof globalThis === 'object' ? globalThis : this);

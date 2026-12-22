@@ -601,6 +601,8 @@ later section or automated suite was added.
 | 14.17 | Dominant feeling but no qualifying commitment comparison | HOW DAYS FELT hidden; no AI request |
 | 14.17b | Policy = `remember`, given at any time | Evenings are kept for a year; Memory asks nothing more. Any other policy: 30 days |
 | 14.17c | A gap that shuffled feelings match more than 5% of the time | HOW DAYS FELT hidden; no AI request |
+| 14.17d | Weekend, finished-tasks or focus-time comparison qualifies | Shown like the others; "many" and "more" are against the person's own median |
+| 14.17e | A finding was shown on an earlier day | The next qualifying one is shown, or the block hides. It returns after 4 new evenings on each side |
 | 14.18 | AI configured + qualifying commitment relationship | Panel sends only the selected aggregate; one complete relationship sentence replaces `reflecting…` |
 | 14.19 | AI returns over 40 words, no terminal punctuation, multiple feelings, causal language, or swaps the supplied contexts | Output withheld; opted-in block hides; no clipped or ungrounded prose shown |
 | 14.19a | Change supporting outcomes or sync a different feeling while Memory is open | Old sentence disappears immediately; regenerate from current aggregate only |

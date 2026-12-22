@@ -17,11 +17,13 @@
     const DATA_KEY        = 'today_reflections';
     const CLEARED_KEY     = 'today_reflections_cleared_at';
     const INTRO_KEY       = 'today_reflection_intro_seen_at'; // local-only, never synced
+    const SEEN_KEY        = 'today_reflection_seen'; // local-only: which findings were already shown
     const FEEDBACK_KEY = 'today_reflection_feedback';
     const FEEDBACK_CLEAR_KEY = 'today_reflection_feedback_cleared_at';
     // A remembered evening is kept for a year; without that yes, 30 days.
     const KEEP_DEFAULT    = 30, KEEP_YEAR = 365;
     const OFFER_COOLDOWN_DAYS = 7;
+    const USUAL_MIN_DAYS      = 7;
 
     const INSIGHT_MIN_GROUP       = 4;
     const INSIGHT_MIN_FEELING     = 3;
@@ -173,7 +175,7 @@
     function _buildIntroHTML() {
       return `<div class="reflection-intro">` +
         `<p class="reflection-intro-copy"><strong>Remember how days felt?</strong><br>` +
-        `TODAY can remember these reflections for a year, with a few yes/no facts about each day (like whether you finished something or let it go), and notice patterns over time. They stay on this device, and in your Dropbox if you connect it. If you connect AI, it sees one combined pattern—not individual evenings—when you open Memory. You can also save feedback on an insight for up to 30 days.</p>` +
+        `TODAY can remember these reflections for a year, with a few yes/no facts about each day (like whether you let something go or had more focus time than usual), and notice patterns over time. They stay on this device, and in your Dropbox if you connect it. If you connect AI, it sees one combined pattern—not individual evenings—when you open Memory. You can also save feedback on an insight for up to 30 days.</p>` +
         `<div class="reflection-consent-actions">` +
         `<button class="reflection-consent-btn accent" data-today-click="reflections.remember">Remember</button>` +
         `<button class="reflection-consent-btn neutral" data-today-click="reflections.decline">Not for me</button>` +
@@ -362,6 +364,7 @@
       } else {
         if (_reflectResult && _currentReading) {
           const r = _currentReading;
+          if (candidate && Today.use('sidebar').isOpen('memory')) _markSeen(candidate);
           // Persist only a reading actually rendered after explicit feedback consent.
           const store = evidence.feedback;
           if (store.consentAt && !store.records.some(row => row.id === r.id)
@@ -410,6 +413,27 @@
       });
     }
 
+    // Whether a day had more tasks finished or more focus than the days around it. Set once, two
+    // days later when every device has synced, and kept: the daily history covers only a month.
+    function _withUsual(list) {
+      const history = safeJSON('today_daily_history', []).filter(h => h?.date), settled = _calendarOffset(_localISO(), -2);
+      if (history.length <= USUAL_MIN_DAYS) return list;
+      return list.map(r => {
+        const own = !r.usual && r.date <= settled && history.find(h => h.date === r.date);
+        if (!own) return r;
+        const usual = {};
+        for (const [fact, field] of [['done', 'tasksDone'], ['focus', 'focusMins']]) {
+          const others = history.filter(h => h !== own).map(h => h[field] || 0).sort((a, b) => a - b), n = others.length;
+          const middle = (others[(n - 1) >> 1] + others[n >> 1]) / 2, value = own[field] || 0;
+          if (value !== middle) usual[fact] = value > middle;
+        }
+        return { ...r, usual };
+      });
+    }
+
+    const _isWeekend = date => [0, 6].includes(new Date(date + 'T12:00:00').getDay());
+
+    // Each side reads the evening's day facts, then the evening itself.
     const COMPARISONS = [
       ['feeling-vs-obligation', d => d.haveTo && !d.chosen, d => d.chosen && !d.haveTo,
         'after finishing a "have to"', 'after finishing something you chose'],
@@ -419,6 +443,12 @@
         'when you let a task go', 'when you finished tasks without letting one go'],
       ['feeling-vs-revive', d => d.revive, d => d.done && !d.revive,
         'when you brought a task back from Past', 'when you finished tasks without bringing one back'],
+      ['feeling-vs-weekend', (d, r) => _isWeekend(r.date), (d, r) => !_isWeekend(r.date),
+        'on weekends', 'on weekdays'],
+      ['feeling-vs-finished', (d, r) => r.usual?.done === true, (d, r) => r.usual?.done === false,
+        'on days you finished many tasks', 'on days you finished few tasks'],
+      ['feeling-vs-focus-time', (d, r) => r.usual?.focus === true, (d, r) => r.usual?.focus === false,
+        'on days with more focus time', 'on days with less focus time'],
     ];
 
     // Every qualifying difference, strongest first. Strength counts evenings as well as the gap.
@@ -455,14 +485,25 @@
       return tops;
     }
 
+    // Consent changes and clearing forget which findings were shown.
+    const _seenScope = () => JSON.stringify([_loadPolicy()?.updatedAt || '', localStorage.getItem(CLEARED_KEY) || '']);
+    function _seenRows() {
+      const store = safeJSON(SEEN_KEY, null);
+      return store?.scope === _seenScope() && Array.isArray(store.rows) ? store.rows : [];
+    }
+    function _markSeen(candidate) {
+      const before = _seenRows(), rows = _feedbackPolicy.markSeen(candidate, before, _localISO());
+      if (rows !== before) localStorage.setItem(SEEN_KEY, JSON.stringify({ scope: _seenScope(), rows }));
+    }
+
     function _buildReflectionCandidate(list, feedback = []) {
       if (list.length < INSIGHT_MIN_GROUP * 2) return null;
       const feelings = list.map(r => r.feeling);
-      const pick = test => list.flatMap((r, i) => test(r.day || {}) ? [i] : []);
+      const pick = test => list.flatMap((r, i) => test(r.day || {}, r) ? [i] : []);
       const groups = COMPARISONS.map(([, a, b]) => [pick(a), pick(b)]);
       const found = _differences(feelings, groups);
       if (!found.length) return null;
-      const tops = _shuffledTops(feelings, groups);
+      const tops = _shuffledTops(feelings, groups), seen = _seenRows();
       for (const row of found) {
         if (tops.filter(top => top >= row.strength - 1e-9).length / tops.length > INSIGHT_MAX_CHANCE) return null;
         const [kind, , , contextA, contextB] = COMPARISONS[row.index], [a, b] = groups[row.index];
@@ -474,7 +515,7 @@
           less_count: row.moreIsA ? row.inB : row.inA, less_total: less.length,
           more_dates: more.map(i => list[i].date), less_dates: less.map(i => list[i].date),
         };
-        if (!_feedbackPolicy?.suppressed(candidate, feedback, _localISO())) return candidate;
+        if (!_feedbackPolicy?.suppressed(candidate, feedback, _localISO()) && !_feedbackPolicy?.alreadySeen(candidate, seen, _localISO())) return candidate;
       }
       return null;
     }
@@ -483,8 +524,8 @@
     function _reflectionEvidence() {
       const policy = _loadPolicy();
       const cleared = localStorage.getItem(CLEARED_KEY) || '';
-      const list = _withDayFacts(_pruneReflections(_loadReflections()).filter(r =>
-        r.date <= _localISO() && (!cleared || r.updatedAt > cleared)));
+      const list = _withUsual(_withDayFacts(_pruneReflections(_loadReflections()).filter(r =>
+        r.date <= _localISO() && (!cleared || r.updatedAt > cleared))));
       const canonical = rows => rows.map(r => JSON.stringify(r)).sort();
       const versions = Object.fromEntries(list.map(r => {
         const value = JSON.stringify([r.feeling,r.day || null]);
@@ -503,7 +544,8 @@
       const feedback = { version:1, consentAt, records: policy?.choice === 'remember' && consentAt && _feedbackPolicy
         ? _feedbackPolicy.mergeRecords(raw.records, [], options) : [] };
       const key = JSON.stringify([_localISO(), _sourceReady, policy?.choice, policy?.updatedAt, cleared,
-        canonical(list.map(r => [r.date, r.feeling, r.updatedAt, r.day || null])), feedbackCleared,
+        canonical(list.map(r => [r.date, r.feeling, r.updatedAt, r.day || null, r.usual || null])), feedbackCleared,
+        _seenRows().filter(r => r.date < _localISO()),
         consentAt, feedback.records.map(r => [r.id,r.reactedAt,r.reaction])]);
       return { key, policy, list, versions, feelingVersions, generation, options, feedback,
         candidate: policy?.choice === 'remember' ? _buildReflectionCandidate(list, feedback.records) : null };
@@ -550,6 +592,7 @@
       _clearFeedback();
       localStorage.setItem(CLEARED_KEY, new Date().toISOString());
       localStorage.removeItem(DATA_KEY);
+      localStorage.removeItem(SEEN_KEY);
       _savePolicy('not_for_me');
       _refreshOpenMemory();
 
@@ -691,11 +734,11 @@
         };
 
         const systemPrompt =
-          'Code has selected one evidence-backed relationship between evening reflections and how the user handled commitments that day. ' +
+          'Code has selected one evidence-backed relationship between evening reflections and what kind of day it was. ' +
           'Phrase only that relationship; do not search for another pattern. ' +
           'Write exactly one complete sentence of at most 40 words. ' +
           'Writing policy: reflected-days-v2. Begin "In your evening reflections," and clearly name the reported feeling and how often it appeared in the comparison. ' +
-          'The contexts describe actions during the day; the feeling is the person’s evening report, not a feeling measured immediately after an action. ' +
+          'The contexts describe the day; the feeling is the person’s evening report, not a feeling measured immediately after an action. ' +
           'Copy more_context and less_context verbatim, in that order, joined by "than". ' +
           'Do not narrate the numbers or mention any other feeling. ' +
           'Forbidden: causal language, diagnosis, scores, streaks, advice, predictions, clinical interpretation. ' +
@@ -798,7 +841,8 @@
         const existing = byDate.get(r.date);
         const winner = !existing || r.updatedAt > existing.updatedAt ? r : existing;
         const day = winner.day || existing?.day || r.day;
-        byDate.set(r.date, day ? { ...winner, day } : winner);
+        const usual = existing?.usual || r.usual;
+        byDate.set(r.date, { ...winner, ...(day ? { day } : {}), ...(usual ? { usual } : {}) });
       });
 
       // 4. Discard entries ≤ merged clear watermark
