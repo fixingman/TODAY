@@ -160,7 +160,7 @@ try {
   // 1.4 Policy = remember, no today response → visible at 6s
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const res = Today.use('reflections')._reflectionShowAfterTriage();
@@ -174,7 +174,7 @@ try {
   // 1.5 Policy = remember, today response exists → not visible
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_reflections: JSON.stringify([{ date: TODAY, feeling: 'calm', updatedAt: new Date().toISOString() }]),
     });
     const result = await page.evaluate(() => {
@@ -234,7 +234,7 @@ try {
   // 2.1 reflectionSelect stores entry for today
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const today = TODAY;
     const result = await page.evaluate(date => {
@@ -255,7 +255,7 @@ try {
   // 2.2 Selected feeling becomes the confirmation with a whole-word transition
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(async () => {
       const api = Today.use('reflections');
@@ -307,7 +307,7 @@ try {
   // 2.3 Reduced motion swaps directly to the confirmation
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const api = Today.use('reflections');
@@ -330,7 +330,7 @@ try {
   // 2.4 Second reflectionSelect same day replaces entry
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const today = TODAY;
     const result = await page.evaluate(date => {
@@ -351,7 +351,7 @@ try {
   // 2.5 Invalid feeling ignored
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const before = localStorage.getItem('today_reflections');
@@ -367,7 +367,7 @@ try {
   // 2.6 Pruning to 30 days
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       // Build 31 reflections spanning 31 days
@@ -395,7 +395,7 @@ try {
   // 3.1 _reflectionRenderMemory appends a block
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const container = document.createElement('div');
@@ -434,7 +434,7 @@ try {
   // 4.1 Policy LWW — remote newer → adopted
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-10T12:00:00.000Z' }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-10T12:00:00.000Z', keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const remoteData = {
@@ -452,7 +452,7 @@ try {
   // 4.2 Policy LWW — local newer → kept
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-12T12:00:00.000Z' }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-12T12:00:00.000Z', keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const remoteData = {
@@ -470,7 +470,7 @@ try {
   // 4.3 Response union — remote entry for new date merged in
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_reflections: JSON.stringify([{ date: YESTERDAY, feeling: 'calm', updatedAt: '2026-08-15T22:00:00.000Z' }]),
     });
     const result = await page.evaluate(() => {
@@ -493,7 +493,7 @@ try {
   // 4.4 Clear watermark — entries ≤ watermark discarded
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-10T12:00:00.000Z' }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: '2026-08-10T12:00:00.000Z', keepDays: 30 }),
       today_reflections: JSON.stringify([
         { date: YESTERDAY, feeling: 'tense', updatedAt: '2026-08-14T22:00:00.000Z' },
         { date: TODAY,     feeling: 'calm',  updatedAt: '2026-08-15T22:00:00.000Z' },
@@ -516,7 +516,7 @@ try {
   // 4.5 Backup fields present / intro key absent
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_reflections: JSON.stringify([{ date: TODAY, feeling: 'alive', updatedAt: new Date().toISOString() }]),
       today_reflection_intro_seen_at: new Date().toISOString(),
     });
@@ -539,7 +539,7 @@ try {
   // 5.1 A small reflection record stays a record, without faux insight
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
     });
     const result = await page.evaluate(() => {
       const list = Array.from({ length: 13 }, (_, i) => ({
@@ -561,7 +561,7 @@ try {
   // 5.2 A dominant feeling alone is still a frequency table, so stay silent
   {
     const { page } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
@@ -592,7 +592,7 @@ try {
   // 5.3 Configured AI + a code-qualified commitment relationship → one line
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
@@ -660,13 +660,13 @@ try {
   // 5.4 Letting go vs finishing is the second commitment-shaped candidate
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
     const result = await page.evaluate(async () => {
-      const list = Array.from({ length: 8 }, (_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - i);
+      const list = Array.from({ length: 16 }, (_, n) => {
+        const i = n >> 1, d = new Date(); d.setDate(d.getDate() - n);
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
@@ -678,7 +678,7 @@ try {
       appMemory.taskOutcomes = list.map((r, i) => ({
         id: 'release_' + i,
         date: r.date,
-        outcome: i < 4 ? 'letgo' : 'done',
+        outcome: i < 8 ? 'letgo' : 'done',
         obligation: false,
         focusSessions: 0,
       }));
@@ -711,13 +711,13 @@ try {
   // 5.4b Focus sessions vs no-focus evenings is a third commitment axis
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
     const result = await page.evaluate(async () => {
-      const list = Array.from({ length: 8 }, (_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - i);
+      const list = Array.from({ length: 16 }, (_, n) => {
+        const i = n >> 1, d = new Date(); d.setDate(d.getDate() - n);
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
@@ -731,7 +731,7 @@ try {
         date: r.date,
         outcome: 'done',
         obligation: false,
-        focusSessions: i < 4 ? 2 : 0,
+        focusSessions: i < 8 ? 2 : 0,
         backfilled: false,
       }));
       let request = null;
@@ -762,13 +762,13 @@ try {
   // 5.4b-backfill Backfilled rows are excluded from focus partitions
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
     const result = await page.evaluate(async () => {
-      const list = Array.from({ length: 8 }, (_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - i);
+      const list = Array.from({ length: 16 }, (_, n) => {
+        const i = n >> 1, d = new Date(); d.setDate(d.getDate() - n);
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return { date, feeling: i < 4 ? 'alive' : 'tense', updatedAt: new Date().toISOString() };
       });
@@ -800,13 +800,13 @@ try {
   // 5.4c Reviving a task vs finishing-only is a fourth commitment axis
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
     const result = await page.evaluate(async () => {
-      const list = Array.from({ length: 8 }, (_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - i);
+      const list = Array.from({ length: 16 }, (_, n) => {
+        const i = n >> 1, d = new Date(); d.setDate(d.getDate() - n);
         const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         return {
           date,
@@ -818,7 +818,7 @@ try {
       appMemory.taskOutcomes = list.map((r, i) => ({
         id: 'revive_' + i,
         date: r.date,
-        outcome: i < 4 ? 'revive' : 'done',
+        outcome: i < 8 ? 'revive' : 'done',
         obligation: null,
         focusSessions: 0,
         backfilled: true,
@@ -851,7 +851,7 @@ try {
   // 5.5 A truncated response is withheld instead of shown mid-sentence
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude',
       today_ai_key_claude: 'test-key',
     });
@@ -897,7 +897,7 @@ try {
   // Freshness is a source-data contract, including overlapping requests and deletion.
   {
     const { page, errors } = await openPage({
-      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString() }),
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date().toISOString(), keepDays: 30 }),
       today_ai_provider: 'claude', today_ai_key_claude: 'test-key',
     });
     const result = await page.evaluate(async () => {
@@ -1003,7 +1003,7 @@ try {
 
       // Window rollover removes the fourth supporting evening without a storage write.
       held = false;
-      localStorage.setItem('today_reflection_policy', JSON.stringify({ choice: 'remember', updatedAt: now.toISOString() }));
+      localStorage.setItem('today_reflection_policy', JSON.stringify({ choice: 'remember', updatedAt: now.toISOString(), keepDays: 30 }));
       list = fixture(26);
       localStorage.setItem('today_reflections', JSON.stringify(list));
       appMemory.taskOutcomes = outcomes('revive'); api._reflectionMergeRemote({});
@@ -1030,7 +1030,7 @@ try {
   // The writing policy changes presentation, preserving all four relationships and directions.
   {
     const { page, errors } = await openPage({
-      today_reflection_policy:JSON.stringify({choice:'remember',updatedAt:new Date(Date.now()-86400000).toISOString()}),
+      today_reflection_policy:JSON.stringify({choice:'remember',updatedAt:new Date(Date.now()-86400000).toISOString(), keepDays: 30 }),
       today_ai_provider:'claude',today_ai_key_claude:'fictional-writing-key',
     });
     const results=await page.evaluate(async()=>{
@@ -1062,7 +1062,7 @@ try {
           private:!/WORDING_PRIVATE_|\d{4}-\d\d-\d\d/.test(request.body.messages[0].content)});
       }
       response='swapped';request=null;
-      appMemory.taskOutcomes.push({...appMemory.taskOutcomes[0],id:'WORDING_PRIVATE_extra',outcome:'revive'});
+      appMemory.taskOutcomes.push({...appMemory.taskOutcomes[0],id:'WORDING_PRIVATE_extra',outcome:'letgo'});
       api._reflectionMergeRemote({});await waitFor(()=>request&&!document.querySelector('.memory-abstracting'));
       return{results,swappedHidden:!document.querySelector('.reflection-reading')};
     });
@@ -1073,6 +1073,77 @@ try {
     await expectAll('clearer comparison direction still enforced',{swappedHidden:results.swappedHidden,noErrors:!errors.length});
     console.log('  Writing controls: '+JSON.stringify(results.results));
     ok('clearer feeling writing: all four comparisons in both directions; swapped answer withheld');
+    await page.close();
+  }
+
+  // ── 5.9 A year of evenings ───────────────────────────────────────────────
+  {
+    const { page, errors } = await openPage({
+      today_reflection_policy: JSON.stringify({ choice: 'remember', updatedAt: new Date(Date.now() - 86400000).toISOString() }),
+      today_ai_provider: 'claude', today_ai_key_claude: 'test-key',
+    });
+    const result = await page.evaluate(async () => {
+      const api = Today.use('reflections'), iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
+      const stored = () => JSON.parse(localStorage.getItem('today_reflections') || '[]');
+      const policy = () => JSON.parse(localStorage.getItem('today_reflection_policy'));
+      const evening = (n, feeling, day) => ({ date: iso(n), feeling, updatedAt: new Date().toISOString(), ...(day ? { day } : {}) });
+      const waitFor = async test => { const end = performance.now() + 3000; while (!test()) { if (performance.now() > end) return false; await new Promise(r => setTimeout(r, 10)); } return true; };
+      const requests = [];
+      window.fetch = async (_url, options) => {
+        const r = JSON.parse(JSON.parse(options.body).messages[0].content).relationship; if (r) requests.push(options.body);
+        return { ok: true, json: async () => (r ? { message: `In your evening reflections, you marked ${r.feeling} more often ${r.more_context} than ${r.less_context}.` } : { content: 'none' }) };
+      };
+      appMemory.taskOutcomes = [];
+      Today.use('memory').toggle(); api._reflectionMergeRemote({});
+      const out = {};
+      // Someone who agreed to 30 days keeps 30 days until they answer.
+      const consentDate = policy().updatedAt;
+      out.asked = await waitFor(() => document.querySelectorAll('#reflectionMemoryBlock [data-today-click="reflections.keep"]').length === 2);
+      api._reflectionMergeRemote({ reflections: [evening(40, 'calm'), evening(2, 'calm')] });
+      out.stillThirty = stored().length === 1;
+      document.querySelector('[data-today-click="reflections.keep"][data-days="365"]').click();
+      out.yes = policy().keepDays === 365 && policy().updatedAt === consentDate && !document.getElementById('reflectionMemoryBlock');
+      // An older build syncs the same consent without the field: the yes holds.
+      api._reflectionMergeRemote({ reflection_policy: { choice: 'remember', updatedAt: consentDate }, reflections: [evening(364, 'calm'), evening(365, 'calm'), evening(40, 'calm')] });
+      out.yesHolds = policy().keepDays === 365;
+      out.year = stored().map(r => r.date).sort().join() === [iso(364), iso(40), iso(2)].sort().join();
+      // Day facts stay after the task log has moved on, and hold no task details.
+      const row = (n, outcome, more) => ({ id: 'PRIVATE_TASK', key: 'PRIVATE_KEY', date: iso(n), outcome, obligation: false, focusSessions: 0, ...more });
+      appMemory.taskOutcomes = [row(41, 'done'), row(40, 'letgo'), row(40, 'done', { focusSessions: 2 }), row(2, 'revive')];
+      api._reflectionMergeRemote({});
+      const facts = n => JSON.stringify(stored().find(r => r.date === iso(n))?.day);
+      const kept = facts(40);
+      out.facts = kept === '{"done":true,"chosen":true,"letgo":true,"focus":true}' && !JSON.stringify(stored()).includes('PRIVATE');
+      appMemory.taskOutcomes = [row(3, 'done'), row(2, 'revive')]; api._reflectionMergeRemote({});
+      out.factsStay = facts(40) === kept;
+      // A device without the facts cannot erase them.
+      api._reflectionMergeRemote({ reflections: [{ ...evening(40, 'tense'), updatedAt: new Date(Date.now() + 1000).toISOString() }] });
+      out.factsMerge = stored().find(r => r.date === iso(40)).feeling === 'tense' && facts(40) === kept;
+      // 21 evenings with a 30-point gap can be a coincidence: silence. The same habit over 120 evenings is not.
+      const fill = (count, lift) => { appMemory.taskOutcomes = [];
+        const others = ['alive', 'present', 'tense', 'drained', 'sad', 'joyful'];
+        localStorage.setItem('today_reflections', JSON.stringify(Array.from({ length: count }, (_, i) => { const letgo = i % 2 === 0, k = i >> 1;
+          return evening(i, k % 10 < (letgo ? lift : 2) ? 'calm' : others[(k * 5 + i) % 6], letgo ? { done: true, letgo: true } : { done: true }); })));
+        api._reflectionMergeRemote({}); };
+      requests.length = 0; fill(21, 5); await new Promise(r => setTimeout(r, 100));
+      out.coincidenceSilent = !requests.length && !document.getElementById('reflectionMemoryBlock');
+      const began = performance.now(); fill(120, 6); const spent = performance.now() - began;
+      out.realShown = await waitFor(() => document.querySelector('.reflection-reading')?.textContent.includes('calm')) && requests.length === 1;
+      out.longSupportKept = !!document.querySelector('[data-today-click="reflections.feedback-vote"][data-reaction="landed"]');
+      document.querySelector('.reflection-reading').click();
+      document.querySelector('[data-today-click="reflections.feedback-vote"][data-reaction="landed"]').click(); api._reflectionMergeRemote({});
+      const votes = JSON.parse(localStorage.getItem('today_reflection_feedback')).records;
+      out.voteSaved = votes.length === 1 && votes[0].reaction === 'landed' && !votes[0].expired;
+      out.factsNotSent = !/"day"|haveTo|\d{4}-\d\d-\d\d/.test(requests[0]);
+      out.quick = spent < 1000;
+      api._reflectionClearFromAllMemory();
+      out.cleared = !stored().length;
+      return { ...out, spent: Math.round(spent) };
+    });
+    const { spent, ...checks } = result;
+    console.log('  chance check over 120 evenings: ' + spent + 'ms');
+    await expectAll('a year of evenings', { ...checks, noErrors: !errors.length });
+    ok('a year needs its own yes; day facts outlive the task log; coincidences stay silent');
     await page.close();
   }
 

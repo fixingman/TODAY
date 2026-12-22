@@ -151,26 +151,26 @@ function validRecord(r) {
   if (typeof r.text !== 'string' || !r.text.trim() || r.text.length > 700) return false;
   const s = r.support;
   if (!s || !Array.isArray(s.more) || !Array.isArray(s.less) || !s.versions || Array.isArray(s.versions)
-      || s.more.length < 4 || s.less.length < 4 || s.more.length + s.less.length > 30) return false;
+      || s.more.length < 4 || s.less.length < 4 || s.more.length + s.less.length > 365) return false;
   const dates = [...s.more, ...s.less];
   return new Set(dates).size === dates.length && Object.keys(s.versions).length === dates.length
     && dates.every(date => Number.isFinite(day(date)) && typeof s.versions[date] === 'string' && /^[a-f0-9]{64}$/.test(s.versions[date]))
     ;
 }
-function mergeRecords(local, remote, { today, generation, clearedAt = '', versions, feelingVersions, sourcesReady = true } = {}) {
-  const map = new Map(), now = day(today);
+function mergeRecords(local, remote, { today, generation, clearedAt = '', versions, feelingVersions, sourcesReady = true, sourceDays = 30 } = {}) {
+  const map = new Map(), now = day(today), sourceFrom = now - (sourceDays - 1)*86400000;
   for (const r of [...(Array.isArray(local) ? local.slice(0,120) : []), ...(Array.isArray(remote) ? remote.slice(0,120) : [])]) {
     if (!validRecord(r) || r.generation !== generation || (clearedAt && r.createdAt <= clearedAt)
         || Date.parse(r.createdAt) >= now + 86400000 || Date.parse(r.createdAt) < now - 29*86400000) continue;
     let expired = r.expired === true;
     if (!expired) {
       const changed = Object.entries(r.support.versions).filter(([date, version]) =>
-        day(date) < now - 29*86400000 || (sourcesReady && (!versions || versions[date] !== version)));
+        day(date) < sourceFrom || (sourcesReady && (!versions || versions[date] !== version)));
       if (changed.length) {
         // Retain votes only when unchanged feeling fingerprints prove an
         // outcome-only edit. Missing/legacy evidence keeps the withdrawal fence;
         // natural expiry still strips source values and preserves withholding.
-        const withdrawn = changed.some(([date]) => day(date) >= now - 29*86400000
+        const withdrawn = changed.some(([date]) => day(date) >= sourceFrom
           && (!/^[a-f0-9]{64}$/.test(r.feelingVersions?.[date])
             || r.feelingVersions[date] !== feelingVersions?.[date]));
         if (!r.reactedAt || withdrawn) continue;

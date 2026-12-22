@@ -19,12 +19,15 @@
     const INTRO_KEY       = 'today_reflection_intro_seen_at'; // local-only, never synced
     const FEEDBACK_KEY = 'today_reflection_feedback';
     const FEEDBACK_CLEAR_KEY = 'today_reflection_feedback_cleared_at';
-    const MAX_DAYS        = 30;
+    // People who agreed before the year was offered agreed to 30 days; only their own yes changes that.
+    const KEEP_DEFAULT    = 30, KEEP_YEAR = 365;
     const OFFER_COOLDOWN_DAYS = 7;
 
     const INSIGHT_MIN_GROUP       = 4;
     const INSIGHT_MIN_FEELING     = 3;
-    const INSIGHT_MIN_DIFF_RATIO  = 0.30;
+    const INSIGHT_MIN_DIFF_RATIO  = 0.20;
+    const INSIGHT_SHUFFLES        = 1000;
+    const INSIGHT_MAX_CHANCE      = 0.05; // how often shuffled feelings may do as well
 
     let _reflectResult  = null;
     let _reflectPending = false;
@@ -87,9 +90,21 @@
     }
 
     function _savePolicy(choice) {
-      const policy = { choice, updatedAt: new Date().toISOString() };
+      const policy = { choice, updatedAt: new Date().toISOString(), ...(choice === 'remember' ? { keepDays: KEEP_YEAR } : {}) };
       localStorage.setItem(POLICY_KEY, JSON.stringify(policy));
       return policy;
+    }
+
+    function _keepDays() { return _loadPolicy()?.keepDays === KEEP_YEAR ? KEEP_YEAR : KEEP_DEFAULT; }
+
+    // The consent itself is unchanged, so its date (and the feedback tied to it) stays.
+    function reflectionKeep(days) {
+      const policy = _loadPolicy();
+      if (policy?.choice !== 'remember' || ![KEEP_DEFAULT, KEEP_YEAR].includes(days)) return;
+      localStorage.setItem(POLICY_KEY, JSON.stringify({ ...policy, keepDays: days }));
+      _refreshOpenMemory(); _refreshMemoryBlock();
+      if (typeof _setLastLocalChange === 'function') _setLastLocalChange();
+      if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
     }
 
     function _loadReflections() {
@@ -109,7 +124,7 @@
 
     function _pruneReflections(list) {
       const today  = _localISO();
-      const cutoff = _calendarOffset(today, -(MAX_DAYS - 1));
+      const cutoff = _calendarOffset(today, -(_keepDays() - 1));
       return list.filter(r => r.date >= cutoff);
     }
 
@@ -168,7 +183,7 @@
     function _buildIntroHTML() {
       return `<div class="reflection-intro">` +
         `<p class="reflection-intro-copy"><strong>Remember how days felt?</strong><br>` +
-        `TODAY can remember these reflections for 30 days and notice patterns over time. They stay on this device, and in your Dropbox if you connect it. If you connect AI, it sees one combined pattern—not individual evenings—when you open Memory. You can also save feedback on an insight for up to 30 days.</p>` +
+        `TODAY can remember these reflections for a year, with a few yes/no facts about each day (like whether you finished something or let it go), and notice patterns over time. They stay on this device, and in your Dropbox if you connect it. If you connect AI, it sees one combined pattern—not individual evenings—when you open Memory. You can also save feedback on an insight for up to 30 days.</p>` +
         `<div class="reflection-consent-actions">` +
         `<button class="reflection-consent-btn accent" data-today-click="reflections.remember">Remember</button>` +
         `<button class="reflection-consent-btn neutral" data-today-click="reflections.decline">Not for me</button>` +
@@ -187,7 +202,7 @@
     function _buildConfirmedHTML(feeling) {
       const count = _loadReflections().length;
       const hint  = count < 7
-        ? `<div class="reflection-confirmed-hint">${count} of 7 evenings — patterns unlock soon.</div>`
+        ? `<div class="reflection-confirmed-hint">Noticing a real pattern takes a few months of evenings.</div>`
         : '';
       return `<div class="reflection-confirmed">` +
         `today felt <span class="reflection-confirmed-word">${feeling}</span>.` +
@@ -300,7 +315,7 @@
       const today = _localISO();
       let list    = _loadReflections();
       const idx   = list.findIndex(r => r.date === today);
-      const entry = { date: today, feeling, updatedAt: new Date().toISOString() };
+      const entry = { ...(list[idx]?.day ? { day: list[idx].day } : {}), date: today, feeling, updatedAt: new Date().toISOString() };
       if (idx >= 0) { list[idx] = entry; } else { list.push(entry); }
       list = _pruneReflections(list);
       _saveReflections(list);
@@ -338,7 +353,16 @@
           container.appendChild(ack); return;
         }
         // Nothing qualifies: no title over an empty section. Earlier votes stay in the Memory footer.
-        if (!candidate) return;
+        if (!candidate) {
+          if (policy.keepDays) return;
+          const ask = document.createElement('div'); ask.id = 'reflectionMemoryBlock'; ask.className = 'memory-type-block reflection-memory-block';
+          ask.innerHTML = `<div class="memory-type-header"><span class="memory-type-name">HOW DAYS FELT</span></div>` +
+            `<div class="memory-item"><span class="memory-item-text">Evenings are kept for 30 days, too few to find a real pattern. Keep them for a year, with a few yes/no facts about each day? On this device, and in your Dropbox if connected.</span></div>` +
+            `<div class="nudge-react open reflection-reaction"><button type="button" class="nudge-react-btn" data-today-click="reflections.keep" data-days="365">keep a year</button>` +
+            `<button type="button" class="nudge-react-btn" data-today-click="reflections.keep" data-days="30">stay at 30 days</button></div>`;
+          container.appendChild(ask);
+          return;
+        }
         if (!_reflectResult && !_reflectPending && !_reflectTriggered && canReflect) {
           _reflectTriggered = true;
           const key = evidence.key;
@@ -379,110 +403,110 @@
 
     // Join sensitive dates on-device; send only the winning aggregate.
 
-    function _buildFeelingComparison(kind, baseScore, groupA, groupB, contextA, contextB) {
-      if (groupA.length < INSIGHT_MIN_GROUP || groupB.length < INSIGHT_MIN_GROUP) return null;
-      let winner = null;
-      for (const feeling of VALID_FEELINGS) {
-        const countA = groupA.filter(r => r.feeling === feeling).length;
-        const countB = groupB.filter(r => r.feeling === feeling).length;
-        const diff   = (countA / groupA.length) - (countB / groupB.length);
-        if (Math.abs(diff) < INSIGHT_MIN_DIFF_RATIO) continue;
-        const moreIsA  = diff > 0;
-        const moreCount = moreIsA ? countA : countB;
-        if (moreCount < INSIGHT_MIN_FEELING) continue;
-        const candidate = {
-          kind,
-          feeling,
-          score: baseScore + Math.round(Math.abs(diff) * 100),
-          more_context: moreIsA ? contextA : contextB,
-          less_context: moreIsA ? contextB : contextA,
-          more_count: moreCount,
-          more_total: moreIsA ? groupA.length : groupB.length,
-          less_count: moreIsA ? countB : countA,
-          less_total: moreIsA ? groupB.length : groupA.length,
-          more_dates: (moreIsA ? groupA : groupB).map(r => r.date),
-          less_dates: (moreIsA ? groupB : groupA).map(r => r.date),
-        };
-        if (!winner || candidate.score > winner.score) winner = candidate;
+    // Yes/no facts about one day, kept with its evening because the task log covers only weeks.
+    function _dayFacts(rows) {
+      const facts = {}, real = rows.filter(e => !e.backfilled);
+      if (rows.some(e => e.outcome === 'done')) facts.done = true;
+      if (rows.some(e => e.outcome === 'done' && e.obligation === true)) facts.haveTo = true;
+      if (rows.some(e => e.outcome === 'done' && e.obligation === false)) facts.chosen = true;
+      if (rows.some(e => e.outcome === 'letgo')) facts.letgo = true;
+      if (rows.some(e => e.outcome === 'revive')) facts.revive = true;
+      // Backfilled focus is unknown; require real outcome rows.
+      if (real.some(e => e.focusSessions > 0)) facts.focus = true;
+      else if (real.length && real.every(e => e.focusSessions === 0)) facts.focus = false;
+      return facts;
+    }
+
+    // The log drops its oldest rows, so its first day may be cut short: from there back, kept facts win.
+    function _withDayFacts(list) {
+      const rows = (typeof appMemory === 'undefined' ? [] : appMemory.taskOutcomes || []).filter(r => r?.date);
+      const first = rows.reduce((min, r) => !min || r.date < min ? r.date : min, ''), byDate = new Map();
+      for (const row of rows) { if (!byDate.has(row.date)) byDate.set(row.date, []); byDate.get(row.date).push(row); }
+      return list.map(r => {
+        if (!first || r.date < first || (r.date === first && r.day)) return r;
+        const day = _dayFacts(byDate.get(r.date) || []);
+        return JSON.stringify(day) === JSON.stringify(r.day) ? r : { ...r, day };
+      });
+    }
+
+    const COMPARISONS = [
+      ['feeling-vs-obligation', d => d.haveTo && !d.chosen, d => d.chosen && !d.haveTo,
+        'after finishing a "have to"', 'after finishing something you chose'],
+      ['feeling-vs-focus', d => d.focus === true, d => d.focus === false,
+        'after handling a task with recorded focus', 'after handling tasks without recorded focus'],
+      ['feeling-vs-release', d => d.letgo, d => d.done && !d.letgo,
+        'when you let a task go', 'when you finished tasks without letting one go'],
+      ['feeling-vs-revive', d => d.revive, d => d.done && !d.revive,
+        'when you brought a task back from Past', 'when you finished tasks without bringing one back'],
+    ];
+
+    // Every qualifying difference, strongest first. Strength counts evenings as well as the gap.
+    function _differences(feelings, groups) {
+      const found = [];
+      groups.forEach(([a, b], index) => {
+        if (a.length < INSIGHT_MIN_GROUP || b.length < INSIGHT_MIN_GROUP) return;
+        const count = (rows, feeling) => rows.reduce((n, i) => n + (feelings[i] === feeling), 0);
+        for (const feeling of new Set(feelings)) {
+          const inA = count(a, feeling), inB = count(b, feeling), diff = inA / a.length - inB / b.length;
+          if (Math.abs(diff) < INSIGHT_MIN_DIFF_RATIO || (diff > 0 ? inA : inB) < INSIGHT_MIN_FEELING) continue;
+          const share = (inA + inB) / (a.length + b.length);
+          found.push({ index, feeling, inA, inB, moreIsA: diff > 0,
+            strength: share === 1 ? 0 : Math.abs(diff) / Math.sqrt(share * (1 - share) * (1 / a.length + 1 / b.length)) });
+        }
+      });
+      return found.sort((x, y) => y.strength - x.strength);
+    }
+
+    // How often feelings shuffled across the same evenings look at least this strong in any
+    // comparison. Fixed seed: the same evenings always give the same answer.
+    let _chanceKey = '', _chanceTops = [];
+    function _shuffledTops(feelings, groups) {
+      const key = JSON.stringify([feelings, groups]);
+      if (key === _chanceKey) return _chanceTops;
+      let seed = 1;
+      const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const mixed = feelings.slice(), tops = [];
+      for (let n = 0; n < INSIGHT_SHUFFLES; n++) {
+        for (let i = mixed.length - 1; i > 0; i--) { const k = Math.floor(random() * (i + 1)); [mixed[i], mixed[k]] = [mixed[k], mixed[i]]; }
+        tops.push(_differences(mixed, groups)[0]?.strength || 0);
       }
-      return winner;
+      _chanceKey = key; _chanceTops = tops;
+      return tops;
     }
 
     function _buildReflectionCandidate(list, feedback = []) {
-      if (list.length < INSIGHT_MIN_GROUP * 2 || typeof appMemory === 'undefined') return null;
-      const reflectionByDate = new Map(list.map(r => [r.date, r]));
-      const outcomesByDate   = new Map();
-      for (const outcome of (appMemory.taskOutcomes || [])) {
-        if (!outcome || !reflectionByDate.has(outcome.date)) continue;
-        if (!outcomesByDate.has(outcome.date)) outcomesByDate.set(outcome.date, []);
-        outcomesByDate.get(outcome.date).push(outcome);
+      if (list.length < INSIGHT_MIN_GROUP * 2) return null;
+      const feelings = list.map(r => r.feeling);
+      const pick = test => list.flatMap((r, i) => test(r.day || {}) ? [i] : []);
+      const groups = COMPARISONS.map(([, a, b]) => [pick(a), pick(b)]);
+      const found = _differences(feelings, groups);
+      if (!found.length) return null;
+      const tops = _shuffledTops(feelings, groups);
+      for (const row of found) {
+        if (tops.filter(top => top >= row.strength - 1e-9).length / tops.length > INSIGHT_MAX_CHANCE) return null;
+        const [kind, , , contextA, contextB] = COMPARISONS[row.index], [a, b] = groups[row.index];
+        const [more, less] = row.moreIsA ? [a, b] : [b, a];
+        const candidate = {
+          kind, feeling: row.feeling,
+          more_context: row.moreIsA ? contextA : contextB, less_context: row.moreIsA ? contextB : contextA,
+          more_count: row.moreIsA ? row.inA : row.inB, more_total: more.length,
+          less_count: row.moreIsA ? row.inB : row.inA, less_total: less.length,
+          more_dates: more.map(i => list[i].date), less_dates: less.map(i => list[i].date),
+        };
+        if (!_feedbackPolicy?.suppressed(candidate, feedback, _localISO())) return candidate;
       }
-
-      const candidates = [];
-      const group = predicate => list.filter(r => predicate(outcomesByDate.get(r.date) || []));
-
-      const obligationDone = group(rows =>
-        rows.some(e => e.outcome === 'done' && e.obligation === true) &&
-        !rows.some(e => e.outcome === 'done' && e.obligation === false));
-      const chosenDone = group(rows =>
-        rows.some(e => e.outcome === 'done' && e.obligation === false) &&
-        !rows.some(e => e.outcome === 'done' && e.obligation === true));
-      const obligationCandidate = _buildFeelingComparison(
-        'feeling-vs-obligation', 110, obligationDone, chosenDone,
-        'after finishing a "have to"',
-        'after finishing something you chose');
-      if (obligationCandidate) candidates.push(obligationCandidate);
-
-      const letgo = group(rows => rows.some(e => e.outcome === 'letgo'));
-      const finishedWithoutLetgo = group(rows =>
-        rows.some(e => e.outcome === 'done') && !rows.some(e => e.outcome === 'letgo'));
-      const releaseCandidate = _buildFeelingComparison(
-        'feeling-vs-release', 100, letgo, finishedWithoutLetgo,
-        'when you let a task go',
-        'when you finished tasks without letting one go');
-      if (releaseCandidate) candidates.push(releaseCandidate);
-
-      // Backfilled focus is unknown; require real outcome rows.
-      const focusEvenings = group(rows => {
-        const real = rows.filter(e => !e.backfilled);
-        return real.length > 0 && real.some(e => e.focusSessions > 0);
-      });
-      const noFocusEvenings = group(rows => {
-        const real = rows.filter(e => !e.backfilled);
-        return real.length > 0 && real.every(e => e.focusSessions === 0);
-      });
-      const focusCandidate = _buildFeelingComparison(
-        'feeling-vs-focus', 105, focusEvenings, noFocusEvenings,
-        'after handling a task with recorded focus',
-        'after handling tasks without recorded focus');
-      if (focusCandidate) candidates.push(focusCandidate);
-
-      const reviveEvenings = group(rows => rows.some(e => e.outcome === 'revive'));
-      const finishedNoRevive = group(rows =>
-        rows.some(e => e.outcome === 'done') && !rows.some(e => e.outcome === 'revive'));
-      const reviveCandidate = _buildFeelingComparison(
-        'feeling-vs-revive', 90, reviveEvenings, finishedNoRevive,
-        'when you brought a task back from Past',
-        'when you finished tasks without bringing one back');
-      if (reviveCandidate) candidates.push(reviveCandidate);
-
-      return candidates.sort((a, b) => b.score - a.score)
-        .find(candidate => !_feedbackPolicy?.suppressed(candidate, feedback, _localISO())) || null;
+      return null;
     }
 
     // Private source identity includes all eligible evidence, even with the same winner.
     function _reflectionEvidence() {
       const policy = _loadPolicy();
       const cleared = localStorage.getItem(CLEARED_KEY) || '';
-      const list = _pruneReflections(_loadReflections()).filter(r =>
-        r.date <= _localISO() && (!cleared || r.updatedAt > cleared));
-      const dates = new Set(list.map(r => r.date));
-      const outcomes = (typeof appMemory === 'undefined' ? [] : appMemory.taskOutcomes || [])
-        .filter(r => r && dates.has(r.date))
-        .map(r => [r.date, r.outcome, r.obligation, r.focusSessions, !!r.backfilled]);
+      const list = _withDayFacts(_pruneReflections(_loadReflections()).filter(r =>
+        r.date <= _localISO() && (!cleared || r.updatedAt > cleared)));
       const canonical = rows => rows.map(r => JSON.stringify(r)).sort();
       const versions = Object.fromEntries(list.map(r => {
-        const value = JSON.stringify([r.feeling,canonical(outcomes.filter(row => row[0] === r.date))]);
+        const value = JSON.stringify([r.feeling,r.day || null]);
         return [r.date,_feedbackPolicy ? _feedbackPolicy.fingerprint(value) : value];
       }));
       const feelingVersions = Object.fromEntries(list.map(r => {
@@ -492,13 +516,13 @@
       const raw = _feedbackStore();
       const feedbackCleared = localStorage.getItem(FEEDBACK_CLEAR_KEY) || '';
       const generation = JSON.stringify([policy?.updatedAt || '', cleared, feedbackCleared]);
-      const options = { today:_localISO(), generation, clearedAt:feedbackCleared, versions, feelingVersions, sourcesReady:_sourceReady };
+      const options = { today:_localISO(), generation, clearedAt:feedbackCleared, versions, feelingVersions, sourcesReady:_sourceReady, sourceDays:_keepDays() };
       const consentAt = _feedbackPolicy?.stamp(raw.consentAt) && raw.consentAt >= (policy?.updatedAt || '')
         && (!cleared || raw.consentAt > cleared) ? raw.consentAt : '';
       const feedback = { version:1, consentAt, records: policy?.choice === 'remember' && consentAt && _feedbackPolicy
         ? _feedbackPolicy.mergeRecords(raw.records, [], options) : [] };
       const key = JSON.stringify([_localISO(), _sourceReady, policy?.choice, policy?.updatedAt, cleared,
-        canonical(list.map(r => [r.date, r.feeling, r.updatedAt])), canonical(outcomes), feedbackCleared,
+        canonical(list.map(r => [r.date, r.feeling, r.updatedAt, r.day || null])), feedbackCleared,
         consentAt, feedback.records.map(r => [r.id,r.reactedAt,r.reaction])]);
       return { key, policy, list, versions, feelingVersions, generation, options, feedback,
         candidate: policy?.choice === 'remember' ? _buildReflectionCandidate(list, feedback.records) : null };
@@ -506,6 +530,11 @@
 
     function _reconcileEvidence() {
       const evidence = _reflectionEvidence();
+      if (_sourceReady && evidence.policy?.choice === 'remember') {
+        const facts = new Map(evidence.list.map(r => [r.date, r])), saved = _loadReflections();
+        const next = _pruneReflections(saved).map(r => facts.get(r.date) || r);
+        if (JSON.stringify(next) !== JSON.stringify(saved)) _saveReflections(next);
+      }
       if (_feedbackPolicy && _sourceReady && localStorage.getItem(FEEDBACK_KEY)
           && JSON.stringify(_feedbackStore()) !== JSON.stringify(evidence.feedback)) _saveFeedback(evidence.feedback);
       if (_reflectEvidence !== evidence.key) {
@@ -768,6 +797,13 @@
               localPolicy.updatedAt !== remotePolicy.updatedAt) {
             localStorage.setItem(POLICY_KEY, JSON.stringify(remotePolicy));
             changed = true;
+          } else {
+            // Same consent: a yes to the year on any device holds; an older build drops the field.
+            const keepDays = Math.max(localPolicy.keepDays || 0, remotePolicy.keepDays || 0);
+            if (keepDays && keepDays !== localPolicy.keepDays) {
+              localStorage.setItem(POLICY_KEY, JSON.stringify({ ...localPolicy, keepDays }));
+              changed = true;
+            }
           }
         }
       }
@@ -786,7 +822,9 @@
       localList.forEach(r  => byDate.set(r.date, r));
       remoteList.forEach(r => {
         const existing = byDate.get(r.date);
-        if (!existing || r.updatedAt > existing.updatedAt) byDate.set(r.date, r);
+        const winner = !existing || r.updatedAt > existing.updatedAt ? r : existing;
+        const day = winner.day || existing?.day || r.day;
+        byDate.set(r.date, day ? { ...winner, day } : winner);
       });
 
       // 4. Discard entries ≤ merged clear watermark
@@ -853,6 +891,7 @@
         reflectionRemember,
         reflectionDecline,
         reflectionSelect,
+        reflectionKeep,
         _reflectionRenderMemory,
         reflectionRememberAgain,
         reflectionReflect,
@@ -865,6 +904,7 @@
       Today.ui.register('click', 'reflections.remember', reflectionRemember);
       Today.ui.register('click', 'reflections.decline', reflectionDecline);
       Today.ui.register('click', 'reflections.select', (_event, button) => reflectionSelect(button.dataset.feeling));
+      Today.ui.register('click', 'reflections.keep', (_event, button) => reflectionKeep(Number(button.dataset.days)));
       Today.ui.register('click', 'reflections.remember-again', reflectionRememberAgain);
       Today.ui.register('click', 'reflections.feedback-open', feedbackOpen);
       Today.ui.register('click', 'reflections.feedback-vote', (_event, button) => feedbackVote(button.dataset.readingId, button.dataset.reaction));

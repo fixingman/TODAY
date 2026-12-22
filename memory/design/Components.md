@@ -151,8 +151,10 @@ Rendered inside `#triageReflection` (between summary and Undo button). Three sta
 ┌─────────────────────────────────────────┐
 │  Remember how days felt?                │
 │  TODAY can remember these reflections   │
-│  for 30 days and notice patterns over   │
-│  time. They stay on this device, and    │
+│  for a year, with a few yes/no facts    │
+│  about each day, and notice patterns    │
+│  over time. They stay on this device,   │
+│  and                                    │
 │  in your Dropbox if you connect it.     │
 │  Your AI sees a short summary only      │
 │  when you ask.                          │
