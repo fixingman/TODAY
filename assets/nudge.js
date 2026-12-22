@@ -529,9 +529,11 @@ window._startNudge = (function() {
             // A retry runs in the background after the default line is already showing.
             // Its accepted line replaces that default unless the person has touched it;
             // before, it was saved but never shown, so the default stayed all morning.
-            if (isAI && _nudgeRendered && _nudgeIsFallback && !_nudgeTouched && text === _currentDayLine()) {
+            const canSwap = () => isCurrent() && new Date().getHours() < 12 && !localStorage.getItem(_dismissKey)
+              && _nudgeRendered && _nudgeIsFallback && !_nudgeTouched && text === _currentDayLine();
+            if (isAI && canSwap()) {
               const st = _generationForToday(), textEl = nudgeEl.querySelector('.nudge-text'), dur = _motionDuration('--dur-slow');
-              const swap = () => { _showNudge(text, true, true); _generationEvent(st, 'display', 'retry-swapped', undefined, performance.now());
+              const swap = () => { if (!canSwap()) return; _showNudge(text, true, true); _generationEvent(st, 'display', 'retry-swapped', undefined, performance.now());
                 nudgeEl.querySelector('.nudge-text')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: _motionEasing('--ease-out') }); };
               if (textEl && dur > 0) textEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: _motionEasing('--ease-out') }).finished.then(swap, swap);
               else swap();
@@ -542,18 +544,20 @@ window._startNudge = (function() {
           },
           onLate: text => {
             const st = _generationForToday();
-            const since = performance.now() - _nudgeFallbackAt;
             // A background retry nearly always answers after the 5 s wait (two model calls),
             // so it lands here, not in onShow. It replaces an untouched default whenever it
             // arrives; the 20 s window only guards a first answer against a line being read.
-            const ok = (background || (canShow && since <= _NUDGE_SWAP_WINDOW_MS))
+            // Asked again after the fade: a tap, a dismissal or noon in between keeps what is there.
+            const canSwap = () => isCurrent()
+              && (background || (canShow && performance.now() - _nudgeFallbackAt <= _NUDGE_SWAP_WINDOW_MS))
               && new Date().getHours() < 12 && !localStorage.getItem(_dismissKey)
               && _nudgeRendered && _nudgeIsFallback && !_nudgeTouched
               && text === _currentDayLine();
-            if (!ok) { _generationEvent(st, 'display', _nudgeTouched ? 'late-kept-touched' : 'late-kept', undefined, performance.now()); return; }
+            const keep = () => _generationEvent(st, 'display', _nudgeTouched ? 'late-kept-touched' : 'late-kept', undefined, performance.now());
+            if (!canSwap()) { keep(); return; }
             const textEl = nudgeEl.querySelector('.nudge-text');
             const dur = _motionDuration('--dur-slow');
-            const swap = () => { _showNudge(text, true, background); _generationEvent(st, 'display', background ? 'retry-swapped' : 'swapped', undefined, performance.now());
+            const swap = () => { if (!canSwap()) { if (isCurrent()) keep(); return; } _showNudge(text, true, background); _generationEvent(st, 'display', background ? 'retry-swapped' : 'swapped', undefined, performance.now());
               nudgeEl.querySelector('.nudge-text')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: _motionEasing('--ease-out') }); };
             if (textEl && dur > 0) textEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: _motionEasing('--ease-out') }).finished.then(swap, swap);
             else swap();

@@ -22,7 +22,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 
-async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1 } = {}) {
+async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1, motion = 'reduce' } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const errors = [];
@@ -30,7 +30,7 @@ async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1 } = {})
   await page.setViewport(mobile
     ? { width:390, height:844, isMobile:true, hasTouch:true }
     : { width:1200, height:900 });
-  await page.emulateMediaFeatures([{ name:'prefers-reduced-motion', value:'reduce' }]);
+  await page.emulateMediaFeatures([{ name:'prefers-reduced-motion', value:motion }]);
   await page.evaluateOnNewDocument(({ hour, seed }) => {
     const NativeDate = Date;
     let now = Number(sessionStorage.getItem('delivery_fixture_now')) || new NativeDate(2026, 9, 18, hour, 0).getTime();
@@ -140,6 +140,85 @@ async function wake(page, kind) {
 try {
   browser = await launchBrowser({ executablePath:await chromePath(),
     headless:'new', args:['--no-first-run', '--disable-extensions'] });
+  // Hold the real native fade between eligibility and commit, not a wall-clock sleep.
+  // The existing reduced-motion cases below still exercise immediate delivery.
+  let motionCases = 0;
+  const motionQueue = [false, true].flatMap(mobile => ['finish', 'cancel', 'touch', 'dismiss', 'noon', 'rollover', 'sync', 'expired'].map(scenario => ({ mobile, scenario })));
+  await Promise.all(Array.from({ length:4 }, async () => {
+    for (let next; (next = motionQueue.shift());) {
+      const { mobile, scenario } = next;
+      const { context, page, errors } = await fixture(mobile, { motion:'no-preference' });
+      try {
+        await page.evaluate(() => {
+          const animate = Element.prototype.animate;
+          Element.prototype.animate = function(frames, options) {
+            const animation = animate.call(this, frames, options);
+            if (this.matches('#dayNudge .nudge-text') && frames?.[0]?.opacity === 1 && frames?.[1]?.opacity === 0) {
+              animation.pause(); window.__swapFade = animation;
+            }
+            return animation;
+          };
+          window.__expireDisplayWait();
+        });
+        await page.waitForFunction(() => document.getElementById('dayNudge').classList.contains('visible'));
+        const fallback = await page.$eval('#dayNudge .nudge-text', el => el.textContent);
+        await resolve(page);
+        await page.waitForFunction(() => !!window.__swapFade);
+        const OTHER = 'The quiet hour suits the plant watering more than the book.';
+        if (scenario === 'touch') await page.$eval('#dayNudge', el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true })));
+        if (scenario === 'dismiss') await page.click('#dayNudge');
+        if (scenario === 'noon' || scenario === 'rollover') {
+          await page.evaluate(ms => window.__advance(ms), scenario === 'noon' ? 3*3600000 : 24*3600000);
+          await wake(page, mobile ? 'visibility' : 'focus');
+        }
+        if (scenario === 'sync') await page.evaluate((line, iso) => mergeRemoteData({ manual_tasks:manualTasks,
+          done_ids:[...doneIds], deleted_ids:[], unchecked_ids:[], checked_ids:[], soon_tasks:[], past_tasks:[], habits:[],
+          day_nudge_ai:line, day_nudge_ai_date:iso }), OTHER, '2026-10-18');
+        if (scenario === 'expired') await page.evaluate(() => {
+          const now = performance.now.bind(performance);
+          Object.defineProperty(performance, 'now', { value:() => now() + 21000 });
+        });
+        await page.evaluate(cancel => {
+          if (cancel) window.__swapFade.cancel();
+          else if (window.__swapFade.playState !== 'idle') window.__swapFade.finish();
+        }, scenario === 'cancel');
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const committed = await page.evaluate(() => ({
+          text:document.querySelector('#dayNudge .nudge-text')?.textContent,
+          visible:document.getElementById('dayNudge').classList.contains('visible'),
+          inert:document.getElementById('dayNudge').inert,
+          cached:localStorage.getItem('day_nudge_ai_' + _localISO()),
+          date:Today.use('nudge').generationAudit().date, calls:window.__dailyRequests.length,
+        }));
+        if (['finish', 'cancel'].includes(scenario)) {
+          assert.equal(committed.text, LINE, 'valid fade finish/cancel delivers the accepted line');
+          assert.equal(committed.visible, true);
+        } else if (['touch', 'expired'].includes(scenario)) {
+          assert.equal(committed.text, fallback, 'changed eligibility during fade must keep the default');
+          assert.equal(committed.visible, true);
+        } else if (scenario === 'sync') {
+          assert.equal(committed.cached, OTHER);
+          assert.equal(committed.text, OTHER, 'an older deferred callback cannot overwrite an adopted reading');
+        } else {
+          assert.equal(committed.visible, false, 'dismissal/noon/rollover wins over pending animation');
+          if (scenario === 'dismiss') assert.equal(committed.inert, true, 'dismissed strip stays inaccessible');
+          if (scenario === 'rollover') {
+            assert.equal(committed.cached, null, 'old line cannot enter the new local day');
+            assert.equal(committed.date, '2026-10-19', 'old callback cannot overwrite the new generation audit');
+          }
+        }
+        assert.equal(committed.calls, scenario === 'rollover' ? 2 : 1, 'only a new local day may request another reading');
+        if (scenario !== 'rollover') {
+          const accepted = await state(page);
+          assert.ok(accepted.about.includes(scenario === 'sync' ? OTHER : LINE));
+          assert.equal(accepted.spoken.filter(text => text === LINE).length, 1, 'animation never records the same accepted line twice');
+        }
+        assert.deepEqual(errors, []);
+        motionCases++;
+        console.log(`  ✓ ${mobile ? 'mobile' : 'desktop'} deferred native swap / ${scenario}`);
+      } finally { await context.close(); }
+    }
+  }));
   const QUIET_LINE = 'A library book has waited 4 days. A page might be enough to get you reading.';
   // This useful orientation was rejected solely for lacking a contrast keyword.
   for (const mobile of [false, true]) {
@@ -413,7 +492,7 @@ try {
       } finally {await context.close();}
     }
   }
-  console.log('\nNudge delivery integration passed (56 lifecycle cases; mocked AI, no live data).');
+  console.log(`\nNudge delivery integration passed (56 existing + ${motionCases} late-fade lifecycle cases; mocked AI, no live data).`);
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
