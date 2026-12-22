@@ -553,6 +553,43 @@ try {
     }
     ok('voice comparison sends the choosing request once, not once per voice');
 
+    // 3c.3 A plain list (no deadline, choice or shared word) is also chosen from once, and
+    //      all three voices write about the chosen task.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        const now = Date.now(), D = 86400000;
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        manualTasks = [
+          { id: 'manual_' + (now - D),     text: 'Shave' },
+          { id: 'manual_' + (now - 2 * D), text: 'Wrap gifts' },
+          { id: 'manual_' + (now - 4 * D), text: 'Water the herbs' },
+        ];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let choosing = 0; const written = [];
+        window.fetch = async (url, opts) => {
+          const message = JSON.parse(opts.body).messages[0].content;
+          if (message.startsWith('Item on the list')) {
+            written.push(message);
+            return { ok: true, json: async () => ({ content: 'The herbs have been on your list for 4 days.' }) };
+          }
+          choosing++;
+          return { ok: true, json: async () => ({ observation: 'task-2' }) };
+        };
+        const results = Object.values(await Today.use('nudge').compareVoices());
+        return {
+          choosesOnce: choosing === 1,
+          sameTask: written.length === 3 && written.every(m => m === written[0] && m.includes('Water the herbs')),
+          allShown: results.every(r => r.status === 'accepted' && r.text === 'The herbs have been on your list for 4 days.'),
+        };
+      });
+      await expectAll('voice comparison on a plain list', { ...result, noErrors: errors.length === 0 });
+      await page.close();
+    }
+    ok('voice comparison on a plain list: one choice, every voice writes about it');
+
     // 3d.3 The list changes while the morning request is in flight (a sync lands).
     //      The answer is stale; the morning must write again from the new list, not
     //      settle on the default line for the rest of the day.

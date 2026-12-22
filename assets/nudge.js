@@ -855,7 +855,8 @@ window._startNudge = (function() {
           freshCards:safeJSON('today_trello_cache',{})?.date === new Date().toDateString(),
         });
         const listChoices = compareMode ? gather() : null;
-        const canSelect = compareMode && !support && listChoices.bounded && listChoices.cards.length > 0;
+        // Even a plain list is chosen from once: cards about different tasks cannot be compared by voice.
+        const canSelect = compareMode && !support && listChoices.cards.length > 0;
         const matchingChoice = () => {
           const liveReview = _reviewFreshAI ? safeJSON('today_day_review',null) : null;
           return gather(liveReview?.date===review?.date ? liveReview : null).cards;
