@@ -3423,6 +3423,23 @@
 
 <canvas id="celebCanvas" aria-hidden="true"></canvas>
 
+<script>
+// Chrome can cut off files its service worker is delivering; without one of them TODAY never
+// starts. Reload once, before anything has started. A file still missing within a minute does not loop.
+(() => {
+  const retry = event => {
+    if (event.target?.tagName !== 'SCRIPT') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('today_boot_retry') || 0) < 60000) return;
+      sessionStorage.setItem('today_boot_retry', String(Date.now()));
+    } catch { return; }
+    removeEventListener('error', retry, true);
+    location.reload();
+  };
+  addEventListener('error', retry, true);
+  document.addEventListener('DOMContentLoaded', () => removeEventListener('error', retry, true), { once: true });
+})();
+</script>
 <script src="assets/runtime.js"></script>
 <script src="assets/util.js"></script>
 <script src="assets/accessibility.js"></script>

@@ -53,6 +53,31 @@ try {
   assert.ok((await waitForFonts(page)).every(face=>face.loaded));
   console.log('  ✓ missing-font control fails; all six real font faces must load before layout checks');
 
+  // A button still sliding when the test reads its place is missed; launchBrowser's click waits for it.
+  {
+    const sliding=await browser.newPage();
+    const slide=()=>sliding.setContent('<style>@keyframes s{from{transform:translateX(0)}to{transform:translateX(600px)}}button{width:40px;animation:s 400ms linear forwards}</style><button onclick="window.hit=true">Go</button>');
+    await slide();await Object.getPrototypeOf(sliding).click.call(sliding,'button',{delay:200});
+    assert.equal(await sliding.evaluate(()=>!!window.hit),false,'control: a plain click misses a sliding button');
+    await slide();await sliding.click('button',{delay:200});
+    assert.equal(await sliding.evaluate(()=>!!window.hit),true,'the shared click waits until the button holds still');
+    await sliding.close();
+    console.log('  ✓ clicks wait for a sliding target; the plain click misses it');
+  }
+
+  // One script that fails to load stops startup, which catches its own error. The failed wait
+  // must name the file even though the wait began after the page had loaded (run 51178032248).
+  {
+    const broken=await browser.newPage();await broken.setBypassServiceWorker(true);await broken.setRequestInterception(true);
+    broken.on('request',request=>request.url().endsWith('/assets/focus-session.js')?request.abort():request.continue());
+    await broken.goto(`http://127.0.0.1:${server.address().port}/app-fixture`,{waitUntil:'load'});
+    await broken.waitForFunction(()=>!document.body.hasAttribute('data-booting'),{timeout:10000,polling:50});
+    await assert.rejects(waitForAppReady(broken,{timeout:1000}),error=>/"booting":false,"interactive":false/.test(error.message)&&
+      /file failed \/assets\/focus-session\.js: net::ERR_FAILED/.test(error.cause.message),'a missing script is named');
+    await broken.close();
+    console.log('  ✓ a script that failed to load is named when startup never finishes');
+  }
+
   // Reproduce the hosted race: Habits registers before init fills $.configPanel.
   // Hold a real startup yield, not a fixed sleep or a replacement application API.
   async function gatedApp({hover=false}={}) {

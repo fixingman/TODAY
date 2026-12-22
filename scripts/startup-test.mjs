@@ -24,4 +24,17 @@ async function sample(coalesced){const context=await browser.createBrowserContex
  const late=await page.evaluate(async()=>{let load=0,dom=0,boot=0;Today.ready('load',()=>load++);Today.ready('DOMContentLoaded',()=>dom++);Today.ready('boot',()=>boot++);await Promise.resolve();return{load,dom,boot};});assert.deepEqual(late,{load:1,dom:1,boot:1});
  await context.close();return result;
 }
-try{const before=await sample(true),after=await sample(false);assert.ok(before.blocking>200,JSON.stringify(before));assert.ok(after.blocking<200,JSON.stringify(after));console.log('✓ actual ordered startup under injected work: coalesced blocking '+Math.round(before.blocking)+'ms fails200; yielded '+Math.round(after.blocking)+'ms passes; readiness, late hooks and first rendering survive');}finally{await browser.close();server.close();}
+// One startup file cut off (net::ERR_ABORTED from the service worker): one reload starts the app.
+// A file that stays missing reloads once and stops; a missing late import never reloads.
+async function interrupted(brokenLoads){const context=await browser.createBrowserContext(),page=await context.newPage();let documents=0;
+ await page.setBypassServiceWorker(true);await page.evaluateOnNewDocument(()=>localStorage.setItem('splash_shown_at',String(Date.now())));await page.setRequestInterception(true);
+ page.on('request',request=>{const path=new URL(request.url()).pathname;if(path==='/')documents++;if(path==='/assets/util.js'&&documents<=brokenLoads)request.abort('aborted');else request.continue();});
+ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'}).catch(()=>{});
+ await new Promise(r=>setTimeout(r,2000));
+ const started=await page.evaluate(()=>performance.getEntriesByName('today:interactive').length===1);
+ await page.evaluate(()=>{const late=document.createElement('script');late.src='/assets/not-there.js';document.head.append(late);return new Promise(r=>late.onerror=()=>setTimeout(r,200));});
+ await context.close();return {documents,started};}
+try{const before=await sample(true),after=await sample(false);assert.ok(before.blocking>200,JSON.stringify(before));assert.ok(after.blocking<200,JSON.stringify(after));console.log('✓ actual ordered startup under injected work: coalesced blocking '+Math.round(before.blocking)+'ms fails200; yielded '+Math.round(after.blocking)+'ms passes; readiness, late hooks and first rendering survive');
+ const [once,always,never]=await Promise.all([interrupted(1),interrupted(Infinity),interrupted(0)]);
+ assert.deepEqual(once,{documents:2,started:true},'a cut-off startup file recovers with one reload');assert.deepEqual(always,{documents:2,started:false},'a missing startup file does not loop');assert.deepEqual(never,{documents:1,started:true},'a healthy start never reloads');
+ console.log('✓ a startup file that was cut off recovers with one reload; a missing one does not loop; late files never reload');}finally{await browser.close();server.close();}
