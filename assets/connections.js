@@ -704,6 +704,7 @@
 
     const NUDGE_COMPARE_CACHE_KEY = 'today_nudge_compare_';
     let _nudgeCompareRunning = false;
+    let _nudgeCompareShown = null;   // {date, results} on the cards; a vote belongs to these
     // Per day and per build: a reload into a new version keeps sessionStorage, and the
     // comparison is how a new build's voices get checked.
     const _nudgeCompareKey = () => NUDGE_COMPARE_CACHE_KEY + _localISO() + '_' + (typeof APP_VERSION === 'string' ? APP_VERSION : '');
@@ -727,7 +728,8 @@
         if (!cached && Object.values(results).every(r => r?.status === 'accepted')) {
           try { sessionStorage.setItem(_nudgeCompareKey(), JSON.stringify(results)); } catch(e) {}
         }
-        _renderNudgeComparePanel(panel, results);
+        _nudgeCompareShown = { date: _localISO(), results };
+        _renderNudgeComparePanel(panel, _nudgeCompareShown);
       } catch(e) {
         panel.innerHTML = '<div class="nudge-compare-loading">Could not load — check AI connection.</div>';
       } finally {
@@ -735,18 +737,17 @@
       }
     }
 
-    function _renderNudgeComparePanel(panel, results) {
+    function _renderNudgeComparePanel(panel, { date, results }) {
       const voices = [
         { key: 'quiet-friend', label: 'Buddie' },
         { key: 'butler',       label: 'Butler' },
         { key: 'wizard',       label: 'Wizard' },
       ];
-      const todayStr = typeof _localISO === 'function' ? _localISO() : new Date().toISOString().slice(0, 10);
       const existing = typeof appMemory !== 'undefined' ? (appMemory.nudgeCompare || []) : [];
       const cards = voices.map(({ key, label }) => {
         const r = results[key] || {};
         const text = r.status === 'accepted' ? (r.text || '') : '';
-        const vote = (existing.find(e => e.date === todayStr && e.voice === key) || {}).reaction || null;
+        const vote = (existing.find(e => e.date === date && e.voice === key) || {}).reaction || null;
         const textCls = text ? 'nudge-compare-text' : 'nudge-compare-text is-empty';
         const textHtml = text ? _escHtml(text) : _nudgeCompareMiss(r.status);
         const landedCls = 'nudge-compare-vote' + (vote === 'landed' ? ' active' : '');
@@ -755,8 +756,8 @@
           '<div class="connection-card-header"><span class="nudge-compare-voice">' + label + '</span></div>' +
           '<div class="' + textCls + '">' + textHtml + '</div>' +
           (text ? '<div class="nudge-compare-votes">' +
-            '<button class="' + landedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="landed">landed</button>' +
-            '<button class="' + missedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="missed">missed</button>' +
+            '<button class="' + landedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="landed" aria-pressed="' + (vote === 'landed') + '">landed</button>' +
+            '<button class="' + missedCls + '" data-today-click="connections.nudge-compare-vote" data-voice="' + key + '" data-reaction="missed" aria-pressed="' + (vote === 'missed') + '">missed</button>' +
           '</div>' : '') +
         '</div>';
       });
@@ -1038,20 +1039,12 @@
       Today.ui.register('click', 'connections.nudge-compare-vote', (_event, button) => {
         const voice = button.dataset.voice;
         const reaction = button.dataset.reaction;
-        if (!voice || !reaction) return;
-        const todayStr = typeof _localISO === 'function' ? _localISO() : new Date().toISOString().slice(0, 10);
-        const cached = (() => {
-          try {
-            const raw = sessionStorage.getItem(NUDGE_COMPARE_CACHE_KEY + todayStr);
-            return raw ? JSON.parse(raw) : null;
-          } catch(e) { return null; }
-        })();
-        const text = cached?.[voice]?.text || '';
-        if (typeof _memoryRecordCompareReaction === 'function') {
-          _memoryRecordCompareReaction(voice, text, reaction, todayStr);
-        }
+        const shown = _nudgeCompareShown, text = shown?.results[voice]?.text;
+        if (!voice || !reaction || !text) return;
+        _memoryRecordCompareReaction(voice, text, reaction, shown.date);
         const panel = document.getElementById('nudgeComparePanel');
-        if (panel && cached) _renderNudgeComparePanel(panel, cached);
+        _renderNudgeComparePanel(panel, shown);
+        panel.querySelector('[data-voice="' + voice + '"][data-reaction="' + reaction + '"]')?.focus({ preventScroll: true });
       });
       Today.ui.register('change', 'connections.nudge-voice', (_event, select) => {
         if (!NUDGE_VOICES.has(select.value)) return;

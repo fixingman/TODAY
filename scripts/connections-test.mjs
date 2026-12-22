@@ -457,6 +457,53 @@ try {
     await page.close();
   }
 
+  // 14c. Compare votes: a real click lights the button and saves the note it is about, also
+  //      when one voice is missing (nothing is cached then) and after the panel is reopened.
+  for (const missing of [false, true]) {
+    const { page, errors } = await openPage();
+    await page.evaluate(missing => {
+      const now = Date.now();
+      localStorage.setItem('today_ai_key_claude', 'test-key');
+      localStorage.setItem('today_ai_provider', 'claude');
+      manualTasks = [
+        { id: 'manual_' + now,       text: 'Submit permit before 17:00 tomorrow' },
+        { id: 'manual_' + (now - 1), text: 'Send invoice before 15:00 tomorrow' },
+      ];
+      trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+      appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+      window.fetch = async (_url, opts) => {
+        const prompt = JSON.parse(opts?.body || '{}').systemPrompt || '';
+        if (missing && prompt.includes('a soft-spoken sage')) return { ok: false, status: 400, json: async () => ({}), text: async () => '' };
+        return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }), text: async () => '' };
+      };
+      Today.use('connections').toggleConfig();
+      document.getElementById('nudgeCompareToggle').click();
+    }, missing);
+    const button = (voice, reaction) => `.nudge-compare-vote[data-voice="${voice}"][data-reaction="${reaction}"]`;
+    await page.waitForSelector(button('butler', 'missed'), { timeout: 8000 });
+    await page.click(button('butler', 'missed'));
+    await page.click(button('quiet-friend', 'missed'));
+    await page.click(button('quiet-friend', 'landed'));
+    const read = () => page.evaluate(() => ({
+      cards: document.querySelectorAll('.nudge-compare-votes').length,
+      on: [...document.querySelectorAll('.nudge-compare-vote.active')].map(b => b.dataset.voice + ':' + b.dataset.reaction).join(),
+      pressed: document.querySelectorAll('.nudge-compare-vote[aria-pressed="true"]').length,
+      saved: appMemory.nudgeCompare.map(v => [v.date === _localISO(), v.voice, v.reaction, v.text].join('|')).join(),
+    }));
+    const first = await read();
+    await page.click('#nudgeCompareToggle');
+    await page.click('#nudgeCompareToggle');
+    await page.waitForSelector(button('butler', 'missed'), { timeout: 8000 });
+    const again = await read();
+    await expectAll('Compare votes (missing voice: ' + missing + ')', {
+      lit: first.on === 'quiet-friend:landed,butler:missed', pressed: first.pressed === 2,
+      cards: first.cards === (missing ? 2 : 3),
+      savedWithNote: first.saved === ['butler|missed', 'quiet-friend|landed'].map(v => 'true|' + v + '|The permit lands tomorrow at 17:00 — that is the fixed point.').join(),
+      keptOnReopen: again.on === first.on, noErrors: errors.length === 0 });
+    await page.close();
+  }
+  ok('Compare voices: landed and missed light up, save their note and survive reopening');
+
   // 15. saveAIKey: valid key saves to localStorage after successful fetch ping.
   {
     const { page, errors } = await openPage();

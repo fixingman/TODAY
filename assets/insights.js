@@ -395,6 +395,7 @@ function _memoryRecordCompareReaction(voice, text, reaction, date) {
   if (!appMemory.nudgeCompare) appMemory.nudgeCompare = [];
   const existing = appMemory.nudgeCompare.find(e => e.date === date && e.voice === voice);
   if (existing) {
+    existing.text = text;   // the note voted on, also when a new build wrote another
     if (reaction === 'landed' || reaction === 'missed') existing.reaction = reaction;
     else delete existing.reaction;
   } else {
