@@ -9,6 +9,7 @@ window._startNudge = (function() {
     let _memoryReady   = false;
     let _nudgeIsFallback = false;
     let _nudgeShownText = null;
+    let _nudgeDate = null;          // the day the strip's line belongs to; it can outlive midnight
     let _nudgeTouched = false;      // any press on the strip since it appeared
     let _nudgeFallbackAt = 0;       // performance.now() when the default appeared
     const _NUDGE_SWAP_WINDOW_MS = 20000;
@@ -19,13 +20,15 @@ window._startNudge = (function() {
     function _dismissMorningNudge() {
       const nudgeEl = document.getElementById('dayNudge');
       const reactEl = document.getElementById('dayNudgeReact');
-      const dismissKey = 'day_nudge_dismissed_' + _localISO();
+      const today = _localISO(), dismissKey = 'day_nudge_dismissed_' + today;
       nudgeEl.classList.remove('visible', 'react-open');
       nudgeEl.inert = true;
       if (reactEl?.contains(document.activeElement) || document.activeElement === nudgeEl)
         document.getElementById('main-app')?.focus({ preventScroll: true });
       setTimeout(() => nudgeEl.classList.remove('show'), 300);
       if (reactEl) { reactEl.classList.remove('open'); reactEl.inert = true; }
+      // Closing yesterday's line leaves the new day's note to come.
+      if (_nudgeDate && _nudgeDate !== today) { _nudgeRendered = false; return; }
       _pruneLS('day_nudge_dismissed_', dismissKey);
       localStorage.setItem(dismissKey, '1');
       localStorage.removeItem('morning_nudge_count');
@@ -35,7 +38,7 @@ window._startNudge = (function() {
 
     function _syncMorningReactionControls() {
       const reactEl = document.getElementById('dayNudgeReact');
-      const line = _memoryLineFor('morning nudge', _localISO());
+      const line = _memoryLineFor('morning nudge', _nudgeDate || _localISO());
       if (!reactEl?.querySelector('.nudge-react') || !line) return;
       reactEl.querySelectorAll('.nudge-react-btn').forEach(btn => {
         const on = btn.dataset.react === line.reaction;
@@ -53,7 +56,7 @@ window._startNudge = (function() {
       }
     }
     document.addEventListener('today:spoken-reaction-change', e => {
-      if (e.detail?.surface !== 'morning nudge' || e.detail.date !== _localISO()) return;
+      if (e.detail?.surface !== 'morning nudge' || e.detail.date !== (_nudgeDate || _localISO())) return;
       _syncMorningReactionControls();
       // About owns its optional reason row. Its vote completes the daily strip,
       // including a fallback waiting to display this accepted reading.
@@ -341,6 +344,7 @@ window._startNudge = (function() {
         _nudgeRendered = true;
         _nudgeIsFallback = !isAI;
         _nudgeShownText = text;
+        _nudgeDate = _localISO();
         if (!isAI) { _nudgeFallbackAt = performance.now(); _nudgeTouched = false; }
         {
           const st = _generationForToday();
@@ -384,14 +388,14 @@ window._startNudge = (function() {
               try {
                 const reason = e.target.closest('.nudge-reason-btn');
                 if (reason) {
-                  _memorySetReactionReason('morning nudge', _localISO(), reason.dataset.reason);
+                  _memorySetReactionReason('morning nudge', spokenToday.date, reason.dataset.reason);
                   if (typeof _haptic === 'function') _haptic();
                   _dismissMorningNudge();
                   return;
                 }
                 const b = e.target.closest('.nudge-react-btn');
                 if (!b) return;
-                const reaction = _memoryReactToLine('morning nudge', _localISO(), b.dataset.react);
+                const reaction = _memoryReactToLine('morning nudge', spokenToday.date, b.dataset.react);
                 if (typeof _haptic === 'function') _haptic();
                 if (reaction !== 'missed') _dismissMorningNudge();
               } finally { _stripFeedbackActive = false; }
@@ -409,7 +413,7 @@ window._startNudge = (function() {
           } else {
             // Reuse the reading's existing tap-to-close gesture. The miss was
             // already saved, so closing without a reason completes dismissal.
-            if (_memoryLineFor('morning nudge', _localISO())?.reaction === 'missed') {
+            if (_memoryLineFor('morning nudge', spokenToday.date)?.reaction === 'missed') {
               _dismissMorningNudge();
               return;
             }

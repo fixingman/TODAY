@@ -267,6 +267,27 @@ try {
     }
   }
 
+  // A note still on screen after midnight takes its own vote and reason, and closing it
+  // does not dismiss the new day's note.
+  await Promise.all([false,true].flatMap(mobile=>['strip','about'].map(async where=>{
+    const {context,page,errors}=await fixture(mobile);
+    try{
+      await resolve(page);
+      await page.waitForFunction(()=>document.getElementById('dayNudge').classList.contains('visible'));
+      const root=where==='strip'?'#dayNudgeReact':'#todayNudgeBlock';
+      if(where==='about')await page.evaluate(()=>Today.use('sidebar').open('about'));
+      await press(page,mobile,where==='strip'?'#dayNudge':'#todayNudgeBlock .week-summary');
+      await page.evaluate(()=>__advance(15.5*3600000));
+      await press(page,mobile,root+' [data-react="missed"]');
+      assert.ok(await page.evaluate(root=>document.querySelector(root+' [data-react="missed"]').classList.contains('on'),root),'the tapped vote shows as selected');
+      await press(page,mobile,root+' [data-reason="already_knew"]');
+      assert.deepEqual(await page.evaluate(()=>({today:_localISO(),dismissed:!!localStorage.getItem('day_nudge_dismissed_'+_localISO()),
+        votes:appMemory.spokenLines.map(l=>[l.date,l.reaction,l.reactionReason])})),
+        {today:'2026-10-19',dismissed:false,votes:[['2026-10-18','missed','already_knew']]},`vote after midnight (${where}, mobile=${mobile})`);
+      assert.deepEqual(errors,[]);
+    }finally{await context.close();}
+  })));
+  console.log('  ✓ a note left open past midnight keeps its vote and reason; the new day is not dismissed');
   // Natural generation consumes persisted reactions; a vote never rewrites today.
   for (const mobile of [false, true]) {
     const { context, page, errors } = await fixture(mobile, mobile ? {} : { feedbackHelper:'slow' });

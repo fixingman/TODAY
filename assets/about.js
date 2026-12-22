@@ -205,7 +205,7 @@
       const line = _memoryLineFor(surface, _localISO());
       if (!line) return '';
       const btn = (r, label) => '<button type="button" class="nudge-react-btn' + (line.reaction === r ? ' on' : '') + '"' +
-        ' data-react="' + r + '" data-surface="' + esc(surface) + '" aria-pressed="' + (line.reaction === r) + '">' + label + '</button>';
+        ' data-react="' + r + '" data-surface="' + esc(surface) + '" data-date="' + esc(line.date) + '" aria-pressed="' + (line.reaction === r) + '">' + label + '</button>';
       return '<div class="nudge-react" role="group" aria-label="Did this land?">' +
         btn('landed', 'landed') + btn('missed', 'not really') + (surface === 'morning nudge' && wordingText === line.text ? '<button type="button" class="nudge-explore-btn" data-today-click="exploration.open" data-ex-origin="nudge" data-ex-nudge-text="' + esc(wordingText) + '" aria-label="Explore this daily reading">explore</button>' : '') + (wordingText === line.text ? _poolWordingAPI.button(line) : '') + '</div>' +
         _memoryMissReasonHTML(surface, line);
@@ -218,7 +218,7 @@
         const reasonBtn = e.target.closest('.nudge-reason-btn');
         const reasonRow = e.target.closest('.nudge-reason');
         if (reasonBtn && reasonRow) {
-          const selected = _memorySetReactionReason(reasonRow.dataset.surface, _localISO(), reasonBtn.dataset.reason);
+          const selected = _memorySetReactionReason(reasonRow.dataset.surface, reasonRow.dataset.date, reasonBtn.dataset.reason);
           reasonRow.querySelectorAll('.nudge-reason-btn').forEach(b => {
             const on = b.dataset.reason === selected;
             b.classList.toggle('on', on);
@@ -230,7 +230,8 @@
         }
         const btn = e.target.closest('.nudge-react-btn');
         if (btn) {
-          const now = _memoryReactToLine(btn.dataset.surface, _localISO(), btn.dataset.react);
+          // The vote belongs to the line shown, even when midnight passed since it was drawn.
+          const now = _memoryReactToLine(btn.dataset.surface, btn.dataset.date, btn.dataset.react);
           const group = btn.parentElement;
           group.querySelectorAll('.nudge-react-btn').forEach(b => {
             const on = b.dataset.react === now;
