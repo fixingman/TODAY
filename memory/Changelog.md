@@ -2,6 +2,15 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Evenings can be kept for a year, and HOW DAYS FELT ignores coincidences (app v3.27.0)
+
+The owner approved a year on 2026-12-22. HOW DAYS FELT had shown nothing new since November, and on a month of evenings the old rule accepted shuffled feelings about 7 times in 10.
+
+- Each evening keeps yes/no facts about its day, because the task log holds only 300 rows (about five weeks). No task text or ids.
+- A consent given for 30 days stays at 30 until its own yes in Memory; new consents cover the year.
+- An insight must beat shuffled feelings 95% of the time across all comparisons. The minimum gap is 20 points instead of 30, now that chance has its own check. In simulation chance passes 0–5% of the time; a real 30-point tendency is found about 1 time in 8 at 21 evenings, 95% at 150.
+- Feedback on an insight still lasts 30 days. The hint under a chosen feeling no longer promises patterns after 7 evenings.
+
 ## platform-test says why a side panel did not open or close (engineering, app v3.26.5 unchanged)
 
 Dev CI run 51158824571 (v3.26.5) timed out once in `platform-test` while a side panel was opening, and passed on the retry. The wait was already timer-polled, so frame polling was not the cause, and the log could not tell a missed click from an animation that never finished. A timeout now reports the panel, pass, classes, busy state, page visibility, whether frames run, and each animation's state. The limit and pass condition are unchanged. With an animation paused on purpose it names that animation; four parallel local runs passed, so the original cause is still unknown.
