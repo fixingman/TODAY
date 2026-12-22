@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Compare voices shows only lines each voice wrote (BUG-198) (app v3.26.4)
+
+See BUG-198. `voice_off` votes from 2026-12-22 on v3.26.3 are about the fixed sentence, not the voices; leave them out when judging voices.
+
 ## Full validation for the master promotion of v3.26.3 (engineering, app v3.26.3 unchanged)
 
 Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.
