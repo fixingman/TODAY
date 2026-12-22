@@ -21,6 +21,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 199 | ✅ Verified | With no insight to show but an earlier vote on file, Memory drew the section title over an empty section. | v3.26.5 |
 | 198 | ✅ Verified | When the checks rejected what a voice wrote, its card quietly showed the app's own fixed sentence, so two voices could be word for word the same. | v3.26.4 |
 | 197 | ✅ Verified | Landed / missed on the Compare voices cards saved a vote without its note and never lit up. | v3.26.2 |
 | 196 | ✅ Verified | Landed / not really on a morning or Sunday line drawn before midnight looked for a line dated the new day, found none, and silently did nothing. | v3.26.1 |
@@ -30,6 +31,20 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–106, 108–165 and 167–195 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, rejected, and merge pointers only.*
+
+---
+
+## BUG-199 — HOW DAYS FELT showed a title with nothing under it
+
+**Report (the owner, 2026-12-22):** HOW DAYS FELT is still empty.
+
+**Evidence (backup, counts only):** 21 evenings, 20 of them with task outcomes. No comparison qualifies: two have enough evenings, but their biggest differences are 25% and 29% against the 30% rule; two lack evenings on one side. One "not really" vote from November 29 remains.
+
+**Cause (since v2.101.0):** `reflections.js` kept the section whenever earlier feedback existed, even without an insight.
+
+**Fix:** the section is hidden until there is an insight. Earlier feedback stays reachable in the Memory footer.
+
+**Verified:** `reflection-feedback-test` checks that no title shows and the feedback sits in the footer; it fails on the old code.
 
 ---
 

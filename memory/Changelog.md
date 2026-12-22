@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## HOW DAYS FELT stays hidden until it has something to say (BUG-199) (app v3.26.5)
+
+See BUG-199. The thresholds for an insight are unchanged.
+
 ## Compare voices shows only lines each voice wrote (BUG-198) (app v3.26.4)
 
 See BUG-198. `voice_off` votes from 2026-12-22 on v3.26.3 are about the fixed sentence, not the voices; leave them out when judging voices.
