@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## TODAY recovers when a startup file is cut off (BUG-200) (app v3.27.1)
+
+Fixes BUG-200: a classic script that fails while the page is loading triggers one reload before startup begins, at most once a minute. Covered by `startup-test`.
+
+Tests: clicks from the shared launcher wait until a moving button holds still (the header slides back when a side panel closes, which matches the December 22 platform-test failure on CI). Every test page records failed files and errors from the moment it opens, and a failed wait prints them; that is what found this bug.
+
 ## Browser tests keep their pages drawing, and a stuck one says why (engineering, app v3.27.0 unchanged)
 
 Of the 31 failed runs among 175 since November 26, the latest 14 were read: 5 passed on their retry. `focus-wording-test` read a row too early (fixed December 21) and `nudge-feedback-test` had found a real app bug (fixed December 12, 628bf82e). The other three were freezes: `platform-test`, `sound-test`, `focus-test`.

@@ -21,6 +21,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 200 | ✅ Verified | Rarely, Chrome cuts off one of the app's own files while TODAY opens (`net::ERR_ABORTED`, only seen through the service worker). Startup then stopped and the page stayed unusable until a manual reload. The page now reloads itself once. Verified with an injected abort in `startup-test`; why Chrome aborts the file is unknown. | v3.27.1 |
 | 199 | ✅ Verified | With no insight to show but an earlier vote on file, Memory drew the section title over an empty section. | v3.26.5 |
 | 198 | ✅ Verified | When the checks rejected what a voice wrote, its card quietly showed the app's own fixed sentence, so two voices could be word for word the same. | v3.26.4 |
 | 197 | ✅ Verified | Landed / missed on the Compare voices cards saved a vote without its note and never lit up. | v3.26.2 |
@@ -31,6 +32,12 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–106, 108–165 and 167–195 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, rejected, and merge pointers only.*
+
+---
+
+## BUG-200 — startup-file-cut-off
+
+Seen three times on December 22: `util.js` in `focus-test`, `runtime.js` alone and three files together in a standalone probe. Every later script depends on the missing one, so startup threw, was caught, and never finished. Chrome's own second request rescues some cases; the reload covers the rest. Details in Test-matrix, "A cut-off startup file".
 
 ---
 
