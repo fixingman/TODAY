@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Remove the temporary screen measurements from side panel titles (app v3.28.1)
+
+The readout was a temporary aid for checking phone viewport sizes; the owner confirmed it is no longer needed. Frees about 1 KB of the startup size limit.
+
 ## HOW DAYS FELT compares weekends, finished tasks and focus time, and stops repeating itself (app v3.28.0)
 
 Three comparisons join the four about commitments. "Many" and "more" are against the median of the surrounding daily history, stored with the evening as yes/no two days later, because that history covers only a month. A finding already shown on an earlier day steps aside until four new evenings on each side; the list of shown findings stays on the device and is deleted with the evenings.
