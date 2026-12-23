@@ -64,6 +64,7 @@ const CACHE_APP_SHELL = [
   '/assets/task-bounce.js',
   '/assets/dreambank.js',
   '/assets/meeting.js',
+  '/assets/meeting-review.js',
   '/assets/voice-capture.js',
   '/assets/task-actions.js',
   '/assets/assistant.js',

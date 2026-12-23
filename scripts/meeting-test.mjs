@@ -59,6 +59,23 @@ async function openPage(options = {}) {
     isMobile: !!options.touch, hasTouch: !!options.touch });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  if (options.blockReview) {
+    const held = [];
+    let released = false;
+    await page.setBypassServiceWorker(true);
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      if (!request.url().endsWith('/assets/meeting-review.js') || released) return request.continue();
+      if (options.blockReview === 'gone') return request.abort('failed');
+      held.push(request);
+    });
+    await page.exposeFunction('__reviewGate', async () => {
+      if (options.blockReview === 'gone') return true;
+      released = true;
+      await Promise.all(held.map(request => request.continue()));
+      return held.length > 0;
+    });
+  }
   await page.evaluateOnNewDocument(opts => {
     localStorage.clear();
     localStorage.setItem('splash_shown_at', String(Date.now()));
@@ -847,6 +864,33 @@ try {
     await page.close();
   }
 
+  // The review screen is a separate file. Arriving late, the sheet fills in when it lands; never
+  // arriving, the tasks still show and can be added, and the failure is reported.
+  for (const late of [true, false]) {
+    const opened = await openPage({ blockReview: late ? 'late' : 'gone' });
+    const result = await opened.page.evaluate(async () => {
+      const state = window.__meetingTest, meeting = Today.use('meeting');
+      const list = document.getElementById('meetingItems');
+      state.meetingResponses.push({ actionItems: [{ text: 'Call the framer', owner: '', mine: true }], updatedContext: '' });
+      meeting.toggleMeeting(); await state.until(() => state.recorders.length === 1);
+      meeting._meetingStop();
+      const opensAtOnce = !document.getElementById('meetingOverlay').hidden;
+      await state.until(() => state.meetingRequests.length === 1);
+      const waited = await window.__reviewGate();
+      await state.until(() => list.querySelector('.meeting-item.selected'));
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const once = list.querySelectorAll('.meeting-item').length === 1, title = document.getElementById('meetingReviewTitle').textContent;
+      const full = !!list.querySelector('.meeting-review-rule'), reported = state.errors.some(e => /full review/.test(e.message));
+      meeting._meetingAccept();
+      return { opensAtOnce, waited, once, added: manualTasks.some(t => t.text === 'Call the framer'), title, full, reported };
+    });
+    const { title, full, reported, ...checks } = result;
+    await expectAll(late ? 'late review file' : 'missing review file', { ...checks, full: full === late, reported: reported === !late,
+      title: !late || title === 'From what you said', noErrors: !opened.errors.length });
+    await opened.page.close();
+  }
+  ok('a late review file fills the open sheet; a missing one still lets every task be added');
+
   // Chunk rollover keeps rolling context, deduplicates actions, and preserves chronology.
   {
     const { page, errors } = await openPage({ supported: ['audio/mp4'], touch: true });
@@ -1079,6 +1123,7 @@ try {
         api: meetingSrc.includes("Today.define('meeting'"),
         privateState: !indexSrc.includes('let _mtg =') && !indexSrc.includes('let _vn ='),
         precached: swSrc.includes("'/assets/meeting.js'"),
+        reviewOnDemand: swSrc.includes("'/assets/meeting-review.js'") && !indexSrc.includes('meeting-review.js'),
       });
       const dreambankSrc = await readFile(join(ROOT, 'assets/dreambank.js'), 'utf8');
       const extractSrc = await readFile(join(ROOT, 'netlify/functions/meeting-extract.js'), 'utf8');

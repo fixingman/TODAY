@@ -377,6 +377,7 @@ export const GROUPS = {
   "meeting": {
     "files": [
       "assets/meeting.js",
+      "assets/meeting-review.js",
       "assets/capture.css",
       "netlify/functions/meeting-extract.js"
     ],
