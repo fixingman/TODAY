@@ -83,17 +83,6 @@ function lockPage(open){
     window.scrollTo(0,y);
   }
 }
-// Temporary: tap a sheet title to read the real viewport numbers (remove once confirmed).
-document.addEventListener('click',event=>{
-  const title=event.target.closest?.('.ex-sheet-head .config-title');if(!title||!root?.contains(title))return;
-  let out=root.querySelector('#sheetReadout');
-  if(out){out.remove();return;}
-  const r=root.getBoundingClientRect(),h=root.querySelector('.ex-sheet-head')?.getBoundingClientRect(),vv=window.visualViewport,probe=document.createElement('div');
-  probe.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.append(probe);const safe=probe.getBoundingClientRect().height;probe.remove();
-  out=document.createElement('p');out.id='sheetReadout';out.className='ex-muted';out.style.cssText='flex-basis:100%;margin:0;font-size:var(--text-xs)';
-  out.textContent=`sheet ${Math.round(r.top)}–${Math.round(r.bottom)} · head ${Math.round(h?.top||0)} · inner ${innerHeight} · vv ${Math.round(vv?.height||0)}@${Math.round(vv?.offsetTop||0)} · scroll ${Math.round(scrollY)} · safe ${Math.round(safe)} · screen ${screen.height} · lock ${lockedScroll}`;
-  root.querySelector('.ex-sheet-head')?.append(out);
-});
 function surface(open){
   placeRoot(open);
   if(open)lockPage(true);
