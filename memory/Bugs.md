@@ -21,6 +21,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 202 | ✅ Verified | A tap could miss after typing a name in Connections | v3.28.3 |
 | 201 | ✅ Verified | A tap, a dismissal or noon during the 0.3 s fade to a late morning line did not stop the swap, so the line changed under the finger. The conditions are now checked again after the fade. | v3.27.3 |
 | 200 | ✅ Verified | Rarely, Chrome cuts off one of the app's own files while TODAY opens (`net::ERR_ABORTED`, only seen through the service worker). Startup then stopped and the page stayed unusable until a manual reload. The page now reloads itself once. Verified with an injected abort in `startup-test`; why Chrome aborts the file is unknown. | v3.27.1 |
 | 199 | ✅ Verified | With no insight to show but an earlier vote on file, Memory drew the section title over an empty section. | v3.26.5 |
@@ -33,6 +34,16 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–106, 108–165 and 167–195 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, rejected, and merge pointers only.*
+
+---
+
+## BUG-202 — A tap misses after typing a name in Connections
+
+**Symptom:** After typing a name in Connections, tapping something else added the name but moved focus back into the field. The page could scroll under the tap, so the tap did nothing.
+
+**Cause:** `addMeetingName` refocused the field after every add, including the one made by leaving the field.
+
+**Fix:** Only Enter keeps the cursor in the field; leaving it adds the name and lets focus go. `connections-test` types a name and taps "Explore" straight away, and `meeting-test` checks focus both ways.
 
 ---
 

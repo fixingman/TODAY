@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A tap right after typing a name in Connections no longer misses (BUG-202) (app v3.28.3)
+
+Fixes BUG-202. Leaving the name field added the name and then pulled focus back, which could scroll the page under the tap. Only Enter now keeps the cursor in the field.
+
 ## The capture review screen loads separately from startup (app v3.28.2)
 
 Moved the review shown after a recording (tasks, dream reading, titles) from `assets/meeting.js` to `assets/meeting-review.js`, about 6 KB off the startup size limit. It loads when the page is idle and again when a recording starts, and is precached for offline use. Recording, adding and discarding stay in `meeting.js`: if the review file cannot load, the tasks still show and can be added, and the failure is logged. `meeting-test` covers a late file and a missing one.
