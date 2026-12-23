@@ -71,7 +71,7 @@
         data-today-keydown="meeting.add-name-key"
         data-today-focusout="meeting.add-name" />`;
     }
-    function addMeetingName() {
+    function addMeetingName(event) {
       const input = document.getElementById('meetingNameInput');
       if (!input) return;
       const name = input.value.replace(/,/g, '').trim().slice(0, 60);
@@ -80,8 +80,9 @@
       if (!names.includes(name)) { names.push(name); _saveUserNames(names); }
       input.value = '';
       renderMeetingNames();
-      // Restore focus to the new input element after re-render
-      document.getElementById('meetingNameInput')?.focus();
+      // Enter keeps the cursor for the next name. Leaving the field must not pull focus back:
+      // that scrolled the page under the tap that left it, and the tap missed.
+      if (event?.type !== 'focusout') document.getElementById('meetingNameInput')?.focus();
     }
     function removeMeetingName(idx) {
       const names = _getUserNames();

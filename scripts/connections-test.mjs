@@ -149,6 +149,7 @@ try {
     assert.equal(await page.$eval('#meetingNameInput',node=>node.value),'Fictional unsent name','Source/viewport refresh cannot discard a live settings form');
     assert.ok(await page.evaluate(()=>document.getElementById('configPanel')===__configNode),'Keep one live settings node');
     await page.$eval('#sidebarRoot [data-ex-action="back"]',node=>node.scrollIntoView({block:'center',behavior:'instant'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.ok(await page.$eval('#sidebarRoot [data-ex-action="back"]',node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'The return action is visible and hit-testable');await page.click('#sidebarRoot [data-ex-action="back"]');await page.waitForSelector('#exQuestion');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('today_user_names'))),['Fictional unsent name'],'Leaving the field adds the name');
     assert.equal(await page.$eval('#exQuestion',node=>node.value),'UNSENT_SETTINGS_FICTION','Returning retains the exploration draft');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'exConnections','Return focus to the exact Connections opener');
     assert.ok(await page.evaluate(()=>__configNode.parentNode===__configParent&&__configNode.hidden),'Leaving restores and hides the original panel');

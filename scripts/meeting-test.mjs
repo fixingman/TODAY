@@ -296,6 +296,25 @@ try {
   }
   ok('provider, WebM, MP4, unsupported-media, and Voice Note gates');
 
+  // Enter keeps the cursor for the next name; leaving the field adds the name and lets focus go.
+  {
+    const { page } = await openPage({ names: false });
+    await page.evaluate(() => {
+      Today.use('meeting').renderMeetingNames();
+      const list = document.getElementById('nameChipList');
+      document.body.innerHTML = ''; document.body.append(list);
+      document.body.insertAdjacentHTML('beforeend', '<button id="elsewhere">Elsewhere</button>');
+    });
+    await page.type('#meetingNameInput', 'Alex'); await page.keyboard.press('Enter');
+    const entered = await page.evaluate(() => document.activeElement.id === 'meetingNameInput');
+    await page.type('#meetingNameInput', 'Robin'); await page.click('#elsewhere');
+    const left = await page.evaluate(() => ({ focus: document.activeElement.id === 'elsewhere',
+      added: Today.use('meeting')._getUserNames().join() === 'Alex,Robin' }));
+    await expectAll('name field focus', { entered, ...left });
+    ok('Enter keeps the name field focused; leaving it adds the name without taking focus back');
+    await page.close();
+  }
+
   // Name migration, exact normalization/deduplication, removal, prompt Escape/Enter.
   {
     const { page, errors } = await openPage({ names: false });
