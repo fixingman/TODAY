@@ -2,6 +2,18 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The two slowest wording suites run their checks two at a time (engineering, app v3.30.0 unchanged)
+
+`focus-wording-test` (66s → 35s) and `gmail-feedback-test` (34s → 19s) run independent checks two at a time through `runSideBySide` in `scripts/browser-fixture.mjs`. Each check already opened its own browser profile and still does, so nothing is shared between them. Three at a time gained little more. Both suites report the same 27 and 37 checks as before, and now fail if any check did not report.
+
+**Checks:** `browser-fixture-test` proves that checks overlap, never more than two at once, that all of them run, and that one failure fails the suite and stops new checks from starting.
+
+## Two sessions' local checks take turns (engineering, app v3.30.0 unchanged)
+
+On 24 December two sessions ran `test:changed` at the same time. With four suites each, both took about twice as long (470s and 500s) and both failed on `nudge-test`. A side-by-side run now takes a turn for the whole computer (`~/.cache/today-suites.lock`); a second one says whose run it is waiting for and starts when that ends. A lock left by a stopped run is ignored. CI and single suites run by hand are not affected.
+
+**Checks:** `ci-tooling-test` starts a second run while another holds the turn, sees it wait, then stops the holder and sees it finish.
+
 ## Five morning-line checks wait for the result instead of a fixed pause (engineering, app v3.30.0 unchanged)
 
 The v3.30.0 dev run failed twice on "slow AI waits instead of showing the fallback". The app was
