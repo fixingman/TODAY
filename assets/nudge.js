@@ -142,7 +142,7 @@ window._startNudge = (function() {
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), _REQUEST_TIMEOUT_MS);
-      let result, text;
+      let result, text, subjectId;
       const epoch = _nudgeEpoch;
       try {
         const res = await fetch('/.netlify/functions/ai-assist', {
@@ -163,6 +163,7 @@ window._startNudge = (function() {
             }
             if (!result) {
               const drafts = voices?.readDrafts(data);
+              subjectId = drafts && data.subject;
               if (drafts) {
                 const sound = drafts.filter(line => _responseVerdict(line) === 'accepted');
                 text = sound.find(allows) ?? sound[0] ?? drafts[0] ?? null;
@@ -176,7 +177,7 @@ window._startNudge = (function() {
             : { status: 'unreadable-response', retryable: false }; }
           if (!result) {
             const status = _responseVerdict(text);
-            result = { text: status === 'accepted' ? text : null, status, retryable: false };
+            result = { text: status === 'accepted' ? text : null, status, retryable: false, ...(subjectId ? { subjectId } : {}) };
           }
         }
       } catch(e) {
@@ -518,6 +519,10 @@ window._startNudge = (function() {
           isCurrent, isAIValid,
           onAccept: text => {
             if (typeof _memoryRecordSpokenLine === 'function') _memoryRecordSpokenLine('morning nudge',text,_nudgeKind);
+            if (poolResult?.subject) {
+              const row = _memoryLineFor('morning nudge', _localISO());
+              if (row?.text === text) { row.subject = poolResult.subject; _saveMemory(); }
+            }
             if (poolResult?.observationChoice) {
               const row = _memoryLineFor('morning nudge', _localISO());
               if (row?.text === text) {
@@ -684,19 +689,34 @@ window._startNudge = (function() {
       } catch { return false; }
     }
 
+    function _morningSubjects(tasks, cards, evidence, today) {
+      try {
+        const names = typeof _memoryTaskTexts === 'function' ? { ..._memoryTaskTexts() } : {};
+        for (const row of appMemory.recentCompletedTasks || []) if (row?.text) names[_memoryTextKey(row.text)] ||= row.text;
+        const patterns = appMemory.patterns || {};
+        return Today.use('morning-subjects').offer({ today, tasks, names, spoken:appMemory.spokenLines || [],
+          deadlines:evidence.deadlineCandidates({ tasks, cards:(cards || []).slice(0, 8), now:Date.now() }).map(row => row.line),
+          history:safeJSON('today_daily_history', []), startCount:patterns.dayStartDate === today ? patterns.dayStartCount : null,
+          outcomes:appMemory.taskOutcomes || [], completed:appMemory.recentCompletedTasks || [],
+          habits:typeof habitsList !== 'undefined' ? habitsList : [], completions:typeof habitCompletions !== 'undefined' ? habitCompletions : {},
+          created:id => Today.use('connections')._getCreatedFromId(id), keyOf:_memoryTextKey });
+      } catch (e) { console.warn('[morning subjects]', e && e.message); return null; }
+    }
+
     async function _fetchDayNudgeAI(review, cards, state, allowCalendar = true, voiceOverride = null, sharedChoice = null) {
       try {
         const key = Today.use('connections')._aiGetKey();
         if (!key || !navigator.onLine) return { status: key ? 'offline' : 'not-configured', retryable: true };
 
-        const epoch = _nudgeEpoch;
+        const epoch = _nudgeEpoch, compareMode_ = voiceOverride !== null;
         const [calendar, feedbackPolicy] = await Promise.all([
           allowCalendar ? _calendarSupport(_currentMorningTasks()) : null, _morningFeedbackPolicy(),
           import('./nudge-evidence.js'), import('./nudge-voices.js').catch(() => null),
+          compareMode_ ? null : import('./morning-subjects.js').catch(() => null),
         ]);
         let support = calendar;
         if (support && !_calendarSupportStillCurrent(support)) support = null;
-        const compareMode = voiceOverride !== null;
+        const compareMode = compareMode_;
         if (!compareMode && (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12))
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
@@ -760,7 +780,7 @@ window._startNudge = (function() {
         const patternCtx = (typeof _memoryForAI === 'function') ? _memoryForAI('nudge') : '';
 
         let facts =
-          'Morning check-in. Today is ' + dayNames[new Date().getDay()] + '.\n' +
+          'Morning check-in. Today is ' + dayNames[new Date().getDay()] + ', ' + new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long'}) + '.\n' +
           'Yesterday: ' + yLine + ' (aggregate, no task attribution).\n';
         if (patternCtx) facts += 'About you: ' + patternCtx + '\n';
         if (taskLines.length) facts +=
@@ -779,7 +799,10 @@ window._startNudge = (function() {
             misses.map(t => '- ' + t).join('\n') + '\n';
         }
 
-        const instruction =
+        // Subjects the list does not show, minus the ones told lately. Calendar support and
+        // voice comparison bring their own subject.
+        const subjects = !compareMode && !support && Today.has('morning-subjects') ? _morningSubjects(morningTasks, cards, evidence, todayStr) : null;
+        const instruction = subjects ? Today.use('morning-subjects').instruction(subjects) + (learning?.guidance ? '\n' + learning.guidance : '') :
           'The person is starting their morning. You have their full picture — today\'s tasks and Trello cards, ' +
           'what they\'ve deferred to Soon, yesterday\'s work, their patterns, and examples of how they tend to write tasks. ' +
           'Find the one thing worth saying that they\'d miss just by reading the list themselves. ' +
@@ -925,7 +948,10 @@ window._startNudge = (function() {
             return _fetchDayNudgeAI(review, cards, state, false);
           }
         }
-        if (!compareMode) return result.status==='accepted' ? {...result,current:liveCurrent} : result;
+        if (!compareMode) {
+          const told = subjects?.find(s => s.id === result.subjectId);
+          return result.status==='accepted' ? {...result,current:liveCurrent,...(told ? {subject:{family:told.family,key:told.key}} : {})} : result;
+        }
         const rejectedDraft = result.status==='rejected-inferred-evidence';
         const missingWording = ['empty-response','unreadable-response','rejected-grounding'].includes(result.status);
         if (!support && (rejectedDraft || missingWording) && selectionIsCurrent()) {

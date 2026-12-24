@@ -84,7 +84,7 @@ const ONLY = arg('only')?.split(',');
 // Each build writes with the model and effort its own proxy asks for.
 function dailyWriter(root) {
   const proxy = readFileSync(join(root, 'netlify/functions/ai-assist.js'), 'utf8');
-  return { model:/model: dailyNudge \? '([^']+)'/.exec(proxy)?.[1], effort:/dailyNudge \? \{ output_config: \{ effort: '(\w+)'/.exec(proxy)?.[1] };
+  return { model:/ask\(dailyNudge \? '([^']+)'/.exec(proxy)?.[1], effort:/dailyNudge \? \{ output_config: \{ effort: '(\w+)'/.exec(proxy)?.[1] };
 }
 
 async function aiAssist(body, signal, writer) {

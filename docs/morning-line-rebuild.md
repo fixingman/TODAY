@@ -91,6 +91,8 @@ Ten of the owner's mornings, one sample per voice, on the everyday path (`--benc
 - Calendar event titles in the morning line would be new data capture and a privacy decision. See decision 4.
 - **Gate:** on the test mornings, most mornings have at least one fact that isn't on screen. If not, we know the data is the limit before going further.
 
+**Phase 2 as built (2026-12-24).** 21 of 26 mornings (29 Nov–24 Dec) had at least one fact off the screen, 16 had two kinds. The owner's votes corrected the first plan: lines naming a listed task missed, lines telling something the list did not show landed, and a waiting task wears out fast, so it became the occasional subject. The owner read a 14-morning diary before anything was built and liked the lines linking yesterday to today. Ten mornings through the app (`--bench --list`): restates the screen 23% → 7%, judged true 57% → 77%. The writer picks its subject in the same request, which covers most of Phase 3.
+
 ### Phase 3: the chooser upgrade
 
 - It returns `{factIds, whyItMattersToday}` or `nothing`.

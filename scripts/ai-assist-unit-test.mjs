@@ -57,6 +57,22 @@ try {
   assert.ok(!('surface' in lastRequest.body), 'routing marker is not sent to Claude');
   ok('daily nudges use adaptive thinking; only the final text reaches the client');
 
+  // The stronger writer refused: the same request goes once to Sonnet, for the morning line only.
+  for (const [surface, status, expected] of [['daily-nudge', 404, 'claude-opus-5-6,claude-sonnet-5'], ['daily-nudge', 400, 'claude-opus-5-6,claude-sonnet-5'],
+    ['daily-nudge', 429, 'claude-opus-5-6'], ['daily-nudge', 401, 'claude-opus-5-6'], ['focus', 404, 'claude-sonnet-5']]) {
+    const models = [], realFetch = globalThis.fetch;
+    globalThis.fetch = async (_url, options) => {
+      const { model } = JSON.parse(options.body); models.push(model);
+      const refused = models.length === 1;
+      return { ok: !refused, status: refused ? status : 200, text: async () => JSON.stringify(refused ? { error: { message: 'refused' } }
+        : { content: [{ type: 'text', text: 'A line all the same.' }], stop_reason: 'end_turn' }) };
+    };
+    try { r = await run('claude', surface); } finally { globalThis.fetch = realFetch; }
+    assert.equal(models.join(), expected);
+    assert.equal(r.status, models.length === 2 ? 200 : status);
+  }
+  ok('a refused morning writer falls back to Sonnet once; limits, bad keys and other surfaces do not');
+
   for (const surface of ['focus', 'sunday', 'DAILY-NUDGE', 'EXPLORATION', null, { type: 'daily-nudge' }, { type: 'exploration' }]) {
     await run('claude', surface);
     assert.deepEqual(lastRequest.body.thinking, { type: 'disabled' });

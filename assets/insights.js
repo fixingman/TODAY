@@ -1062,7 +1062,8 @@ function _memoryForAI(scope) {
   }
 
   // Recent completed task examples — lets the AI calibrate to the user's writing style
-  const recentDone = (m.recentCompletedTasks || []);
+  // Not for the morning line: a bare name there can read as a task that is still open.
+  const recentDone = lifetime ? (m.recentCompletedTasks || []) : [];
   if (recentDone.length >= 3) {
     const examples = recentDone.slice(-5).map(e => '"' + _stripTag(e.text) + '"');
     lines.push('Recent completed tasks (shows how the user writes): ' + examples.join(', ') + '.');

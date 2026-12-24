@@ -170,7 +170,7 @@ exports.handler = async function(event) {
         };
       }
 
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const ask = model => fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -181,7 +181,7 @@ exports.handler = async function(event) {
           // The morning line is one short request a day and lives on its wording, so it
           // gets the stronger writer (thinking cannot be off there; low effort keeps it
           // quick). Surface fixes model, effort and allowance; callers cannot override.
-          model: dailyNudge ? 'claude-opus-5-6' : 'claude-sonnet-5',
+          model,
           ...(dailyNudge ? { output_config: { effort: 'low' } } : {}),
           max_tokens: dailyNudge ? 2048 : outputTokens,
           thinking: { type: dailyNudge ? 'adaptive' : 'disabled' },
@@ -189,6 +189,10 @@ exports.handler = async function(event) {
           messages: messages.map(m => ({ role: m.role, content: m.content })),
         }),
       });
+      let res = await ask(dailyNudge ? 'claude-opus-5-6' : 'claude-sonnet-5');
+      // An account without access to the stronger writer still gets its line. Limits,
+      // outages and bad keys keep their own status: another model would not help there.
+      if (dailyNudge && [400, 403, 404].includes(res.status)) res = await ask('claude-sonnet-5');
 
       const rawText = await res.text();
 

@@ -439,6 +439,33 @@ try {
       await expectAll('drafts: ' + name, { ...result, noErrors:errors.length === 0 });
       await page.close();
     }
+    // 3c.3 Yesterday's finished tasks reach the writer only as finished. The chosen subject is
+    //      kept on the spoken line, as a family and a text hash, so it stays away for a while.
+    {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async () => {
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        const y = new Date(); y.setDate(y.getDate() - 1); const yesterday = _localISO(y);
+        manualTasks = [{ id:'manual_' + Date.now(), text:'Collect proofs' }];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        const text = 'Mend the kite', key = _memoryTextKey(text);
+        appMemory.recentCompletedTasks = [{ text, date:yesterday }];
+        appMemory.taskOutcomes = [{ id:'manual_' + (Date.now() - 30 * 86400000), key, date:yesterday, outcome:'done', focusSessions:4 }];
+        appMemory.spokenLines = [];
+        let body;
+        window.fetch = async (_url, options) => { body = JSON.parse(options.body);
+          return { ok:true, json:async () => ({ lines:['The kite is mended.'], best:0, subject:'F1' }) }; };
+        checkDayNudge();
+        await __nudgeTestWait(() => body && Today.use('nudge').generationAudit().status !== 'started', 'subject line settled');
+        const sent = body.messages[0].content, row = _memoryLineFor('morning nudge', _localISO());
+        return { offeredAsFinished:/F1\. Yesterday "Mend the kite" was finished/.test(sent), namedOnce:sent.split('Mend the kite').length === 2,
+          remembered:row?.subject?.family === 'finished' && row.subject.key === key && !JSON.stringify(row.subject).includes('kite') };
+      });
+      await expectAll('morning subject', { ...result, noErrors:errors.length === 0 });
+      await page.close();
+    }
+    ok('subjects: a finished task is offered as finished, and the told subject is remembered without its words');
     ok('drafts: favourite first, next sound draft when refused, no second request, no raw JSON');
     ok('daily prose writes directly, rejects unsupported output, fences stale edits and records feedback');
 
@@ -490,7 +517,9 @@ try {
           unrelatedUntimedTaskKept: facts.includes('2. "Compare rail passes" (11d old, revived from past)'),
           cardDeadlineKeptWithItsCard: facts.includes('"Review proof" — due today'),
           personalContextPreserved: facts.includes('Synthetic confirmed practical-task pattern.')
-            && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
+            && facts.includes('around 12pm') && facts.includes('Research replacement desk'),
+          finishedTasksNeverLookOpen: !body.includes('Fold blankets'),
+          datedTaskOffered: instruction.includes('F1. ') && instruction.includes('Submit permit') && instruction.includes('The due ones come first'),
           companionFramePreserved: req.systemPrompt?.includes('at the top of a quiet daily task app'),
           morningVoiceApplied: calls.some(c => c.body?.systemPrompt?.startsWith(
             voice === 'butler' ? 'You are a butler' : voice === 'wizard' ? 'You are an old wizard' : 'You are their close friend')),
@@ -1192,7 +1221,12 @@ try {
           if (++calls <= 2) throw new TypeError('Failed to fetch');
           return { ok: true, json: async () => ({ content: good }) };
         };
-        const wait = () => new Promise(r => realTimeout(r, 60));
+        // Until the attempt has settled: a busy machine can need far more than 60 ms.
+        const wait = async () => {
+          await new Promise(r => realTimeout(r, 60));
+          await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().status !== 'started', 'attempt settled');
+          await new Promise(r => realTimeout(r, 20));
+        };
         const fire = () => {
           now = Today.use('nudge').generationAudit().retryAt + 1;
           const entries = [...timers.values()]; timers.clear(); entries.forEach(fn => fn());
@@ -1992,6 +2026,7 @@ try {
       } });
       const result = await page.evaluate(async () => {
         const el = document.getElementById('dayNudge');
+        _nudgeOnNewDay();   // start-up may already have opened it and finished its motion
         checkDayNudge(false);
         const shown = el.classList.contains('show');
         const openedWithMotion = el.getAnimations().length > 0;
