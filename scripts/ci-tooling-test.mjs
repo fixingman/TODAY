@@ -292,7 +292,7 @@ try {
     for(const [name,args]of [['ci-execution',[]],['ci-shards',['plan']]]) {
       const result=invoke(name,args);assert.equal(result.status,0,result.stdout+result.stderr);
     }
-    const plan=JSON.parse(readFileSync(join(project,'.context/ci-shard-plan.json')));assert.equal(plan.workers.length,size>2?3:1);
+    const plan=JSON.parse(readFileSync(join(project,'.context/ci-shard-plan.json')));assert.equal(plan.workers.length,size>2?4:1);
     for(const worker of plan.workers) {
       const result=invoke('ci-shards',['run',String(worker.id)]);assert.equal(result.status,0,result.stdout+result.stderr);
       // The observed single-match download is flattened even with merge-multiple:false.
