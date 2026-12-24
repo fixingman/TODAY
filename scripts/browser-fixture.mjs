@@ -73,3 +73,15 @@ export async function openSidebar(page,id) {
   await page.evaluate(id=>{const sb=Today.use('sidebar');if(!sb.isOpen(id))sb.open(id);},id);
   await page.waitForFunction(id=>Today.use('sidebar').isOpen(id)&&!document.getElementById('sidebarRoot').hidden&&document.querySelector('#sidebarRoot .ex-sheet-scroll'),{timeout:Math.max(1,deadline-performance.now()),polling:50},id);
 }
+
+// Runs independent checks two at a time (three gained little more and load the machine). Only for checks that each open their own browser
+// context and share no file, server state or variable. The first failure stops new ones from starting.
+export async function runSideBySide(checks, width = 2) {
+  const queue = [...checks];
+  let failed = false;
+  await Promise.all(Array.from({ length: Math.min(width, queue.length) }, async () => {
+    while (!failed && queue.length) {
+      try { await queue.shift()(); } catch (error) { failed = true; throw error; }
+    }
+  }));
+}

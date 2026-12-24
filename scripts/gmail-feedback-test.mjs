@@ -1,4 +1,4 @@
-import { waitForFonts } from './browser-fixture.mjs';
+import { waitForFonts, runSideBySide } from './browser-fixture.mjs';
 import { chromePath, launchBrowser } from './test-browser.mjs';
 // Actual Gmail feedback -> subsequent selection/draft, privacy and ownership controls.
 import assert from 'node:assert/strict';
@@ -80,9 +80,11 @@ async function draft(page,text='I will review the contract this afternoon.'){
 async function wording(page,concern){await click(page,'gmail.wording');if(concern)await click(page,'gmail.concern',concern);}
 async function exit(page){await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.task.focused'));}
 async function read(page,id=A){return page.evaluate(id=>JSON.parse(localStorage.getItem('gmail_enrichment_'+id)),id);}
+// Every check opens its own browser profile and shares nothing, so they run side by side.
+const checks=[],check=run=>checks.push(run);
 try{
  await mkdir(EVIDENCE,{recursive:true});
- {
+ check(async()=>{
   const{page,errors}=await fixture();assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('gmail-feedback.js'))),false);
   await open(page);assert.equal(await page.evaluate(()=>__draftRequests.length),0);
   await click(page,'gmail.context');let entry=await read(page);assert.equal(entry.feedback.context.hidden,true);assert.deepEqual(entry.feedback.context.rejectedThreads,['first']);
@@ -93,8 +95,8 @@ try{
   const requests=await page.evaluate(()=>__mailRequests);assert.equal(requests.length,2);assert.equal(new URL(requests[0]).searchParams.get('maxResults'),'6');assert.ok(requests.every(url=>!url.includes('/threads/first')));assert.ok(requests.every(url=>!url.includes('apiKey')));
   await click(page,'gmail.context');assert.equal(await page.$$eval('[data-today-click="gmail.context-retry"]',buttons=>buttons.length),0,'the one-per-visit alternative is no longer offered after use');
   assert.deepEqual(errors,[]);ok('thread rejection persists before hiding, Undo adds no call, one explicit alternative never fetches the rejected thread again');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();
   await page.evaluate(id=>localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:3,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}})),A);
   await open(page);await page.waitForFunction(()=>document.querySelector('#focusAgentBlock .focus-agent-link'));
@@ -110,8 +112,8 @@ try{
   assert.equal(await page.evaluate(()=>__opened.length+__draftRequests.length),0);
   assert.equal(await page.evaluate(()=>__askRequests.length),1);assert.deepEqual(errors,[]);
   ok('mail/web context actions cannot relabel or hijack the prepared Focus cue; reveal uses the cached suggestion');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);await page.waitForSelector('.focus-timer.ai-ready');await click(page,'gmail.context');
   assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.textContent),'✦ ask');
   assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),'Show focus suggestion');
@@ -123,8 +125,8 @@ try{
   await page.evaluate(()=>Today.use('gmail').closeFocus());
   assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.textContent),answer);assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),answer);
   assert.deepEqual(errors,[]);ok('hiding/restoring/closing mail preserves task-only preparation and the revealed answer');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);await page.evaluate(()=>__mailCandidates=['first']);await click(page,'gmail.context');await click(page,'gmail.context-retry');
   await page.waitForFunction(()=>document.querySelector('.gmail-context-status')?.hidden===false);
   const message=await page.$eval('.gmail-context-status',e=>({text:e.textContent,visible:!e.hidden&&e.getBoundingClientRect().height>0,role:e.getAttribute('role')}));
@@ -143,8 +145,8 @@ try{
   assert.equal(await page.$$eval('[data-today-click="gmail.context-retry"]',buttons=>buttons.length),0,'restoring and hiding the original does not revive a spent retry');
   assert.equal(await page.evaluate(()=>__mailRequests.length),requests);
   assert.deepEqual(errors,[]);ok('an empty alternative leaves the original hidden and recoverable; no invented difference or automatic extra lookup');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);const first='I can review the contract after lunch, before I send any comments.';await draft(page,first);
   const baseline=await page.evaluate(()=>__draftRequests[0].sent);assert.equal(baseline.systemPrompt,'Draft a brief, natural reply. Under 3 sentences. Use first name only if greeting. No subject line. No sign-off.');
   assert.equal(await page.$eval('.gmail-draft-feedback',e=>e.hidden),false);await wording(page,'too_formal');
@@ -157,8 +159,8 @@ try{
   await click(page,'gmail.wording-clear');assert.equal((await read(page)).feedback?.wording,undefined);assert.equal(await page.evaluate(()=>__draftRequests.length),2);
   assert.deepEqual(errors,[]);ok('exact-draft concerns guide only the next explicit request; revision/toggle/Undo/clear work without old prose, inferred facts or automatic calls');
   await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');
   await page.evaluate(()=>{window.__oldConcern=document.querySelector('[data-concern="hard_to_follow"]');});
   await page.evaluate(()=>__draftQueue.push({content:'I will read the contract and return my comments.'}));await click(page,'gmail.draft-retry');await page.waitForFunction(()=>document.querySelector('.focus-gmail-draft').textContent==='I will read the contract and return my comments.');
@@ -167,16 +169,16 @@ try{
   await wording(page,'too_formal');await page.evaluate(()=>__draftQueue.push({content:'I will check the invoice details.'}));await click(page,'gmail.draft-retry');await page.waitForFunction(()=>document.querySelector('.focus-gmail-draft').textContent==='I will check the invoice details.');
   const combined=await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt);assert.ok(combined.includes('Use clear, direct sentences'));assert.ok(combined.includes('natural, conversational wording'));
   ok('superseded controls cannot rate a new draft; approved device-local fixed concerns guide another task and combine without prior prose');await page.browserContext().close();
- }
+ });
 
- {
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');
   await page.evaluate(id=>{const entry=JSON.parse(localStorage.getItem('gmail_enrichment_'+id));entry.feedback.wording.scope='task';localStorage.setItem('gmail_enrichment_'+id,JSON.stringify(entry));},A);
   await exit(page);await open(page,B);await draft(page,'I will review the invoice.');assert.equal(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Optional wording guidance')),false);
   await exit(page);await open(page);await draft(page,'I will read this contract.');assert.ok(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Use clear, direct sentences')));
   ok('older task-only concerns retain their disclosed scope after device guidance is enabled');await page.browserContext().close();
- }
- for(const change of ['edit','delete','expiry']){
+ });
+ for(const change of ['edit','delete','expiry'])check(async()=>{
   const{page}=await fixture();if(change==='expiry')await page.evaluate(id=>{const entry=JSON.parse(localStorage.getItem('gmail_enrichment_'+id));entry.fetchedAt-=82800000;localStorage.setItem('gmail_enrichment_'+id,JSON.stringify(entry));},A);
   await open(page);await draft(page);await wording(page,'hard_to_follow');await exit(page);await open(page,B);
   await page.evaluate(()=>__draftQueue.push({hold:'body'}));await click(page,'gmail.draft');await page.waitForFunction(()=>!!__holding);
@@ -191,9 +193,9 @@ try{
   assert.equal(await page.$eval('.focus-gmail-draft',e=>e.textContent.includes('Late draft must not appear.')),false);
   await draft(page,'I will check this invoice.');assert.equal(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Optional wording guidance')),false);
   ok('cross-task source '+change+' fences an outstanding guided draft and removes its influence from the next request');await page.browserContext().close();
- }
+ });
 
- for(const kind of ['identical','empty']){
+ for(const kind of ['identical','empty'])check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(kind=>__draftQueue.push({content:kind==='identical'?'I will review the contract this afternoon.':''}),kind);
   await click(page,'gmail.draft-retry');await page.waitForFunction(()=>document.querySelector('[data-today-click="gmail.draft-retry"]')?.textContent==='try another draft');
@@ -201,8 +203,8 @@ try{
   assert.equal(await page.$eval('[data-concern="too_formal"]',e=>e.getAttribute('aria-pressed')),'true');
   assert.equal(await page.evaluate(()=>__draftRequests.length),2);assert.equal(await page.$eval('[data-today-click="gmail.draft-retry"]',e=>e.disabled),true);
   ok(kind+' replacement keeps the accepted draft, reaction and Mail action without a rewrite loop');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await page.evaluate(()=>window.__mailError=true);await click(page,'gmail.context');await click(page,'gmail.context-retry');
   await page.waitForFunction(()=>document.querySelector('.gmail-context-status')?.hidden===false);
   assert.equal(await page.$$eval('[data-today-click="gmail.context-retry"]',buttons=>buttons.length),0,'a failed lookup leaves no retry CTA');
@@ -211,8 +213,8 @@ try{
   await click(page,'gmail.context');assert.equal(await page.$eval('.gmail-context-status',e=>e.hidden),true);assert.equal(await page.$eval('.focus-gmail-context',e=>e.hidden),false);
   assert.equal(await page.evaluate(()=>__mailRequests.length),1);
   ok('a failed alternative lookup preserves the hidden original without broadening search or retrying automatically');await page.browserContext().close();
- }
- for(const change of ['clear','feedback-revision','memory-clear','edit','delete','account','ai-key','expiry','source-cache']){
+ });
+ for(const change of ['clear','feedback-revision','memory-clear','edit','delete','account','ai-key','expiry','source-cache'])check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');await page.evaluate(()=>__draftQueue.push({hold:'body'}));await click(page,'gmail.draft-retry');await page.waitForFunction(()=>!!__holding);
   await page.evaluate(({change,A})=>{
    if(change==='clear')Today.use('gmail').clearFeedback(true);
@@ -228,28 +230,28 @@ try{
   },{change,A});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await page.evaluate(()=>document.querySelector('.focus-gmail-draft')?.textContent.includes('Late draft must not appear.')),false);
   ok('late draft body is fenced after '+change);await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(()=>{const entry=JSON.parse(localStorage.getItem('gmail_enrichment_manual_1700000000001'));entry.snippet='Changed source prose';localStorage.setItem('gmail_enrichment_manual_1700000000001',JSON.stringify(entry));Today.use('gmail').cleanup();});
   await exit(page);await open(page);await draft(page,'I will review this version.');assert.equal(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Optional wording guidance')),false);assert.equal((await read(page)).feedback?.wording,undefined);
   assert.deepEqual(errors,[]);ok('source digest verification withdraws wording even when thread/message IDs are unchanged');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(()=>{window.__beforeAccess=JSON.parse(localStorage.getItem('gmail_enrichment_manual_1700000000001')).feedback.wording;localStorage.setItem('gmail_access_token','renewed-fictional-access');Today.use('gmail').cleanup();});assert.equal((await read(page)).feedback.wording.concern,'too_formal');
   await page.evaluate(()=>{appMemory.clearedAt=new Date(Date.now()+1).toISOString();Today.use('gmail').cleanup();});assert.equal((await read(page)).feedback,undefined);
   await page.evaluate(()=>{document.querySelector('.focus-gmail-draft-btn').dataset.mailto='#safe-draft';});
   assert.deepEqual(errors,[]);ok('access refresh preserves feedback; incoming memory-clear watermark removes independent feedback sub-events');await page.browserContext().close();
- }
+ });
 
- {
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');await exit(page);await open(page);await draft(page,'I will review this contract tomorrow.');
   assert.equal(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('natural, conversational wording')),true);
   assert.equal(await page.$eval('[data-concern="too_formal"]',e=>e.getAttribute('aria-pressed')),'false');
   ok('ordinary re-entry and the next requested draft close the loop; a new draft starts unrated');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await page.evaluate(()=>window.__holdMail=true);await click(page,'gmail.context');await click(page,'gmail.context-retry');await page.waitForFunction(()=>!!window.__heldMail);
   assert.deepEqual(await page.$eval('[data-today-click="gmail.context-retry"]',b=>({text:b.textContent,disabled:b.disabled})),{text:'looking…',disabled:true});
   assert.equal(await page.$eval('.gmail-context-feedback',e=>e.getAttribute('aria-busy')),'true');
@@ -258,30 +260,30 @@ try{
   const entry=await read(page);assert.equal(entry.threadId,'first');assert.equal(entry.feedback?.context,undefined);assert.equal(await page.evaluate(()=>__mailRequests.length),1);
   assert.equal(await page.$eval('.gmail-context-status',e=>e.hidden),true);assert.equal(await page.$eval('.gmail-context-feedback',e=>e.getAttribute('aria-busy')),'false');
   ok('restoring feedback during a held alternative aborts it and fences its late list body');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');await page.evaluate(()=>__draftQueue.push({hold:'headers'}));await click(page,'gmail.draft-retry');await page.waitForFunction(()=>!!__holding);
   await click(page,'gmail.wording-clear');assert.equal(await page.evaluate(()=>__holding.item.signal.aborted),true);await page.evaluate(()=>__holding.release());
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.$eval('.focus-gmail-draft',e=>e.textContent),'I will review the contract this afternoon.');
   ok('clear cancels held draft headers while preserving the accepted draft and Mail action');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(({A,B})=>{window.__oldOwnerChoice=document.querySelector('[data-concern="hard_to_follow"]');const entry=JSON.parse(localStorage.getItem('gmail_enrichment_'+A));manualTasks.find(t=>t.id===B).text=entry.taskText;localStorage.setItem('gmail_enrichment_'+B,JSON.stringify(entry));delete entry.feedback;localStorage.setItem('gmail_enrichment_'+A,JSON.stringify(entry));Today.use('connections').renderManual();},{A,B});
   await exit(page);await open(page,B);await draft(page);await wording(page);const before=JSON.stringify((await read(page,B)).feedback);
   await page.evaluate(()=>{document.querySelector('.gmail-draft-feedback').append(__oldOwnerChoice);__oldOwnerChoice.click();__oldOwnerChoice.remove();});assert.equal(JSON.stringify((await read(page,B)).feedback),before);
   assert.equal(await page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Optional wording guidance')),false);
   ok('identical text/mail/drafts on distinct tasks keep distinct identities; copied support fails its owner digest');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);const expiry=(await read(page)).fetchedAt+86400000;await click(page,'gmail.context');
   await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+2000;});await click(page,'gmail.context-retry');await page.waitForFunction(()=>document.querySelector('.focus-gmail-context')?.hidden===false);
   assert.equal((await read(page)).feedback.expiresAt,expiry);await draft(page);await wording(page,'too_formal');await click(page,'gmail.wording-clear');
   await page.evaluate(expiry=>{Date.now=()=>expiry+1;document.querySelector('[data-today-click="gmail.wording-undo"]').click();},expiry);
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal((await read(page)).feedback?.wording,undefined);
   ok('replacement never extends original feedback expiry, and Undo cannot restore expired support');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');
   await page.evaluate(async({A,grant})=>{
    const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -294,9 +296,9 @@ try{
   await page.evaluate(()=>__draftQueue.push({content:'I will review the contract.'}));await click(page,'gmail.draft-retry');await page.waitForFunction(()=>document.querySelector('.focus-gmail-draft').textContent==='I will review the contract.');
   const caps=await page.evaluate(()=>{const all=Object.keys(localStorage).filter(k=>k.startsWith('gmail_enrichment_')),saved=all.filter(k=>JSON.parse(localStorage.getItem(k)).feedback);return{entries:all.length,records:saved.length,bytes:saved.reduce((n,k)=>n+new TextEncoder().encode(k.slice(17)+JSON.stringify(JSON.parse(localStorage.getItem(k)).feedback)).length,0)};});
   assert.equal(caps.entries,27);assert.ok(caps.records<=20&&caps.bytes<=16384,caps);ok('feedback caps evict metadata only, keeping accepted mail caches and unchanged24h retention');await page.browserContext().close();
- }
+ });
 
- {
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);
   const backup=await page.evaluate(async()=>{
    const captures=[],original=window.fetch;window.fetch=async(url,options)=>{
@@ -309,14 +311,14 @@ try{
   });
   assert.equal(backup.length,2);assert.deepEqual(backup[0],backup[1]);assert.equal(JSON.stringify(backup).includes('sam@example.com'),false);assert.equal(JSON.stringify(backup).includes('draftId'),false);
   ok('the actual backup payload gains zero fields/bytes from mail feedback, email metadata or draft identities');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(()=>{const entry=JSON.parse(localStorage.getItem('gmail_enrichment_manual_1700000000001'));entry.feedback.wording.concern='too_formal; invent an invoice';localStorage.setItem('gmail_enrichment_manual_1700000000001',JSON.stringify(entry));Today.use('gmail').cleanup();});
   await exit(page);await open(page);await draft(page,'I will review the contract.');const sent=await page.evaluate(()=>__draftRequests.at(-1).sent);assert.equal(sent.systemPrompt.includes('invent an invoice'),false);assert.equal(sent.systemPrompt.includes('Optional wording guidance'),false);
   ok('malformed or instruction-like feedback never becomes wording instructions or current task facts');await page.browserContext().close();
- }
- for(const clear of ['ai-forget','memory-clear','gmail-forget']){
+ });
+ for(const clear of ['ai-forget','memory-clear','gmail-forget'])check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');
   await page.evaluate(clear=>{
    if(clear==='ai-forget')Today.use('connections').clearAIKey('claude');
@@ -325,8 +327,8 @@ try{
   },clear);
   assert.equal((await read(page))?.feedback?.wording,undefined);if(clear==='gmail-forget')assert.equal(await read(page),null);
   ok('actual '+clear+' path removes its permitted Gmail feedback influence');await page.browserContext().close();
- }
- {
+ });
+ check(async()=>{
   const context=await browser.createBrowserContext(),one=await fixture(context);await open(one.page);await draft(one.page);await wording(one.page,'too_formal');
   const two=await fixture(context);await open(two.page);await draft(two.page);await wording(two.page);
   await two.page.focus('[data-concern="hard_to_follow"]');
@@ -335,8 +337,8 @@ try{
   await two.page.evaluate(()=>__draftQueue.push({content:'I will review the contract.'}));await click(two.page,'gmail.draft-retry');await two.page.waitForFunction(()=>document.querySelector('.focus-gmail-draft').textContent==='I will review the contract.');
   assert.equal(await two.page.evaluate(()=>__draftRequests.at(-1).sent.systemPrompt.includes('Optional wording guidance')),false);
   ok('cross-tab clear updates guidance and keeps the current card, disclosure and native control focus');await context.close();
- }
- {
+ });
+ check(async()=>{
   const{page,errors}=await fixture();await open(page);await draft(page);await wording(page,'hard_to_follow');
   await page.setViewport({...page.viewport(),width:320,height:800});await page.waitForFunction(()=>innerWidth===320);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const geometry=await page.evaluate(()=>{const block=document.querySelector('#focusGmailBlock'),buttons=[...block.querySelectorAll('button,a')].filter(e=>!e.closest('[hidden]'));return{fit:buttons.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=24;}),overflow:document.documentElement.scrollWidth<=innerWidth};});assert.deepEqual(geometry,{fit:true,overflow:true});
@@ -346,6 +348,7 @@ try{
   await page.screenshot({path:join(EVIDENCE,'gmail-feedback-320.png'),fullPage:true});
   await page.setViewport({...page.viewport(),width:1280,height:900});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const clip=await page.$eval('.task.focused',e=>{const r=e.getBoundingClientRect();return{x:r.x-12,y:r.y-12,width:r.width+24,height:440};});await page.screenshot({path:join(EVIDENCE,'gmail-feedback-desktop.png'),clip});assert.deepEqual(errors,[]);ok('real feedback controls wrap at320px, have24px targets, preserve keyboard/timer state and pass axe');await page.browserContext().close();
- }
+ });
+ await runSideBySide(checks);assert.equal(count,checks.length,'every check reported');
  console.log('\nGmail feedback tests passed ('+count+' check groups).');
 }catch(error){console.error(error.stack);throw error;}finally{await browser.close();server.close();}

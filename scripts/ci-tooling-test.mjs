@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSyn
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
 import { existsSync, symlinkSync, cpSync } from 'node:fs';
 import { freshSnapshot, dependenciesReady, childEnvironment, setupWorkspace, freshCheck } from './workspace-tools.mjs';
@@ -19,6 +19,7 @@ mkdirSync(scripts); mkdirSync(join(fixture, 'fonts'));
 const run = (file, args = [], extraEnv = {}) => spawnSync(process.execPath, [join(scripts, file), ...args], {
   encoding: 'utf8', timeout: 10000, env: { ...process.env,
     CHROME_PATH: '/nonexistent/test-only-chrome', GITHUB_SHA: 'a'.repeat(40),
+    TODAY_TEST_LOCK: join(fixture, 'suites.lock'), // the real one is held by the run this test is part of
     GITHUB_STEP_SUMMARY: join(fixture, 'step-summary.md'), GITHUB_WORKFLOW: 'fixture',
     ...extraEnv,
   },
@@ -160,8 +161,21 @@ try {
     const parallelReport = JSON.parse(readFileSync(join(fixture, '.context/ci-test-results/summary.json'), 'utf8'));
     assert.equal(parallelReport.jobs, 2); assert.equal(parallelReport.counts.passed, 4);
     assert.deepEqual(parallelReport.executedSuites, ['design-lint', 'sound-test', 'fixture-test', 'nudge-test'], 'the report keeps suite order');
+    // A second side-by-side run waits for the first; a lock left by a stopped run is ignored.
+    const lock = join(fixture, 'suites.lock');
+    assert.ok(!existsSync(lock), 'a finished run gives up its turn');
+    const holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    writeFileSync(lock, JSON.stringify({ pid: holder.pid, folder: '/other-session' }));
+    const second = spawn(process.execPath, [join(scripts, 'test-all.mjs'), '--jobs', '2'], { env: { ...process.env, TODAY_TEST_LOCK: lock, CHROME_PATH: '/nonexistent' } });
+    let said = ''; second.stdout.on('data', text => { said += text; });
+    const done = new Promise(resolve => second.on('exit', resolve));
+    for (const end = Date.now() + 5000; !said.includes('Waiting') && Date.now() < end; ) await new Promise(r => setTimeout(r, 50));
+    assert.match(said, /Waiting: another check is running in \/other-session\./); assert.doesNotMatch(said, /Running 4 suites/);
+    holder.kill('SIGKILL');
+    assert.equal(await done, 0, said); assert.match(said, /Running 4 suites/); assert.ok(!existsSync(lock));
     rmSync(join(scripts, 'nudge-test.mjs')); rmSync(join(scripts, 'sound-test.mjs')); writeFileSync(join(scripts, 'design-lint.mjs'), '');
     writeFileSync(join(scripts, 'ci-policy.mjs'), policy); writeFileSync(join(scripts, 'fixture-test.mjs'), fixtureSuite);
+    console.log('  ✓ a second side-by-side run waits its turn; a stopped run never blocks the next');
     console.log('  ✓ --jobs runs suites side by side, slowest first, speed-limit suites alone at the end, and reports them in suite order');
   }
   writeFileSync(join(scripts, 'ci-execution.mjs'), readFileSync(join(DIR, 'ci-execution.mjs')));

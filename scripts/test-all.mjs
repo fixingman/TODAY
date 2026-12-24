@@ -1,8 +1,8 @@
 // Run design lint and every local *-test.mjs suite except explicitly credentialed live tests.
 // Usage: node scripts/test-all.mjs
 import { spawnSync, spawn } from 'child_process';
-import { availableParallelism } from 'os';
-import { existsSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, rmSync, readFileSync, openSync, closeSync, statSync, createReadStream } from 'fs';
+import { availableParallelism, homedir } from 'os';
+import { existsSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, rmSync, readFileSync, openSync, closeSync, statSync, createReadStream, unlinkSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { createHash } from 'node:crypto';
@@ -26,23 +26,44 @@ if (args.includes('--base') && !args.some(arg=>['--shadow','--changed'].includes
 const requested = value('--suites')?.split(',');
 if (requested && requested.some(name => !ALL_SUITES.includes(name))) throw new Error('Unknown or empty suite name');
 const mode = args.includes('--shadow') ? 'shadow' : args.includes('--changed') || requested ? 'selected' : 'full';
-const plan = mode === 'full' || requested ? null : createRepoPlan(join(DIR, '..'), process.env, value('--base'));
-const selected = requested ? ALL_SUITES.filter(name => requested.includes(name)) : plan?.suites || ALL_SUITES;
-const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
-
-const SUITE_TIMEOUT_MS = 120000;
 // --jobs n (or TODAY_TEST_JOBS) runs suites side by side: each starts its own server on a
 // free port and its own browser. test:changed uses 4: measured 2026-12-24, three full runs
 // (219 suite runs, machine already busy) had no failure and took 277-285s instead of about
 // 880s. The random failures seen on 2026-12-02 did not return; every page has
 // kept drawing in the background since 2026-12-22 (test-browser.mjs). CI runs one at a time.
 const JOBS = Math.max(1, Math.min(availableParallelism(), Number(value('--jobs') || process.env.TODAY_TEST_JOBS || 1)));
+// One side-by-side run at a time on this computer, across sessions and worktrees. Two at once
+// took twice as long and both failed on nudge timing (2026-12-24), so the second waits its turn.
+const LOCK = process.env.TODAY_TEST_LOCK || join(homedir(), '.cache/today-suites.lock');
+async function takeTurn() {
+  mkdirSync(dirname(LOCK), { recursive: true });
+  for (let told = false; ; ) {
+    try {
+      writeFileSync(LOCK, JSON.stringify({ pid: process.pid, folder: join(DIR, '..') }), { flag: 'wx' });
+      process.on('exit', () => { try { if (JSON.parse(readFileSync(LOCK, 'utf8')).pid === process.pid) unlinkSync(LOCK); } catch { /* already gone */ } });
+      return;
+    } catch (error) { if (error.code !== 'EEXIST') throw error; }
+    let holder = null, age = 0;
+    try { age = Date.now() - statSync(LOCK).mtimeMs; holder = JSON.parse(readFileSync(LOCK, 'utf8')); process.kill(holder.pid, 0); }
+    catch (error) { if (error.code === 'ENOENT') continue; if (error.code !== 'EPERM' && (holder || age > 5000)) age = Infinity; }
+    // Left behind by a stopped run, or its number now belongs to another program.
+    if (age > 30 * 60000) { try { unlinkSync(LOCK); } catch { /* someone else cleared it */ } continue; }
+    if (!told && holder) { console.log(`Waiting: another check is running in ${holder.folder}.`); told = true; }
+    await new Promise(done => setTimeout(done, 500));
+  }
+}
+if (JOBS > 1) await takeTurn();
+const plan = mode === 'full' || requested ? null : createRepoPlan(join(DIR, '..'), process.env, value('--base'));
+const selected = requested ? ALL_SUITES.filter(name => requested.includes(name)) : plan?.suites || ALL_SUITES;
+const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
+
+const SUITE_TIMEOUT_MS = 120000;
 // These assert how many milliseconds the app itself may block, so they need the processor to
 // themselves: startup-test read 203ms against its 200ms limit beside three others. They run last.
 const RUN_ALONE = new Set(['startup-test', 'sound-test']);
 // Slowest first, so a long suite never starts last and holds up the end. Advisory order only.
-const SLOWEST = ['focus-wording-test', 'nudge-delivery-test', 'nudge-test', 'focus-test', 'gmail-feedback-test', 'pool-wording-test',
-  'splash-test', 'exploration-test', 'assistant-test', 'habit-tasks-test', 'platform-test', 'sidebar-test', 'nudge-feedback-test'];
+const SLOWEST = ['nudge-delivery-test', 'nudge-test', 'focus-test', 'pool-wording-test', 'splash-test', 'exploration-test',
+  'focus-wording-test', 'assistant-test', 'habit-tasks-test', 'platform-test', 'sidebar-test', 'nudge-feedback-test', 'gmail-feedback-test'];
 // A suite runs up to a quarter slower beside others; the longest took 91s.
 const LIMIT_MS = JOBS > 1 ? SUITE_TIMEOUT_MS * 1.5 : SUITE_TIMEOUT_MS;
 const ROOT = join(DIR, '..');

@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
-import { waitForFonts, installFixtureClock, browserState, openSidebar, waitForAppReady } from './browser-fixture.mjs';
+import { waitForFonts, installFixtureClock, browserState, openSidebar, waitForAppReady, runSideBySide } from './browser-fixture.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const index=await readFile(join(root,'index.html'),'utf8');
 const faces=[...index.matchAll(/@font-face\s*\{[^}]+\}/g)].map(match=>match[0]).join('\n');
@@ -18,6 +18,19 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
+// Side-by-side checks: overlapping, never more than two, none skipped; one failure fails the lot.
+{
+  const pause = () => new Promise(done => setTimeout(done, 15)), ran = [];
+  let now = 0, most = 0;
+  await runSideBySide(Array.from({ length: 7 }, (_, i) => async () => { most = Math.max(most, ++now); await pause(); now--; ran.push(i); }));
+  assert.deepEqual(ran.sort(), [0, 1, 2, 3, 4, 5, 6]); assert.equal(most, 2);
+  const started = [];
+  await assert.rejects(runSideBySide(Array.from({ length: 7 }, (_, i) => async () => { started.push(i); await pause(); if (i === 1) throw new Error('check 1 broke'); })), /check 1 broke/);
+  await pause(); await pause();
+  assert.ok(started.length <= 3, 'no new checks after a failure: ' + started);
+  console.log('  ✓ independent checks run two at a time, none is skipped, and one failure fails the suite');
+}
+
 try {
   browser=await launchBrowser({executablePath:await chromePath(),
     headless:'new',args:['--no-first-run','--disable-extensions']});
