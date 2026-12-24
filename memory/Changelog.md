@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## CI spreads the suites over eight machines instead of five (engineering, app v3.29.0 unchanged)
+
+Full dev runs had grown to 4.0–4.3 minutes. `ci-shards.mjs` now plans up to eight functional workers, one per ten suites, with weights refreshed from four December 22–24 runs. The projection is about 2.8 minutes; a held-out run replays at 93–107 seconds per worker. Every suite still runs exactly once, and the merge, evidence and performance gates are unchanged. `ci-tooling-test` expects four workers for its 36-suite fixture. Details: `docs/ci-release-evidence.md`.
+
 ## Butler, Wizard and Buddie each write the morning line in a voice of their own (app v3.29.0)
 
 **Morning voices** — the three voices were one sentence added to a shared, rule-heavy prompt, so they read alike, and the line came out as a dry fact with a remark after it. `assets/nudge-voices.js` (lazy, precached) now gives each voice its own prompt with five fictional example lines in which the fact travels inside the voice. The writer sends four drafts and its favourite; the app shows the favourite, or the next draft that passes the existing length, grounding, deadline and repeated-miss checks, without another request. Broken JSON never reaches the strip.
