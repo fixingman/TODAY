@@ -17,7 +17,7 @@ export const HELP = `Usage: npm run release:cut --prefix scripts [-- --dry-run] 
 Run in your own clean worktree after committing your work and its note in ${NOTES}/.
 Fetches dev, drops an earlier unpublished cut of yours, rebases onto dev, then turns
 every note into one release commit: version, About CHANGELOG, sw.js, memory/Changelog.md
-and new Bugs.md entries. Prints the commit to publish with release:publish.
+and new bug entries (verified ones go to the archive). Prints the commit to publish with release:publish.
 --full adds CI-Validation: full, so the dev push runs every suite and the
 performance gate: the proof release:publish --master needs. With no notes (promoting
 what dev already has), it writes the promotion note itself.
@@ -83,7 +83,8 @@ export function currentVersion(index) {
   return first[2];
 }
 
-// Pure: apply notes to the four shared files.
+const BUGS = 'memory/Bugs.md', ARCHIVE = 'memory/archive/Bugs-archive.md';
+// Pure: apply notes to the shared files.
 // Rules across notes, checked by --check before any test run and again at cut time.
 export function checkNotes(notes) {
   if (!notes.length) fail(`Nothing to release: no notes in ${NOTES}/`);
@@ -100,7 +101,7 @@ export function promotionNote(version) {
     body: `Requested by release:cut --full: CI-Validation: full on the dev head before the exact-SHA fast-forward to master.` };
 }
 
-export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
+export function cut({ index, sw, changelog, bugs, archive, notes, maxBug, date }) {
   checkNotes(notes);
   const changes = notes.filter(n => n.kind === 'change'), newBugs = notes.filter(n => n.kind === 'bug');
   const current = currentVersion(index);
@@ -135,15 +136,21 @@ export function cut({ index, sw, changelog, bugs, notes, maxBug }) {
     const ordered = [...newBugs].sort((a, b) => assigned[b.slug] - assigned[a.slug]);
     // A fix shipped in an engineering cut still names its release; only rejected/open bugs have none.
     const reference = n => !['✅ Verified', '🔧 Local'].includes(n.status) ? '—' : appChanged ? `v${version}` : `v${current} (engineering)`;
-    const rows = ordered.map(n => `| ${assigned[n.slug]} | ${n.status} | ${fill(n.summary)} | ${reference(n)} |\n`).join('');
-    const divider = '|---|---|---|---|\n', at = bugs.indexOf(divider);
-    if (at < 0) fail('memory/Bugs.md: status table not found');
-    bugs = bugs.slice(0, at + divider.length) + rows + bugs.slice(at + divider.length);
-    const details = ordered.map(n => `## BUG-${assigned[n.slug]} — ${fill(n.bug)}\n\n${fill(n.body)}\n\n---\n\n`).join('');
-    const firstBug = bugs.search(/^## BUG-/m);
-    bugs = firstBug < 0 ? bugs.trimEnd() + '\n\n---\n\n' + details : bugs.slice(0, firstBug) + details + bugs.slice(firstBug);
+    // Verified bugs are finished: they go straight to the archive, so Bugs.md lists only what still needs something.
+    const done = ordered.filter(n => n.status === '✅ Verified'), active = ordered.filter(n => !done.includes(n));
+    const insert = (text, file, divider, list, row) => {
+      if (!list.length) return text;
+      const at = text.indexOf(divider);
+      if (at < 0) fail(`${file}: status table not found`);
+      text = text.slice(0, at + divider.length) + list.map(row).join('') + text.slice(at + divider.length);
+      const details = list.map(n => `## BUG-${assigned[n.slug]} — ${fill(n.bug)}\n\n${fill(n.body)}\n\n---\n\n`).join('');
+      const firstBug = text.search(/^## BUG-/m);
+      return firstBug < 0 ? text.trimEnd() + '\n\n---\n\n' + details : text.slice(0, firstBug) + details + text.slice(firstBug);
+    };
+    bugs = insert(bugs, BUGS, '|---|---|---|---|\n', active, n => `| ${assigned[n.slug]} | ${n.status} | ${fill(n.summary)} | ${reference(n)} |\n`);
+    archive = insert(archive, ARCHIVE, '|---|---|---|\n', done, n => `| ${assigned[n.slug]} | ${fill(n.summary)} | ✅ Verified by its test, ${date} (${reference(n)}) |\n`);
   }
-  return { index, sw, changelog, bugs, version, current, appChanged, assigned, titles: changes.map(n => fill(n.title)) };
+  return { index, sw, changelog, bugs, archive, version, current, appChanged, assigned, titles: changes.map(n => fill(n.title)) };
 }
 
 const TRAILER = /^Release-Cut: v\d+\.\d+\.\d+$/m;
@@ -194,8 +201,9 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   const read = p => readFileSync(join(root, p), 'utf8');
   // Promoting what dev already has: --full with no notes writes its own note.
   if (full && !notes.length) notes.push(promotionNote(currentVersion(read('index.html'))));
-  const maxBug = highestBug(read('memory/Bugs.md'), read('memory/archive/Bugs-archive.md'), git('log', base, '-n', '400', '--format=%B'));
-  const out = cut({ index: read('index.html'), sw: read('sw.js'), changelog: read('memory/Changelog.md'), bugs: read('memory/Bugs.md'), notes, maxBug });
+  const maxBug = highestBug(read(BUGS), read(ARCHIVE), git('log', base, '-n', '400', '--format=%B'));
+  const out = cut({ index: read('index.html'), sw: read('sw.js'), changelog: read('memory/Changelog.md'), bugs: read(BUGS), archive: read(ARCHIVE),
+    notes, maxBug, date: new Date(now()).toISOString().slice(0, 10) });
   // Dev hours: every cut adds the agent-active time since the last cut (memory/dev-hours.json).
   let hoursLine = '';
   if (existsSync(join(root, LEDGER))) {
@@ -211,18 +219,19 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   const bugsLine = Object.entries(out.assigned).map(([slug, n]) => `BUG-${n} (${slug})`).join(', ');
   if (dry) { log(`Would release ${tag}: ${out.titles.join('; ')}${bugsLine ? '\nBugs: ' + bugsLine : ''}${hoursLine ? '\n' + hoursLine : ''}`); return 0; }
   writeFileSync(join(root, 'index.html'), out.index); writeFileSync(join(root, 'sw.js'), out.sw);
-  writeFileSync(join(root, 'memory/Changelog.md'), out.changelog); writeFileSync(join(root, 'memory/Bugs.md'), out.bugs);
+  writeFileSync(join(root, 'memory/Changelog.md'), out.changelog); writeFileSync(join(root, BUGS), out.bugs);
+  writeFileSync(join(root, ARCHIVE), out.archive);
   // The cut writes user-facing copy (About CHANGELOG); lint it before committing.
   const lint = join(root, 'scripts/design-lint.mjs');
   if (existsSync(lint)) {
     const result = spawnSync(process.execPath, [lint], { cwd: root, encoding: 'utf8' });
     if (result.status !== 0) {
-      git('checkout', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md');
+      git('checkout', '--', 'index.html', 'sw.js', 'memory/Changelog.md', BUGS, ARCHIVE);
       fail('Design lint failed on the cut (often the About line in a note); fix the note and cut again:\n' + (result.stdout + result.stderr).split('\n').filter(l => /FAIL|line \d+/.test(l)).join('\n'));
     }
   }
   if (out.devHours) writeFileSync(join(root, LEDGER), JSON.stringify(out.devHours, null, 2) + '\n');
-  git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', 'memory/Bugs.md', ...(out.devHours ? [LEDGER] : []));
+  git('add', '--', 'index.html', 'sw.js', 'memory/Changelog.md', BUGS, ARCHIVE, ...(out.devHours ? [LEDGER] : []));
   if (files.length) git('rm', '-q', '--', ...files.map(f => `${NOTES}/${f}`));
   const message = [`release: ${tag} — ${out.titles.join('; ')}`, '',
     ...(bugsLine ? [`Bugs: ${bugsLine}`, ''] : []), `Release-Cut: v${out.version}`, ...(full ? ['CI-Validation: full'] : [])].join('\n');

@@ -475,7 +475,7 @@ try {
     };
   });
   await expectAll('touch drag survives a re-render', rerenderResult);
-  ok('touch drag: a re-rendered row or a second finger never leaves a stuck ghost (BUG-{touch-ghost-stuck})');
+  ok('touch drag: a re-rendered row or a second finger never leaves a stuck ghost (BUG-195)');
 
   // Touch guards mirror the delegated desktop safety checks, and a target from a
   // different list must never become a reorder destination.

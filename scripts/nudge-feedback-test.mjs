@@ -221,7 +221,7 @@ try {
   }
 
   // Mid-motion, with animation on: every other case here reduces motion or waits for it to end,
-  // so a row that left the card only while folding was never seen (BUG-{nudge-row-jumps}).
+  // so a row that left the card only while folding was never seen (BUG-203).
   for(const mobile of [false,true]){
     const {context,page,errors}=await fixture(mobile);
     try{

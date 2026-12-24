@@ -72,15 +72,13 @@ Read Rules first and the current Backlog priority. Read relevant Bugs/Changelog 
 
 ## Bug Lifecycle
 
-When the owner says a bug is verified, including acceptance of a reproduction-equivalent simulator run:
-1. **`Bugs.md` status table** — change ⏳ to ✅, keep the version number, no date (e.g. `✅ v2.18.27`)
-2. **`Bugs.md` detail block** — move the full `## BUG-XXX` section to `archive/Bugs-archive.md` (newest first / descending numeric order; keep the `---` separator). Remove it from `Bugs.md`.
-3. **`Backlog.md` verification reminders** — remove a matching reminder only when its acceptance condition is met. Keep installed/account checks separate from CI.
+`Bugs.md` lists only bugs that still need something, plus rejected ones and merge pointers.
 
-Status symbols used throughout:
-- 🔧 = fix implemented locally, not pushed
-- ⏳ = fix shipped, awaiting an accepted verification pass
-- ✅ = verified fixed (date noted)
+1. **A shipped fix is ✅ Verified by its regression test.** Write the bug note with that status; `release:cut` files it straight into `archive/Bugs-archive.md`. It never enters `Bugs.md`.
+2. **An older open bug that gets fixed or verified**: move its row and its full `## BUG-XXX` section from `Bugs.md` to the archive by hand (newest first; keep the `---` separator).
+3. **`Backlog.md` verification reminders**: remove a matching reminder only when its acceptance condition is met. A passing test does not imply installed or account checks; keep those separate.
+
+Status symbols: see the status key in `Bugs.md`.
 
 ---
 

@@ -18,11 +18,20 @@
 > BUG-180/182/187–195 archived 2026-12-21 at the owner's request: each regression test passes on dev v3.24.0 (BUG-188 by code check, its test removed in v3.23.9). Real-use confirmation is not implied.
 > BUG-158/176/185 archived 2026-12-12 after the owner verified them in regular use.
 > BUG-181/183/184/186 archived 2026-12-11: 183/184/186 by checks against deployed production v3.20.2, 181 by real-use counts from the backup; limits in each detail.
+> BUG-196–203 archived 2026-12-24 at the owner's request. From here `release:cut` files a ✅ Verified bug straight into this archive.
 > Newest first, matching the ordering rule above. Not every row has a detail section —
 > the earliest fixes were summarised only.
 
 | # | Description | Status |
 |---|---|---|
+| 203 | Closing the morning note dropped landed / not really / explore 16px below the card while they were still fading. | ✅ Verified by its test, archived 2026-12-24 (v3.29.1) |
+| 202 | A tap could miss after typing a name in Connections | ✅ Verified by its test, archived 2026-12-24 (v3.28.3) |
+| 201 | A tap, a dismissal or noon during the 0.3 s fade to a late morning line did not stop the swap, so the line changed under the finger. The conditions are now checked again after the fade. | ✅ Verified by its test, archived 2026-12-24 (v3.27.3) |
+| 200 | Rarely, Chrome cuts off one of the app's own files while TODAY opens (`net::ERR_ABORTED`, only seen through the service worker). Startup then stopped and the page stayed unusable until a manual reload. The page now reloads itself once. Verified with an injected abort in `startup-test`; why Chrome aborts the file is unknown. | ✅ Verified by its test, archived 2026-12-24 (v3.27.1) |
+| 199 | With no insight to show but an earlier vote on file, Memory drew the section title over an empty section. | ✅ Verified by its test, archived 2026-12-24 (v3.26.5) |
+| 198 | When the checks rejected what a voice wrote, its card quietly showed the app's own fixed sentence, so two voices could be word for word the same. | ✅ Verified by its test, archived 2026-12-24 (v3.26.4) |
+| 197 | Landed / missed on the Compare voices cards saved a vote without its note and never lit up. | ✅ Verified by its test, archived 2026-12-24 (v3.26.2) |
+| 196 | Landed / not really on a morning or Sunday line drawn before midnight looked for a line dated the new day, found none, and silently did nothing. | ✅ Verified by its test, archived 2026-12-24 (v3.26.1) |
 | 145 | Living note hides unchanged interpretations when source records leave display windows, and puts a generic status under “A possibility”. | ✅ Verified by automated check, 2026-12-21 on dev v3.25.0 (v3.5.0) |
 | 117 | Gmail context includes automated booking and calendar notifications. | ✅ Verified by automated check, 2026-12-21 on dev v3.25.0 (v2.93.20) |
 | 105 | Gmail context misses explicit email tasks. | ✅ Verified by automated check, 2026-12-21 on dev v3.25.0 (v2.92.5) |
@@ -232,6 +241,92 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-203 — The vote buttons jump out of the morning note when it closes
+
+**Report (the owner, 2026-12-24):** opening and closing the note in the task list, the buttons jump out of its frame.
+
+**Cause:** the card and its button row are siblings drawn as one surface. Closing removed `react-open`, which gave the card its 16px bottom gap and rounded corners back at once, while the row still took 150ms to fold. The row's own bottom padding also switched instantly, an 8px jump on opening. With a mouse, the hover outline went around the sentence only, leaving the buttons outside it.
+
+**Fix:** the gap and corners change only after the row has folded, the padding moves with it, and an open card draws no hover outline.
+
+**Why tests missed it:** `nudge-feedback-test` runs with reduced motion, and the other suites wait for the animation to end before looking. Both resting states were correct.
+
+**Verified:** `nudge-feedback-test` now turns motion on, stops the real animation at four points while opening and closing, and checks at desktop and phone size that the row stays joined to the card and the list below never overshoots. It fails on the old code with a 16px gap.
+
+---
+
+## BUG-202 — A tap misses after typing a name in Connections
+
+**Symptom:** After typing a name in Connections, tapping something else added the name but moved focus back into the field. The page could scroll under the tap, so the tap did nothing.
+
+**Cause:** `addMeetingName` refocused the field after every add, including the one made by leaving the field.
+
+**Fix:** Only Enter keeps the cursor in the field; leaving it adds the name and lets focus go. `connections-test` types a name and taps "Explore" straight away, and `meeting-test` checks focus both ways.
+
+---
+
+## BUG-201 — late-line-fade
+
+Found in a November 28 review and fixed in a working copy that was never shipped; found again on December 23 while clearing old copies. The recovered test failed on v3.27.2 (a touched line was still replaced) and passes with the fix.
+
+---
+
+## BUG-200 — startup-file-cut-off
+
+Seen three times on December 22: `util.js` in `focus-test`, `runtime.js` alone and three files together in a standalone probe. Every later script depends on the missing one, so startup threw, was caught, and never finished. Chrome's own second request rescues some cases; the reload covers the rest. Details in Test-matrix, "A cut-off startup file".
+
+---
+
+## BUG-199 — HOW DAYS FELT showed a title with nothing under it
+
+**Report (the owner, 2026-12-22):** HOW DAYS FELT is still empty.
+
+**Evidence (backup, counts only):** 21 evenings, 20 of them with task outcomes. No comparison qualifies: two have enough evenings, but their biggest differences are 25% and 29% against the 30% rule; two lack evenings on one side. One "not really" vote from November 29 remains.
+
+**Cause (since v2.101.0):** `reflections.js` kept the section whenever earlier feedback existed, even without an insight.
+
+**Fix:** the section is hidden until there is an insight. Earlier feedback stays reachable in the Memory footer.
+
+**Verified:** `reflection-feedback-test` checks that no title shows and the feedback sits in the footer; it fails on the old code.
+
+---
+
+## BUG-198 — Compare voices showed the same fixed sentence under two voices
+
+**Report (the owner, 2026-12-22):** Butler and Wizard had the exact same output, robotic and without tonality. The saved votes confirm it: both notes are identical and are the fixed "On your list this morning is…" sentence.
+
+**Cause:** Compare wrote through two narrow writers, one prompt for plain items and one for typed observations. Strict wording checks fell back to a fixed sentence. Other kinds of list observation always used the fixed sentence. Choosing once for every list (v3.26.2) sent many more lists through this path.
+
+**Fix:** after the shared choice, each voice writes with the daily note's own prompt about that choice. A rejected line gets one more try, then the card says it could not be written. The two narrow writers are gone; the daily note never used them.
+
+**Verified:** `nudge-test` answers with the fixed sentence once for one voice and always for another: the first is retried, the second shows no line. Fifteen live notes on fictional lists were all accepted, none fixed.
+
+---
+
+## BUG-197 — Compare voices votes never showed as selected
+
+**Report (the owner, 2026-12-22, with a screenshot):** landed and missed could not be selected on the Compare voices cards. The backup holds a Compare vote from that day with an empty note, which confirms the path.
+
+**Cause (since 7bd509ad, 2026-12-12):** the cached comparison moved to a key with the app version, but the vote handler still read the old key with only the date. It found nothing, so it saved an empty note and skipped redrawing the cards. A comparison with one missing voice is never cached, so it would have failed the same way.
+
+**Fix:** the vote uses the cards on screen, not the cache, with the day they were drawn.
+
+**Verified:** `connections-test` clicks the real buttons with all three voices and with one missing; it fails on the old code.
+
+---
+
+## BUG-196 — Votes did nothing on a note left open past midnight
+
+**Report (the owner, 2026-12-22, about 00:50):** the landed and missed buttons could not be selected. The backup shows the December 21 note without a vote and nothing saved after midnight, which fits this path; the device itself was not inspected.
+
+**Cause (since v2.86.0):** the vote handlers in About and the task-list strip looked the line up by `_localISO()` at the moment of the tap, not by the date of the line on screen. After midnight there is no line for the new day yet, so `_memoryReactToLine` returned null.
+
+**Fix:** the buttons and reason row carry their line's date, and the strip remembers the day its line belongs to. Closing yesterday's line after midnight no longer counts as dismissing the new day's note.
+
+**Verified:** `nudge-feedback-test` votes and gives a reason after midnight, in both places, at desktop and phone size; it fails on the old code.
 
 ---
 

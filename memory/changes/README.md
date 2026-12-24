@@ -19,7 +19,8 @@ Technical changelog entry: cause, fix, tests. Refer to new bugs as BUG-{slug}.
 `about` is the one plain-language line users read in About (Rule 31); leave it out
 when `bump: none` (documentation, tests, CI).
 
-A new bug, `memory/changes/<slug>.md`, gets the next free number at cut time:
+A new bug, `memory/changes/<slug>.md`, gets the next free number at cut time.
+A ✅ Verified bug is filed in `memory/archive/Bugs-archive.md`; any other status in `memory/Bugs.md`:
 
 ```
 ---
