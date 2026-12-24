@@ -211,7 +211,8 @@ try {
         const beforeReady = calls;
         checkDayNudge._setMemoryReady();
         checkDayNudge();
-        await new Promise(r => setTimeout(r, 100));
+        await window.__nudgeTestWait(() => calls > 0, 'generation after merge');
+        await new Promise(r => setTimeout(r, 50));
         return { heldBeforeMerge: beforeReady === 0, generatedAfterMerge: calls === 1 };
       });
       await expectAll('nudge memory readiness', { ...result, noErrors: errors.length === 0 });
@@ -239,8 +240,9 @@ try {
         checkDayNudge();
         await new Promise(r => setTimeout(r, 1200));
         const hiddenWhileWaiting = !nudge.classList.contains('show') && !nudge.textContent.includes('still here from yesterday');
-        await new Promise(r => setTimeout(r, 1100));
         window.setTimeout = _realTimeout;
+        // Until the line is on screen: a fixed 110 ms left a busy machine only 30 ms to spare.
+        await window.__nudgeTestWait(() => nudge.classList.contains('visible') && nudge.textContent.includes('slow AI response'), 'slow line shown');
         return {
           hiddenWhileWaiting,
           aiShown: nudge.classList.contains('visible') && nudge.textContent.includes('slow AI response'),
@@ -280,9 +282,10 @@ try {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
         localStorage.setItem('today_ai_key_claude', 'test-key'); localStorage.setItem('today_ai_provider', 'claude');
         window.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
-        checkDayNudge();
-        await new Promise(r => setTimeout(r, 300));
         const nudge = document.getElementById('dayNudge');
+        checkDayNudge();
+        // Well under the 5s cap, so only the failure itself can have brought the fallback.
+        await window.__nudgeTestWait(() => nudge.classList.contains('show') && nudge.textContent.includes('still here from yesterday'), 'failure fallback', 3000);
         return { failureFallsBackImmediately: nudge.classList.contains('show') && nudge.textContent.includes('still here from yesterday') };
       });
       await expectAll('wait cap and failure', { ...result, ...failed, noErrors: errors.length === 0 });
@@ -341,7 +344,7 @@ try {
         localStorage.setItem('today_ai_key_claude', 'test-key'); localStorage.setItem('today_ai_provider', 'claude');
         window.fetch = async () => ({ ok: true, json: async () => ({ content: '"Write the tests" has waited 4 days. A single failing case would give it a starting point.' }) });
         checkDayNudge();
-        await new Promise(r => setTimeout(r, 250));
+        await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().status === 'accepted', 'ordinary reading settled');
         const nudge = document.getElementById('dayNudge');
         return {
           readingDelivered: nudge.classList.contains('show') && nudge.textContent.includes('single failing case'),
@@ -358,7 +361,7 @@ try {
         localStorage.setItem('today_ai_key_claude', 'test-key'); localStorage.setItem('today_ai_provider', 'claude');
         window.fetch = async () => ({ ok: true, json: async () => ({ content: 'The appointment has waited 4 days, but this morning is its last booking window.' }) });
         checkDayNudge();
-        await new Promise(r => setTimeout(r, 250));
+        await window.__nudgeTestWait(() => Today.use('nudge').generationAudit().status === 'accepted', 'contrasted reading settled');
         return { ageWithUsefulTurnKept: document.getElementById('dayNudge').textContent.includes('booking window') };
       });
       await expectAll('age with a meaningful turn survives', { ...contrastedResult, noErrors: contrasted.errors.length === 0 });
