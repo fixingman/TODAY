@@ -31,14 +31,20 @@ const selected = requested ? ALL_SUITES.filter(name => requested.includes(name))
 const SUITE = mode === 'shadow' ? ALL_SUITES : selected;
 
 const SUITE_TIMEOUT_MS = 120000;
-// --jobs n (or TODAY_TEST_JOBS) runs suites side by side for quick local feedback:
-// each suite starts its own server on a free port and its own browser. Default is
-// one at a time: measured 2026-12-02, 4 jobs halved a full run (591s → 291s) but on a
-// busy machine each of four runs flaked a different animation/timing suite, and a
-// flake fails the gate. Timing suites always run alone, after the rest.
+// --jobs n (or TODAY_TEST_JOBS) runs suites side by side: each starts its own server on a
+// free port and its own browser. test:changed uses 4: measured 2026-12-24, three full runs
+// (219 suite runs, machine already busy) had no failure and took 277-285s instead of about
+// 880s. The random failures seen on 2026-12-02 did not return; every page has
+// kept drawing in the background since 2026-12-22 (test-browser.mjs). CI runs one at a time.
 const JOBS = Math.max(1, Math.min(availableParallelism(), Number(value('--jobs') || process.env.TODAY_TEST_JOBS || 1)));
-const RUN_ALONE = new Set(['splash-test', 'performance-harness-test', 'performance-test', 'focus-test',
-  'platform-test', 'triage-test', 'day-lifecycle-test', 'accessibility-test', 'sidebar-test']);
+// These assert how many milliseconds the app itself may block, so they need the processor to
+// themselves: startup-test read 203ms against its 200ms limit beside three others. They run last.
+const RUN_ALONE = new Set(['startup-test', 'sound-test']);
+// Slowest first, so a long suite never starts last and holds up the end. Advisory order only.
+const SLOWEST = ['focus-wording-test', 'nudge-delivery-test', 'nudge-test', 'focus-test', 'gmail-feedback-test', 'pool-wording-test',
+  'splash-test', 'exploration-test', 'assistant-test', 'habit-tasks-test', 'platform-test', 'sidebar-test', 'nudge-feedback-test'];
+// A suite runs up to a quarter slower beside others; the longest took 91s.
+const LIMIT_MS = JOBS > 1 ? SUITE_TIMEOUT_MS * 1.5 : SUITE_TIMEOUT_MS;
 const ROOT = join(DIR, '..');
 const LOG_DIR = join(ROOT, '.context', 'ci-test-results');
 const SUMMARY_PATH = join(LOG_DIR, 'summary.json');
@@ -167,7 +173,7 @@ async function runSuite(name, attempt, suite) {
     result = await new Promise(resolve => {
       const child = spawn(process.execPath, [join(DIR, `${name}.mjs`)], { stdio: ['ignore', fd, fd] });
       let timedOut = false;
-      const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, SUITE_TIMEOUT_MS);
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, LIMIT_MS);
       child.on('error', error => { clearTimeout(timer); resolve({ status: null, signal: null, error }); });
       child.on('exit', (status, signal) => {
         clearTimeout(timer);
@@ -185,7 +191,7 @@ async function runSuite(name, attempt, suite) {
   };
   const passed=result.status===0&&!result.error&&!result.signal;
   if (!passed) detail.excerpt = [
-    detail.timedOut ? `Timed out after ${SUITE_TIMEOUT_MS / 1000}s` : result.error?.message,
+    detail.timedOut ? `Timed out after ${LIMIT_MS / 1000}s` : result.error?.message,
     await excerpt(path),
   ].filter(Boolean).join('\n');
   suite.attempts.push(detail);
@@ -211,8 +217,9 @@ async function runOne(name, suite) {
 // Report order stays the suite order, whatever finishes first.
 const entries = SUITE.map(name => { const suite = { name, status: 'queued', attempts: [] }; report.suites.push(suite); report.executedSuites.push(name); return [name, suite]; });
 report.jobs = JOBS;
-if (JOBS > 1) log(`Running ${SUITE.length} suites, ${JOBS} at a time (timing suites alone at the end).`);
-const queue = entries.filter(([name]) => JOBS === 1 || !RUN_ALONE.has(name));
+if (JOBS > 1) log(`Running ${SUITE.length} suites, ${JOBS} at a time, slowest first.`);
+const rank = name => (SLOWEST.indexOf(name) + 1) || SLOWEST.length + 1;
+const queue = JOBS === 1 ? [...entries] : entries.filter(([name]) => !RUN_ALONE.has(name)).sort(([a], [b]) => rank(a) - rank(b));
 await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => {
   for (let next; (next = queue.shift());) { next[1].status = 'running'; await runOne(...next); }
 }));

@@ -43,6 +43,14 @@ for (const path of ['assets/dropbox.js','assets/util.js','assets/runtime.js','sw
   const ownedRule = edit('</style>', '  .ht-probe .habit-check { opacity: 1; }\n</style>');
   assert.equal(ownedRule.mode, 'selected', 'an inline rule naming only habit tokens');
   assert.ok(ownedRule.suites.includes('habits-test') && ownedRule.suites.includes('focus-test'));
+  // The nudge's rules stay inline (first screen) but have an owner: every suite that shows them, not all suites.
+  const nudge = edit('.morning-nudge.show { display: flex; }', '.morning-nudge.show { display: grid; }');
+  assert.equal(nudge.mode, 'selected', 'an inline nudge rule');
+  const showsNudge = SUITE.filter(suite => { try { return /morning-nudge|nudge-(star|text|react|reason|explore)|_nudge-|update-nudge|dayNudge|todayNudgeBlock|pool-wording/.test(readPage(new URL(`./${suite}.mjs`, import.meta.url), 'utf8')); } catch { return false; } });
+  assert.ok(showsNudge.length >= 8, 'the scan finds the nudge suites');
+  for (const suite of [...showsNudge, 'focus-test', 'visual-test', ...STYLE_SUITES]) assert.ok(nudge.suites.includes(suite), 'a nudge rule runs ' + suite);
+  assert.ok(nudge.suites.length < 40, 'a nudge rule runs part of the suites: ' + nudge.suites.length);
+  assert.equal(edit('body.focus-locked #triageBar {', 'body.focus-locked #triageBar, .probe {').mode, 'full', 'the focus rule shared with the triage bar stays full');
   // Markup inside the evening review sheet.
   const sheet = edit('<div class="triage-complete-msg">All sorted</div>', '<div class="triage-complete-msg">All sorted.</div>');
   assert.equal(sheet.mode, 'selected', 'markup inside #triageOverlay');

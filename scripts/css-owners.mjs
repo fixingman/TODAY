@@ -2,6 +2,8 @@
 // design-lint (a rule using an owned token elsewhere fails) and ci-plan (a style
 // change runs the suites of the screens that show that markup, not every suite).
 // When a screen moves to its own file, add its entry here in the same change.
+// 'index.html#name' owns rules that stay inline because they are on the first screen:
+// a separate file would add a startup request or a flash of unstyled content.
 export const OWNERS = {
   'assets/capture.css': {
     own: [/^#voicePill$/, /^\.voice-pill/, /^#voiceCapturePill$/, /^\.vc-/, /^#meetingOverlay$/, /^#meetingItems$/, /^\.meeting-/],
@@ -33,6 +35,13 @@ export const OWNERS = {
     // Explore and focus mode mention a habit while Habits is closed; their rules stay inline.
     guests: ['assets/exploration.css'],
   },
+  'index.html#nudge': {
+    own: [/^\.(morning|update)-nudge/, /^\.nudge-/, /^\._nudge-/, /^\.pool-wording-/, /^#dayNudge/, /^#todayNudgeBlock$/],
+    // Connections' voice picker and Compare voices.
+    except: [/^\.nudge-(voice|compare)-/],
+    // Reflections in Memory reuse the vote row.
+    guests: ['assets/memory-view.css'],
+  },
 };
 
 // Groups (ci-policy GROUPS) whose screens show each file's markup. A change to the
@@ -44,6 +53,8 @@ export const STYLE_SCOPES = {
   'assets/triage.css': ['tasks', 'reflections'],
   'assets/connections.css': ['connections', 'exploration'],
   'assets/habits.css': ['habits', 'habit-tasks', 'focus'],
+  // The card, its vote row reused by About, Memory and the new-version card, and the focus dimming.
+  'index.html#nudge': ['nudge', 'about', 'memory', 'reflections', 'insights', 'exploration', 'calendar', 'platform', 'accessibility', 'focus'],
 };
 // Checks every style change runs: lint and its CSS test, contrast, the loader, precache.
 export const STYLE_SUITES = ['design-lint-css-test', 'styles-loader-test', 'accessibility-test', 'service-worker-test'];

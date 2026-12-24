@@ -33,6 +33,11 @@ try {
   assert.notEqual(result.status, 0, 'a capture rule in exploration.css fails');
   assert.match(result.stderr, /assets\/exploration\.css:\d+: \.meeting-item belongs in assets\/capture\.css/);
   cpSync(join(ROOT, 'assets/exploration.css'), join(fixture, 'assets/exploration.css'));
+  // An owner whose rules stay inline: the same rule in a feature file fails.
+  appendFileSync(join(fixture, 'assets/exploration.css'), '\n.morning-nudge { gap: var(--space-2); }\n');
+  result = lint(fixture);
+  assert.match(result.stderr, /assets\/exploration\.css:\d+: \.morning-nudge belongs in index\.html#nudge/);
+  cpSync(join(ROOT, 'assets/exploration.css'), join(fixture, 'assets/exploration.css'));
   // T5: ceilings fail both ways — a new #id rule, and a removed one not yet ratcheted.
   appendFileSync(join(fixture, 'assets/capture.css'), '\n#voicePill .lint-probe { opacity: 1; }\n');
   result = lint(fixture);

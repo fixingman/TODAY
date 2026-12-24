@@ -445,7 +445,8 @@ for (const block of styleBlocks) {
   const OWNERS = CSS_OWNERS;
   const ownerOf = token => Object.entries(OWNERS)
     .find(([, o]) => o.own.some(r => r.test(token)) && !(o.except || []).some(r => r.test(token)))?.[0];
-  const missingFiles = Object.keys(OWNERS).filter(f => !styleBlocks.some(b => b.file === f));
+  const fileOf = owner => owner.split('#')[0]; // 'index.html#nudge' stays inline
+  const missingFiles = Object.keys(OWNERS).filter(o => !styleBlocks.some(b => b.file === fileOf(o)));
   if (missingFiles.length) fail(`CSS ownership map names missing file(s): ${missingFiles.join(', ')}`);
   // Rules that deliberately span every screen (one property for all text inputs).
   const SPANNING = [/^\.add-task-input, \.habit-input, \.habit-edit-input, \.ai-key-input,/,
@@ -455,13 +456,13 @@ for (const block of styleBlocks) {
     if (rule.block.file === 'index.html' && SPANNING.some(r => r.test(rule.selector))) continue;
     for (const token of new Set(rule.selector.match(/[.#][a-zA-Z][\w-]*/g) || [])) {
       const owner = ownerOf(token);
-      if (owner && owner !== rule.block.file && !(OWNERS[owner].guests || []).includes(rule.block.file)) hits.push(`${rule.where}: ${token} belongs in ${owner} (${rule.selector.slice(0, 70)})`);
+      if (owner && fileOf(owner) !== rule.block.file && !(OWNERS[owner].guests || []).includes(rule.block.file)) hits.push(`${rule.where}: ${token} belongs in ${owner} (${rule.selector.slice(0, 70)})`);
     }
   }
   if (hits.length) {
     fail(`${hits.length} CSS rule(s) outside the file that owns their screen (move them, or add a shell exception in the ownership map):`);
     for (const h of hits) console.error('    ' + h);
-  } else ok(`CSS ownership: ${Object.keys(OWNERS).length} feature files, no owned selector elsewhere`);
+  } else ok(`CSS ownership: ${Object.keys(OWNERS).length} owners, no owned selector elsewhere`);
 }
 
 // ── Check 11: CSS ceilings (CSS architecture review, T5) ────────────────────

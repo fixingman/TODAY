@@ -140,6 +140,30 @@ try {
   assert.equal(run('test-all.mjs',['--suites','fixture-test']).status,1);
   for(const args of [['--suites','unknown'],['--suites',''],['--changed','--shadow'],['--base','HEAD'],['--changed','--changed']])
     assert.notEqual(run('test-all.mjs',args).status,0,JSON.stringify(args));
+  // --jobs 2 passes only if suites overlap and the known slow one starts first: lint and
+  // fixture-test wait for nudge-test, which waits for fixture-test. Suite order would leave it waiting.
+  // sound-test measures speed: it passes only if every other suite has already finished.
+  {
+    const policy = readFileSync(join(scripts, 'ci-policy.mjs'), 'utf8'), fixtureSuite = readFileSync(join(scripts, 'fixture-test.mjs'), 'utf8');
+    writeFileSync(join(scripts, 'ci-policy.mjs'), policy.replace("['design-lint','fixture-test']", "['design-lint','sound-test','fixture-test','nudge-test']"));
+    const waits = (own, other) => `import { existsSync, writeFileSync } from 'node:fs';
+      const at = name => ${JSON.stringify(fixture)} + '/ran-' + name; writeFileSync(at('${own}'), '1');
+      const end = Date.now() + 3000; while (!existsSync(at('${other}')) && Date.now() < end) await new Promise(r => setTimeout(r, 20));
+      const met = existsSync(at('${other}')); await new Promise(r => setTimeout(r, 150)); writeFileSync(at('${own}-end'), '1'); process.exit(met ? 0 : 1);`;
+    writeFileSync(join(scripts, 'sound-test.mjs'), `import { existsSync } from 'node:fs';
+      process.exit(['lint', 'fixture', 'nudge'].every(name => existsSync(${JSON.stringify(fixture)} + '/ran-' + name + '-end')) ? 0 : 1);`);
+    writeFileSync(join(scripts, 'design-lint.mjs'), waits('lint', 'nudge'));
+    writeFileSync(join(scripts, 'fixture-test.mjs'), waits('fixture', 'nudge'));
+    writeFileSync(join(scripts, 'nudge-test.mjs'), waits('nudge', 'fixture'));
+    const parallel = run('test-all.mjs', ['--jobs', '2']);
+    assert.equal(parallel.status, 0, parallel.stdout + parallel.stderr);
+    const parallelReport = JSON.parse(readFileSync(join(fixture, '.context/ci-test-results/summary.json'), 'utf8'));
+    assert.equal(parallelReport.jobs, 2); assert.equal(parallelReport.counts.passed, 4);
+    assert.deepEqual(parallelReport.executedSuites, ['design-lint', 'sound-test', 'fixture-test', 'nudge-test'], 'the report keeps suite order');
+    rmSync(join(scripts, 'nudge-test.mjs')); rmSync(join(scripts, 'sound-test.mjs')); writeFileSync(join(scripts, 'design-lint.mjs'), '');
+    writeFileSync(join(scripts, 'ci-policy.mjs'), policy); writeFileSync(join(scripts, 'fixture-test.mjs'), fixtureSuite);
+    console.log('  ✓ --jobs runs suites side by side, slowest first, speed-limit suites alone at the end, and reports them in suite order');
+  }
   writeFileSync(join(scripts, 'ci-execution.mjs'), readFileSync(join(DIR, 'ci-execution.mjs')));
   const eventPath = join(fixture, 'event.json');
   const routineEnv = { CI_ROUTINE_SELECTION: 'true', GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/dev', GITHUB_EVENT_PATH: eventPath };
