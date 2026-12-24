@@ -158,7 +158,7 @@ exports.handler = async function(event) {
       }
     }
 
-    // ── Claude Sonnet ─────────────────────────────────────────────────────────
+    // ── Claude ─────────────────────────────────────────────────────────
     else if (provider === 'claude') {
       const dailyNudge = surface === 'daily-nudge';
       const apiKey = process.env.ANTHROPIC_API_KEY || clientKey;
@@ -178,9 +178,11 @@ exports.handler = async function(event) {
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
-          model: 'claude-sonnet-5',
-          // Only daily nudges opt into thinking. Output allowances are fixed by
-          // surface; callers cannot supply model, effort or budget overrides.
+          // The morning line is one short request a day and lives on its wording, so it
+          // gets the stronger writer (thinking cannot be off there; low effort keeps it
+          // quick). Surface fixes model, effort and allowance; callers cannot override.
+          model: dailyNudge ? 'claude-opus-5-6' : 'claude-sonnet-5',
+          ...(dailyNudge ? { output_config: { effort: 'low' } } : {}),
           max_tokens: dailyNudge ? 2048 : outputTokens,
           thinking: { type: dailyNudge ? 'adaptive' : 'disabled' },
           system: systemPrompt || '',

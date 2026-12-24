@@ -50,7 +50,8 @@ try {
   assert.equal(r.status, 200);
   assert.deepEqual(lastRequest.body.thinking, { type: 'adaptive' });
   assert.equal(lastRequest.body.max_tokens, 2048, 'daily policy reserves room for reasoning and text, with a fixed ceiling');
-  assert.equal(lastRequest.body.model, 'claude-sonnet-5', 'surface does not change the model');
+  assert.equal(lastRequest.body.model, 'claude-opus-5-6', 'the morning line has its own writer; callers cannot choose it');
+  assert.deepEqual(lastRequest.body.output_config, { effort: 'low' });
   assert.equal(r.body.content, 'An appointment needs a morning window.');
   assert.ok(!JSON.stringify(r.body).includes('PRIVATE_'), 'thinking must never reach the client');
   assert.ok(!('surface' in lastRequest.body), 'routing marker is not sent to Claude');
@@ -60,6 +61,8 @@ try {
     await run('claude', surface);
     assert.deepEqual(lastRequest.body.thinking, { type: 'disabled' });
     assert.equal(lastRequest.body.max_tokens, 512);
+    assert.equal(lastRequest.body.model, 'claude-sonnet-5');
+    assert.ok(!('output_config' in lastRequest.body));
   }
   ok('ordinary and invalid surface markers retain their existing thinking and budget');
 

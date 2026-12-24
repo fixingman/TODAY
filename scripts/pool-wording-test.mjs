@@ -28,7 +28,7 @@ async function fixture(offset=0,readings=[]){
   window.fetch=async(url,options={})=>{
    if(!String(url).includes('/ai-assist'))return original(url,options);
    const body=JSON.parse(options.body||'{}'),system=String(body.systemPrompt||'');
-   const writer=system.startsWith('One or two short sentences. No quotes.')?'sunday':system.startsWith('You are the quiet companion')&&body.messages[0]?.content.startsWith('Evidence:')?'pool-morning':'other';
+   const writer=system.startsWith('One or two short sentences. No quotes.')?'sunday':body.surface==='daily-nudge'&&body.messages[0]?.content.startsWith('Evidence:')?'pool-morning':'other';
    const item={writer,body,signal:options.signal};__requests.push(item);
    const next=writer==='other'?{content:'none'}:(__queue.shift()||{content:'Some things you put in Soon keep coming back.'});
    if(next.hold==='headers')return new Promise(resolve=>{__held={item,release:()=>resolve(response({content:'Some things you put in Soon keep coming back.'}))};});

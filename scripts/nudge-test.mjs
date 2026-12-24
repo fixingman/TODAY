@@ -413,6 +413,33 @@ try {
       await expectAll('direct morning writer '+scenario,{...result,noErrors:errors.length===0});
       await page.close();
     }
+    // 3c.2 The writer sends four drafts and its favourite. The favourite is shown unless the
+    //      app's own checks refuse it; then the next sound draft is, without a second request.
+    //      Broken JSON never reaches the strip.
+    for (const [name, reply, expected] of [
+      ['favourite', { lines:['The proofs, first draft.', 'The proofs, my favourite.'], best:1 }, 'The proofs, my favourite.'],
+      ['refused favourite', { lines:['The proofs, second choice.', 'The courier is waiting for you.', 'word '.repeat(31).trim()], best:1 }, 'The proofs, second choice.'],
+      ['odd reply', { lines:['', null, 'The proofs, only one left.'], best:9 }, 'The proofs, only one left.'],
+      ['broken JSON', { content:'{"lines":["The proofs, cut off' }, null],
+    ]) {
+      const { page, errors } = await openPage();
+      const result = await page.evaluate(async ({ reply, expected }) => {
+        localStorage.setItem('today_ai_key_claude', 'test-key');
+        localStorage.setItem('today_ai_provider', 'claude');
+        manualTasks = [{ id:'manual_' + Date.now(), text:'Collect proofs' }];
+        trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
+        appMemory.taskOutcomes = []; appMemory.spokenLines = [];
+        let calls = 0;
+        window.fetch = async () => { calls++; return { ok:true, json:async () => reply }; };
+        checkDayNudge();
+        await __nudgeTestWait(() => calls > 0 && Today.use('nudge').generationAudit().status !== 'started', 'drafts settled');
+        const shown = document.querySelector('#dayNudge')?.textContent || '';
+        return { oneRequest:calls === 1, line:Today.use('nudge').currentLine() === expected, noRawJSON:!shown.includes('{') };
+      }, { reply, expected });
+      await expectAll('drafts: ' + name, { ...result, noErrors:errors.length === 0 });
+      await page.close();
+    }
+    ok('drafts: favourite first, next sound draft when refused, no second request, no raw JSON');
     ok('daily prose writes directly, rejects unsupported output, fences stale edits and records feedback');
 
     // 3d. Capture the ordinary facts and request boundary with fictional inputs.
@@ -464,10 +491,9 @@ try {
           cardDeadlineKeptWithItsCard: facts.includes('"Review proof" — due today'),
           personalContextPreserved: facts.includes('Synthetic confirmed practical-task pattern.')
             && facts.includes('around 12pm') && facts.includes('Fold blankets') && facts.includes('Research replacement desk'),
-          companionFramePreserved: req.systemPrompt?.includes('quiet companion in a minimal daily task app'),
-          morningVoiceApplied: voice ? calls.some(c => c.body?.systemPrompt?.includes('Write as ' +
-            (voice === 'butler' ? 'a trusted personal attendant' : 'a soft-spoken sage')))
-            : req.systemPrompt?.endsWith('a friend noticing, not a coach.'),
+          companionFramePreserved: req.systemPrompt?.includes('at the top of a quiet daily task app'),
+          morningVoiceApplied: calls.some(c => c.body?.systemPrompt?.startsWith(
+            voice === 'butler' ? 'You are a butler' : voice === 'wizard' ? 'You are an old wizard' : 'You are their close friend')),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('write a quiet morning line'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'
             && !('thinking' in req) && !('model' in req),
@@ -497,7 +523,7 @@ try {
         ];
         trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
         appMemory.taskOutcomes = []; appMemory.spokenLines = [];
-        const phrases = { 'quiet-friend':'a friend noticing, not a coach', butler:'a trusted personal attendant', wizard:'a soft-spoken sage' };
+        const phrases = { 'quiet-friend':'You are their close friend', butler:'You are a butler', wizard:'You are an old wizard' };
         const voiced = []; let unvoiced = 0;
         window.fetch = async (url, opts) => {
           const request = JSON.parse(opts.body), prompt = request.systemPrompt || '';
@@ -572,7 +598,7 @@ try {
           if (message.includes('Write only about this observation')) {
             written.push(message);
             // Butler answers with the app's fixed sentence once, Wizard always: neither may be shown.
-            const voice = systemPrompt.includes('personal attendant') ? 'butler' : systemPrompt.includes('soft-spoken sage') ? 'wizard' : 'friend';
+            const voice = systemPrompt.includes('You are a butler') ? 'butler' : systemPrompt.includes('You are an old wizard') ? 'wizard' : 'friend';
             const plain = voice === 'wizard' || voice === 'butler' && !refused.has(voice); refused.add(voice);
             return { ok: true, json: async () => ({ content: plain ? fixed : 'The herbs, says the ' + voice + ', have had 4 quiet days.' }) };
           }
@@ -675,7 +701,7 @@ try {
           withinBudget: audit.attempts <= 3,
           sawStale: audit.events.some(e => e.status === 'stale-request'),
           saw503: audit.events.some(e => e.status === 'http-error'),
-          voiceUsed: prompts.some(p => p.includes('a trusted personal attendant')),
+          voiceUsed: prompts.some(p => p.includes('You are a butler')),
           onScreen: document.getElementById('dayNudge').classList.contains('visible'),
         };
       });
@@ -977,7 +1003,7 @@ try {
           status: audit.status === expectedStatus,
           sameRoute: calls.every(c => c.surface === 'daily-nudge' && c.provider === 'claude'
             && !('thinking' in c) && !('model' in c)),
-          sameMeaningContract: !repair || (repair.systemPrompt === calls[0].systemPrompt
+          sameMeaningContract: !repair || (calls[0].systemPrompt.startsWith(repair.systemPrompt) && !repair.systemPrompt.includes('Return only JSON')
             && JSON.stringify(repair.messages.slice(0,-2)) === JSON.stringify(calls[0].messages)
             && repair.messages.at(-2).role === 'assistant' && repair.messages.at(-2).content === long
             && repair.messages.at(-1).content.includes('same reading')),

@@ -861,7 +861,7 @@
 
       container.innerHTML =
         _providerRow('gemini', 'Gemini Flash', 'Free tier', 'https://aistudio.google.com/apikey', 'Get free key →', hasGemini) +
-        _providerRow('claude', 'Claude Sonnet', 'Paid API', 'https://platform.claude.com/login', 'Get key →', hasClaude);
+        _providerRow('claude', 'Claude', 'Paid API', 'https://platform.claude.com/login', 'Get key →', hasClaude);
       const nudgeVoice = document.getElementById('nudgeVoice');
       if (nudgeVoice) nudgeVoice.value = _getNudgeVoice();
 

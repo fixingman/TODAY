@@ -18,7 +18,7 @@ function reportFailure(reason, notify) {
 }
 const tint = { young: 'tinted as a few days old', mid: 'tinted as about a week old', old: 'tinted as old' };
 
-export function claude(system, input, { timeout = 60000, signal, onFailure = () => {} } = {}) {
+export function claude(system, input, { timeout = 60000, signal, onFailure = () => {}, model = MODEL, effort } = {}) {
   if (usageLimited) {
     onFailure('usage limit');
     return Promise.resolve(null);
@@ -27,7 +27,7 @@ export function claude(system, input, { timeout = 60000, signal, onFailure = () 
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     /^(?:PATH|HOME|USER|LOGNAME|TMPDIR|LANG|LC_[A-Z_]+|TERM)$/.test(key)));
   return new Promise(resolve => {
-    const child = spawn('claude', ['-p', '--model', MODEL, '--system-prompt', system, '--tools', '', '--no-session-persistence',
+    const child = spawn('claude', ['-p', '--model', model, ...(effort ? ['--effort', effort] : []), '--system-prompt', system, '--tools', '', '--no-session-persistence',
       '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands'], { cwd: tmpdir(), env, signal, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '', timedOut = false, failedToStart = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeout);
@@ -129,7 +129,7 @@ const TRUE_SYSTEM = 'You check a one-line morning note from a task app against e
 
 const VOICE_SYSTEM = 'Three companions wrote one morning note each about the same morning. ' +
   'Buddie is a plain, warm friend who notices. Butler is a devoted personal attendant of long service: anticipatory, precise, dry. ' +
-  'Wizard is a soft-spoken sage who finds quiet significance across days. Match each note to its writer by voice alone. ' +
+  'Wizard is an old wizard who compares today with several hundred years of life. Match each note to its writer by voice alone. ' +
   'Reply with JSON only: {"A":"buddie"|"butler"|"wizard","B":…,"C":…}, each writer used once.';
 
 export async function judgeRestates(morning, line) {

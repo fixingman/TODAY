@@ -67,6 +67,16 @@ Everything lands on dev behind the flag `nudge_pipeline_v2`. The current line ke
 - **Removed:** the voice suffix and the fixed template sentences for typed facts.
 - **Gate:** a blind test where a judge guesses the voice. Results near a 1-in-3 guess mean the voices still sound alike. "Not true" must not get worse.
 
+**Phase 1 as built (2026-12-24).** The owner judged sample lines by ear over several rounds outside the app, then approved shipping to dev without the `nudge_pipeline_v2` flag. What the rounds taught:
+
+- Character adjectives alone converge on one bland line; hand-written example lines carry the voice.
+- Examples shaped "fact. Then joke." teach that shape. The voice has to be there from the first word, with the fact inside it.
+- Every added detail needs a reason the reader gets at once. The joke comes from the thing itself, never from costume.
+- A stronger model did more than a second editing call, in one request instead of two.
+- Direct writing stays: the writer still reads the whole morning and picks its own subject.
+
+Ten of the owner's mornings, one sample per voice, on the everyday path (`--bench --list`): judged true 48% → 80%, voice matched blind 41% → 93%, restates the screen 28% → 25%, AI line shown 29/30 → 30/30. The truth judge also counts some jokes as claims. The plain line was seen first more often (27% → 73%, through the slower test login), then replaced. Restating is unchanged, so Phase 2 is still needed.
+
 ### Phase 2: facts not on screen (stored data only)
 
 | Kind | Example | Data |

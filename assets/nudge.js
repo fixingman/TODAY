@@ -129,20 +129,15 @@ window._startNudge = (function() {
       if (text.trim().split(/\s+/).length > 30) return 'rejected-length';
       return 'accepted';
     }
-    const NUDGE_VOICE_DIRECTION = Object.freeze({
-      butler: 'Write as a trusted personal attendant of long service — precise attention, dry wit, the composed warmth of someone who reads this person’s day before being asked.',
-      wizard: 'Write as a soft-spoken sage who finds significance in what others pass over. Slightly poetic, unhurried — the observation carries the quiet weight of long perspective.',
-    });
-
-    async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride) {
+    // `allows` is the caller's own check, so a draft it would refuse gives way to the next one.
+    async function _requestNudgeAI(body, path, state, canShorten = true, current = () => true, choose, voiceOverride, allows = () => true) {
+      let voices = null, shortSystem = body.systemPrompt;
       if (canShorten) {
-        const voice = voiceOverride ?? Today.use('connections')._getNudgeVoice();
-        const direction = NUDGE_VOICE_DIRECTION[voice];
-        if (direction) {
-          const _tail = ' Warm, plain, grounded — a friend noticing, not a coach.';
-          const _base = body.systemPrompt.endsWith(_tail) ? body.systemPrompt.slice(0, -_tail.length) : body.systemPrompt;
-          body = { ...body, systemPrompt: _base + '\n\n' + direction
-            + ' The voice shapes the wording, rhythm and imagery; it never changes the facts or their uncertainty. Use humor about the situation only when welcome.' };
+        try { await import('./nudge-voices.js'); voices = Today.use('nudge-voices'); } catch (_) {}
+        if (voices) {
+          const voice = voiceOverride ?? Today.use('connections')._getNudgeVoice();
+          shortSystem = voices.voicePrompt(voice, false);
+          body = { ...body, systemPrompt: choose ? shortSystem : voices.voicePrompt(voice) };
         }
       }
       const controller = new AbortController();
@@ -166,7 +161,15 @@ window._startNudge = (function() {
               text = result.repairText;
               delete result.repairText;
             }
-            if (!result) text = _parseAIText(data);
+            if (!result) {
+              const drafts = voices?.readDrafts(data);
+              if (drafts) {
+                const sound = drafts.filter(line => _responseVerdict(line) === 'accepted');
+                text = sound.find(allows) ?? sound[0] ?? drafts[0] ?? null;
+              } else text = _parseAIText(data);
+              // Broken JSON arrives as plain text; it is never a morning line.
+              if (/^[{[]/.test(text || '')) { text = null; result = { status: 'unreadable-response', retryable: false }; }
+            }
           }
           catch(e) { result = controller.signal.aborted
             ? { status: 'request-timeout', retryable: true }
@@ -184,7 +187,7 @@ window._startNudge = (function() {
       if(voiceOverride==null)_sn('call',{date:state.date,path,body,result,text});
       if (canShorten && result.status === 'rejected-length' && new Date().getHours() < 12
           && epoch === _nudgeEpoch && state === _generationForToday()) {
-        return _requestNudgeAI({ ...body, messages: [...body.messages,
+        return _requestNudgeAI({ ...body, systemPrompt: shortSystem, messages: [...body.messages,
           { role: 'assistant', content: text },
           { role: 'user', content: 'Shorten that same reading to at most 30 words. Preserve its meaning, uncertainty and task references. Add no fact, interpretation or advice. Return only the complete shortened line.' },
         ] }, path + '-length-repair', state, false, current);
@@ -635,7 +638,7 @@ window._startNudge = (function() {
       })[0];
     }
 
-    async function _fetchPoolNudge(key, state, winner, voiceOverride = null) {
+    async function _fetchPoolNudge(key, state, winner, voiceOverride = null, allows = undefined) {
       if (!winner) return null;
       const wordingAPI=Today.use('pool-wording');
       const stamp=() => JSON.stringify([_nudgeEpoch,_memoryReady,wordingAPI.source('morning nudge'),
@@ -652,7 +655,7 @@ window._startNudge = (function() {
             'Write the morning line. Preserve the supported insight and leave its implication unresolved — the ' +
             'person supplies what it means, not you. Add no fact beyond the evidence above.' + wording }],
           systemPrompt: 'You are the quiet companion in a minimal daily task app. One sentence, under 30 words; a second only when it adds something the first could not. Second person — address the user as "you". Use numerals for all numbers (3 not three). No exclamation marks, no emoji. Never wrap your reply in quotation marks. Warm, plain, grounded — a friend noticing, not a coach.',
-      }, 'pool', state, true, current, undefined, voiceOverride);
+      }, 'pool', state, true, current, undefined, voiceOverride, allows);
       return { ...result, current, adopt:() => {source=stamp();}, kind: result.status === 'accepted' ? winner.kind : null };
     }
 
@@ -689,7 +692,7 @@ window._startNudge = (function() {
         const epoch = _nudgeEpoch;
         const [calendar, feedbackPolicy] = await Promise.all([
           allowCalendar ? _calendarSupport(_currentMorningTasks()) : null, _morningFeedbackPolicy(),
-          import('./nudge-evidence.js'),
+          import('./nudge-evidence.js'), import('./nudge-voices.js').catch(() => null),
         ]);
         let support = calendar;
         if (support && !_calendarSupportStillCurrent(support)) support = null;
@@ -700,7 +703,7 @@ window._startNudge = (function() {
         const learning = compareMode ? null : feedbackPolicy?.morningLearning?.(appMemory.spokenLines,state.date);
         const pool = allowCalendar && !support ? _pickMorningPoolCandidate() : null;
         if (!compareMode && pool) {
-          const pooled = await _fetchPoolNudge(key,state,pool);
+          const pooled = await _fetchPoolNudge(key,state,pool,null,text => !learning?.repeatsMiss(text));
           if ((pooled?.status==='accepted' && !learning?.repeatsMiss(pooled.text)) || pooled?.status==='stale-request' || pooled?.retryable) return pooled;
         }
         const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -864,8 +867,10 @@ window._startNudge = (function() {
         const onlyWritten = offered.length === 1 && offered[0].source === 'deadline' ? offered[0] : null;
         // Comparing voices chooses once: every voice writes about the same fact, and the
         // choosing request is not repeated per voice (it carries no voice).
+        const draftAllows = text => !learning?.repeatsMiss(text) && evidence.broadAllows(text,morningTasks,Date.now())
+          && (!support || support.policy.writerTextIsBounded(support.evidence, text));
         const choose_ = () => _requestNudgeAI(body, support ? 'task-calendar' : allowCalendar ? 'task' : 'task-calendar-fallback',
-            state,!canSelect,selectionIsCurrent,support || !compareMode ? undefined : canSelect ? chooseObservation : choose, voiceOverride);
+            state,!canSelect,selectionIsCurrent,support || !compareMode ? undefined : canSelect ? chooseObservation : choose, voiceOverride, draftAllows);
         let result = onlyWritten ? {status:'accepted',picked:onlyWritten,retryable:false}
           : canSelect && sharedChoice ? await (sharedChoice.promise ||= choose_()) : await choose_();
         const picked = result.status === 'accepted' ? result.picked : null;
@@ -880,7 +885,8 @@ window._startNudge = (function() {
           let written;
           for (let attempt = 0; attempt < 2; attempt++) {
             written = await _requestNudgeAI({ ...ordinaryBody, messages:[{role:'user',content:facts+'\n\n'+instruction+about}] },
-              'task-compare', state, true, undefined, undefined, voiceOverride);
+              'task-compare', state, true, undefined, undefined, voiceOverride,
+              text => text !== picked.line && evidence.broadAllows(text,morningTasks,Date.now()) && onTopic(text));
             if (written.status === 'accepted' && (written.text === picked.line || !evidence.broadAllows(written.text,morningTasks,Date.now())
                 || !onTopic(written.text))) {
               _generationEvent(state,'task-compare','rejected-compare-text');

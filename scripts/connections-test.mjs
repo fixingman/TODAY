@@ -471,7 +471,7 @@ try {
       appMemory.taskOutcomes = []; appMemory.spokenLines = [];
       window.fetch = async (_url, opts) => {
         const prompt = JSON.parse(opts?.body || '{}').systemPrompt || '';
-        if (missing && prompt.includes('a soft-spoken sage')) return { ok: false, status: 400, json: async () => ({}), text: async () => '' };
+        if (missing && prompt.includes('You are an old wizard')) return { ok: false, status: 400, json: async () => ({}), text: async () => '' };
         return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }), text: async () => '' };
       };
       Today.use('connections').toggleConfig();

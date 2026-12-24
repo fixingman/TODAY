@@ -13,6 +13,7 @@
 //
 // Fictional:  node scripts/nudge-chooser-trial.mjs [--mock]
 // Bench:      node scripts/nudge-chooser-trial.mjs --bench [--samples=3] [--only=id,…] [--limit=N] [--jobs=2]
+// Everyday path: add --list (the monthly pattern was already told, so the list is read)
 // Gate:       node scripts/nudge-chooser-trial.mjs --bench --score-voted   (scores the owner's voted lines, no generation)
 // Checks per line: under 30 words (code), true (judge, full inputs), restates the
 // screen (judge, screen only), and per morning a blind voice match.
@@ -80,7 +81,13 @@ const MORNINGS = [
 const VOICES = ['quiet-friend', 'butler', 'wizard'];
 const ONLY = arg('only')?.split(',');
 
-async function aiAssist(body, signal) {
+// Each build writes with the model and effort its own proxy asks for.
+function dailyWriter(root) {
+  const proxy = readFileSync(join(root, 'netlify/functions/ai-assist.js'), 'utf8');
+  return { model:/model: dailyNudge \? '([^']+)'/.exec(proxy)?.[1], effort:/dailyNudge \? \{ output_config: \{ effort: '(\w+)'/.exec(proxy)?.[1] };
+}
+
+async function aiAssist(body, signal, writer) {
   if (MOCK) {
     const text = body.messages?.[0]?.content || '';
     const offered = text.startsWith('Morning check-in.') && text.includes('\n[') ? JSON.parse(text.slice(text.lastIndexOf('\n[') + 1)) : null;
@@ -89,7 +96,7 @@ async function aiAssist(body, signal) {
   const messages = body.messages || [];
   const input = messages.length === 1 ? messages[0].content
     : messages.map(m => (m.role === 'assistant' ? 'Your earlier reply:\n' : '') + m.content).join('\n\n');
-  const text = await claude(body.systemPrompt || '', input, { signal });
+  const text = await claude(body.systemPrompt || '', input, { signal, ...writer });
   if (!text) return { statusCode:503, body:'{"error":"cli unavailable"}' };
   return { statusCode:200, body:JSON.stringify(parseJSON(text) || { content:text }) };
 }
@@ -131,7 +138,7 @@ async function runMorning(browser, origin, morning, voice, candidate) {
     requests.push(body.messages?.[0]?.content?.startsWith('Morning check-in.') ? 'choose/read'
       : body.messages?.[0]?.content?.startsWith('Qualified observation') ? 'observation writer'
       : body.messages?.[0]?.content?.startsWith('Evidence:') ? 'pool writer' : 'other');
-    const res = await aiAssist(body, pending.signal);
+    const res = await aiAssist(body, pending.signal, writers[candidate ? 'new' : 'current']);
     await request.respond({ status:res.statusCode, contentType:'application/json', body:res.body }).catch(() => {});
   });
   const seed = morning.state ? benchSeed(morning) : null;
@@ -205,11 +212,15 @@ async function runMorning(browser, origin, morning, voice, candidate) {
 // (no rollover), yesterday's review is in place, and memory holds rows before that date.
 function benchSeed(m) {
   const st = m.state, date = m.date;
+  // --list: the monthly pattern was told days ago, as on most real mornings, so the
+  // writer reads the list. Without it every replay counts as the pattern's first time.
+  const told = process.argv.includes('--list') ? [{ surface:'morning nudge', kind:'soon-pullback', text:'An earlier pattern line.',
+    date:new Date(Date.parse(date + 'T12:00:00Z') - 2 * day).toISOString().slice(0, 10) }] : [];
   return {
     today_manual: JSON.stringify(st.manual || []), today_soon: JSON.stringify(st.soon || []),
     today_past: JSON.stringify(st.past || []), today_done: JSON.stringify(st.done || []),
     today_daily_history: JSON.stringify(st.dailyHistory || []),
-    today_memory: JSON.stringify({ ...st.memory, preferences: { peakHour:null, dragKeywords:[], ...st.memory?.preferences } }),
+    today_memory: JSON.stringify({ ...st.memory, spokenLines:[...(st.memory?.spokenLines || []), ...told], preferences: { peakHour:null, dragKeywords:[], ...st.memory?.preferences } }),
     today_trello_firstseen: JSON.stringify(st.trelloFirstSeen || {}), today_trello_lastactive: JSON.stringify(st.trelloLastActive || {}),
     stat_last_visit: date, stat_streak_date: date,
     ...(st.dayReview ? { today_day_review: JSON.stringify(st.dayReview) } : {}),
@@ -293,7 +304,7 @@ if (!mornings.length) throw new Error('No matching replay mornings');
 const worktreeParent = join(ROOT, '.context', 'tmp');
 mkdirSync(worktreeParent, { recursive:true });
 const baseDir = mkdtempSync(join(worktreeParent, 'nudge-trial-'));
-const results = [], voiceRows = [], servers = {};
+const results = [], voiceRows = [], servers = {}, writers = {};
 let finished = 0, completeMornings = 0, browser, browserClosing, interrupted = false;
 function closeBrowser() {
   if (browser) browserClosing ||= browser.close().catch(() => {});
@@ -366,6 +377,8 @@ try {
   execFileSync('git', ['-C', ROOT, 'worktree', 'add', '--detach', baseDir, base], { stdio:'ignore' });
   const puppeteer = (await import('puppeteer-core')).default;
   browser = await puppeteer.launch({ executablePath:await chromePath(), headless:'new', handleSIGINT:false, handleSIGTERM:false });
+  writers.current = dailyWriter(baseDir);
+  writers.new = dailyWriter(ROOT);
   servers.current = await serve(baseDir);
   servers.new = await serve(ROOT);
   await pool(mornings, JOBS, replay);

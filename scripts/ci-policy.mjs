@@ -236,6 +236,7 @@ export const GROUPS = {
     "files": [
       "assets/nudge.js",
       "assets/nudge-evidence.js",
+      "assets/nudge-voices.js",
       "assets/morning-snapshot.js",
       "scripts/fixtures/nudge-evidence-checks.mjs"
     ],

@@ -120,7 +120,7 @@ choose otherwise.
 | Phase | Work | Gate before the next phase |
 |---|---|---|
 | 0 | Test bench: on-device morning snapshots from now on; 30–40 test mornings built locally from the owner's real task lists (never committed); extend `scripts/nudge-chooser-trial.mjs` into an old-vs-new eval runner | The current pipeline scores badly on "restates the screen" for mornings voted "already knew" |
-| 1 | Voice step: one short prompt per voice, character sheet plus 3–4 rotating fact→line example pairs; one call writes 3–4 drafts, thinking off; delete the voice suffix and shared template sentences | Blind voice-ID test well above 1 in 3; "not true" no worse |
+| 1 ✅ on dev 2026-12-24 | Voice step (as built: [plan → Phase 1](../docs/morning-line-rebuild.md); next check is the owner's votes on real mornings). Planned as: one short prompt per voice, character sheet plus 3–4 rotating fact→line example pairs; one call writes 3–4 drafts, thinking off; delete the voice suffix and shared template sentences | Blind voice-ID test well above 1 in 3; "not true" no worse |
 | 2 | Off-screen facts from stored data only: load vs usual (`readLoad`, `dayStartCount`), done pattern, open focus loops, quiet Trello cards (first seen), Soon/Past bounces; each marked `onScreen`/`saidRecently` | Most test mornings have at least one fact not on screen |
 | 3 | Chooser returns fact IDs plus why it matters today, or `nothing`; sees an inspectable, clearable list of fact types voted "already knew" | Chosen facts mostly off screen; "not true" no worse |
 | 4 | Code check (names, dates, numbers must match the chosen fact) replaces `wordingAllows`, `listedAllows`, `broadAllows`, `alternateAllows`, `_observationTextIsGrounded` | Zero "not true"; no previously passing morning fails |
