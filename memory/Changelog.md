@@ -2,6 +2,20 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Local suites run four at a time (engineering, app v3.29.1 unchanged)
+
+`npm run test:changed` runs four suites at a time, slowest first, instead of one after another; `test:quick` is now the same command. Only `startup-test` and `sound-test` still run alone, at the end: they limit how many milliseconds the app may block, and `startup-test` read 203ms against its 200ms limit in a fourth run. The nine that used to run alone no longer do. A trial of three full runs on a busy machine (219 suite runs) had no failure and took 277–285s, against about 880s one at a time. The random failures recorded on 2 December did not return. A suite may take 180s instead of 120s when it shares the machine. CI still runs one suite at a time on each of its machines.
+
+**Checks:** `ci-tooling-test` proves that suites overlap, that a known slow one starts first, that a speed-limit suite waits for the rest and that the report keeps suite order.
+
+## A nudge style change runs the nudge's suites, not all of them (engineering, app v3.29.1 unchanged)
+
+Nudge styles in `index.html` had no owner in `scripts/css-owners.mjs`, so changing one line selected all 73 suites. They now have one (`index.html#nudge`): the card, its vote row, the reasons and the wording panel. The rules stay inline because the nudge is on the first screen; a separate file would add a startup request or show the card unstyled. Replaying the BUG-203 style fix selects 33 suites instead of 73. Rules shared with other screens (the focus rule that also names the triage bar, the block shared with the season) still run everything.
+
+Design lint accepts an owner whose rules stay inline and fails when a nudge rule appears in another screen's file.
+
+**Checks:** `ci-plan-test` scans the suites for nudge markup and requires every one it finds to be selected; `design-lint-css-test` covers the misplaced rule.
+
 ## Verified bugs go straight to the archive (engineering, app v3.29.1 unchanged)
 
 `memory/Bugs.md` kept filling up with finished bugs: `release:cut` added every new bug there whatever its status, and archiving was a separate manual step. A ✅ Verified bug now goes straight into `memory/archive/Bugs-archive.md` (row and detail); any other status still goes to `Bugs.md`. BUG-196–203 moved to the archive. The Bug Lifecycle rules no longer describe the retired waiting status, and leftover number placeholders for BUG-195 and BUG-203 in docs and tests are filled in.
