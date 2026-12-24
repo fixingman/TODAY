@@ -2,6 +2,18 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The morning line tells you something your list doesn't (app v3.30.0)
+
+**Morning subjects** — the morning writer saw the same list as the reader, so it often repeated it. `assets/morning-subjects.js` now offers it a few true things that are not on screen (yesterday's finished work, habits that came back, unusual days, tasks returning from Soon), with deadlines and dated occasions first. The spoken line remembers its subject as a family and a hash, so it does not return within two weeks. How long a task has waited is only the fallback.
+
+Finished tasks no longer reach this writer as unlabelled examples of the person's writing style; they appear only as finished yesterday.
+
+If Claude refuses the Opus request for the morning line (400, 403 or 404), the proxy asks Sonnet 5 once, so the line still arrives. Limits, outages and bad keys keep their own status.
+
+Bench on ten private mornings: restates the screen 23% → 7%, judged true 57% → 77%.
+
+Tests: `morning-subjects-unit-test` (new), `nudge-test` (finished tasks, remembered subject, dated tasks), `ai-assist-unit-test` (fallback).
+
 ## Local suites run four at a time (engineering, app v3.29.1 unchanged)
 
 `npm run test:changed` runs four suites at a time, slowest first, instead of one after another; `test:quick` is now the same command. Only `startup-test` and `sound-test` still run alone, at the end: they limit how many milliseconds the app may block, and `startup-test` read 203ms against its 200ms limit in a fourth run. The nine that used to run alone no longer do. A trial of three full runs on a busy machine (219 suite runs) had no failure and took 277–285s, against about 880s one at a time. The random failures recorded on 2 December did not return. A suite may take 180s instead of 120s when it shares the machine. CI still runs one suite at a time on each of its machines.
