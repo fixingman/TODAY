@@ -21,6 +21,7 @@ Current publication/CI evidence is maintained once in the [release contract](../
 
 | # | Status | Description | Reference |
 |---|---|---|---|
+| 203 | ✅ Verified | Closing the morning note dropped landed / not really / explore 16px below the card while they were still fading. | v3.29.1 |
 | 202 | ✅ Verified | A tap could miss after typing a name in Connections | v3.28.3 |
 | 201 | ✅ Verified | A tap, a dismissal or noon during the 0.3 s fade to a late morning line did not stop the swap, so the line changed under the finger. The conditions are now checked again after the fade. | v3.27.3 |
 | 200 | ✅ Verified | Rarely, Chrome cuts off one of the app's own files while TODAY opens (`net::ERR_ABORTED`, only seen through the service worker). Startup then stopped and the page stayed unusable until a manual reload. The page now reloads itself once. Verified with an injected abort in `startup-test`; why Chrome aborts the file is unknown. | v3.27.1 |
@@ -34,6 +35,20 @@ Current publication/CI evidence is maintained once in the [release contract](../
 ---
 
 *BUG-001–106, 108–165 and 167–195 → `archive/Bugs-archive.md` (summary rows + detail). Below: open, rejected, and merge pointers only.*
+
+---
+
+## BUG-203 — The vote buttons jump out of the morning note when it closes
+
+**Report (the owner, 2026-12-24):** opening and closing the note in the task list, the buttons jump out of its frame.
+
+**Cause:** the card and its button row are siblings drawn as one surface. Closing removed `react-open`, which gave the card its 16px bottom gap and rounded corners back at once, while the row still took 150ms to fold. The row's own bottom padding also switched instantly, an 8px jump on opening. With a mouse, the hover outline went around the sentence only, leaving the buttons outside it.
+
+**Fix:** the gap and corners change only after the row has folded, the padding moves with it, and an open card draws no hover outline.
+
+**Why tests missed it:** `nudge-feedback-test` runs with reduced motion, and the other suites wait for the animation to end before looking. Both resting states were correct.
+
+**Verified:** `nudge-feedback-test` now turns motion on, stops the real animation at four points while opening and closing, and checks at desktop and phone size that the row stays joined to the card and the list below never overshoots. It fails on the old code with a 16px gap.
 
 ---
 
