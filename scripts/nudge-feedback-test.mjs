@@ -220,6 +220,45 @@ try {
     }
   }
 
+  // Mid-motion, with animation on: every other case here reduces motion or waits for it to end,
+  // so a row that left the card only while folding was never seen (BUG-{nudge-row-jumps}).
+  for(const mobile of [false,true]){
+    const {context,page,errors}=await fixture(mobile);
+    try{
+      await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+      await resolve(page);
+      await page.waitForFunction(line=>document.querySelector('#dayNudge .nudge-text')?.textContent===line,{},LINE);
+      await page.waitForFunction(()=>!document.getElementById('dayNudge').getAnimations().length);
+      for(const step of ['opening','closing']){
+        const seen=await page.evaluate(()=>{
+          const card=document.getElementById('dayNudge'),row=document.getElementById('dayNudgeReact');
+          const total=()=>row.getBoundingClientRect().bottom+parseFloat(getComputedStyle(row).marginBottom)-card.getBoundingClientRect().top;
+          const rest=total();card.click();
+          const moves=[...card.getAnimations(),...row.getAnimations()];
+          const at=ms=>{moves.forEach(move=>{move.pause();move.currentTime=ms;});
+            const a=card.getBoundingClientRect(),b=row.getBoundingClientRect();
+            return {gap:Math.abs(b.top-a.bottom),height:b.height,opacity:+getComputedStyle(row).opacity,
+              square:getComputedStyle(card).borderBottomLeftRadius==='0px',total:total()};};
+          const frames=[1,40,75,110].map(at);
+          moves.forEach(move=>move.finish());
+          return {rest,frames,end:total(),moving:moves.length};
+        });
+        assert.ok(seen.moving>0,step+' is animated');
+        for(const frame of seen.frames){
+          assert.ok(frame.gap<0.5&&frame.square,`${step}: the row stays joined to the card (mobile=${mobile}) `+JSON.stringify(seen));
+          assert.ok(frame.total>=Math.min(seen.rest,seen.end)-0.5&&frame.total<=Math.max(seen.rest,seen.end)+0.5,`${step}: the list below never overshoots (mobile=${mobile}) `+JSON.stringify(seen));
+        }
+        if(step==='opening'&&!mobile){
+          await page.hover('#dayNudge');
+          await page.waitForFunction(()=>!document.getElementById('dayNudge').getAnimations().length);
+          assert.equal(await page.$eval('#dayNudge',card=>getComputedStyle(card).borderBottomColor),'rgba(0, 0, 0, 0)','an open card draws no hover outline that leaves its buttons outside');
+        }
+        assert.ok(seen.frames.some(frame=>frame.height>2&&frame.opacity>0.05&&frame.opacity<0.95),step+' was checked mid-motion '+JSON.stringify(seen));
+      }
+      assert.deepEqual(errors,[]);
+    }finally{await context.close();}
+  }
+
   // About votes dismiss the matching strip, while About keeps its own reason flow.
   for(const mobile of [false,true]){
     for(const reaction of ['landed','missed']){

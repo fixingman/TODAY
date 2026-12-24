@@ -2037,7 +2037,8 @@
     align-items: flex-start;
     gap: var(--space-3);
     cursor: pointer;
-    transition: border-color var(--dur-fast), opacity var(--dur-slow) var(--ease-out), filter var(--dur-slow) var(--ease-std);
+    /* Gap and corners return only once the vote row has folded, so it never leaves the card. */
+    transition: border-color var(--dur-fast), opacity var(--dur-slow) var(--ease-out), filter var(--dur-slow) var(--ease-std), margin-bottom 0s var(--dur-fast), border-radius 0s var(--dur-fast);
     opacity: 0;
     pointer-events: none;
     width: 100%;
@@ -2629,12 +2630,12 @@
   /* 0fr→1fr opens to the content's own height: reasons and the wording panel wrap taller on phones. */
   .morning-nudge-react {
     display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; padding: 0 var(--space-4);
-    transition: grid-template-rows var(--dur-fast), opacity var(--dur-fast), visibility 0s var(--dur-fast);
+    transition: grid-template-rows var(--dur-fast), opacity var(--dur-fast), padding-bottom var(--dur-fast), visibility 0s var(--dur-fast), margin-bottom 0s var(--dur-fast);
     background: var(--surface);
     border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg);
   }
   .morning-nudge-react.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
-  .morning-nudge.react-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
+  .morning-nudge.react-open { border-color: transparent; border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; transition-delay: 0s; }
   .morning-nudge-react-body { min-height: 0; overflow: hidden; }
   .morning-nudge-react .nudge-react { max-height: none; opacity: 1; margin-top: 0; }
   ._nudge-entering {
