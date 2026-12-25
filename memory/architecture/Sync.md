@@ -269,11 +269,11 @@ Called from `mergeRemoteData(data)` → `_mergeAppMemory(data.memory)` on every 
 | `recentConversations` | Union by date + message prefix, newest 5 |
 | `recentCompletedTasks` | Union by text + date, 30-day window |
 | `aiName` | Remote wins when present |
-| `suggestionOutcomes` | Union by offer `id`; event stamps and result ids union so a stale device cannot erase later evidence; newest metadata wins; completion evidence wins a conflict; newest 100 kept |
+| `suggestionOutcomes` | Union by offer `id`; event stamps and result ids union so a stale device cannot erase later evidence; newest metadata wins; completion evidence wins a conflict; one year, newest 500 kept |
 | `obligationHistory` | Union by `date|text[0:40]`, `done` OR'd, 90 days |
-| `spokenLines` | Union by `date|surface` (one per surface per day), newest 120 — large enough that a kind leaves cooldown by time, not eviction; on collision whole-result feedback uses newer `reactedAt`, including a cleared vote; optional pool wording merges independently by its event clock |
+| `spokenLines` | Union by `date|surface` (one per surface per day), one year, newest 2000 — large enough that a kind leaves cooldown by time, not eviction; on collision whole-result feedback uses newer `reactedAt`, including a cleared vote; optional pool wording merges independently by its event clock |
 | `kindVerdicts` | Per kind, newer `updated` wins |
-| `taskOutcomes` | Union by `id|outcome|date`, 90 days, newest 300 — accumulated events cannot self-heal, so a missing merge would split the log per device |
+| `taskOutcomes` | Union by `id|outcome|date`, one year, newest 4000 — accumulated events cannot self-heal, so a missing merge would split the log per device |
 | `dreams.index` | Union by `id`, later `updatedAt` wins; a delete is a tombstone row; clear watermark compared on full `recordedAt`, not the dream's day, so an old dream told after a clear survives (`sync-merge.mergeDreamIndex`) |
 | `dreams.dismissed` | Per image key, later timestamp wins; pre-clear entries drop (`mergeDreamDismissed`). Passive since v2.95.5 (hide retired) — kept so older devices merge cleanly. The recurring-image list is never stored — each device derives it from the merged index |
 | `noticed` / `noticedDates` | See Noticed above |

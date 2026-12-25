@@ -379,6 +379,37 @@ try {
     await page.close();
   }
 
+  // The three learning records are kept for a year; what the AI and the chips read stays recent.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
+      const days = Array.from({ length: 400 }, (_, i) => 400 - i);
+      appMemory.taskOutcomes = days.flatMap(n => [0, 1].map(i => ({ id: 't' + n + '_' + i, date: ago(n), outcome: 'done', obligation: false, focusSessions: 0 })));
+      appMemory.spokenLines = days.map(n => ({ surface: 'morning nudge', date: ago(n), text: 'Line from ' + n + ' days ago', reaction: 'landed' }));
+      const offer = (n, dismissed) => ({ id: 's' + n, taskId: 'x' + n, reason: 'vague_task', offeredAt: ago(n) + 'T08:00:00.000Z',
+        ...(dismissed ? { dismissedAt: ago(n) } : { appliedAt: ago(n), helpedAt: ago(n) }) });
+      appMemory.suggestionOutcomes = [...days].reverse().map(n => offer(n, n > 100));
+      const refused = Today.use('suggestion-policy').stats(appMemory.suggestionOutcomes, 'vague_task').underperforming;
+      const offered = Array.from({ length: 8 }, (_, i) => _suggestionShouldOffer('vague_task', 'task' + i)).every(Boolean);
+      _memoryRecordOutcome('done', 'water the ferns', 'manual_fern');
+      _memoryRecordSpokenLine('morning nudge', 'A line for today.');
+      _suggestionOutcomeRecord({ taskId: 'manual_fern', taskText: 'water the ferns', type: 'clarify' });
+      const oldest = rows => rows.map(r => r.date || r.offeredAt.slice(0, 10)).sort()[0];
+      const nearYear = iso => iso >= ago(366) && iso <= ago(363);
+      return {
+        outcomesKeptAYear: nearYear(oldest(appMemory.taskOutcomes)) && appMemory.taskOutcomes.length > 700,
+        linesKeptAYear: nearYear(oldest(appMemory.spokenLines)) && appMemory.spokenLines.at(-1).text === 'A line for today.',
+        suggestionsKeptAYear: nearYear(oldest(appMemory.suggestionOutcomes)) && appMemory.suggestionOutcomes[0].taskId === 'manual_fern',
+        chipsJudgedOnRecentOffersOnly: refused && offered,
+        promptUsesRecentLinesOnly: !/Line from ([4-9]|\d\d+) days ago/.test(_memoryForAI()) && _memoryForAI().includes('A line for today.'),
+      };
+    });
+    await expectAll('a year of learning history', { ...result, noErrors: errors.length === 0 });
+    ok('learning history: a year of outcomes, lines and suggestions is kept; prompts and chips still read recent rows');
+    await page.close();
+  }
+
   // 6b. taskOutcomes capture (12c Phase 0). Every approved pool candidate is a
   //     windowed contrast, so these dated events are the only thing standing between
   //     the pool and silence. Also pins that no task text is stored.

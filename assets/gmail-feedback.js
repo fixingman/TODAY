@@ -171,6 +171,7 @@ function failSave(){announce('Could not save feedback on this device.');}
 
       block.querySelector('.focus-gmail-open').addEventListener('click', ev => {
         if (!_viewCurrent(view)) { ev.preventDefault(); ev.stopImmediatePropagation(); if(view===hooks.view())hooks.close(); }
+        else hooks.used?.(view.id);
       });
       block.hidden = false;
       if (window._focusExpandTimer) _focusExpandTimer();
@@ -254,7 +255,7 @@ function failSave(){announce('Could not save feedback on this device.');}
     Today.ui.register('click','gmail.draft',(event,btn)=>{
       stop(event);const value=active(btn);if(!value)return;
       const {view}=value,accepted=view.accepted;
-      if(!accepted){if(!view.pendingDraft)_fetchDraft(view.text,view.snippet,block(),view);return;}
+      if(!accepted){if(!view.pendingDraft){hooks.used?.(view.id);_fetchDraft(view.text,view.snippet,block(),view);}return;}
       const current=()=>hooks.current(view)&&view.accepted===accepted&&accepted.ai===hooks.ai()&&!record(hooks.get(view.id))?.context?.hidden;
       if(!current())return;
       if(btn.dataset.mailto){window.location.href=btn.dataset.mailto;return;}
@@ -279,7 +280,7 @@ function failSave(){announce('Could not save feedback on this device.');}
           const ids=(next.context?.rejectedThreads||[]).filter(id=>id!==entry.threadId);
           if(ids.length)next.context={at:Date.now(),hidden:false,rejectedThreads:ids};else delete next.context;
         }
-        if(!write(view.id,entry,next))return failSave();view.contextUndo=null;
+        if(!write(view.id,entry,next))return failSave();view.contextUndo=null;hooks.restored?.(view.id);
       }else{
         if(typeof entry.threadId!=='string'||!entry.threadId||entry.threadId.length>128)return;
         const prior=next.context;next.context={at:Date.now(),hidden:true,rejectedThreads:[...(prior?.rejectedThreads||[]).filter(id=>id!==entry.threadId),entry.threadId].slice(-5)};

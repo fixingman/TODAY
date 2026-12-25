@@ -182,7 +182,7 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
   moments: [],                       // [{ type, value, date }] — milestones, big clears (last 20)
   suggestionCooldowns: {},           // { taskId: 'YYYY-MM-DD' } — 7-day cooldown
   suggestionHistory: [],             // [{ taskId, taskText, suggested, action }] (last 50)
-  suggestionOutcomes: [{             // post-add inline outcome loop (last 100, v2.72.0)
+  suggestionOutcomes: [{             // post-add inline outcome loop (one year, cap 500; `shouldOffer` judges the newest 100)
     id, taskId, taskText, pattern,
     reason, reasonText, offeredAt, updatedAt,
     appliedAt?, dismissedAt?, ignoredAt?, helpedAt?, reversedAt?,
@@ -196,11 +196,12 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
   obligationLanguageTally: { week, count, completed, tasks: [] },  // this week's obligation-framed tasks; resets Monday
   obligationHistory: [],             // [{ text, date, done }] — 90-day log of obligation-framed tasks; re-validated against the current detector on load. `date` is the ADD date, not an outcome date
   taskAgeBuckets: { d1to3, d4to6, d7to13, d14plus },
-  spokenLines: [],                   // [{ surface, date, text, kind?, policy?, reaction?, reactedAt? }] — what TODAY said on its own initiative; 30 days, one per surface per day, cap 120 (`kind` v2.80.0; `reaction` v2.86.0; Sunday `policy` v2.90.36 permits a same-day stale wording contract to be replaced exactly once)
+  mailMatches: [],                   // [{ taskId, task, date, seen, used, rejected, at }] — what became of each Gmail match; one per task, one year, cap 400, latest `at` wins; no email content, never sent to a model
+  spokenLines: [],                   // [{ surface, date, text, kind?, policy?, reaction?, reactedAt? }] — what TODAY said on its own initiative, with the votes; one year, one per surface per day, cap 2000; `wording` and `observationChoice` stay on the newest 120; every reader takes its own recent window (at most 45 days) (`kind` v2.80.0; `reaction` v2.86.0; Sunday `policy` v2.90.36 permits a same-day stale wording contract to be replaced exactly once)
   kindVerdicts: {},                  // 12e (v2.87.0) — { [kind]: { landed, missed, retired: ISO|null, updated: ISO } } — the permanent tally behind the reactions; never ages out. Two misses set `retired`; only `_memoryRestoreKind` (Memory panel "bring back") clears it. Read by `_observationGateExplain`, never sent to the model
   revokedKnownItems: {},             // 12d Phase B (v2.89.0) — { [key]: ISO } per-item dismissals from the KNOWN panel. Keys: 'rt:<taskId>' for returningTasks, 'oh:<date>|<text40>' for obligationHistory. Union-merged across devices; wiped on clear watermark adoption.
   // 12c — dated outcome log (v2.80.0), the observation pool's only input
-  taskOutcomes: [],                  // [{ id, date, outcome: 'done'|'letgo'|'soon_pull'|'revive', obligation: true|false|null, focusSessions, reason?, backfilled?, key? }] — 90 days / 300 entries. No task text: id falls back to a djb2 hash of the text; `key` (v2.84.0) is that hash on every row, so done rows (keyed by live id) link to let-go/revive rows (keyed by hash); `_memoryStampOutcomeKeys()` (v2.84.1) back-fills it on older rows wherever the text is still resolvable, at the pool call sites rather than page load
+  taskOutcomes: [],                  // [{ id, date, outcome: 'done'|'letgo'|'soon_pull'|'revive', obligation: true|false|null, focusSessions, reason?, backfilled?, key? }] — one year, cap 4000; the pool reads 30–45 days, Memory the newest 300. No task text: id falls back to a djb2 hash of the text; `key` (v2.84.0) is that hash on every row, so done rows (keyed by live id) link to let-go/revive rows (keyed by hash); `_memoryStampOutcomeKeys()` (v2.84.1) back-fills it on older rows wherever the text is still resolvable, at the pool call sites rather than page load
   taskOutcomesBackfilled: boolean,   // one-time seed from recentCompletedTasks + dated letgo/revive day maps has run (v2.80.1)
   // clear watermark (BUG-096, v2.82.1) — makes "clear all memory" survive sync
   clearedAt: '',                     // ISO timestamp of the last full clear; max-wins across devices

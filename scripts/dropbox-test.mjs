@@ -612,7 +612,7 @@ try {
             // same task and day, different outcome — a distinct event, must survive
             { id: 'local_1', date: iso(now), outcome: 'revive', obligation: false, focusSessions: 0 },
             // outside the 90-day window
-            { id: 'ancient', date: iso(now - 200 * D), outcome: 'done', obligation: false, focusSessions: 0 },
+            { id: 'ancient', date: iso(now - 400 * D), outcome: 'done', obligation: false, focusSessions: 0 },
           ],
           spokenLines: [
             // same surface+day as local — one entry per surface per day
@@ -663,6 +663,30 @@ try {
     });
     await expectAll('appMemory relational slot merges', { ...result, noErrors: errors.length === 0 });
     ok('mergeRemoteData: taskOutcomes / spokenLines / obligationHistory union, dedup, done+letgo-flag OR');
+    await page.close();
+  }
+
+  // A year of learning history survives a merge in both directions; older rows drop.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+      const base = { manual_tasks: [], done_ids: [], deleted_ids: [], unchecked_ids: [], checked_ids: [], soon_tasks: [], past_tasks: [], habits: [] };
+      const days = Array.from({ length: 400 }, (_, i) => 400 - i);
+      const line = n => ({ surface: 'morning nudge', date: ago(n), text: 'line ' + n });
+      const done = n => ({ id: 't' + n, date: ago(n), outcome: 'done', obligation: false, focusSessions: 0 });
+      appMemory.spokenLines = days.filter(n => n % 2).map(line);
+      appMemory.taskOutcomes = days.filter(n => n % 2).map(done);
+      mergeRemoteData({ ...base, memory: {
+        spokenLines: days.filter(n => n % 2 === 0 || n === 201).map(n => ({ ...line(n), ...(n === 201 ? { reaction: 'missed', reactedAt: ago(200) + 'T08:00:00.000Z' } : {}) })),
+        taskOutcomes: days.filter(n => n % 2 === 0).map(done) } });
+      const lines = appMemory.spokenLines, outcomes = appMemory.taskOutcomes;
+      const year = rows => rows.length >= 363 && rows.length <= 366 && rows.every((r, i) => !i || rows[i - 1].date < r.date);
+      return { linesKept: year(lines), outcomesKept: year(outcomes),
+        oldVoteArrives: lines.find(l => l.text === 'line 201')?.reaction === 'missed' };
+    });
+    await expectAll('a year of history merges', { ...result, noErrors: errors.length === 0 });
+    ok('mergeRemoteData: a year of lines, votes and outcomes is kept across devices; older rows drop');
     await page.close();
   }
 

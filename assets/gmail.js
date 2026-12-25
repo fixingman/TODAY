@@ -478,6 +478,19 @@
       } catch(e) {}
     }
 
+    // Kept in memory and the backup so a wrong or useful match can be learned from later:
+    // the task and what happened to its match. Nothing from the email, never sent to a model.
+    function _recordMatch(taskId, change, save) {
+      const task = _owner(taskId), rows = Array.isArray(appMemory?.mailMatches) ? appMemory.mailMatches : [];
+      const prior = rows.find(row => row.taskId === taskId);
+      if (!task || (prior && Object.keys(change).every(key => prior[key] === change[key]))) return;
+      const at = new Date().toISOString();
+      const row = { date: _day(), seen: false, used: false, rejected: false, ...prior, ...change, taskId, task: String(task.text).slice(0, 120), at };
+      appMemory.mailMatches = Today.use('sync-merge').mergeMailMatches(rows.filter(r => r !== prior), [row], appMemory.clearedAt);
+      _saveMemory();
+      if (save && typeof dropboxAutoSave === 'function') dropboxAutoSave();
+    }
+
     function _gmailObservationAudit() {
       let entries = [];
       try {
@@ -774,6 +787,7 @@
         // Rejections outlive the 24 h match: carry them into the new entry.
         else if (rejected.length) data.feedback={policy:1,expiresAt:fetchedAt+MAIL_AGE,context:{at:fetchedAt,hidden:false,rejectedThreads:rejected}};
         try { localStorage.setItem('gmail_enrichment_' + taskId, JSON.stringify(data)); } catch (_) { return null; }
+        _recordMatch(taskId, {});
         _gmailUpdateIndicator(taskId, true);
         return data;
       }) }).catch(() => null).finally(() => {
@@ -854,7 +868,8 @@
       return _feedbackLoading ||= import('/assets/gmail-feedback.js').then(() =>
         _feedbackComponent = Today.use('gmail-feedback').create({view:()=>_focusView,current:_viewCurrent,
           writer:DRAFT_WRITER,booking:text=>_isBookingTask(text)||!!_gmailLookupTopic(text),query:_contentQuery,ai:_aiSource,
-          rejected:id=>_gmailNote(id,'rejected','feedback',[]),bounded:_bounded,close:_closeFocus,
+          rejected:id=>{_gmailNote(id,'rejected','feedback',[]);_recordMatch(id,{rejected:true},true);},
+          restored:id=>_recordMatch(id,{rejected:false},true),used:id=>_recordMatch(id,{used:true}),bounded:_bounded,close:_closeFocus,
           record:_feedbackRecord,identity:_identity,get:_getEnrichment,changed:_feedbackChanged,
           epoch:()=>_feedbackEpoch,memoryClear:_memoryClear,indicator:_gmailUpdateIndicator,
           entries:()=>Object.keys(localStorage).filter(k=>k.startsWith('gmail_enrichment_'))
@@ -865,6 +880,7 @@
     function _doRenderBlock(block,text,entry) {
       const view=_focusView;
       view.identity=_identity(entry,view.id);
+      if (!_hidden(entry)) _recordMatch(view.id,{seen:true});
       if (_feedbackComponent) _feedbackComponent.render(block,text,entry);
       else _feedback().then(help => { if (_viewCurrent(view)) help.render(block,text,entry); }).catch(()=>{});
     }

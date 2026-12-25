@@ -52,7 +52,14 @@
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
   }
 
-  function mergeSuggestionOutcomes(localArr, remoteArr, limit = 100) {
+  // Learning history is kept for a year; `cap` only guards against a runaway list.
+  const yearAgo = now => new Date(now - 365 * 86400000).toISOString();
+  function keepYear(rows, cap, now = Date.now()) {
+    const floor = yearAgo(now).slice(0, 10);
+    return rows.filter(row => row?.date >= floor).slice(-cap);
+  }
+
+  function mergeSuggestionOutcomes(localArr, remoteArr, limit = 500, now = Date.now()) {
     const byId = new Map((Array.isArray(localArr) ? localArr : [])
       .filter(entry => entry?.id)
       .map(entry => [entry.id, { ...entry }]));
@@ -91,9 +98,23 @@
       byId.set(remoteEntry.id, merged);
     }
 
-    return [...byId.values()]
+    const floor = yearAgo(now);
+    return [...byId.values()].filter(row => !(row.offeredAt < floor))
       .sort((a, b) => (b.offeredAt || '').localeCompare(a.offeredAt || ''))
       .slice(0, limit);
+  }
+
+  // What became of each email match: one row per task, the later change wins, nothing from
+  // before a memory clear, one year, 400 rows. Task words and yes/no only, never the email.
+  function mergeMailMatches(localArr, remoteArr, clearedAt = '', now = Date.now()) {
+    const rows = new Map(), floor = yearAgo(now);
+    for (const row of [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])]) {
+      if (!row?.taskId || typeof row.at !== 'string' || row.at <= (clearedAt || '') || row.at < floor) continue;
+      const mine = rows.get(row.taskId);
+      if (!mine || row.at > mine.at) rows.set(row.taskId, { ...row, used: !!(row.used || mine?.used) });
+      else if (row.used) mine.used = true;
+    }
+    return [...rows.values()].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0).slice(-400);
   }
 
   // DreamBank index (v2.93.0): union by id, the later updatedAt wins — a deletion is a
@@ -207,7 +228,7 @@
     }
     return memory;
   }
-  const api = { mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed,
+  const api = { keepYear, mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeMailMatches, mergeDreamIndex, mergeDreamDismissed,
     poolWriters, poolReadingKey, poolReadingTag, poolWordingTime, poolWordingEvent, mergePoolWording, normalizePoolWording, mergeObservationChoice, normalizeObservationChoices };
   if (global.Today) global.Today.define('sync-merge', api);
 })(window);

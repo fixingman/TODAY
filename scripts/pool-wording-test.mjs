@@ -102,7 +102,10 @@ try{
   await click(f.page,block+' [data-today-click="pool-wording.clear"]');let cleared=await memory(f.page);assert.ok(cleared.poolWordingClearedAt);assert.equal(cleared.spokenLines[0].wording,undefined);
   await click(f.page,block+' [data-today-click="pool-wording.undo"]');row=(await memory(f.page)).spokenLines[0];assert.equal(row.wording.concern,'formal');assert.ok(row.wording.at>cleared.poolWordingClearedAt);
   assert.equal(row.reaction,undefined);assert.deepEqual((await memory(f.page)).kindVerdicts,{});assert.equal(await f.page.evaluate(()=>__requests.length),0);
-  assert.equal(await f.page.$eval(block+' .week-summary',e=>e.textContent),row.text);assert.deepEqual(f.errors,[]);ok('direct revision, toggle clear, Undo and clear-all/Undo preserve the exact sentence and whole-vote/retirement state with no request');await f.context.close();
+  assert.equal(await f.page.$eval(block+' .week-summary',e=>e.textContent),row.text);
+  await f.page.evaluate(()=>{appMemory.spokenLines.unshift(...Array.from({length:200},(_,i)=>{const d=new Date();d.setDate(d.getDate()-201+i);return{surface:'morning nudge',date:_localISO(d),text:'older line '+i};}));_saveMemory();});
+  await choose(f.page,block,'unclear');const long=(await memory(f.page)).spokenLines;assert.equal(long.length,201,'a wording choice keeps the older lines');assert.equal(long.at(-1).wording.concern,'unclear');
+  assert.deepEqual(f.errors,[]);ok('direct revision, toggle clear, Undo and clear-all/Undo preserve the exact sentence and whole-vote/retirement state with no request');await f.context.close();
  }
  {
   const f=await fixture(),block=await mount(f.page);await choose(f.page,block,'unclear');

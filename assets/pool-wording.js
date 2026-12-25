@@ -10,7 +10,7 @@ function create(hooks){
   const source=row=>sm.poolReadingKey(row);
   const hash=row=>fp.fingerprint(source(row));
   const clear=()=>[memory().clearedAt,memory().poolWordingClearedAt].filter(at=>sm.poolWordingTime(at)).sort().at(-1)||'';
-  const rows=()=>Array.isArray(memory().spokenLines)?memory().spokenLines.slice(-120):[];
+  const rows=()=>Array.isArray(memory().spokenLines)?memory().spokenLines:[];
   function current(row){const age=(day(today())-day(row?.date))/86400000;return !!source(row)&&age>=0&&age<30;}
   function event(row){const w=current(row)&&sm.poolWordingEvent(row,clear());return w&&w.sourceId===hash(row)?w:null;}
   function signature(){return JSON.stringify([today(),memory().clearedAt,memory().poolWordingClearedAt,rows().filter(r=>r.wording).map(r=>[source(r),r.wording]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);}

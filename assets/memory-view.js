@@ -117,7 +117,7 @@ function model(retained = new Set()) {
         episodicItems.push({ text: i.text, isNew: i.isNew, rejectKey: `episodic:${i.id}`, basis: [i.lastSeen,i.seenWeeks], semantic_basis:meaning(i), source: 'TODAY’s reading · this week only' });
       });
 
-      semanticItems.push(...hooks.outcomes(m).map(row=>({...row,semantic_basis:row.text.startsWith('most common')?m.patterns?.letgoReasons:(m.taskOutcomes||[]).map(e=>[e.key||e.id,e.date,e.outcome,e.obligation]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),record_id:row.text.startsWith('most common')?'fact:letgo-reason':row.text.startsWith('obligation')?'fact:obligation-outcomes':'fact:returns'})));
+      semanticItems.push(...hooks.outcomes(m).map(row=>({...row,semantic_basis:row.text.startsWith('most common')?m.patterns?.letgoReasons:(m.taskOutcomes||[]).slice(-300).map(e=>[e.key||e.id,e.date,e.outcome,e.obligation]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),record_id:row.text.startsWith('most common')?'fact:letgo-reason':row.text.startsWith('obligation')?'fact:obligation-outcomes':'fact:returns'})));
       hooks.computed(semanticItems.map(i => i.text));
       for (const i of hooks.inferences()) {
         semanticItems.push({ text: i.text, isNew: i.isNew, rejectKey: `${i.type}:${i.id}`, basis: [i.lastSeen,i.seenWeeks], semantic_basis:meaning(i), source: `TODAY’s reading · recurred in ${i.seenWeeks.length} weeks · unconfirmed by you` });

@@ -41,8 +41,8 @@
       },
       source(surface) {
         return JSON.stringify([_localISO(),appMemory.clearedAt,appMemory.poolWordingClearedAt,
-          (appMemory.taskOutcomes || []).map(row => JSON.stringify(row)).sort(),
-          (appMemory.spokenLines || []).filter(row => row?.kind)
+          (appMemory.taskOutcomes || []).slice(-300).map(row => JSON.stringify(row)).sort(),
+          (appMemory.spokenLines || []).slice(-120).filter(row => row?.kind)
             .map(row => JSON.stringify([row.date,row.surface,row.kind,row.policy,row.surface===surface ? row.text : null,row.reaction,row.reactedAt,row.surface===surface ? row.wording : null])).sort(),
           Object.entries(appMemory.kindVerdicts || {}).sort(),
           Today.use('connections')._aiGetProvider(),Today.use('connections')._aiGetKey()]);

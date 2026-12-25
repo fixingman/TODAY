@@ -137,6 +137,7 @@
         appMemory.moments = [];
         appMemory.suggestionHistory = [];
         appMemory.suggestionOutcomes = [];
+        appMemory.mailMatches = [];
         appMemory.suggestionCooldowns = {};
         // Keep taskOutcomesBackfilled true: reseeding would resurrect cleared history.
         appMemory.returningTasks = {};
@@ -186,7 +187,7 @@
         }
       }
       // Rows with unknown framing (obligation null) stay out of both sides.
-      const log = (m.taskOutcomes || []).filter(e => e && e.date && e.outcome);
+      const log = (m.taskOutcomes || []).slice(-300).filter(e => e && e.date && e.outcome);
       const _idOf = e => e.key || e.id;
       const last = new Map();
       for (const e of log) {

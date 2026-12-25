@@ -846,6 +846,9 @@
         );
       }
 
+      if (Array.isArray(remote.mailMatches) || appMemory.mailMatches?.length)
+        appMemory.mailMatches = Today.use('sync-merge').mergeMailMatches(appMemory.mailMatches, remote.mailMatches, _clearedAt);
+
       if (Array.isArray(remote.recentCompletedTasks)) {
         const cutoff = new Date(Date.now() - 30 * 864e5);
         const existingRCT = new Set((appMemory.recentCompletedTasks || []).map(e => e.text + e.date));
@@ -928,16 +931,16 @@
       // nudge would happily repeat what device B said this morning.
       if (Array.isArray(remote.spokenLines)) {
         if (!Array.isArray(appMemory.spokenLines)) appMemory.spokenLines = [];
-        const seenSpoken = new Set(appMemory.spokenLines.map(l => l.date + '|' + l.surface));
+        const seenSpoken = new Map(appMemory.spokenLines.map((l, i) => [l.date + '|' + l.surface, i]));
         for (const l of remote.spokenLines) {
           if (!_afterClear(l)) continue;
           if (!l || !l.date || !l.surface) continue;
           const key = l.date + '|' + l.surface;
-          if (!seenSpoken.has(key)) { appMemory.spokenLines.push(l); seenSpoken.add(key); continue; }
+          if (!seenSpoken.has(key)) { seenSpoken.set(key, appMemory.spokenLines.push(l) - 1); continue; }
 
           // including a cleared one (reactedAt is stamped on clear too). Legacy
           // date-only stamps sort before any same-day timestamp.
-          const i = appMemory.spokenLines.findIndex(x => x.date + '|' + x.surface === key);
+          const i = seenSpoken.get(key);
           const mine = appMemory.spokenLines[i];
           const remoteStamp=String(l.reactedAt || ''), localStamp=String(mine.reactedAt || '');
           let base=remoteStamp > localStamp ? l : mine;
@@ -955,7 +958,7 @@
 
         }
         appMemory.spokenLines.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-        appMemory.spokenLines = appMemory.spokenLines.slice(-120);
+        appMemory.spokenLines = _poolMerge.keepYear(appMemory.spokenLines, 2000);
       }
       _poolMerge.normalizePoolWording(appMemory);
       _poolMerge.normalizeObservationChoices(appMemory);
@@ -986,11 +989,8 @@
           const key = e.id + '|' + e.outcome + '|' + e.date;
           if (!seenOutcome.has(key)) { appMemory.taskOutcomes.push(e); seenOutcome.add(key); }
         }
-        const _toFloor = new Date(); _toFloor.setDate(_toFloor.getDate() - 90);
-        appMemory.taskOutcomes = appMemory.taskOutcomes
-          .filter(e => new Date(e.date) >= _toFloor)
-          .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-          .slice(-300);
+        appMemory.taskOutcomes = _poolMerge.keepYear(appMemory.taskOutcomes
+          .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), 4000);
       }
 
 

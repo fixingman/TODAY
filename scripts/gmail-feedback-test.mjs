@@ -310,7 +310,22 @@ try{
    localStorage.removeItem('dropbox_token');window.fetch=original;return captures.map(data=>{delete data.saved_at;return data;});
   });
   assert.equal(backup.length,2);assert.deepEqual(backup[0],backup[1]);assert.equal(JSON.stringify(backup).includes('sam@example.com'),false);assert.equal(JSON.stringify(backup).includes('draftId'),false);
-  ok('the actual backup payload gains zero fields/bytes from mail feedback, email metadata or draft identities');await page.browserContext().close();
+  ok('the actual backup payload gains zero fields/bytes from draft wording choices, email metadata or draft identities');await page.browserContext().close();
+ });
+ check(async()=>{
+  const{page}=await fixture();await open(page);
+  const row=()=>page.evaluate(id=>appMemory.mailMatches?.find(r=>r.taskId===id)||null,A);
+  const shown=await row();assert.ok(shown?.seen&&!shown.rejected&&!shown.used,shown);
+  await click(page,'gmail.context');const rejected=await row();
+  const saved=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('today_memory')).mailMatches));
+  await click(page,'gmail.context');const restored=await row();
+  await draft(page);const used=await row();
+  assert.ok(rejected.rejected&&!restored.rejected&&used.used,{rejected,restored,used});
+  assert.deepEqual(Object.keys(used).sort(),['at','date','rejected','seen','task','taskId','used']);
+  assert.ok(!/sam@|ready to review|first|second/i.test(saved),saved);
+  const ai=await page.evaluate(()=>['nudge','assistant'].map(s=>{try{return JSON.stringify(_memoryForAI(s))||'';}catch(_){return '';}}).join(''));
+  assert.ok(!ai.includes('mailMatches'));
+  ok('a match records seen, used and rejected with its task only; Undo clears the rejection; no email detail is saved or sent to a model');await page.browserContext().close();
  });
  check(async()=>{
   const{page}=await fixture();await open(page);await draft(page);await wording(page,'too_formal');

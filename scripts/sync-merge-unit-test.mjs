@@ -10,7 +10,7 @@ context.window.Today = {
 vm.runInNewContext(readFileSync(new URL('../assets/sync-merge.js', import.meta.url), 'utf8'), context);
 
 assert.equal(context.apiName, 'sync-merge');
-const { mergeDailyHistory, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed } = context.api;
+const { keepYear, mergeDailyHistory, mergeMailMatches, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed } = context.api;
 
 const days = mergeDailyHistory(
   [{ date: '2026-09-01', tasksDone: 2, tasksAdded: 99, focusMins: 10 }],
@@ -26,13 +26,33 @@ assert.deepEqual(JSON.parse(JSON.stringify(days[0])), {
   habitsKept: 0, habitsTotal: 0, tasksAddedFixed: true,
 });
 
+{
+  const now = Date.parse('2026-12-25T12:00:00Z'), row = (taskId, at, extra = {}) => ({ taskId, task: 'Fictional', date: at.slice(0, 10), at, ...extra });
+  const merged = mergeMailMatches(
+    [row('a', '2026-12-24T08:00:00Z', { rejected: true }), row('b', '2026-12-24T08:00:00Z', { used: true }), row('old', '2025-12-20T08:00:00Z')],
+    [row('a', '2026-12-24T09:00:00Z', { rejected: false }), row('b', '2026-12-24T10:00:00Z', { rejected: true }), row('cleared', '2026-12-23T08:00:00Z'), null, {}],
+    '2026-12-23T12:00:00Z', now);
+  assert.equal(merged.map(r => r.taskId).join(), 'a,b', 'email matches: one row per task; cleared, expired and malformed rows are dropped');
+  assert.equal(mergeMailMatches([row('y', '2026-01-05T08:00:00Z')], [], '', now).length, 1, 'an email match is kept for a year');
+  assert.equal(merged[0].rejected, false, 'an undo made later wins over the earlier rejection');
+  assert.ok(merged[1].rejected && merged[1].used, 'having used a match is never lost to a later change on another device');
+}
 const outcomes = mergeSuggestionOutcomes(
   [{ id: 'a', offeredAt: '2026-09-01', appliedAt: '2026-09-02', outcome: 'applied', resultTaskIds: ['one'] }],
   [
     { id: 'a', offeredAt: '2026-09-01', helpedAt: '2026-09-03', updatedAt: '2026-09-03', resultTaskIds: ['two'] },
     { id: 'b', offeredAt: '2026-09-04', ignoredAt: '2026-09-04', outcome: 'ignored' },
+    { id: 'expired', offeredAt: '2025-09-01', outcome: 'ignored' },
   ],
+  undefined, Date.parse('2026-12-25T12:00:00Z'),
 );
+assert.equal(outcomes.length, 2, 'a suggestion older than a year is dropped');
+{
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const rows = [null, { id: 'undated' }, { date: '2025-12-24' }, { date: '2025-12-25' }, { date: '2026-06-01' }, { date: '2026-12-25' }];
+  assert.equal(keepYear(rows, 10, now).map(r => r.date).join(), '2025-12-25,2026-06-01,2026-12-25', 'learning history is kept for a year');
+  assert.equal(keepYear(rows, 2, now).map(r => r.date).join(), '2026-06-01,2026-12-25', 'the cap drops the oldest rows');
+}
 assert.equal(outcomes[0].id, 'b');
 assert.equal(outcomes[1].outcome, 'helped');
 assert.deepEqual([...outcomes[1].resultTaskIds].sort(), ['one', 'two']);

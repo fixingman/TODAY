@@ -4,7 +4,6 @@
 // cooldown pruning.
 
 const AI_NAMES = ['lu', 'kit', 'em', 'jo', 'pip', 'sol', 'rue', 'finn'];
-const SUGGESTION_OUTCOME_LIMIT = 100;
 const SUGGESTION_REVERSAL_GRACE_MS = 10 * 60 * 1000;
 
 function _aiCheckObligationLanguage(text) {
@@ -184,8 +183,7 @@ function _memoryBackfillOutcomes() {
   if (rows.length) {
     appMemory.taskOutcomes = (appMemory.taskOutcomes || [])
       .concat(rows)
-      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-      .slice(-300);
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }
   _saveMemory();
 }
@@ -228,13 +226,8 @@ function _updateReturningTasksMemory(manualArr, trelloArr) {
   const trelloFT = (typeof window !== 'undefined' && typeof window._getTrelloFocusTotal === 'function')
     ? window._getTrelloFocusTotal() : {};
 
-  // A finished task is not waiting. Every other context builder filters these
-  // (nudge.js, about.js x2, focus.js) and this one did not, so a task completed
-  // yesterday kept its full age and was reported the next morning as still
-  // waiting — observed in production as "still waiting after 56 days" for
-  // something closed the day before. pastTasks is excluded defensively for the
-  // same reason nudge.js does it: a stale sync can put an archived task back into
-  // manualTasks after midnight cleanup has already cleared doneIds.
+  // A finished task is not waiting. pastTasks is excluded too: a stale sync can put an
+  // archived task back into manualTasks after cleanup has cleared doneIds.
   const _doneSet = (typeof doneIds !== 'undefined' && doneIds && typeof doneIds.has === 'function')
     ? doneIds : null;
   const _pastSet = new Set(
@@ -314,8 +307,7 @@ function _memoryRecordSpokenLine(surface, text, kind, policy) {
   const clean = String(text).trim();
   if (!clean) return;
   const today  = _localISO();
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
-  const lines  = (appMemory.spokenLines || []).filter(l => l && l.date && new Date(l.date) >= cutoff);
+  const lines  = (appMemory.spokenLines || []).filter(l => l?.date);
   // 12c: `kind` links the line back to the candidate that produced it, which is what
   // lets the novelty gate put a *kind* on cooldown rather than string-matching prose.
   // Optional — lines from surfaces not yet wired to the pool simply carry no kind.
@@ -328,10 +320,8 @@ function _memoryRecordSpokenLine(surface, text, kind, policy) {
     if (lines[i].wording) entry.wording=Today.use('sync-merge').mergePoolWording(entry,lines[i],entry);
     lines[i]=entry;
   } else lines.push(entry);
-  // Cap raised from 30 with the gate (v2.80.x): cooldowns reach 21 days, and at one
-  // entry per surface per day across five surfaces a 30-entry cap held barely six
-  // days of history — a kind would leave cooldown purely by eviction.
-  appMemory.spokenLines = lines.slice(-120);
+  // A year of lines and votes; every reader takes its own recent window.
+  appMemory.spokenLines = Today.use('sync-merge').keepYear(lines, 2000);
   _saveMemory();
 }
 
@@ -427,12 +417,8 @@ function _memorySetReactionReason(surface, date, reason) {
   return entry.reactionReason || null;
 }
 
-// 12e — the permanent record behind the reactions (v2.87.0). spokenLines keep 30
-// days, so a verdict on a line alone would lapse and a retired kind would creep
-// back after a quiet month. kindVerdicts never age out: per kind, how many lines
-// landed, how many missed, and the day it was retired. Two misses retire a kind;
-// it returns when the misses drop below two (a revised reaction) or through
-// the existing restore API. No retirement ledger is shown in Memory. Cleared with the rest.
+// 12e — the permanent tally behind the reactions; never ages out, cleared with the rest.
+// Two misses retire a kind; it returns when the misses drop below two or on restore.
 function _memoryKindVerdict(kind) {
   if (!appMemory.kindVerdicts || typeof appMemory.kindVerdicts !== 'object') appMemory.kindVerdicts = {};
   return appMemory.kindVerdicts[kind] || (appMemory.kindVerdicts[kind] = { landed: 0, missed: 0, retired: null, updated: '' });
@@ -514,14 +500,8 @@ function _memoryTaskTexts() {
   return map;
 }
 
-// v2.84.1: give older outcome rows the text-hash `key` retroactively, wherever the
-// text can still be found. Before this, rows written before v2.84.0 could not close a
-// let-go → return → done loop until they aged out of the 45-day window — so
-// `return-finished` sat silent for six weeks on loops that had already closed.
-//
-// Cannot run at page load: the task lists are not loaded yet, so there is no text to
-// resolve against. Runs where the pool runs (top of _memoryForAI and both pool call
-// sites), only touches rows without a key, and saves only when something changed.
+// Give older outcome rows the text-hash `key` wherever a list still has the text.
+// Needs the task lists, so it runs where the pool runs, not at page load.
 
 //   - live-id rows (`manual_…`, Trello): key = hash of the text, if a list still has it
 //   - backfill rows (`bf_…`): reconstructed from counts, no text ever existed → left alone
@@ -576,8 +556,7 @@ function _memoryRecordOutcome(outcome, taskText, taskId, reason) {
   if (!outcome) return;
   const date   = _localISO();
   const id     = taskId || _memoryTextKey(taskText);
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 90);
-  const log = (appMemory.taskOutcomes || []).filter(e => e && e.date && new Date(e.date) >= cutoff);
+  const log = (appMemory.taskOutcomes || []).filter(e => e && e.date);
 
   // day is the same event, not two.
   const key = id + '|' + outcome + '|' + date;
@@ -588,15 +567,12 @@ function _memoryRecordOutcome(outcome, taskText, taskId, reason) {
         ? !!_aiCheckObligationLanguage(taskText) : false,
       focusSessions: _memoryFocusSessionsFor(taskId, taskText),
     };
-    // v2.84.0: text-hash key on every row. done rows are keyed by the live task id
-    // while let-go/revive rows use the hash, so the completion side of a let-go →
-    // return → done loop could not link by id. Older rows have no key and simply
-    // do not link; the 45-day window heals that without a migration.
+    // The text hash links a done row (live id) to let-go and revive rows (hash).
     if (taskText) entry.key = _memoryTextKey(taskText);
     if (reason) entry.reason = reason;
     log.push(entry);
   }
-  appMemory.taskOutcomes = log.slice(-300);
+  appMemory.taskOutcomes = Today.use('sync-merge').keepYear(log, 4000);
   document.dispatchEvent(new Event('today:reflection-evidence-change'));
 
   // skips its own _saveMemory() when a task text yields no keywords.
@@ -633,7 +609,7 @@ function _suggestionOutcomeRecord(details) {
     updatedAt: now,
     exposure: 2, // "ignored" means seen above the add bar (15F); older ignores were not
   });
-  appMemory.suggestionOutcomes = appMemory.suggestionOutcomes.slice(0, SUGGESTION_OUTCOME_LIMIT);
+  appMemory.suggestionOutcomes = Today.use('sync-merge').mergeSuggestionOutcomes(appMemory.suggestionOutcomes);
   _saveMemory();
   return id;
 }
@@ -754,7 +730,7 @@ function _suggestionReconcileOutcomes() {
 }
 
 function _suggestionShouldOffer(reason, taskId) {
-  return Today.use('suggestion-policy').shouldOffer(appMemory?.suggestionOutcomes, reason, taskId);
+  return Today.use('suggestion-policy').shouldOffer(appMemory?.suggestionOutcomes?.slice(0, 100), reason, taskId);
 }
 
 // Strip the "tag: " prefix before keyword-mining task text (same pattern
@@ -874,12 +850,8 @@ function _memoryOnTaskLetgo(taskText, reason, outcome) {
       _lrEntry.days[_lrToday] = (_lrEntry.days[_lrToday] || 0) + 1;
     }
   }
-  // Same stale-premise bug as returningTasks: a task you let go is no longer pending,
-  // but obligationHistory only ever learned about completions, so an abandoned
-  // obligation kept showing up under "Still pending" until the 90-day prune.
-  // Deliberately a separate `letgo` flag rather than reusing `done` — a let-go is a
-  // real outcome and belongs in the completion-rate denominator, so marking it done
-  // would silently inflate the rate it feeds.
+  // A let-go obligation is no longer pending. A separate flag from `done`, which would
+  // inflate the completion rate.
   if (typeof _aiCheckObligationLanguage === 'function' && _aiCheckObligationLanguage(taskText)) {
     const _lgStripped = _stripTag(taskText).trim();
     const _lgHist = appMemory.obligationHistory || [];
