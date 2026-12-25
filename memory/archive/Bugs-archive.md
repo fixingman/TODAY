@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 204 | Email context dropped correct matches whose summary was in another language than the email, or whose number sat outside the copied phrase. The copied phrase is now shown instead. | ✅ Verified by its test, 2026-12-25 (v3.30.1) |
 | 203 | Closing the morning note dropped landed / not really / explore 16px below the card while they were still fading. | ✅ Verified by its test, archived 2026-12-24 (v3.29.1) |
 | 202 | A tap could miss after typing a name in Connections | ✅ Verified by its test, archived 2026-12-24 (v3.28.3) |
 | 201 | A tap, a dismissal or noon during the 0.3 s fade to a late morning line did not stop the swap, so the line changed under the finger. The conditions are now checked again after the fade. | ✅ Verified by its test, archived 2026-12-24 (v3.27.3) |
@@ -241,6 +242,16 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-204 — The right email was found and then thrown away
+
+Claude picked the right conversation, then the check on its one-line summary refused it: the summary
+had to share a word with the copied phrase, which an English summary of a Swedish email never does.
+Sometimes the phrase was copied from one candidate and the number beside it named another. The phrase
+is an exact copy, so it is now shown when the summary fails the check, and it decides which email is
+meant when it is found in exactly one. An invented phrase still shows nothing.
 
 ---
 
