@@ -94,7 +94,7 @@ try {
         if (parsed.pathname.endsWith('/threads')) {
           const q = parsed.searchParams.get('q');
           log.queries.push(q);
-          const core = q.replace(/\) newer_than:90d -from:calendar-notification@google\.com$/, '').replace(/^\(/, '');
+          const core = q.replace(/\) newer_than:90d -from:calendar-notification@google\.com(?: -category:\{[a-z ]+\})?$/, '').replace(/^\(/, '');
           const or = /^\{(.+)\}$/.exec(core), words = (or ? or[1] : core).split(' ').filter(Boolean);
           const hits = Object.entries(__threads).filter(([, messages]) => {
             const text = messages.map(m => m.payload.headers.map(h => h.value).join(' ') + ' ' + m.snippet).join(' ').toLowerCase();
@@ -125,10 +125,13 @@ try {
   const words = await page.evaluate(() => { const q = Today.use('gmail').contentQuery; return {
     rent: q('Pay rent'), mum: q('Call mum'), maria: q('Reply to Maria about the contract'),
     proposals: q('Follow up on the three proposals we sent last week'), number: q('Pay 500 to the landlord'),
-    long: q('Prepare apartment board meeting agenda budget renovation'), empty: q('Do it today') }; });
+    long: q('Prepare apartment board meeting agenda budget renovation'), empty: q('Do it today'),
+    capitals: q('Escalate the ACE complaint about luggage compensation with documentation'), name: q('Discuss renovation paperwork and measurements with Lindqvist before spring'),
+    link: q('Ticket for Museum https://museum.example/exhibitions/summer') }; });
   assert(words.rent === 'rent' && words.mum === 'mum' && words.maria === 'maria contract' && words.proposals === 'three proposals'
-      && words.number === 'landlord' && words.long === 'apartment meeting agenda renovation' && words.empty === '',
-    'content words drop actions, filler and bare numbers, keeping at most four of the longest in task order', words);
+      && words.number === 'landlord' && words.long === 'apartment meeting agenda renovation' && words.empty === ''
+      && words.capitals.split(' ').includes('ace') && words.name.split(' ').includes('lindqvist') && words.link === 'ticket museum',
+    'content words drop actions, filler and bare numbers, keeping at most four in task order: names first (even short ones), then the longest; links are ignored', words);
 
   const rent = await page.evaluate(async () => {
     const log = __mailbox({
@@ -160,7 +163,8 @@ try {
     return { queries: log.queries, judges: log.judges.length, status: __audit().entries.at(-2)?.status, outcome: __check('mail_t2')?.outcome,
       cached: localStorage.getItem('gmail_enrichment_mail_t2'), emptyRequests: empty.urls.length, emptyStatus: __audit().entries.at(-1)?.status };
   });
-  assert(silent.queries.join('|') === ['(water plants)', '({plants water})'].map(q => q + ' newer_than:90d -from:calendar-notification@google.com').join('|')
+  assert(silent.queries.join('|') === ['(water plants) newer_than:90d -from:calendar-notification@google.com',
+        '({plants water}) newer_than:90d -from:calendar-notification@google.com -category:{promotions social updates forums}'].join('|')
       && silent.judges === 0 && silent.status === 'no-thread' && silent.outcome === 'none' && silent.cached === null
       && silent.emptyRequests === 0 && silent.emptyStatus === 'no-words',
     'no candidates means no AI call; a task with no content words makes no request at all', silent);
@@ -184,10 +188,28 @@ try {
     return { queries: log.queries, cached: JSON.parse(localStorage.getItem('gmail_enrichment_mail_t4') || 'null'),
       fullQueries: full.queries.length, fullCandidates: full.judges[0]?.input.conversations.length, threadFetches: full.urls.filter(u => !u.includes('/threads?')).length };
   });
-  assert(widened.queries.length === 2 && widened.queries[1] === '({apartment meeting}) newer_than:90d -from:calendar-notification@google.com'
+  assert(widened.queries.length === 2 && widened.queries[1] === '({apartment meeting}) newer_than:90d -from:calendar-notification@google.com -category:{promotions social updates forums}'
       && widened.cached?.threadId === 'board' && widened.cached.searchQuery === '{apartment meeting}'
       && widened.fullQueries === 1 && widened.fullCandidates === 5 && widened.threadFetches === 5,
     'an empty AND search widens once to the OR of the two most distinctive words; five AND results never widen and stay capped at five', widened);
+
+  const named = await page.evaluate(async () => {
+    const log = __mailbox({ claim: [__msg('ACE claim 1204', 'ACE Air <claims@ace.example>', 'Your claim 1204 is with our team')] },
+      __bySubject('ace', 'Your claim 1204 is with our team', 'Claim 1204 is with their team'));
+    await __enrich('mail_n1', 'Escalate ACE complaint for Portugal trip');
+    const person = __mailbox({});
+    await __enrich('mail_n2', 'Discuss renovation with Lindqvist');
+    const habit = __mailbox({ swim: [__msg('Swim', 'Pool <hi@pool.example>', 'Swim hours')] }, () => { throw new Error('judge must not run'); });
+    localStorage.removeItem('gmail_daily_v1');
+    manualTasks.push({ id: 'habit_task_mail', text: 'Swim ten lengths', habitTask: { habitId: 'h1', day: '2026-10-05' } });
+    const added = await _gmailEnrichTask('habit_task_mail', 'Swim ten lengths');
+    manualTasks = manualTasks.filter(t => t.id !== 'habit_task_mail');
+    return { wide: log.queries[1], picked: JSON.parse(localStorage.getItem('gmail_enrichment_mail_n1') || 'null')?.threadId,
+      person: person.queries[1], habitRequests: habit.urls.length, added };
+  });
+  assert(named.wide?.startsWith('(ace) ') && named.picked === 'claim' && named.person?.startsWith('(lindqvist) ')
+      && named.habitRequests === 0 && named.added === null,
+    'the wider search uses the task\'s name, all-capitals names alone; a habit\'s daily task is never looked up', named);
 
   const calendar = await page.evaluate(async () => {
     const log = __mailbox({
@@ -251,8 +273,13 @@ try {
     const conversation = { threadId: 'bank', subject: 'Your balance', messages: [
       { gid: '1', subject: 'Your balance', from: 'Bank <bank@example.test>', snippet: 'Previous balance 500 kr; current balance 700 kr due 1 Dec' },
       { gid: '2', subject: 'Re: Your balance', from: 'Bank <bank@example.test>', snippet: 'Thanks for your message' }] };
-    const pick = (evidence, detail, message = 0, task = 'Pay the bank') => !!ground(task, conversation, { index: 0, message, evidence, detail });
+    const pick = (evidence, detail, message = 0, task = 'Pay the bank') => ground(task, conversation, { index: 0, message, evidence, detail })?.detail === detail;
+    const shown = (evidence, detail, message = 0) => ground('Pay the bank', conversation, { index: 0, message, evidence, detail })?.detail ?? null;
     const out = {
+      quoteInstead: [shown('current balance 700 kr', 'Pay 500 kr'), shown('current balance 700 kr', '700 kr due Friday')],
+      subjectOnly: ground('Pay the bank', { threadId: 's', messages: [{ gid: '1', subject: 'Statement ready for October', from: 'Bank <b@example.test>', snippet: 'Hello' }] },
+        { message: 0, evidence: 'Statement ready for October', detail: 'Due 9 May' })?.detail,
+      inventedQuote: ground('Pay the bank', conversation, { index: 0, message: 0, evidence: 'current balance 900 kr', detail: '900 kr' }),
       grounded: pick('current balance 700 kr due 1 Dec', '700 kr due 1 Dec'),
       invented: pick('current balance 900 kr', '900 kr'),
       neighbouringNumber: pick('current balance 700 kr', 'Pay 500 kr'),
@@ -263,17 +290,33 @@ try {
     };
     const rent = { threadId: 'rent', subject: 'Rent', messages: [{ gid: 'r', subject: 'Rent', from: 'Lena <l@example.test>',
       snippet: 'The December rent of 9 500 kr is due on 28 Nov' }] };
-    const pay = detail => !!ground('Pay rent', rent, { index: 0, message: 0, evidence: 'The December rent of 9 500 kr is due on 28 Nov', detail });
+    const pay = detail => ground('Pay rent', rent, { index: 0, message: 0, evidence: 'The December rent of 9 500 kr is due on 28 Nov', detail })?.detail === detail;
     out.spaced = pay('December rent 9,500 kr due 28 Nov') && pay('December rent 9500 kr due 28 Nov') && pay('December rent 9 500 kr due 28 Nov');
     out.otherAmount = pay('December rent 9 000 kr due 28 Nov') || pay('December rent 500 kr due 28 Nov');
     const cut = { threadId: 'salon', subject: 'Confirmed', messages: [{ gid: 's', subject: 'Confirmed', from: 'Salon <s@example.test>', snippet: 'Haircut with Jonas, Tue 3 Dec at 10:00.' }] };
-    const book = detail => !!ground('Book haircut', cut, { index: 0, message: 0, evidence: 'Haircut with Jonas, Tue 3 Dec at 10:00.', detail });
+    const book = detail => ground('Book haircut', cut, { index: 0, message: 0, evidence: 'Haircut with Jonas, Tue 3 Dec at 10:00.', detail })?.detail === detail;
     out.dayNames = book('Jonas on Tuesday, 3 December at 10:00') && !book('Jonas on Thursday, 3 Dec at 10:00') && !book('Jonas on Tue 3 Jan at 10:00');
     return out;
   });
   assert(grounding.grounded && !grounding.invented && !grounding.neighbouringNumber && !grounding.missingDate && !grounding.echo
+      && grounding.quoteInstead.every(q => q === 'current balance 700 kr') && grounding.subjectOnly === '' && grounding.inventedQuote === null
       && !grounding.wrongMessage && grounding.reworded && grounding.spaced && !grounding.otherAmount && grounding.dayNames,
-    'grounding compares numbers by digits ("9 500" = "9,500", never 500) and day/month names by short form ("Tuesday" = "Tue", never Thursday), and needs an exact quote from the chosen message holding every number and date, and a fact the task did not already say', grounding);
+    'grounding compares numbers by digits ("9 500" = "9,500", never 500) and day/month names by short form ("Tuesday" = "Tue", never Thursday), and needs an exact quote from the chosen message holding every number and date, and a fact the task did not already say; an unsupported detail gives way to the quote itself', grounding);
+
+  const foreign = await page.evaluate(async () => {
+    const mail = { news: [__msg('ACE news', 'ACE <news@ace.example>', 'New routes this winter')],
+      loan: [__msg('Sv: Lingonvägen 4', 'Banken ACE <lan@ace.example>', 'Från och med imorgon kan du ringa oss om ditt bolån')] };
+    const log = __mailbox(mail, input => ({ index: input.conversations.findIndex(c => c.subject === 'ACE news'), message: 0,
+      evidence: 'Från och med imorgon kan du ringa oss om ditt bolån', detail: 'You can call them about your mortgage from tomorrow' }));
+    await __enrich('mail_sv', 'Call ACE');
+    const cached = JSON.parse(localStorage.getItem('gmail_enrichment_mail_sv') || 'null');
+    __mailbox({ a: [__msg('ACE one', 'A <a@ace.example>', 'Your order is on the way')], b: [__msg('ACE two', 'B <b@ace.example>', 'Your order is on the way')] },
+      () => ({ index: 0, message: 0, evidence: 'Something neither email says', detail: 'Order on the way' }));
+    await __enrich('mail_sv2', 'Ask ACE');
+    return { judges: log.judges.length, thread: cached?.threadId, detail: cached?.detail, invented: localStorage.getItem('gmail_enrichment_mail_sv2') };
+  });
+  assert(foreign.judges === 1 && foreign.thread === 'loan' && foreign.detail === 'Från och med imorgon kan du ringa oss om ditt bolån' && foreign.invented === null,
+    'an email in another language than its summary is kept and quoted; a phrase found in one other candidate corrects the pick; an invented phrase still shows nothing', foreign);
 
   const fingerprint = await page.evaluate(async () => {
     const log = __mailbox({ landlord: [__msg('Rent for December', 'Lena <lena@example.test>', 'The rent of 9500 kr is due on 28 Nov', { id: 'r1' })] },

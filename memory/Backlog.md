@@ -127,7 +127,7 @@ choose otherwise.
 | 5 | Honest fallback to the plain line when nothing passes; log the fallback rate | — |
 | 6 | Old vs new with full inputs in Compare voices; one 30–60 min rating session on real mornings; switch default; missed votes become test mornings | New version wins; master on the owner's word |
 
-**Decisions (2026-12-18):** example pairs allowed in the voice step only, and the no-examples rule stays for choosing prompts; test mornings come from the owner's own task lists, read locally, with no hand-tagging; at most two model calls in a row, with no shorten retry and the restating judge in the eval runner only. **Open, later:** whether Calendar event titles (not just busy hours) may reach the model. All data stays on the device and in the owner's Dropbox either way.
+**Decisions (2026-12-18):** example pairs allowed in the voice step only, and the no-examples rule stays for choosing prompts; test mornings come from the owner's own task lists, read locally, with no hand-tagging; at most two model calls in a row, with no shorten retry and the restating judge in the eval runner only. **Decided 2026-12-25:** today's Calendar event names may reach the model, on once Calendar is connected, with a switch to turn it off (plan → Decisions 4; not built yet). All data stays on the device and in the owner's Dropbox either way.
 
 **Everything lands on dev behind `nudge_pipeline_v2`** until Phase 6. Unchanged: the 5 s plain line, the 20 s swap window, cache, votes, About, Sunday and habit cues.
 

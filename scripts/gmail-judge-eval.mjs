@@ -101,7 +101,7 @@ try {
         if (!u.includes('gmail.googleapis.com')) return original(url, options);
         const parsed = new URL(u);
         if (parsed.pathname.endsWith('/threads')) {
-          const core = parsed.searchParams.get('q').replace(/\) newer_than:90d -from:calendar-notification@google\.com$/, '').replace(/^\(/, '');
+          const core = parsed.searchParams.get('q').replace(/\) newer_than:90d -from:calendar-notification@google\.com(?: -category:\{[a-z ]+\})?$/, '').replace(/^\(/, '');
           const or = /^\{(.+)\}$/.exec(core), words = (or ? or[1] : core).split(' ');
           const ids = Object.entries(mailbox).filter(([, msgs]) => { const t = msgs.map(x => x.subject + ' ' + x.from + ' ' + x.snippet).join(' ').toLowerCase();
             return or ? words.some(w => t.includes(w)) : words.every(w => t.includes(w)); }).map(([id]) => id);

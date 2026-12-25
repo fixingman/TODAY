@@ -165,13 +165,16 @@
     }
 
     // ── Search → judge → ground ──────────────────────────────────────────────
-    //   task text ──► content words ──► Gmail AND query (+ OR of the two most
-    //   distinctive words while fewer than 5 conversations) ──► ≤5 conversations,
+    //   task text ──► content words, names first ──► Gmail AND query (+ any of its names,
+    //   or its two longest words, outside newsletters and automated mail, while fewer
+    //   than 5 conversations) ──► ≤5 conversations,
     //   each = subject + first and last two non-calendar messages (metadata only)
     //   ──► no candidates: stop, no AI call
     //   ──► fingerprint unchanged since the last completed check: reuse, no AI call
     //   ──► one AI judgement {index, message, evidence, detail} ──► grounding check
     //   ──► enrichment (24 h) + check record (task life) ──► ↩ indicator / card
+    // A loose match in bulk mail is noise, and every candidate costs AI input.
+    const NOT_BULK = ' -category:{promotions social updates forums}';
     const STOP_WORDS = new Set(('a an the my our your his her their its i me we us you it this that these those to of at '
       + 'with in on for from by about regarding re into onto up out over and or but if then so as is are was were be been '
       + 'next new another last this today tomorrow yesterday tonight week weekend month year morning afternoon evening '
@@ -201,16 +204,34 @@
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const _aiReady = () => { try { const c = Today.use('connections'); return !!(c._aiGetProvider() && c._aiGetKey()); } catch (_) { return false; } };
 
-    // Up to four content words, in task order; actions, filler and bare numbers removed.
+    // Names say who an email is with, so they outrank longer words: an all-capitals word
+    // ("ACE"), or a capitalised one that does not merely open a sentence. Links are not words.
+    const _plain = text => String(text || '').replace(/https?:\/\/\S+/gi, ' ');
+    const _usable = t => t.length > 1 && !STOP_WORDS.has(t) && !ACTION_WORDS.has(t) && !/^\d+$/.test(t);
+    function _names(taskText) {
+      const text = _plain(taskText), names = [], capitalised = [];
+      for (const { 0: word, index } of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+        const capitals = /^\p{Lu}{3,}$/u.test(word), opens = /(?:^|[.!?:\n])\s*["'“‘(]*$/u.test(text.slice(0, index));
+        if (!_usable(word.toLowerCase())) continue;
+        if (capitals) names.push(word.toLowerCase());
+        else if (!opens && /^\p{Lu}\p{L}*\p{Ll}/u.test(word)) capitalised.push(word.toLowerCase());
+      }
+      return { capitals: [...new Set(names)].slice(0, 3), all: [...new Set([...names, ...capitalised])].slice(0, 3) };
+    }
+    // Up to four content words, in task order: names first, then the longest of the rest.
     function _contentWords(taskText) {
-      const words = [...new Set((String(taskText || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
-        .filter(t => t.length > 1 && !STOP_WORDS.has(t) && !ACTION_WORDS.has(t) && !/^\d+$/.test(t)))];
+      const words = [...new Set((_plain(taskText).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(_usable))];
       if (words.length <= 4) return words;
-      const keep = new Set([...words].sort((a, b) => b.length - a.length).slice(0, 4));
+      const names = _names(taskText).all;
+      const keep = new Set([...names, ...words.filter(t => !names.includes(t)).sort((a, b) => b.length - a.length)].slice(0, 4));
       return words.filter(t => keep.has(t));
     }
     function _contentQuery(taskText) { return _contentWords(taskText).join(' '); }
-    function _orQuery(words) {
+    // The wider second search: any of the task's names, or else its two longest words.
+    function _widerQuery(taskText, words) {
+      // An all-capitals name searches alone: a plain capitalised word beside it buries its mail.
+      const { capitals, all } = _names(taskText), names = capitals.length ? capitals : all;
+      if (names.length) return names.length > 1 ? '{' + names.join(' ') + '}' : names[0];
       const two = [...words].sort((a, b) => b.length - a.length).slice(0, 2);
       return two.length > 1 ? '{' + two.join(' ') + '}' : '';
     }
@@ -231,9 +252,9 @@
         replyTo: [...messages].reverse().find(m => !m.sent) || null, ids: messages.map(m => m.gid) };
     }
 
-    async function _gmailConversations(query, request) {
+    async function _gmailConversations(query, request, wider) {
       const list = await _gmailFetch(GMAIL_API_BASE + '/threads?q=' + encodeURIComponent('(' + query + ') newer_than:90d -from:'
-        + CALENDAR_NOTIFICATION_SENDER) + '&maxResults=' + (5 + request.rejected.length), true, request);
+        + CALENDAR_NOTIFICATION_SENDER + (wider ? NOT_BULK : '')) + '&maxResults=' + (5 + request.rejected.length), true, request);
       if (!list.data) return { ok: false, status: list.status };
       const ids = (list.data.threads || []).map(t => t?.id)
         .filter(id => typeof id === 'string' && id && !request.rejected.includes(id)).slice(0, 5);
@@ -268,26 +289,50 @@
       return { ok: true, index: data.index, message: data.message, evidence: data.evidence, detail: data.detail, status: 'picked' };
     }
 
-    // The detail must be anchored in one exact phrase of the chosen message.
+    const _holds = (conversation, message, evidence) =>
+      [message.snippet, message.subject || conversation.subject].some(text => _normalize(text).includes(evidence));
+    // A copied phrase identifies its email better than the number the judge gave beside it.
+    function _locate(conversations, pick) {
+      const evidence = _normalize(pick.evidence), named = conversations[pick.index]?.messages[pick.message];
+      if (evidence.split(' ').length < 3 || (named && _holds(conversations[pick.index], named, evidence))) return pick;
+      const found = conversations.flatMap((c, index) => {
+        const message = c.messages.findIndex(m => _holds(c, m, evidence));
+        return message < 0 ? [] : [{ ...pick, index, message }];
+      });
+      return found.length === 1 ? found[0] : pick;
+    }
+    // The match needs an exact phrase from the chosen message. The detail is shown only when that
+    // phrase supports it; otherwise (an English detail on a Swedish email, a number from elsewhere)
+    // the phrase itself is shown, which cannot be invented.
     function _ground(taskText, conversation, pick) {
       if (!conversation) return null;
       const index = Number.isInteger(pick.message) && pick.message >= 0 && pick.message < conversation.messages.length
         ? pick.message : conversation.messages.length - 1;
       const message = conversation.messages[index];
       const evidence = _normalize(pick.evidence), detail = String(pick.detail || '').replace(/\s+/g, ' ').trim();
-      if (!evidence || !detail || detail.length > 160 || evidence.split(' ').length > 30) return null;
-      if (![message.snippet, message.subject || conversation.subject].some(text => _normalize(text).includes(evidence))) return null;
-      const normalized = _normalize(detail), evidenceTokens = _tokens(evidence);
+      if (!evidence || evidence.split(' ').length > 30 || !_holds(conversation, message, evidence)) return null;
+      const task = new Set(_tokens(taskText).map(_stem)), evidenceTokens = _tokens(evidence);
+      const found = shown => ({ conversation, message, detail: shown, evidence: pick.evidence });
+      if (_supported(detail, evidence, evidenceTokens, task)) return found(detail);
+      const news = new Set(evidenceTokens.filter(t => !STOP_WORDS.has(t)).map(_stem).filter(t => !task.has(t)));
+      if (news.size < 2) return null;
+      // The card already shows the subject, so a phrase from there adds no second line.
+      if (!_normalize(message.snippet).includes(evidence)) return found('');
+      const quote = String(pick.evidence).replace(/\s+/g, ' ').trim();
+      return found(quote.length > 160 ? quote.slice(0, 159).replace(/\s+\S*$/, '') + '…' : quote);
+    }
+    function _supported(detail, evidence, evidenceTokens, task) {
+      if (!detail || detail.length > 160) return false;
+      const normalized = _normalize(detail);
       // Numbers compare by digits, so "9 500", "9,500" and "9500" agree; 500 never matches 700.
       const numbers = text => (text.match(/\d(?:[\d\s.,:/'\u00a0\u202f-]*\d)?/g) || []).map(n => n.replace(/\D/g, ''));
       const quoted = new Set(numbers(evidence));
-      if (!numbers(normalized).every(number => quoted.has(number))) return null;
+      if (!numbers(normalized).every(number => quoted.has(number))) return false;
       // Day and month names compare by their first three letters ("Tuesday" = "Tue", "Sept" = "Sep").
       const dateWord = t => t.slice(0, 3), quotedDates = new Set(evidenceTokens.filter(t => DATE_WORDS.has(t)).map(dateWord));
-      if (!_tokens(detail).filter(t => DATE_WORDS.has(t)).every(t => quotedDates.has(dateWord(t)))) return null;
-      const task = new Set(_tokens(taskText).map(_stem)), anchored = new Set(evidenceTokens.map(_stem));
-      if (!_tokens(detail).filter(t => !STOP_WORDS.has(t)).map(_stem).some(t => !task.has(t) && anchored.has(t))) return null;
-      return { conversation, message, detail, evidence: pick.evidence };
+      if (!_tokens(detail).filter(t => DATE_WORDS.has(t)).every(t => quotedDates.has(dateWord(t)))) return false;
+      const anchored = new Set(evidenceTokens.map(_stem));
+      return _tokens(detail).filter(t => !STOP_WORDS.has(t)).map(_stem).some(t => !task.has(t) && anchored.has(t));
     }
 
     async function _fingerprint(taskText, rejected, conversations) {
@@ -327,7 +372,7 @@
       const { id, text } = request, words = _contentWords(text), attempts = [];
       const note = (status, reason) => _gmailNote(id, status, request.kind, attempts, reason);
       if (!words.length) { note('no-words'); _saveCheck(request, { fp: '', outcome: 'none' }); return null; }
-      const andQuery = words.join(' '), orQuery = _orQuery(words);
+      const andQuery = words.join(' '), orQuery = _widerQuery(text, words);
       const first = await _gmailConversations(andQuery, request);
       attempts.push({ path: 'and', status: first.status });
       if (!_current(request)) return null;
@@ -335,7 +380,7 @@
       const conversations = [...first.conversations];
       let searchQuery = andQuery;
       if (conversations.length < 5 && orQuery && orQuery !== andQuery) {
-        const wider = await _gmailConversations(orQuery, request);
+        const wider = await _gmailConversations(orQuery, request, true);
         attempts.push({ path: 'or', status: wider.status });
         if (!_current(request)) return null;
         if (!wider.ok && !conversations.length) { note(wider.status); return null; }
@@ -359,7 +404,8 @@
         const judged = await _judge(text, conversations, request);
         if (!_current(request)) return null;
         if (!judged.ok) { note(judged.status); return null; }
-        chosen = judged.index === null ? null : _ground(text, conversations[judged.index], judged);
+        const pick = judged.index === null ? null : _locate(conversations, judged);
+        chosen = pick && _ground(text, conversations[pick.index], pick);
         if (!chosen) { note(judged.index === null ? judged.status : 'ungrounded'); _saveCheck(request, { fp, outcome: 'none' }); return null; }
       }
       note(reused ? 'unchanged-match' : 'found');
@@ -414,7 +460,7 @@
       if (document.visibilityState !== 'visible' || !_gmailIsConnected() || !_connectionKey || !_aiReady()) return;
       _recheckDay = _day();
       for (const task of [...manualTasks].reverse()) {
-        if (!task?.id || !task.text || doneIds.has(task.id) || _lookups.has(task.id)) continue;
+        if (!task?.id || !task.text || task.habitTask || doneIds.has(task.id) || _lookups.has(task.id)) continue;
         if (_getEnrichment(task.id, task.text)) continue;
         if (_getCheck(task.id, task.text)?.day === _day()) continue;
         _gmailEnrichTask(task.id, task.text, undefined, false, 'recheck');
@@ -692,6 +738,8 @@
     async function _gmailEnrichTask(taskId, taskText, view, alternative, kind) {
       kind = kind || (view ? 'focus' : 'add');
       if (_task(taskId)?.text !== taskText || doneIds.has(taskId)) return null;
+      // A habit's daily task is the app's own wording; no email is about it.
+      if (_task(taskId).habitTask) return null;
       if (!_gmailIsConnected()) {
         if (kind !== 'recheck') _gmailNote(taskId, 'gmail-disconnected', kind, []);
         return null;
