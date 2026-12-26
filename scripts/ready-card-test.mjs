@@ -38,6 +38,8 @@ async function open({ phone = false, mail = [0], web = [0, 1] } = {}) {
     window.__calls = [];
     window.fetch = (url, options) => /netlify|googleapis/.test(String(url))
       ? (window.__calls.push(String(url) + ' ' + (options?.body || '')), Promise.resolve({ ok: true, status: 200, json: async () => ({ threads: [], content: '', card: null }) })) : original(url, options);
+    // Before noon the morning note slides in above the list and moves a star between measuring and tapping it.
+    localStorage.setItem('day_nudge_dismissed_' + new Date().toLocaleDateString('sv'), '1');
   }, { phone, tasks: TEXTS.map((text, n) => ({ id: id(n), text })) });
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded' });
   await waitForAppReady(page, { timeout: 30000, label: 'Ready card fixture', ready: () => Today.has('ready-card') && !!document.querySelector('.task') });
