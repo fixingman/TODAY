@@ -228,7 +228,7 @@
 .ex-content .ex-turn-cont { margin-top: calc(-1 * var(--space-2)); }
 .ex-content .ex-turn-cont > .ex-source { display: none; }
 /* Typing: the nudge star's breath. */
-.ex-content .ex-thinking-star { display: inline-block; color: var(--accent); font-size: var(--text-md); }
+.ex-content .ex-thinking-star { width: 12px; color: var(--accent); }
 /* Pivot: chapter break that records a question change. Text block carries the new question. */
 .ex-content .ex-day.ex-pivot-break { position: static; }
 .ex-content .ex-pivot-text { margin: calc(-1 * var(--space-3)) 0 var(--space-5); }

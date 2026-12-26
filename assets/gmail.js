@@ -172,7 +172,7 @@
     //   ──► no candidates: stop, no AI call
     //   ──► fingerprint unchanged since the last completed check: reuse, no AI call
     //   ──► one AI judgement {index, message, evidence, detail} ──► grounding check
-    //   ──► enrichment (24 h) + check record (task life) ──► ↩ indicator / card
+    //   ──► enrichment (24 h) + check record (task life) ──► ✦ indicator / card
     // A loose match in bulk mail is noise, and every candidate costs AI input.
     const NOT_BULK = ' -category:{promotions social updates forums}';
     const STOP_WORDS = new Set(('a an the my our your his her their its i me we us you it this that these those to of at '
@@ -809,15 +809,16 @@
       if (touch) {
         // Fixed markup (no interpolation) so the action stays a literal, reachable control.
         const holder = document.createElement('span');
-        holder.innerHTML = '<button type="button" class="gmail-indicator" data-today-click="gmail.card" aria-label="Show email context">↩</button>';
+        holder.innerHTML = '<button type="button" class="gmail-indicator" data-today-click="gmail.card" aria-label="Show email context">' + _AI_STAR + '</button>';
         span = holder.firstElementChild;
         span.setAttribute('aria-expanded', String(_cardRow?.dataset.forTask === taskId));
       } else {
         span = document.createElement('span');
         span.className = 'gmail-indicator';
-        span.textContent = '↩';
+        span.innerHTML = _AI_STAR;
         span.setAttribute('aria-label', 'Email context available — start a focus session');
       }
+      span.classList.toggle('seen', _aiSeen('m:' + taskId, enrichment.messageId || enrichment.threadId));
       _attachRowIndicator(taskEl.querySelector('.task-text'), span);
       if (fresh) _playEnrichmentArrival(span);
     }
@@ -880,7 +881,11 @@
     function _doRenderBlock(block,text,entry) {
       const view=_focusView;
       view.identity=_identity(entry,view.id);
-      if (!_hidden(entry)) _recordMatch(view.id,{seen:true});
+      if (!_hidden(entry)) {
+        _recordMatch(view.id,{seen:true});
+        _aiMarkSeen('m:' + view.id, entry.messageId || entry.threadId);
+        document.querySelector('.task[data-taskid="' + CSS.escape(view.id) + '"] .gmail-indicator')?.classList.add('seen');
+      }
       if (_feedbackComponent) _feedbackComponent.render(block,text,entry);
       else _feedback().then(help => { if (_viewCurrent(view)) help.render(block,text,entry); }).catch(()=>{});
     }

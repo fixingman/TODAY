@@ -244,7 +244,7 @@ try{
  assert.equal(await page.evaluate(()=>__explorationTest.downloads),2,'Coming back online reads the document once');
  await page.screenshot({path:join(ROOT,'.context/exploration-layout-restored/test-fixture-start.png'),fullPage:true});
  assert.equal(await page.$('input[type=file],#exUseToday'),null,'Starting accepts an experience without file import or record assembly');await checkLayout('start');
- assert.equal(await page.$eval('#explorationEntry button',node=>node.textContent.trim()),'✦︎ Explore','Task-list entry has no arrow or tiny saved-question counter');
+ assert.equal(await page.$eval('#explorationEntry button',node=>(node.querySelector('.ai-star')?'✦ ':'')+node.textContent.trim()),'✦ Explore','Task-list entry has no arrow or tiny saved-question counter');
  assert.ok(await page.$eval('#addTaskBar',node=>node.inert),'Only the active pane offers its composer');
  // Docked width: the list itself stays usable while Explore is open.
  await page.setViewport({width:1440,height:900});await wait(()=>!document.getElementById('main-app').inert);

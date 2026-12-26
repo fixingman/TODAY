@@ -670,7 +670,8 @@ try {
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(() => {
-      const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+      // From noon: just after midnight, the summer-time change would put two days on one date.
+      const ago = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
       const base = { manual_tasks: [], done_ids: [], deleted_ids: [], unchecked_ids: [], checked_ids: [], soon_tasks: [], past_tasks: [], habits: [] };
       const days = Array.from({ length: 400 }, (_, i) => 400 - i);
       const line = n => ({ surface: 'morning nudge', date: ago(n), text: 'line ' + n });

@@ -86,7 +86,7 @@
     function setTrelloIcon(connected) {
       const btn = document.getElementById('trelloBtn');
       if (!btn) return;
-      btn.textContent = connected ? '✦︎' : '⚡︎';
+      btn.innerHTML = connected ? _AI_STAR : '⚡︎';
       const action = btn.getAttribute('aria-expanded') === 'true' ? 'Close' : 'Open';
       btn.setAttribute('aria-label', connected ? `${action} connections, Trello connected` : `${action} connections`);
     }
@@ -224,11 +224,11 @@
       }
     }
 
-    // Button nudge (Components.md § Button Nudges): the ✧ Connections button breathes
+    // Button nudge (Components.md § Button Nudges): the ✦ Explore button breathes
     // while a connection needs the user — an expired Gmail or Dropbox sign-in — until the
     // panel is opened that day; it returns the next day if the sign-in is still expired.
     // Explore's plug button (Connections lives inside Explore) carries the same nudge, so
-    // the breathing ✧ leads somewhere that is also breathing.
+    // the breathing ✦ leads somewhere that is also breathing.
     function _connectionsNeedAttention() {
       const expired = localStorage.getItem('gmail_token_expired') === '1'
         || localStorage.getItem('dropbox_token_expired') === '1'
@@ -636,6 +636,11 @@
           taskTextHTML = `${esc(task.text)}${linkHTML}`;
         }
       }
+
+      // The AI wrote this daily task (not your own set line, not other words).
+      const wrote = task.habitTask && safeJSON('today_habit_tasks_v1', {})?.occurrences?.[task.habitTask.habitId + '::' + task.habitTask.day];
+      if (wrote?.text === task.text && /^(ai$|set_)/.test(wrote.actionId)) taskTextHTML = taskTextHTML.replace(/[^\s<>]*$/, word =>
+        `<span class="task-end">${word}<span class="ai-written" role="img" aria-label="Written by AI" title="Written by AI">${_AI_STAR}</span></span>`);
 
       const checklistBadge = type === 'trello' && task.checklist
         ? `<span class="badge checklist">${task.checklist.done}/${task.checklist.total} ✓</span>`

@@ -222,6 +222,42 @@ try {
       await page.close();
     }
 
+    // BUG-pomodoro-line-breaks: a session count, hover or Focus never moves a word of the title.
+    {
+      const { page, errors } = await openPage();
+      const r = await page.evaluate(async () => {
+        manualTasks = ['Reply to Nora about the lease and ask', 'Wash the winter duvet and the pillows too', 'Hours for the tile shop near the old station']
+          .map((text, i) => ({ id: 'manual_wrap' + i, text }));
+        Today.use('connections').renderManual();
+        const list = document.getElementById('manualList');
+        const words = () => [...list.querySelectorAll('.task .task-text')].map(el => {
+          const node = el.firstChild, top = el.getBoundingClientRect().top;
+          return [...node.data.matchAll(/\S+/g)].map(m => { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+            const box = r.getBoundingClientRect(); return Math.round(box.left) + ',' + Math.round(box.top - top); }).join(' ');
+        }).join('|');
+        let moved = 0, layouts = new Set(), overlap = 0;
+        for (let width = 300; width <= 620; width += 10) {
+          list.style.width = width + 'px';
+          list.querySelectorAll('.session-count').forEach(el => { el.textContent = ''; el.classList.remove('has-sessions'); });
+          const before = words(); layouts.add(before);
+          list.querySelectorAll('.session-count').forEach(el => { el.textContent = '12 🍅'; el.classList.add('has-sessions'); });
+          if (words() !== before) moved++;
+          list.querySelectorAll('.task').forEach(row => {
+            const count = row.querySelector('.session-count').getBoundingClientRect(), text = document.createRange();
+            text.selectNodeContents(row.querySelector('.task-text').firstChild);
+            if ([...text.getClientRects()].some(b => b.right > count.left) || count.right > row.querySelector('.task-delete').getBoundingClientRect().right) overlap++;
+          });
+          document.body.classList.add('focusing'); list.firstElementChild.classList.add('focused');
+          if (words() !== before) moved++;
+          document.body.classList.remove('focusing'); list.firstElementChild.classList.remove('focused');
+        }
+        return { still: moved === 0, clear: overlap === 0, wrapped: layouts.size > 3 };
+      });
+      await expectAll('titles keep their line breaks', { ...r, noErrors: !errors.length });
+      ok('a Pomodoro count or Focus never changes where a task title breaks');
+      await page.close();
+    }
+
     // Completed and partial focus progress must queue sync without another task edit.
     {
       // Keep both synthetic sessions on one day; rollover has separate coverage.

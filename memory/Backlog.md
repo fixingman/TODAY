@@ -76,7 +76,20 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 
 ## ▸ v4 candidate — TODAY dot (proactive errands)
 
-**Status: unrefined idea, captured 2026-12-18. Not designed, not scheduled.** The owner's
+**Status: first version designed 2026-12-26, being built on dev.** One ✦ on a task hands over
+something ready (an answer from email or the web), opened in one card on phone and desktop. It never
+asks a question, never sends anything, shows the answer before its source, stays on at most three
+tasks at once and remembers "not this". The AI that reads email has no tools. Ask in Focus is
+replaced by it. Then a two-week test counting opens, uses and rejections: under about a third
+opened means stop or rethink. Comparing options to buy waits for a good test.
+
+**Why this shape (counts only).** Of 81 recent tasks sorted locally, 33 needed nothing, 15 were the
+owner's own work, 9 were too vague, 7 wanted a link or opening hours, 7 compared options, 6 had an
+email behind them and 4 meant writing to someone. Ask was opened on 18 days between 27 September
+and 15 November and on none since; it only existed on desktop, inside Focus, and offered a question
+rather than an answer.
+
+**The original idea, captured 2026-12-18.** The owner's
 framing: like the "dot" products other assistants ship, TODAY could work on tasks in the
 background and bring back finished work, eventually running some errands on its own
 (emailing around, other automatable tasks).

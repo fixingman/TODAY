@@ -278,7 +278,7 @@ try {
   const card=async()=>page.evaluate(()=>{const node=document.getElementById('updateNudge');return node&&{
     afterNote:node.previousElementSibling?.id,text:node.querySelector('.update-nudge-line').textContent,
     open:node.querySelector('.nudge-react').classList.contains('open'),expanded:node.querySelector('.update-nudge-line').getAttribute('aria-expanded')};});
-  assert.deepEqual(await card(),{afterNote:'dayNudgeReact',text:'✦A new version of TODAY is ready.',open:false,expanded:'false'});
+  assert.deepEqual(await card(),{afterNote:'dayNudgeReact',text:'A new version of TODAY is ready.',open:false,expanded:'false'});
   await page.click('#updateNudge .update-nudge-line');
   assert.deepEqual(await card().then(c=>[c.open,c.expanded]),[true,'true'],'clicking the card shows restart and later');
   await page.click('#updateNudge');

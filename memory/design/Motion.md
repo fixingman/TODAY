@@ -83,9 +83,9 @@ Three CSS keyframes cover everything that appears: `fadeIn` rises `--motion-rise
 ### Attention and status pulses (v2.106.14)
 Header attention buttons (muted↔accent, 2.4s), the error dot ring (2s) and the PWA steps label (2.5s) run on `_loopPulse` (WAAPI, `ease-in-out` between steps). Header buttons follow their attention classes through one `MutationObserver` (`_syncAttentionPulse`). Reduced motion: no pulse; header buttons hold the accent colour.
 
-### Enrichment Arrow Arrival (v2.93.20)
+### Star Arrival (v2.93.20, one star since the shared AI mark)
 
-Both ↩ email and ↗ web context use `_playEnrichmentArrival()` in `util.js`: one muted → accent → muted flash when a new result arrives. Duration is seven `--dur-base` beats (1.4s), with `--ease-out` applied to each segment to retain the original timing. The WAAPI animation releases itself when finished and survives display-toggle repaints in progress. Cached restoration creates no animation; reduced motion skips it. Desktop hover remains the quiet way to reveal available context. The old persistent CSS arrival class replayed on every PWA wake pass (BUG-116).
+A task's ✦ uses `_playEnrichmentArrival()` in `util.js`: one flash to accent when a new result arrives, then it settles in the mark's own resting colour. Duration is seven `--dur-base` beats (1.4s), `--ease-out` on each segment. The WAAPI animation releases itself and survives display-toggle repaints in progress. Cached restoration creates no animation; reduced motion skips it.
 
 ### Tag Shimmer (task-tag-shimmer)
 One-shot gradient glint that fires when a tagged task (e.g. `work: ...`) is newly added to the list.

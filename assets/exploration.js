@@ -220,7 +220,7 @@
     const connIcon=`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M7 3v4M13 3v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 7h10v2.5a5 5 0 0 1-10 0V7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 14.5V17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     const nav=doc?`<nav class="ex-nav" aria-label="Explore pages">${pages.map(([page,label,ariaL])=>action(page,label,`data-ex-nav="true" ${ariaL?`aria-label="${ariaL}" title="${ariaL}" `:''}${page==='notes'?'id="exNotes" ':''}${view===page||(page==='sources'&&view.startsWith('sources-'))?'aria-current="page"':''}`,'ex-nav-item')).join('')}</nav>`:'';
     const connBtn = action('connections', connIcon, 'id="exConnections" aria-label="Connections" title="Connections"', 'ex-hide ex-conn-btn');
-    return `<h2 class="config-title" id="exTitle" tabindex="-1">✦︎ Explore</h2><div class="ex-head-actions">${connBtn}${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div>${nav}`;
+    return `<h2 class="config-title" id="exTitle" tabindex="-1">${_AI_STAR} Explore</h2><div class="ex-head-actions">${connBtn}${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div>${nav}`;
   }
   function backLink() {
     const parent=trail.at(-1)?.view;
@@ -444,7 +444,7 @@
   function fitInput(input) { if(!input)return; input.style.height=''; input.style.height=Math.min(input.scrollHeight+2, innerHeight*0.4)+'px'; }
   function promptFor(value) { byId('exPromptWrap')?.classList.toggle('show', !value.trim() && !pendingReading); }
   function thinkingHTML() {
-    return '<div class="ex-turn ex-thinking" role="status" aria-label="TODAY is thinking"><span class="ex-source ex-speaker-logo">TO<span>DAY</span></span><span class="ex-thinking-star" aria-hidden="true">✦︎</span></div>';
+    return '<div class="ex-turn ex-thinking" role="status" aria-label="TODAY is thinking"><span class="ex-source ex-speaker-logo">TO<span>DAY</span></span><i class="ex-thinking-star ai-star" aria-hidden="true"></i></div>';
   }
   // Consecutive turns from one speaker share a label; a divider or note starts a new group.
   function groupTurns() {

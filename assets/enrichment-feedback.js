@@ -59,9 +59,8 @@ function create(hooks) {
     if (hidden) text('focus-agent-body',view.message || 'Context hidden for this task.');
     else {
       const meta = text('focus-agent-meta','');
-      const icon = document.createElement('span'); icon.className = 'focus-agent-icon'; icon.textContent = card.icon;
       const headline = document.createElement('span'); headline.className = 'focus-agent-headline'; headline.textContent = card.headline;
-      meta.append(icon,headline);
+      meta.append(headline);
       if (card.body) text('focus-agent-body',card.body);
     }
     const actions = text('focus-agent-actions','');

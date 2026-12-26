@@ -220,12 +220,7 @@
       if (summary) summary.textContent = `${row.querySelectorAll('.week-dot.filled').length} of the last ${dots.length} days complete. ${strength}% habit strength.`;
     }
 
-    // Daily-task mark after a habit's name: ✦ written fresh each day, list-in for a varied set.
-    const DAILY_MARK = {
-      // Drawn, not the ✦ glyph: a text glyph sits on the baseline and renders smaller than the 14px icon.
-      fresh: '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/></svg>',
-      set: '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h8M4 10h6M4 14h5M15 8v8M12.5 13.5L15 16l2.5-2.5"/></svg>',
-    };
+    // Daily-task mark after a habit's name: the same ✦ for both modes, the AI writes either.
     const DAILY_LABEL = { fresh: 'fresh each day', set: 'varied set' };
     function _dailyMode(id) {
       const c = safeJSON('today_habit_tasks_v1', {})?.configs?.[id];
@@ -234,7 +229,7 @@
     function _dailyMarkHTML(id) {
       const mode = _dailyMode(id); if (!mode) return '';
       const label = 'Daily task, ' + DAILY_LABEL[mode];
-      return `<span class="habit-daily-mark" role="img" aria-label="${label}" title="${label}">${DAILY_MARK[mode]}</span>`;
+      return `<span class="habit-daily-mark" role="img" aria-label="${label}" title="${label}">${_AI_STAR}</span>`;
     }
 
     function toggleHabits() {
@@ -306,7 +301,7 @@
         const mode = _dailyMode(id);
         daily.innerHTML = '<button type="button" class="habit-daily-link" data-today-click="habits.daily-task"></button>';
         const link = daily.firstElementChild;
-        if (mode) { link.classList.add('on'); link.insertAdjacentHTML('afterbegin', DAILY_MARK[mode]); }
+        if (mode) link.insertAdjacentHTML('afterbegin', _AI_STAR);
         link.append('daily task' + (mode ? ' · ' + DAILY_LABEL[mode] : ''));
         daily.querySelector('button').dataset.habitId = id;
         const del       = document.createElement('button');

@@ -350,20 +350,38 @@ try {
     const samples = [];
     for (let pass = 0; pass < 3; pass++) {
       repaint(); await new Promise(resolve => setTimeout(resolve, 120));
-      samples.push(...indicators.map(el => ({ gmail: el.classList.contains('gmail-indicator'), opacity: Number(getComputedStyle(el).opacity), running: el.getAnimations().length })));
+      samples.push(...indicators.map(el => ({ gmail: el.classList.contains('gmail-indicator'), color: getComputedStyle(el).color, running: el.getAnimations().length })));
     }
     return { started: true, bright, survived, samples };
   });
   assert(arrival.started && arrival.bright && arrival.survived
-      && arrival.samples.every(s => (s.gmail ? s.opacity > 0 && s.opacity < 1 : s.opacity === 0) && s.running === 0),
-    'both enrichment arrows announce new context once, survive wake repaints, and settle at rest (agent hidden, ↩ quietly visible)', arrival);
+      && arrival.samples.every(s => s.color === 'rgb(196, 196, 204)' && s.running === 0),
+    'both enrichment stars announce new context once, survive wake repaints, and settle in their quiet colour', arrival);
+
+  // White while unopened, grey once its card was shown; a different answer is new again.
+  const seen = await page.evaluate(() => {
+    const cls = () => ['.agent-indicator', '.gmail-indicator'].map(s => document.querySelector('[data-taskid="agent_success"] ' + s).classList.contains('seen')).join();
+    const draw = () => { _agentUpdateIndicator('agent_success'); _gmailUpdateIndicator('agent_success'); return cls(); };
+    const mail = JSON.parse(localStorage.getItem('gmail_enrichment_agent_success'));
+    localStorage.setItem('gmail_enrichment_agent_success', JSON.stringify({ ...mail, messageId: 'mail-one' }));
+    const fresh = draw();
+    _aiMarkSeen('w:agent_success', 'https://example.com/paint'); _aiMarkSeen('m:agent_success', 'mail-one');
+    const opened = draw(), raw = localStorage.getItem('today_ai_seen');
+    localStorage.setItem('gmail_enrichment_agent_success', JSON.stringify({ ...mail, messageId: 'mail-two' }));
+    const newer = draw();
+    localStorage.setItem('gmail_enrichment_agent_success', JSON.stringify(mail)); draw();
+    const one = [...document.querySelectorAll('[data-taskid="agent_success"] :is(.agent-indicator,.gmail-indicator)')].filter(el => el.getClientRects().length).length;
+    return { fresh, opened, newer, one, bare: !/mail-one|example/.test(raw) };
+  });
+  assert(seen.fresh === 'false,false' && seen.opened === 'true,true' && seen.newer === 'true,false' && seen.one === 1 && seen.bare,
+    'a star is white until opened, white again for a different answer, one per row, and stores no id or link', seen);
 
   await page.hover('[data-taskid="agent_success"]');
   await new Promise(resolve => setTimeout(resolve, 200));
   const hover = await page.evaluate(() => [...document.querySelectorAll('[data-taskid="agent_success"] .agent-indicator,[data-taskid="agent_success"] .gmail-indicator')]
     .map(el => ({ opacity: getComputedStyle(el).opacity })));
   assert(hover.length === 2 && hover.every(h => Number(h.opacity) > 0),
-    'settled enrichment arrows remain visible on desktop hover', hover);
+    'settled enrichment stars remain visible on desktop hover', hover);
   await page.mouse.move(0, 0);
   const restored = await page.evaluate(() => {
     _agentRestoreAllIndicators(); _gmailRestoreAllIndicators();

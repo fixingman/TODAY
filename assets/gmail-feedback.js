@@ -157,7 +157,6 @@ function failSave(){announce('Could not save feedback on this device.');}
       block.innerHTML =
         '<div class="focus-gmail-thread">' +
           '<div class="focus-gmail-meta">' +
-            '<span class="focus-gmail-icon">↩</span>' +
             esc(fromName) + (dateStr ? ' — ' + esc(dateStr) : '') +
           '</div>' +
           (detail ? '<div class="focus-gmail-detail">' + esc(detail) + '</div>' : '') +

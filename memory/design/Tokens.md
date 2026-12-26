@@ -20,6 +20,7 @@
 | `--color-control-border-elevated` | `#6b6b78` | Interactive boundaries on elevated panels |
 | `--color-text` | `#e8e8ec` | Primary text |
 | `--color-muted` | `#80808d` | Secondary / placeholder text on the main surface |
+| `--color-ai-ready` | `#c4c4cc` | ✦ on a task: ready, not opened yet (Design.md → The AI mark) |
 | `--color-muted-elevated` | `#858594` | Secondary / placeholder text on elevated panels |
 | `--color-art-muted` | `#6b6b78` | Muted stroke/text for canvas-rendered statistics |
 

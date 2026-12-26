@@ -218,7 +218,7 @@ try {
             return { ok:false, status, statusText:'Temporarily unavailable' };
           };
           await loadTrello(fromSync);
-          checks.push(document.getElementById('trelloBtn').textContent.includes('✦'));
+          checks.push(!!document.querySelector('#trelloBtn .ai-star'));
           if (fromSync) checks.push(!document.getElementById('configPanel').classList.contains('open'));
         }
       }

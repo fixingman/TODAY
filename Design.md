@@ -120,6 +120,22 @@ If any gate fails, there is no pool observation; an observation-only surface sta
 
 **Prompt rules:** state the principle, never worked examples · the person is the subject, never a container · an insight catches a blind corner; a count restates the visible.
 
+### The AI mark
+
+✦ means AI, and only AI. One drawn star (`.ai-star`, `_AI_STAR` in `util.js`) everywhere; never a text glyph, a dot or an arrow for something the AI made.
+
+| Where | Colour | Meaning |
+|---|---|---|
+| Task, ready | `--color-ai-ready` (soft white) | Something is ready and not opened yet |
+| Task, seen or written | `--muted` | Already opened, or the AI wrote the line itself |
+| Morning line | `--accent`, breathing | Today's AI line; a default line carries no ✦ |
+| Buttons, headings, habits, suggestions | the text's own colour | This part is AI |
+
+- Green never rests in the task list. A new answer flashes green once, then settles.
+- One star per row, joined to the last word. 9px on tasks, 12px in the morning line and headings.
+- ↗ only means "opens outside TODAY". Dots stay for recording and habit history.
+- Exception: the ✦ of "All done", which is the brand star.
+
 → Full personalization inventory, memory type taxonomy, evidence boundary: `memory/design/Personalization.md`
 
 ---

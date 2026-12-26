@@ -262,7 +262,7 @@ function _aiShowSuggestion(taskId, taskEl, data) {
   row.dataset.forTask = taskId;
   const msg = document.createElement('span');
   msg.className = 'task-suggestion-msg';
-  msg.textContent = data.message || 'AI suggestion';
+  msg.innerHTML = _AI_STAR + ' ' + esc(data.message || 'AI suggestion');
   const chips = document.createElement('div');
   chips.className = 'task-suggestion-chips';
   if (data.type === 'break_down' && data.subtasks?.length >= 2) {

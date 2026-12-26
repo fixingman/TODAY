@@ -1,14 +1,7 @@
 // TODAY — pure leaf utilities (Roadmap #3, first module extraction)
 //
-// Zero DOM, zero app state, no forward references — these are the leaves the rest
-// of the app depends on but that depend on nothing. Loaded as a classic <script>
-// BEFORE the main inline script (and before assets/poems.js), so its function/const
-// globals are visible everywhere via the shared global lexical environment — the
-// exact pattern `const POEMS` already uses. safeJSON in particular must exist before
-// the main script's state-init runs.
-//
-// What stays in index.html (not leaves): _breathe/_KF_BLINK (motion → future motion.js),
-// _cacheElements/$ (DOM-coupled, mutable app state).
+// Loaded as a classic script before the main inline script, so these globals are
+// visible everywhere. safeJSON must exist before the state-init runs.
 
 // Safe JSON parsing with fallback — avoids try/catch boilerplate everywhere
 function safeJSON(key, fallback) {
@@ -238,20 +231,30 @@ const COLOR_BG     = _cssToken('--color-bg');
 const COLOR_MUTED  = _cssToken('--color-art-muted');
 const COLOR_BORDER = _cssToken('--color-border');
 
+// ✦ means AI, and only AI (Design.md → The AI mark). One drawn shape, coloured by its place.
+const _AI_STAR = '<i class="ai-star" aria-hidden="true"></i>';
+// Which ready answers were already opened on this device: a short hash per task and
+// source, never an id or text. A different answer hashes differently, so it is new again.
+const _aiSeenSig = value => { let h = 5381; for (const c of String(value)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const _aiSeen = (key, value) => safeJSON('today_ai_seen', {})?.[key] === _aiSeenSig(value);
+function _aiMarkSeen(key, value) {
+  const { [key]: _, ...rest } = safeJSON('today_ai_seen', {}) || {};
+  try { localStorage.setItem('today_ai_seen', JSON.stringify(Object.fromEntries([...Object.entries(rest), [key, _aiSeenSig(value)]].slice(-200)))); } catch (_) {}
+}
+
 // A newly found enrichment gets one arrival cue. WAAPI survives the PWA's
 // display-toggle repaints; no CSS class remains to replay on the next wake.
 function _playEnrichmentArrival(el) {
   if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const muted = _cssToken('--color-muted');
   const accent = _cssToken('--color-accent');
   const easing = _motionEasing('--ease-out');
-  // Settle at the arrow's own resting opacity (hover-only arrows rest at 0, the ↩ email arrow stays visible).
-  const rest = Number(getComputedStyle(el).opacity) || 0;
+  // One green flash, then the mark's own resting colour: green never stays in the list.
+  const { color, opacity } = getComputedStyle(el);
   const animation = el.animate([
-    { opacity: 0, color: muted, easing },
+    { opacity: 0, color, easing },
     { opacity: 1, color: accent, offset: 0.15, easing },
     { opacity: 1, color: accent, offset: 0.65, easing },
-    { opacity: rest, color: muted },
+    { opacity, color },
   ], {
     // Seven mid-duration beats preserve the established 1.4s arrival cue.
     duration: _motionDuration('--dur-base') * 7,
@@ -276,8 +279,8 @@ function _rowEnter(el) {
 }
 // Marks the row .removing at once (callers and tests skip leaving rows), removes it
 // when the exit finishes, then calls `then`. Reduced motion removes immediately.
-// Put a row indicator (email ↩, web ↗) before the badges, joined to the title's
-// last word so a wrap moves them together instead of leaving the arrow alone.
+// Put a row's ✦ before the badges, joined to the title's
+// last word so a wrap moves them together instead of leaving the star alone.
 function _attachRowIndicator(textEl, indicator) {
   if (!textEl || !indicator) return;
   const tail = textEl.querySelector(':scope > .task-tail');
@@ -364,22 +367,13 @@ const _KF_BREATHE_SMALL = [
 ];
 
 // ── mailto draft link (BUG-089) ─────────────────────────────────────────────
-// Pure: builds the href for "Open in Mail". Lives here rather than in gmail.js so
-// it can be unit-tested in Node — the grapheme-safe truncation crashed on emoji
-// once (URIError on a split surrogate) and nothing caught it.
-//
-// - '@' stays literal in the address. encodeURIComponent gives
-//   notifications%40kry.se, which most clients decode but not all, and it is not
-//   the correct form for the mailto path.
-// - Handlers commonly truncate mailto around 2 KB, silently and mid-sentence, so
-//   the body is capped. Trim the RAW draft and re-encode; never slice the encoded
-//   string, which can cut a %XX escape in half.
-// - Trim by grapheme, not by UTF-16 index: slicing units can split a surrogate
-//   pair and encodeURIComponent throws on a lone surrogate. Same class as
-//   BUG-087; same Intl.Segmenter idiom as task-bounce.js.
-// - A lone surrogate already present in the input would throw the same way, so
-//   those are dropped first — by a plain scan, not a lookbehind regex, which is a
-//   parse-time error on older Safari and would take this whole file down with it.
+// Pure: builds the href for "Open in Mail" (unit-tested in mailto-test).
+// - '@' stays literal: %40 is not the correct form and not every client decodes it.
+// - Handlers cut mailto near 2 KB, so trim the RAW draft, never the encoded string
+//   (that can split a %XX escape), and trim by grapheme: encodeURIComponent throws
+//   on half a surrogate pair (BUG-087).
+// - Lone surrogates in the input are dropped by a plain scan; a lookbehind regex is
+//   a parse error on older Safari and would take this whole file down.
 function _mailtoDraftHref(to, subject, draft, maxLen) {
   const cap = (typeof maxLen === 'number' && maxLen > 0) ? maxLen : 1900;
   const src = String(draft == null ? '' : draft);

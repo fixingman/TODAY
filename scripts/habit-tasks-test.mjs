@@ -448,18 +448,30 @@ try {
       setMark: document.querySelector('[data-habit-id="habit_a"] .habit-daily-mark')?.getAttribute('aria-label') === 'Daily task, varied set',
       noMark: !document.querySelector('[data-habit-id="habit_b"] .habit-daily-mark'),
     })));
-    await expectAll('marks are matching 14px icons centred on the name line', await page.evaluate(() => {
-      // Fresh (✦) and set (list-in) marks: same drawn 14px icon, centred on the name's first line.
+    await expectAll('marks are the same 9px star centred on the name line', await page.evaluate(() => {
+      // Fresh and set both carry the one AI star, centred on the name's first line.
       Today.use('habit-tasks').saveConfig('habit_b', { enabled: true, mode: 'fresh', actions: [{ id: 'habit_name', text: 'Walk' }], defaultId: 'habit_name' });
       Today.use('habits').renderHabits();
       const rows = ['habit_a', 'habit_b'].map(id => {
         const mark = document.querySelector(`[data-habit-id="${id}"] .habit-daily-mark`), icon = mark.firstElementChild;
         const name = mark.closest('.habit-name'), lh = parseFloat(getComputedStyle(name).lineHeight), r = icon.getBoundingClientRect();
-        return icon.tagName === 'svg' && r.width === 14 && r.height === 14 && Math.abs(r.top + r.height / 2 - (name.getBoundingClientRect().top + lh / 2)) < 1;
+        return icon.matches('.ai-star') && r.width === 9 && r.height === 9 && Math.abs(r.top + r.height / 2 - (name.getBoundingClientRect().top + lh / 2)) < 1;
       });
       Today.use('habit-tasks').saveConfig('habit_b', { enabled: false, mode: 'set', actions: [{ id: 'habit_name', text: 'Walk' }], defaultId: 'habit_name' });
       Today.use('habits').renderHabits();
       return { setMark: rows[0], freshMark: rows[1] };
+    }));
+    await expectAll('only AI-written daily tasks carry the ✦', await page.evaluate(() => {
+      const keep = localStorage.getItem('today_habit_tasks_v1'), day = _habitTodayISO(), box = document.createElement('div');
+      const star = (o, text = 'Walk') => {
+        localStorage.setItem('today_habit_tasks_v1', JSON.stringify({ occurrences: { ['habit_x::' + day]: { text, ...o } } }));
+        box.innerHTML = Today.use('connections').taskHTML({ id: 'habit_task_habit_x::' + day, text, habitTask: { habitId: 'habit_x', day } }, 'manual');
+        return !!box.querySelector('.task-end > .ai-written .ai-star') && box.querySelector('.task-text').textContent;
+      };
+      const r = { fresh: star({ actionId: 'ai' }, 'Walk R&D <b> way') === 'Walk R&D <b> way', prepared: star({ actionId: 'set_1' }) === 'Walk',
+        own: !star({ actionId: 'own_1' }), undone: star({ actionId: 'ai', edited: true }) === 'Walk', reworded: !star({ actionId: 'ai', text: 'Run' }), plain: !star({ actionId: 'habit_name' }) };
+      if (keep) localStorage.setItem('today_habit_tasks_v1', keep); else localStorage.removeItem('today_habit_tasks_v1');
+      return r;
     }));
     await page.evaluate(() => Today.use('habits').toggleHabitEditMode());
     await expectAll('edit link names the mode', await page.evaluate(() => ({
@@ -479,7 +491,7 @@ try {
         mark: document.querySelector('[data-habit-id="habit_a"] .habit-daily-mark')?.getAttribute('aria-label') === 'Daily task, fresh each day' };
     }));
     await page.close();
-    ok('list mark follows the mode (✦ fresh · list-in set); edit link names it; saving updates it');
+    ok('list mark is one ✦ whose label follows the mode; edit link names it; saving updates it');
   }
 
   // ── 14. Fresh each day: the AI writes today's task once, with bounded same-habit progression ──
@@ -512,6 +524,7 @@ try {
     await expectAll('fresh task written by AI', await page.evaluate((id, key) => ({
       occurrence: Today.use('habit-tasks').read().occurrences[key]?.actionId === 'ai',
       notEdited: Today.use('habit-tasks').read().occurrences[key]?.edited === false,
+      starred: !!document.querySelector(`.task[data-taskid="${CSS.escape(id)}"] .ai-written`),
     }), TASK_ID, TASK_ID.replace('habit_task_', '')));
     await expectAll('fresh request carries bounded guidance without raw history', {
       keys: JSON.stringify(Object.keys(sent).sort()) === '["after","avoid","earlier","goal","habit","heavyDays","lately","note","ownWay","recentPractice","size","today","usually"]',

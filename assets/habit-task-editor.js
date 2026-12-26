@@ -3,7 +3,6 @@
 (function() {
   'use strict';
   let view = null, request = null;
-  const STAR = '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/></svg>';
   const LIST_IN = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h8M4 10h6M4 14h5M15 8v8M12.5 13.5L15 16l2.5-2.5"/></svg>';
   const node = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
   const $ = sel => view.root.querySelector(sel);
@@ -76,7 +75,7 @@
 <div class="ht-switch-row"><p id="htSwitchLabel">Daily task<small>Checking it also checks the habit. A new one at 3am.</small></p><button type="button" class="ht-switch switch" role="switch" aria-checked="false" aria-labelledby="htSwitchLabel" data-today-click="habit-task-editor.toggle"></button></div>
 <div class="ht-config">
 <fieldset class="ht-modes"><legend class="ht-label">How the task changes</legend>
-<label class="ht-mode"><input type="radio" name="mode" value="fresh" data-today-change="habit-task-editor.mode"><b>${STAR} Fresh each day</b><span>TODAY writes a new one each morning from your note and the tasks before it.</span></label>
+<label class="ht-mode"><input type="radio" name="mode" value="fresh" data-today-change="habit-task-editor.mode"><b>${_AI_STAR} Fresh each day</b><span>TODAY writes a new one each morning from your note and the tasks before it.</span></label>
 <label class="ht-mode"><input type="radio" name="mode" value="set" data-today-change="habit-task-editor.mode"><b>${LIST_IN} A varied set, rotated</b><span>TODAY prepares up to 14 different ones; they rotate and refresh each week. Works offline.</span></label>
 </fieldset>
 <p class="ht-hint ht-fresh-note">Needs an AI connection in Connections. Until then, the task uses the habit’s name.</p>
@@ -86,7 +85,7 @@
 <section class="ht-set" aria-labelledby="htSetLabel"><h4 class="ht-label" id="htSetLabel">This week’s set · remove any you don’t want</h4>
 <ul class="ht-pool"></ul><p class="ht-hint ht-pool-empty">No tasks yet. Prepare a set, or add your own.</p>
 <div class="ht-add"><input name="own" type="text" maxlength="120" autocomplete="off" placeholder="Add your own…" aria-label="Add a task to the set" data-today-keydown="habit-task-editor.own-key"><button type="button" class="ht-link" data-today-click="habit-task-editor.own">add</button></div>
-<button type="button" class="ht-link ht-prepare" data-today-click="habit-task-editor.prepare">${STAR} prepare a new set</button></section>
+<button type="button" class="ht-link ht-prepare" data-today-click="habit-task-editor.prepare">${_AI_STAR} prepare a new set</button></section>
 <section class="ht-preview" aria-labelledby="htPreviewLabel"><h4 class="ht-label" id="htPreviewLabel">What you’ll see in Today</h4><div class="ht-rows"></div></section>
 </div>
 <p class="ht-status" role="status" aria-live="polite"></p></div>

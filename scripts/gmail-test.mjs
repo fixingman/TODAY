@@ -429,11 +429,11 @@ try {
     __mailOwner('mail_visible', 'Reply about contract');
     localStorage.setItem('gmail_enrichment_mail_visible', JSON.stringify({ ...__binding('Reply about contract'), matchPolicy: 'judge-v1', fetchedAt: Date.now(), threadId: 't' }));
     _gmailUpdateIndicator('mail_visible');
-    const el = row.querySelector('.gmail-indicator'), out = { tag: el?.tagName, opacity: el && getComputedStyle(el).opacity };
+    const el = row.querySelector('.gmail-indicator'), out = { tag: el?.tagName, opacity: el && getComputedStyle(el).opacity, star: !!el?.querySelector('.ai-star') };
     row.remove(); return out;
   });
-  assert(indicatorStyle.tag === 'SPAN' && Number(indicatorStyle.opacity) > 0,
-    'on desktop the ↩ indicator is a quiet, always-visible glyph (no longer hover-only)', indicatorStyle);
+  assert(indicatorStyle.tag === 'SPAN' && indicatorStyle.star && Number(indicatorStyle.opacity) > 0,
+    'on desktop the ✦ indicator is a quiet, always-visible star (no longer hover-only)', indicatorStyle);
 
   const indicator = await page.evaluate(() => {
     const row = document.createElement('div');
@@ -471,8 +471,8 @@ try {
       text: text.textContent };
     row.remove(); return out;
   });
-  assert(joined.inEnd && joined.word === 'contract' && joined.sameLine && joined.text === 'Reply about the contract↩',
-    'the ↩ arrow wraps together with the last word, never alone', joined);
+  assert(joined.inEnd && joined.word === 'contract' && joined.sameLine && joined.text === 'Reply about the contract',
+    'the ✦ adds no text to the title and wraps together with the last word, never alone', joined);
 
   // Apple Mail: on a desktop Mac the focus block's open link goes to message://<Message-ID>
   // (no browser); without a Message-ID (old cache) or off a Mac it stays the Gmail web link.

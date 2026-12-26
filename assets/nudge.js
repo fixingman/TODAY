@@ -355,7 +355,7 @@ window._startNudge = (function() {
           const own = (st.events || []).some(e => e.status === 'response-valid');
           _generationEvent(st, 'display', !isAI ? 'default' : _wasFallback ? (own ? 'upgraded' : 'upgraded-synced') : (own ? 'line' : 'line-synced'), undefined, performance.now());
         }
-        nudgeEl.innerHTML = `<span class="nudge-star">✦</span><span class="nudge-text">${esc(text)}</span>`;
+        nudgeEl.innerHTML = `${isAI ? '<i class="nudge-star ai-star" aria-hidden="true"></i>' : ''}<span class="nudge-text">${esc(text)}</span>`;
         _sn('shown',{text,isAI});
         _breathe(nudgeEl.querySelector('.nudge-star'), _KF_BREATHE_SMALL, 2400);
         if (!nudgeEl.classList.contains('show')) {

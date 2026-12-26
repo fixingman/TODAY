@@ -121,8 +121,7 @@
   @media (hover: hover) {
 
     /* All receding elements — transition defined here so exit is smooth */
-    /* background intentionally not transitioned — paint on hover is instant at --dur-fast,
-       removing it from transition avoids repaint on every frame during hover entry */
+    /* Background is not transitioned: no repaint on every hover frame. */
     .task, .habit, .empty, .section-header, h1 {
       transition:
         border-color var(--dur-fast),
@@ -253,8 +252,6 @@
       opacity: var(--opacity-copy);
       pointer-events: all;
     }
-    /* Only the focused row shows the copy button, so only it clears room for it. */
-    .focusing .task.focused .task-text { padding-right: var(--space-8); }
     .focusing .task.focused .task-copy:hover {
       opacity: 1;
       color: var(--text);
@@ -454,18 +451,34 @@
 
   } /* end @media (hover: hover) */
 
-  /* ── Gmail enrichment ─ */
-  .gmail-indicator {
+  /* ── The AI mark ─ one drawn ✦, coloured by its place (Design.md → The AI mark) */
+  .ai-star {
+    display: inline-block;
+    width: var(--ai-star);
+    aspect-ratio: 1;
+    background: currentColor;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    vertical-align: middle;
+    margin-top: -2px;
+    forced-color-adjust: none;
+  }
+  :is(.btn-icon, .config-title, .section-label) .ai-star { width: 12px; }
+
+  /* On a task: soft white while ready and unopened, grey once seen or when the AI wrote the line. */
+  .gmail-indicator, .agent-indicator, .ai-written {
     display: inline;
     font-size: var(--text-sm);
-    color: var(--muted);
-    /* Always visible (also on phones), quiet like the ↗ link family. */
-    opacity: var(--opacity-soft);
+    color: var(--color-ai-ready);
     margin-left: var(--space-2);
-    transition: opacity var(--dur-fast);
     pointer-events: none;
     user-select: none;
   }
+  .gmail-indicator.seen, .agent-indicator.seen, .ai-written { color: var(--muted); }
+  /* Never two stars on one row. */
+  .task-end:has(.gmail-indicator) .agent-indicator,
+  .ai-written:has(~ .gmail-indicator, ~ .agent-indicator) { display: none; }
+
+  /* ── Gmail enrichment ─ */
   /* Touch: a native button that opens the email card below the task. */
   button.gmail-indicator {
     background: none;
@@ -473,6 +486,7 @@
     padding: 0;
     font-family: inherit;
     line-height: inherit;
+    margin-left: 0; /* the star is centred in its tap target, which already spaces it */
     min-width: var(--space-6);
     min-height: var(--space-6);
     /* Keep the tap target while letting it extend into the row's padding. */
@@ -481,7 +495,6 @@
     pointer-events: auto;
     cursor: pointer;
   }
-  button.gmail-indicator[aria-expanded="true"] { opacity: 1; }
   /* Phone card: the Focus email card as a sibling row, shaped like .task-suggestion. */
   .focus-gmail-block.gmail-card-row {
     border-top: none;
@@ -499,21 +512,6 @@
     line-height: 1.4;
   }
 
-  /* ── Agent enrichment indicator ─ */
-  .agent-indicator {
-    display: inline;
-    font-size: var(--text-sm);
-    color: var(--muted);
-    opacity: 0;
-    margin-left: var(--space-2);
-    transition: opacity var(--dur-fast);
-    pointer-events: none;
-    user-select: none;
-  }
-  @media (hover: hover) {
-    .task:hover .agent-indicator { opacity: var(--opacity-soft); }
-  }
-
   .focus-gmail-block {
     border-top: 1px solid var(--accent-focus-divider);
     padding: var(--space-3) var(--space-4) var(--space-3);
@@ -526,10 +524,6 @@
     font-size: var(--text-xs);
     color: var(--muted);
     letter-spacing: 0.02em;
-  }
-  .focus-gmail-icon {
-    margin-right: var(--space-1);
-    opacity: var(--opacity-muted);
   }
   .focus-gmail-snippet {
     font-size: var(--text-xs);
@@ -629,10 +623,6 @@
     gap: var(--space-2);
     overflow-wrap: anywhere;
   }
-  .focus-agent-icon {
-    margin-right: var(--space-1);
-    opacity: var(--opacity-muted);
-  }
   .focus-agent-headline {
     color: var(--text);
   }
@@ -705,6 +695,8 @@
     /* ── Color: Text ─ */
     --color-text:        #e8e8ec;   /* primary text                */
     --color-muted:       #80808d;   /* main-surface secondary text */
+    --color-ai-ready:    #c4c4cc;   /* ✦ on a task: ready, not opened yet */
+    --ai-star:           9px;
     --color-muted-elevated: #858594;/* elevated AA secondary text  */
 
     /* ── Color: Accent (lime green) ─ */
@@ -1013,9 +1005,7 @@
     pointer-events: all;
     overflow-y: auto;
   }
-  /* margin:auto centres when content fits and allows scroll when it doesn't —
-     justify-content:center on the flex parent clips overflow at the top invisibly
-     (matters on the poem-coda morning when a long poem exceeds a phone viewport) */
+  /* margin:auto centres short content and still scrolls long poems; justify-content clips the top. */
   #splash-inner {
     margin: auto 0;
     padding: 32px 0 calc(32px + env(safe-area-inset-bottom));
@@ -1292,9 +1282,7 @@
   @media (hover: none) {
     .section-header::after { display: none; }
   }
-  /* On pointer devices the first task's hover background (--surface) contrasts
-     against the gradient anchored to --bg, dimming the top edge. Hide the
-     gradient only when that specific task is hovered — no other task is affected. */
+  /* Hide the gradient only while the first task is hovered; its background would look dimmed. */
   @media (hover: hover) {
     .section-header:has(+ .task-list > .task:first-child:hover)::after { display: none; }
   }
@@ -1422,9 +1410,7 @@
       color: var(--text);
       border-color: var(--border);
     }
-    /* PAST rows are already dimmed to 0.40 at the row level — the button
-       inside must be fully opaque relative to the row, otherwise the stacked
-       opacity (~0.10) makes it nearly invisible on touch devices. */
+    /* PAST rows are already dimmed to 0.40; stacked opacity would hide the button on touch. */
     #pastList .task.let-go .zone-badge.pull-btn,
     #pastList .task.aged .zone-badge.pull-btn {
       opacity: 1;
@@ -1624,9 +1610,7 @@
     background: var(--surface);
   }
   @media (hover: hover) {
-    /* Removed z-index:10 on task:hover — it triggered a Chrome compositing bug where
-       the task's GPU sub-layer competed with the sticky-header's backdrop-filter layer,
-       rendering the header transparent over the hovered task as it scrolled underneath. */
+    /* No z-index on task:hover: Chrome then drew the sticky header transparent over the row. */
   }
 
   /* AI suggestion row — appears below a task when AI has feedback */
@@ -1786,12 +1770,14 @@
 
   /* Keep checklist/due badges and session count together when the title wraps. */
   .task-tail { white-space: nowrap; }
-  /* An email or web arrow stays with the title's last word, never alone on a line. */
+  /* The ✦ stays with the title's last word, never alone on a line. */
   .task-end { white-space: nowrap; }
 
   @media (hover: none) {
-    /* Hover-only details must not leave an invisible line on touch screens. */
-    .task .agent-indicator,
+    .task .agent-indicator { display: none; }
+  }
+  @media (hover: none), (max-width: 480px) {
+    /* No room for a count beside the title: it shows after it, once the task is done. */
     .task .session-count:not(.has-sessions),
     .task:not(.done) .session-count { display: none; }
   }
@@ -1993,9 +1979,7 @@
   @media (hover: none) {
     .task-delete {
       opacity: var(--opacity-dim);
-      /* Pull the × toward the row edge — its own padding (--space-3) plus the row's
-         padding (--space-4) read as over-indented when always visible on mobile.
-         Negative margin keeps the full tap target, just shifts the glyph out. */
+      /* Pull the × toward the row edge; the tap target keeps its size. */
       margin-right: calc(-1 * var(--space-3));
     }
     .task-delete:active { color: var(--danger); opacity: 1; }
@@ -2053,19 +2037,14 @@
     background: none; border: 0; padding: 0; margin: 0; width: 100%;
     font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer;
   }
-  .update-nudge .nudge-react { padding-left: calc(var(--text-sm) + var(--space-3)); }
-  /* The strip opens its own space when it arrives (nudge.js, WAAPI). Not a CSS
-     animation: the wake repaint toggles #main-app display, which restarts CSS
-     animations from keyframe 0 — the strip collapsed and regrew on every pass. */
+  /* Opens its own space by WAAPI (nudge.js): the wake repaint restarts CSS animations. */
   .morning-nudge.show.visible { opacity: 1; pointer-events: auto; }
   .morning-nudge:hover { border-color: var(--border); }
   .morning-nudge .nudge-star {
-    font-size: var(--text-sm);
+    width: 12px;
     color: var(--accent); /* breathes via _breathe() at creation site — WAAPI, never CSS (BUG-028 lesson) */
     flex-shrink: 0;
-    line-height: 1;
-    margin-top: 2px; /* optical alignment with first line of text */
-    display: inline-block;
+    margin-top: 3px; /* optical alignment with first line of text */
   }
   .morning-nudge .nudge-text {
     min-width: 0;
@@ -2320,7 +2299,7 @@
   }
   .meeting-pill-stop:hover { color: var(--danger); }
 
-  /* Shared — dream reading/retelling (v2.92.0), shown in Memory (dreambank.js) and the dream review sheet (meeting.js): the reading leads; the retelling sits below, quieter. */
+  /* Shared dream reading (Memory and the dream review sheet): the reading leads, the retelling is quieter. */
   .dream-reading {
     font-size: var(--text-task);
     color: var(--text);
@@ -2585,9 +2564,7 @@
   .week-summary { font-size: var(--text-base); color: var(--text); line-height: 1.5; }
   .week-summary.loading { color: var(--muted); font-style: italic; }
   .week-summary.reactable { cursor: pointer; }
-  /* 12e — two-state reaction under a spoken line (v2.86.0). Collapsed until the
-     sentence is tapped or a button takes focus, so the surface stays a sentence.
-     Buttons are real buttons: keyboard reaches them through :focus-within. */
+  /* Reaction under a spoken line: collapsed until the sentence is tapped or a button takes focus. */
   .nudge-react {
     display: flex; gap: var(--space-4); align-items: center;
     max-height: 0; opacity: 0; overflow: hidden;
@@ -2671,9 +2648,7 @@
       padding-bottom: var(--space-3);
     }
 
-    /* A solid mobile header keeps its content off the backdrop-filter compositor
-       layer. The 92%-opaque glass looks nearly identical against the page, but
-       iOS can soften the logo and icon borders while rasterizing that layer. */
+    /* Solid mobile header: iOS can blur the logo and icons on a backdrop-filter layer. */
     .sticky-header {
       background: var(--bg);
       -webkit-backdrop-filter: none;
@@ -2740,9 +2715,7 @@
       display: none;
     }
     
-    /* iOS auto-zooms the page when a focused input's font-size is under 16px —
-       the viewport meta cannot prevent it without maximum-scale (an a11y cost).
-       Every focusable text input gets 16px (--text-lg) on mobile instead. */
+    /* iOS zooms into focused inputs under 16px, so every text input gets 16px on mobile. */
     .add-task-input, .habit-input, .habit-edit-input, .ai-key-input,
     #meetingNamePromptInput, #meetingNameInput {
       font-size: var(--text-lg);
@@ -2971,6 +2944,22 @@
   }
   @media (hover: hover) {
     .task:hover .session-count.has-sessions { opacity: var(--opacity-soft); }  /* 0.60 */
+    /* Rows without × always stay clear of the Focus copy button. */
+    .task-text:has(> .task-tail):not(.task:has(> .task-delete) *) { padding-right: calc(var(--space-8) + var(--space-3)); }
+    .task-delete { align-self: flex-start; margin-top: calc(2px - var(--space-2)); } /* on the first line, level with the count */
+  }
+  @media (hover: hover) and (min-width: 481px) {
+    /* The count sits right of the text, in room every row always keeps (clear of × and copy),
+       so a Pomodoro, hover or Focus never moves a word. */
+    .task-text:has(> .task-tail) { padding-right: var(--space-8); }
+    .task-text:has(> .task-tail):not(.task:has(> .task-delete) *) { padding-right: calc(var(--space-8) * 2 + var(--space-3)); }
+    .task-tail .session-count {
+      position: absolute;
+      top: var(--space-3);
+      right: 52px;
+      margin: 0;
+      line-height: calc(var(--text-task) * 1.5);
+    }
   }
   .task.done  .session-count.has-sessions { opacity: var(--opacity-dim); }
 
@@ -2980,9 +2969,7 @@
     line-height: 1.7;
   }
   #dailyPoem { margin-bottom: 0; }
-  /* Poem typography — avoid orphan words when an authored line wraps on narrow
-     screens. Progressive enhancement (Safari 26+/Chrome 117+); the _poemHTML
-     nbsp widow guard covers every engine deterministically. */
+  /* No orphan words when a poem line wraps; the _poemHTML nbsp guard covers older engines. */
   .splash-poem-text, .panel-haiku, .empty-poem { text-wrap: pretty; }
   .poem-author {
     margin-top: var(--space-2);
@@ -3168,7 +3155,7 @@
       </div>
       <div class="header-actions">
         <button class="btn-icon" id="habitsBtn" type="button" aria-label="Open habits" aria-controls="sidebarRoot" aria-expanded="false" data-today-click="habits.toggle">◎&#xFE0E;</button>
-        <button class="btn-icon" id="trelloBtn" type="button" aria-label="Open Explore" aria-controls="sidebarRoot" aria-expanded="false" data-today-click="exploration.open">✧</button>
+        <button class="btn-icon" id="trelloBtn" type="button" aria-label="Open Explore" aria-controls="sidebarRoot" aria-expanded="false" data-today-click="exploration.open"><i class="ai-star" aria-hidden="true"></i></button>
         <button class="btn-icon" id="infoBtn" type="button" aria-label="Open about" aria-controls="sidebarRoot" aria-expanded="false" data-today-click="about.toggle">ℹ&#xFE0E;</button>
       </div>
     </div>
@@ -3210,7 +3197,7 @@
 
     <!-- AI Assistant section -->
     <div class="panel-section" id="aiConfigSection">
-      <div class="config-title">✦&#xFE0E; AI ASSISTANT</div>
+      <div class="config-title"><i class="ai-star" aria-hidden="true"></i> AI ASSISTANT</div>
 
       <!-- Provider rows rendered by Today.use('connections')._aiRenderConfig() -->
       <div id="aiProviderRows" style="margin-top:var(--space-3)"></div>
@@ -3276,7 +3263,7 @@
   <div class="morning-nudge-react" id="dayNudgeReact"></div>
 
   <!-- Explore shares the native Memory sheet; its reply input is independent of daily task capture. -->
-  <div class="section" id="explorationEntry"><button type="button" class="section-header zone-header" data-today-click="exploration.open" data-ex-origin="list"><span class="section-label">✦︎ Explore</span></button></div>
+  <div class="section" id="explorationEntry"><button type="button" class="section-header zone-header" data-today-click="exploration.open" data-ex-origin="list"><span class="section-label"><i class="ai-star" aria-hidden="true"></i> Explore</span></button></div>
 
   <!-- Trello section -->
   <div class="section" id="trelloSection">

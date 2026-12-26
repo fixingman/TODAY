@@ -88,7 +88,7 @@ async function _offerUpdate(reg) {
   anchor.insertAdjacentHTML('afterend',
     '<div class="morning-nudge update-nudge show visible" id="updateNudge" data-today-click="platform.update-toggle">' +
       '<button type="button" class="update-nudge-line" aria-expanded="false" aria-controls="updateNudgeReact">' +
-        '<span class="nudge-star" aria-hidden="true">✦</span><span>A new version of TODAY is ready.</span></button>' +
+        '<span>A new version of TODAY is ready.</span></button>' +
       '<div class="nudge-react" id="updateNudgeReact">' +
         '<button type="button" class="nudge-react-btn on" data-today-click="platform.update-restart" tabindex="-1">restart</button>' +
         '<button type="button" class="nudge-react-btn" data-today-click="platform.update-later" tabindex="-1">later</button>' +

@@ -20,7 +20,7 @@
       const place={kind,button,wasOpen:kind==='memory'&&Today.use('sidebar').isOpen('memory')};
       explorationPlace=place;
       const content=shell.prepare('explore','Explore',()=>{explorationOpening++;});
-      content.innerHTML='<div class="ex-sheet-head"><h2 class="config-title" id="exTitle" tabindex="-1">✦︎ Explore</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Explore"></button></div><div class="ex-sheet-scroll"><p class="ex-status" role="status">Opening your exploration…</p></div><div class="ex-sheet-foot"></div>';
+      content.innerHTML='<div class="ex-sheet-head"><h2 class="config-title" id="exTitle" tabindex="-1">'+_AI_STAR+' Explore</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Explore"></button></div><div class="ex-sheet-scroll"><p class="ex-status" role="status">Opening your exploration…</p></div><div class="ex-sheet-foot"></div>';
       shell.setCloseIcon(content.querySelector('[data-sidebar-close]'));
       shell.modality();
       content.querySelector('#exTitle').focus({preventScroll:true});
@@ -44,7 +44,7 @@
       Today.use('sidebar').open('memory');
     }
     function _mountMemory(container) {
-      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1">✦︎ Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
+      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1">${_AI_STAR} Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
       Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
       $.configPanel.classList.remove('open');
       Today.use('connections')._endConnectionsPrivacyVisit();

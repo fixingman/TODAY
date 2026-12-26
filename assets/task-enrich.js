@@ -191,7 +191,8 @@
     if (!cached?.card || cached.state === 'hidden') return;
     const span = document.createElement('span');
     span.className = 'agent-indicator';
-    span.textContent = '↗';
+    span.innerHTML = _AI_STAR;
+    span.classList.toggle('seen', _aiSeen('w:' + taskId, _seenKey(cached)));
     span.setAttribute('aria-label', 'Web context available — start a focus session');
     _attachRowIndicator(taskEl.querySelector('.task-text'), span);
     if (fresh) _playEnrichmentArrival(span);
@@ -246,7 +247,12 @@
   }
   const _identity = entry => JSON.stringify([entry.v,entry.taskText,entry.boardId,entry.card,entry.fetchedAt]);
   function _shortcut(cta) { _feedbackComponent?.shortcut(cta); }
+  const _seenKey = entry => entry.card.cta?.href || entry.card.headline;
   function _renderFocus(entry, view, undo = false) {
+    if (entry.state !== 'hidden') {
+      _aiMarkSeen('w:' + view.id, _seenKey(entry));
+      document.querySelector('.task[data-taskid="' + CSS.escape(view.id) + '"] .agent-indicator')?.classList.add('seen');
+    }
     if (_feedbackComponent) _feedbackComponent.render(entry,view,undo);
     else _feedback().then(help => { if (_viewCurrent(view)) help.render(entry,view,undo); }).catch(() => {});
   }
