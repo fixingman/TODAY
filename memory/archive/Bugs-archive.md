@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 205 | The hidden 🍅 count took width at the end of the title, and Focus narrowed it, so words dropped a line for no visible reason. | ✅ Verified by its test, 2026-12-26 (v3.31.0) |
 | 204 | Email context dropped correct matches whose summary was in another language than the email, or whose number sat outside the copied phrase. The copied phrase is now shown instead. | ✅ Verified by its test, 2026-12-25 (v3.30.1) |
 | 203 | Closing the morning note dropped landed / not really / explore 16px below the card while they were still fading. | ✅ Verified by its test, archived 2026-12-24 (v3.29.1) |
 | 202 | A tap could miss after typing a name in Connections | ✅ Verified by its test, archived 2026-12-24 (v3.28.3) |
@@ -242,6 +243,18 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-205 — A Pomodoro makes task titles break in odd places
+
+**Report:** after a Pomodoro, task titles sometimes got strange line breaks.
+
+**Root cause:** `.session-count` sat inline after the title at opacity 0 until hover, so its width still pushed the last word down (26 of 252 measured rows moved a word). Focus also added padding to the title. Habit names carried the same count, never shown at all.
+
+**Fix:** on desktop the count is placed right of the text, in constantly reserved room; the Focus padding is gone; habit names no longer lay out their unused count. Phones are unchanged.
+
+**Verified:** 0 of 294 rows move with a count or in Focus; `focus-test` checks 33 widths.
 
 ---
 
