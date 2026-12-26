@@ -17,6 +17,34 @@ window._startNudge = (function() {
     let _nudgeKind = null;
     let _stripFeedbackActive = false;
 
+    // The strip pushes the list down as it opens, so it waits until the hand has rested:
+    // otherwise the row under a finger or pointer changes just before the tap lands.
+    const _HAND_REST_MS = 1000;
+    let _handAt = -Infinity, _openTimer = null;
+    ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'drag']
+      .forEach(type => document.addEventListener(type, () => { _handAt = performance.now(); }, { passive: true, capture: true }));
+    function _openStrip(nudgeEl) {
+      clearTimeout(_openTimer);
+      if (new Date().getHours() >= 12 || localStorage.getItem('day_nudge_dismissed_' + _localISO())) return;
+      const wait = _handAt + _HAND_REST_MS - performance.now();
+      if (wait > 0) { _openTimer = setTimeout(() => _openStrip(nudgeEl), wait + 20); return; }
+      nudgeEl.classList.add('show');
+      requestAnimationFrame(() => { if (nudgeEl.classList.contains('show')) nudgeEl.classList.add('visible'); });
+      if (!_motionReduced()) {
+        nudgeEl.animate(
+          [
+            { maxHeight: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', overflow: 'hidden' },
+            { maxHeight: '12rem', overflow: 'hidden' },
+          ],
+          { duration: _motionDuration('--dur-slow'), easing: _motionEasing('--ease-out') }
+        );
+      }
+    }
+    function _hideStrip(nudgeEl) {
+      clearTimeout(_openTimer);
+      nudgeEl.classList.remove('visible', 'show');
+    }
+
     function _dismissMorningNudge() {
       const nudgeEl = document.getElementById('dayNudge');
       const reactEl = document.getElementById('dayNudgeReact');
@@ -263,7 +291,7 @@ window._startNudge = (function() {
       const hour = new Date().getHours();
       if (hour >= 12) {
         _clearNudgeRetry();
-        nudgeEl.classList.remove('visible', 'show');
+        _hideStrip(nudgeEl);
         localStorage.removeItem('morning_nudge_count');
         localStorage.removeItem('today_day_review');
         _pruneLS('morning_nudge_ai_', '');
@@ -280,7 +308,7 @@ window._startNudge = (function() {
       const _aiCurrent = _currentDayLine();
       const canShow = !dismissed && !background;
       if (dismissed) {
-        nudgeEl.classList.remove('visible', 'show');
+        _hideStrip(nudgeEl);
         document.getElementById('dayNudgeReact')?.classList.remove('open');
         if (_aiCached || _memoryLineFor('morning nudge', _localISO())) {
           _clearNudgeRetry();
@@ -308,7 +336,7 @@ window._startNudge = (function() {
 
       if (carriedOver === 0 && cards.length === 0 && !isReviewFresh) {
         _clearNudgeRetry();
-        nudgeEl.classList.remove('visible', 'show');
+        _hideStrip(nudgeEl);
         return;
       }
 
@@ -338,7 +366,7 @@ window._startNudge = (function() {
         if (review.habits > 0) yp.push(`${review.habits} habit${review.habits > 1 ? 's' : ''}`);
         if (yp.length) msg = `Yesterday: ${yp.join(', ')}`;
       }
-      if (!msg) { _clearNudgeRetry(); nudgeEl.classList.remove('visible', 'show'); return; }
+      if (!msg) { _clearNudgeRetry(); _hideStrip(nudgeEl); return; }
 
       // upgrade: a background retry replacing the default line already on screen.
       const _showNudge = (text, isAI, upgrade = false) => {
@@ -358,21 +386,7 @@ window._startNudge = (function() {
         nudgeEl.innerHTML = `${isAI ? '<i class="nudge-star ai-star" aria-hidden="true"></i>' : ''}<span class="nudge-text">${esc(text)}</span>`;
         _sn('shown',{text,isAI});
         _breathe(nudgeEl.querySelector('.nudge-star'), _KF_BREATHE_SMALL, 2400);
-        if (!nudgeEl.classList.contains('show')) {
-          nudgeEl.classList.add('show');
-          requestAnimationFrame(() => {
-            if (!localStorage.getItem(_dismissKey) && nudgeEl.classList.contains('show')) nudgeEl.classList.add('visible');
-          });
-          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            nudgeEl.animate(
-              [
-                { maxHeight: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', overflow: 'hidden' },
-                { maxHeight: '12rem', overflow: 'hidden' },
-              ],
-              { duration: _motionDuration('--dur-slow'), easing: _motionEasing('--ease-out') }
-            );
-          }
-        }
+        if (!nudgeEl.classList.contains('show')) _openStrip(nudgeEl);
         const reactEl = document.getElementById('dayNudgeReact');
         const spokenToday = isAI && typeof _memoryLineFor === 'function'
           ? _memoryLineFor('morning nudge', _localISO()) : null;
@@ -436,7 +450,7 @@ window._startNudge = (function() {
       if (_retired) {
         _nudgeRendered = false;
         _nudgeShownText = null;
-        nudgeEl.classList.remove('visible', 'show');
+        _hideStrip(nudgeEl);
         document.getElementById('dayNudgeReact')?.classList.remove('open');
       }
 
@@ -1032,7 +1046,7 @@ window._startNudge = (function() {
       _nudgeIsFallback = false;
       _nudgeShownText = null;
       const nudgeEl = $.dayNudge || document.getElementById('dayNudge');
-      if (nudgeEl) nudgeEl.classList.remove('visible', 'show');
+      if (nudgeEl) _hideStrip(nudgeEl);
       document.getElementById('dayNudgeReact')?.classList.remove('open');
     };
   };

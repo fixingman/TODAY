@@ -80,7 +80,7 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 something ready (an answer from email or the web), opened in one card on phone and desktop. It never
 asks a question, never sends anything, shows the answer before its source, stays on at most three
 tasks at once and remembers "not this". The AI that reads email has no tools. Ask in Focus is
-replaced by it. **Next: about 2026-01-09**, read `mailMatches` after two weeks, counts only: opened, used and rejected. Under about a third
+replaced by it. **Next: two weeks after the card reaches master** (dev has no real tasks), read `mailMatches`, counts only: opened, used and rejected. Under about a third
 opened means stop or rethink. Comparing options to buy waits for a good test.
 
 **Why this shape (counts only).** Of 81 recent tasks sorted locally, 33 needed nothing, 15 were the

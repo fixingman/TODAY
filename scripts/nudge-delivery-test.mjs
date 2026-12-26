@@ -492,6 +492,38 @@ try {
       } finally {await context.close();}
     }
   }
+  // A line that arrives while a hand is busy waits, so no row moves under a tap.
+  for (const mobile of [false, true]) {
+    const { context, page, errors } = await fixture(mobile);
+    try {
+      const top = () => page.$eval('.task', el => Math.round(el.getBoundingClientRect().top));
+      const shown = () => page.$eval('#dayNudge', el => el.classList.contains('show'));
+      const before = await top();
+      await page.evaluate(touch => { const move = () => document.querySelector('.task').dispatchEvent(
+        touch ? new Event('touchmove', { bubbles:true }) : new PointerEvent('pointermove', { bubbles:true })); move(); window.__busy = setInterval(move, 50); }, mobile);
+      await resolve(page);
+      await new Promise(r => setTimeout(r, 1500));
+      assert.equal(await shown(), false, 'the strip waits while the hand is busy');
+      assert.equal(await top(), before, 'the row stays where it was');
+      await page.evaluate(() => clearInterval(window.__busy));
+      await page.waitForFunction(() => document.getElementById('dayNudge').classList.contains('visible'), { timeout:5000 });
+      assert.ok(await top() > before, 'it opens once the hand rests');
+      assert.equal((await state(page)).text, LINE);
+      assert.deepEqual(errors, []);
+      console.log(`  ✓ ${mobile ? 'phone' : 'desktop'}: the note never moves a row under a busy hand`);
+    } finally { await context.close(); }
+  }
+  { // A dismissal from another device, or a new day, cancels a held strip.
+    const { context, page } = await fixture(false);
+    try {
+      await page.evaluate(() => { const move = () => document.dispatchEvent(new Event('wheel')); move(); window.__busy = setInterval(move, 50); });
+      await resolve(page);
+      await page.evaluate(() => { window._nudgeOnNewDay(); clearInterval(window.__busy); });
+      await new Promise(r => setTimeout(r, 1300));
+      assert.equal(await page.$eval('#dayNudge', el => el.classList.contains('show')), false);
+      console.log('  ✓ a new day cancels a strip that was still waiting');
+    } finally { await context.close(); }
+  }
   console.log(`\nNudge delivery integration passed (56 existing + ${motionCases} late-fade lifecycle cases; mocked AI, no live data).`);
 } finally {
   if (browser) await browser.close();
