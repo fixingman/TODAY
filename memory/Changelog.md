@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The morning note waits for your hand (app v3.33.1)
+
+BUG-208: `_openStrip` in `nudge.js` holds the strip until no pointer, touch, wheel or drag event has arrived for a second; the text, its timing audit and the later upgrade are unchanged. Hiding the strip cancels a held opening.
+
+## The ready card test ignores the morning note's own request (app v3.33.1)
+
+On a slow machine before noon the app's morning note request landed while `ready-card-test` was checking that opening the card starts no lookup. The check now looks past that one request; anything else still fails it.
+
 ## The ready card test keeps the page still while it taps (engineering, app v3.33.0 unchanged)
 
 `ready-card-test` failed twice in dev CI on the phone tap. Before noon the morning note slides in above the list, so on a slow browser the star moved between being measured and being tapped, and the tap landed on the row beside it. The card itself was fine. The fixture now marks the note as dismissed for the day.

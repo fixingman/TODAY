@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 208 | The note arrived one to five seconds after opening and pushed every row down, so a tap could land on the wrong task or miss a ✦. It now opens only after finger, pointer and scrolling have rested for a second. | ✅ Verified by its test, 2026-12-26 (v3.33.1) |
 | 207 | “Clear all memory” left the Compare voices votes and their sentences in place. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
 | 206 | A Compare voices vote never reached other devices, and the backup held only the votes of whichever device saved last. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
 | 205 | The hidden 🍅 count took width at the end of the title, and Focus narrowed it, so words dropped a line for no visible reason. | ✅ Verified by its test, 2026-12-26 (v3.31.0) |
@@ -245,6 +246,16 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-208 — Morning note moves the list under a tap
+
+**Cause:** the strip opened as soon as its line was ready, whatever the hand was doing. `ready-card-test` missed a star this way on a slow machine, which is how it was found.
+
+**Fix:** `_openStrip` waits for a second without pointer, touch, wheel or drag events.
+
+**Verified:** `nudge-delivery-test` keeps a finger or pointer busy while the line arrives: the rows stay put until the hand rests, and a new day cancels the held strip.
 
 ---
 
