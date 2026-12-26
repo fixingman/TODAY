@@ -2,6 +2,16 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Tap the ✦ to open what is ready for a task (app v3.32.0)
+
+The ✦ on a task is now a button everywhere. It opens one card under the task with the email match and the web answer, answer first, source after. Until now the web answer had no star on a phone, and on desktop both needed a Focus session. Opening the card starts no session, no lookup and no draft; a second tap or Esc closes it, and Focus still shows the same blocks under its timer.
+
+At most three tasks show an unopened star at a time, newest answers first. Pressing the star never starts a drag, and the card stays under its task when rows move. `mailMatches` now also keeps web answers and whether an answer was opened, for the two-week check.
+
+Ask in Focus is removed with its prompt, votes and wording store; `today_focus_wording_v1` is deleted at startup. Focus makes no AI request of its own. The app shell is about 13 KB smaller.
+
+A delete check in `task-actions-test` waited a fixed time and failed once on a slow CI machine; it now waits for the row to go.
+
 ## Reference pictures show the new star (engineering, app v3.31.1 unchanged)
 
 Dev CI failed `visual-test` on v3.31.0: the Memory scene still held the old heading star. The Mac measured 795 changed pixels, under the 1,000 limit, and Linux 1,473. All six reference pictures are refreshed; the only differences are the star and the default morning line without one. When a shared mark changes, refresh every scene that shows it, not only the one that fails locally.
