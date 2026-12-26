@@ -136,8 +136,8 @@ window._startNudge = (function() {
         try { await import('./nudge-voices.js'); voices = Today.use('nudge-voices'); } catch (_) {}
         if (voices) {
           const voice = voiceOverride ?? Today.use('connections')._getNudgeVoice();
-          shortSystem = voices.voicePrompt(voice, false);
-          body = { ...body, systemPrompt: choose ? shortSystem : voices.voicePrompt(voice) };
+          shortSystem = voices.voicePrompt(voice, false, appMemory.nudgeCompare);
+          body = { ...body, systemPrompt: choose ? shortSystem : voices.voicePrompt(voice, true, appMemory.nudgeCompare) };
         }
       }
       const controller = new AbortController();

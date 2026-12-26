@@ -17,6 +17,30 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+// Compare voices votes teach only the voice they were given to, and only its manner.
+{
+  const { voicePrompt } = createRequire(import.meta.url)('../assets/nudge-voices.js');
+  const now = Date.parse('2026-12-28T08:00:00Z');
+  const vote = (voice, text, reaction, reason, date = '2026-12-27', at) => ({ voice, text, reaction, date, ...(reason ? { reason } : {}), at: at || date + 'T08:00:00.000Z' });
+  const ask = (voice, votes, drafts = true) => voicePrompt(voice, drafts, votes, now);
+  const plain = ask('butler', []);
+  assert.ok(!plain.includes('how you come across'), 'no votes, no note');
+  for (const votes of [undefined, null, [vote('wizard', 'Other voice.', 'landed')], [vote('butler', 'Known.', 'missed', 'already_knew')],
+    [vote('butler', 'No reason.', 'missed')], [vote('butler', 'Old.', 'landed', '', '2026-11-29')], [null, {}, vote('butler', ' ', 'landed')]])
+    assert.equal(ask('butler', votes), plain, 'nothing to learn leaves the prompt alone: ' + JSON.stringify(votes));
+  const taught = ask('butler', [vote('butler', 'Liked one.', 'landed'), vote('butler', 'Off one.', 'missed', 'voice_off')]);
+  assert.match(taught, /They liked how you said:\n- Liked one\.\n\nThey said this did not sound like you:\n- Off one\./);
+  assert.ok(!taught.includes('hard to follow'));
+  const unclear = ask('wizard', [vote('wizard', 'Muddled.', 'missed', 'unclear_wording')]);
+  assert.ok(unclear.includes('Make the meaning plain') && !unclear.includes('Muddled.'));
+  const many = ask('butler', [1, 2, 3, 4, 5].map(i => vote('butler', 'Line ' + i + '.', 'landed', '', '2026-12-2' + i)));
+  assert.deepEqual(many.match(/- Line \d/g), ['- Line 5', '- Line 4', '- Line 3'], 'the newest three');
+  assert.ok(taught.startsWith(ask('butler', [vote('butler', 'Liked one.', 'landed'), vote('butler', 'Off one.', 'missed', 'voice_off')], false)), 'shortening keeps what was learned');
+  console.log('  ✓ voice votes: own voice only, four weeks, newest three, manner reasons only; no votes leave the prompt unchanged');
+}
 
 const FIXTURE_NOW = new Date(2026,9,28,12).getTime();
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -508,6 +532,7 @@ try {
           calls.push({ url: String(url), body: JSON.parse(opts.body) });
           return { ok: true, json: async () => ({ content: 'You brought this back from Soon; that choice is still yours.' }) };
         };
+        appMemory.nudgeCompare = ['quiet-friend', 'butler', 'wizard'].map(v => ({ date: _localISO(), voice: v, text: 'Liked from ' + v + '.', reaction: 'landed', at: new Date().toISOString() }));
         checkDayNudge();
         await window.__nudgeTestWait(() => calls.length >= 1 && Today.use('nudge').generationAudit().status !== 'started', 'ordinary request captured');
         const req = calls[0]?.body || {}, body = req.messages?.[0]?.content || '';
@@ -526,6 +551,8 @@ try {
           companionFramePreserved: req.systemPrompt?.includes('at the top of a quiet daily task app'),
           morningVoiceApplied: calls.some(c => c.body?.systemPrompt?.startsWith(
             voice === 'butler' ? 'You are a butler' : voice === 'wizard' ? 'You are an old wizard' : 'You are their close friend')),
+          learnsFromItsOwnVotes: (req.systemPrompt?.match(/Liked from [a-z-]+/g) || []).join() === 'Liked from ' + (voice === 'butler' || voice === 'wizard' ? voice : 'quiet-friend')
+            && !body.includes('Liked from'),
           usefulnessRetained: instruction.includes('one thing worth saying') && instruction.includes('write a quiet morning line'),
           dailyThinkingRoutePreserved: req.surface === 'daily-nudge' && req.provider === 'claude'
             && !('thinking' in req) && !('model' in req),
@@ -556,11 +583,12 @@ try {
         trelloTasks = []; soonTasks = []; doneIds.clear(); pastTasks = [];
         appMemory.taskOutcomes = []; appMemory.spokenLines = [];
         const phrases = { 'quiet-friend':'You are their close friend', butler:'You are a butler', wizard:'You are an old wizard' };
-        const voiced = []; let unvoiced = 0;
+        const voiced = [], learned = []; let unvoiced = 0;
+        appMemory.nudgeCompare = Object.keys(phrases).map(v => ({ date: _localISO(), voice: v, text: 'Liked from ' + v + '.', reaction: 'landed', at: new Date().toISOString() }));
         window.fetch = async (url, opts) => {
           const request = JSON.parse(opts.body), prompt = request.systemPrompt || '';
           if (request.messages[0].content.includes('Choose one verified observation')) unvoiced++;
-          else voiced.push(Object.keys(phrases).filter(v => prompt.includes(phrases[v])));
+          else { voiced.push(Object.keys(phrases).filter(v => prompt.includes(phrases[v]))); learned.push((prompt.match(/Liked from [a-z-]+/g) || []).join()); }
           return { ok: true, json: async () => ({ content: 'The permit lands tomorrow at 17:00 — that is the fixed point.' }) };
         };
         const results = await Today.use('nudge').compareVoices();
@@ -568,6 +596,7 @@ try {
           allAnswered: ['quiet-friend','butler','wizard'].every(v => results[v]?.status === 'accepted'),
           oneVoicePerRequest: voiced.every(found => found.length === 1),
           eachVoiceWritten: ['quiet-friend','butler','wizard'].every(v => voiced.some(found => found[0] === v)),
+          eachLearnsFromItsOwnVotes: voiced.every((found, i) => learned[i] === 'Liked from ' + found[0]),
           savedVoiceUnchanged: localStorage.getItem('today_nudge_voice') === 'butler',
           // The choosing request carries no voice; comparing asks it once, not once per voice.
           choosesOnce: unvoiced === 1,

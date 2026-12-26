@@ -12,14 +12,16 @@ const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/
 let failCapture = 0, failTriage = 0, delayTriage = 0, failConn = 0, delayConn = 0, failHabits = 0, delayHabits = 0; const hits = {};
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (path === '/') path = '/index.html';
-  // Count the page's stylesheet requests only; the service worker's install precache fetches too.
-  if (path.endsWith('.css') && req.headers['sec-fetch-dest'] === 'style') hits[path] = (hits[path] || 0) + 1;
-  if (path === '/assets/capture.css' && failCapture > 0) { failCapture--; res.writeHead(500); return res.end(); }
-  if (path === '/assets/triage.css' && failTriage > 0) { failTriage--; res.writeHead(500); return res.end(); }
+  // Count and fail the page's stylesheet requests only: the service worker's install precache
+  // fetches the same files, and could use up the one planned failure before the page asks.
+  const byPage = req.headers['sec-fetch-dest'] === 'style';
+  if (path.endsWith('.css') && byPage) hits[path] = (hits[path] || 0) + 1;
+  if (path === '/assets/capture.css' && byPage && failCapture > 0) { failCapture--; res.writeHead(500); return res.end(); }
+  if (path === '/assets/triage.css' && byPage && failTriage > 0) { failTriage--; res.writeHead(500); return res.end(); }
   if (path === '/assets/triage.css' && delayTriage) await new Promise(r => setTimeout(r, delayTriage));
-  if (path === '/assets/connections.css' && failConn > 0) { failConn--; res.writeHead(500); return res.end(); }
+  if (path === '/assets/connections.css' && byPage && failConn > 0) { failConn--; res.writeHead(500); return res.end(); }
   if (path === '/assets/connections.css' && delayConn) await new Promise(r => setTimeout(r, delayConn));
-  if (path === '/assets/habits.css' && failHabits > 0) { failHabits--; res.writeHead(500); return res.end(); }
+  if (path === '/assets/habits.css' && byPage && failHabits > 0) { failHabits--; res.writeHead(500); return res.end(); }
   if (path === '/assets/habits.css' && delayHabits) await new Promise(r => setTimeout(r, delayHabits));
   try { const body = await readFile(join(ROOT, path)); res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body); }
   catch { res.writeHead(404); res.end(); }

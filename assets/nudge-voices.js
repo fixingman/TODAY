@@ -46,11 +46,30 @@ const RULES = 'You write the one line this person reads in the morning, at the t
 const DRAFTS = 'Write 4 lines, each with a genuinely different idea. Then read them as the person would on a tired morning and choose the one that sounds most like you and least forced. ' +
   'Return only JSON: {"lines":["","","",""],"best":0}';
 
-function voicePrompt(voice, drafts = true) {
-  const {who, said} = VOICES[voice] || VOICES['quiet-friend'];
+// Compare voices votes teach only the voice they were given to: how to sound, never what to
+// say. Reasons about the subject (already knew, not useful, not true) are left out.
+const WEEKS = 4 * 7 * 86400000;
+function votesNote(voice, votes, now) {
+  const mine = (Array.isArray(votes) ? votes : []).filter(row => row?.voice === voice && typeof row.text === 'string' && row.text.trim()
+    && now - Date.parse(row.date) < WEEKS).sort((a, b) => String(b.at || b.date).localeCompare(String(a.at || a.date)));
+  const list = pick => [...new Set(mine.filter(pick).map(row => '- ' + row.text.replace(/\s+/g, ' ').trim().slice(0, 200)))].slice(0, 3).join('\n');
+  const landed = list(row => row.reaction === 'landed'), off = list(row => row.reaction === 'missed' && row.reason === 'voice_off');
+  const unclear = mine.some(row => row.reaction === 'missed' && row.reason === 'unclear_wording');
+  if (!landed && !off && !unclear) return '';
+  return '\n\nThis person has told you how you come across. Learn the manner only: how plain, how dry, how playful, how long. ' +
+    'The lines below are finished with. Take no facts, jokes, props or sentence shapes from them.' +
+    (landed ? '\n\nThey liked how you said:\n' + landed : '') +
+    (off ? '\n\nThey said this did not sound like you:\n' + off : '') +
+    (unclear ? '\n\nThey found a recent line hard to follow. Make the meaning plain on a first reading.' : '');
+}
+
+function voicePrompt(voice, drafts = true, votes = [], now = Date.now()) {
+  if (!VOICES[voice]) voice = 'quiet-friend';
+  const {who, said} = VOICES[voice];
   return who + '\n\n' + RULES + '\n\nThings you have said before, on other mornings:\n\n' +
     said.map(([fact, line]) => 'Fact: ' + fact + '\nYou: ' + line).join('\n\n') +
     '\n\nThose are used up. Do not repeat their jokes, their props or their sentence shapes, and take no facts from them.' +
+    votesNote(voice, votes, now) +
     (drafts ? '\n\n' + DRAFTS : '');
 }
 
