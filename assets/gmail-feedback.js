@@ -54,7 +54,7 @@ function active(button){
 }
 function activeDraft(button){const value=active(button);return value&&value.view.accepted&&button.dataset.draft===value.view.accepted.id?value:null;}
 function button(parent,text,action,label){
-  const b=document.createElement('button');b.type='button';b.className='focus-ask-reaction';b.textContent=text;
+  const b=document.createElement('button');b.type='button';b.className='focus-reaction';b.textContent=text;
   b.dataset.todayClick=action;b.dataset.context=hooks.view().identity;if(label)b.setAttribute('aria-label',label);
   parent.append(b);return b;
 }
@@ -62,14 +62,6 @@ function focus(action,concern){
   const buttons=[...block().querySelectorAll('button')];
   (buttons.find(b=>b.dataset.todayClick===action&&!b.closest('[hidden]')&&(!concern||b.dataset.concern===concern))
     ||buttons.find(b=>b.dataset.todayClick==='gmail.wording'&&!b.closest('[hidden]')))?.focus({preventScroll:true});
-}
-function shortcut(canDraft){
-  const timer=document.querySelector('.focus-timer'),ask=document.querySelector('.focus-ai-timer-btn');
-  if(ask&&!ask.hasAttribute('data-focus-suggestion')&&!timer?.classList.contains('ai-active')){
-    ask.textContent=canDraft?'✦︎ draft reply':'✦︎ ask';
-    ask.setAttribute('aria-label',canDraft?'Draft reply using this email context':'Ask for focus help');
-    if(!canDraft)Today.use('task-enrich').refreshShortcut();
-  }
 }
 function controls(entry,view){
   if(!hooks.current(view))return;
@@ -96,13 +88,13 @@ function controls(entry,view){
     const panel=document.createElement('div');panel.id='gmailWording';panel.className='gmail-wording-panel';panel.hidden=!view.wordingOpen;footer.append(panel);
     const explanation=document.createElement('div');explanation.className='focus-gmail-meta';
     explanation.textContent=WORDING_SCOPE==='device'?'Optional. Guides later Gmail drafts on this device for up to a day. Earlier emails and drafts stay private.':'Optional. Guides later drafts for this task on this device for up to a day. Earlier drafts stay private.';panel.append(explanation);
-    const choices=document.createElement('div');choices.className='focus-gmail-actions focus-ask-feedback-actions';choices.setAttribute('role','group');choices.setAttribute('aria-label','Wording feedback on this draft');panel.append(choices);
+    const choices=document.createElement('div');choices.className='focus-gmail-actions';choices.setAttribute('role','group');choices.setAttribute('aria-label','Wording feedback on this draft');panel.append(choices);
     for(const concern of CONCERNS){const b=button(choices,concern==='hard_to_follow'?'hard to follow':'too formal','gmail.concern');b.dataset.concern=concern;b.dataset.draft=view.accepted.id;
       const selected=f?.wording?.draftId===view.accepted.id&&f.wording.concern===concern;b.setAttribute('aria-pressed',String(selected));b.classList.toggle('on',selected);}
     const undo=button(choices,'undo','gmail.wording-undo','Undo Gmail wording feedback');undo.dataset.draft=view.accepted.id;undo.hidden=!view.wordingUndo;
     const clear=button(choices,'clear all','gmail.wording-clear','Clear all Gmail wording feedback on this device');clear.dataset.draft=view.accepted.id;clear.hidden=!rows().some(r=>r.feedback?.wording);
   }
-  shortcut(!hidden&&!hooks.booking(view.text)&&view.canReply!==false);window._focusExpandTimer?.();
+  window._focusExpandTimer?.();
 }
 function reconcile(entry,view){
   const active=document.activeElement,action=block()?.contains(active)&&active.dataset.todayClick,concern=active?.dataset.concern;
@@ -176,7 +168,7 @@ function failSave(){announce('Could not save feedback on this device.');}
       if (window._focusExpandTimer) _focusExpandTimer();
       const thread=block.querySelector('.focus-gmail-thread'),context=document.createElement('div');
       context.className='focus-gmail-context';thread.prepend(context);
-      context.append(...['.focus-gmail-meta','.focus-gmail-detail','.focus-gmail-snippet'].map(s=>thread.querySelector(s)).filter(Boolean));
+      context.append(...['.focus-gmail-detail','.focus-gmail-meta','.focus-gmail-snippet'].map(s=>thread.querySelector(s)).filter(Boolean));
       const feedback=document.createElement('span');feedback.className='gmail-context-feedback focus-gmail-actions';
       block.querySelector('.focus-gmail-actions').append(feedback);
       const status=document.createElement('div');status.className='gmail-context-status focus-gmail-meta';

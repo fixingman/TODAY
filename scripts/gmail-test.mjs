@@ -432,8 +432,8 @@ try {
     const el = row.querySelector('.gmail-indicator'), out = { tag: el?.tagName, opacity: el && getComputedStyle(el).opacity, star: !!el?.querySelector('.ai-star') };
     row.remove(); return out;
   });
-  assert(indicatorStyle.tag === 'SPAN' && indicatorStyle.star && Number(indicatorStyle.opacity) > 0,
-    'on desktop the ✦ indicator is a quiet, always-visible star (no longer hover-only)', indicatorStyle);
+  assert(indicatorStyle.tag === 'BUTTON' && indicatorStyle.star && Number(indicatorStyle.opacity) > 0,
+    'on desktop the ✦ indicator is a quiet, always-visible star button', indicatorStyle);
 
   const indicator = await page.evaluate(() => {
     const row = document.createElement('div');
@@ -447,7 +447,7 @@ try {
     return el && { label: el.getAttribute('aria-label'),
       beforeTail: el.parentElement?.classList.contains('task-end') && el.parentElement.nextElementSibling?.classList.contains('task-tail') };
   });
-  assert(indicator?.label === 'Email context available — start a focus session' && indicator.beforeTail,
+  assert(indicator?.label === 'Show what’s ready for this task' && indicator.beforeTail,
     'email indicator is named and remains attached before the task tail', indicator);
 
   // The arrow keeps the title's last word with it: when only the arrow would overflow,
@@ -914,18 +914,18 @@ try {
         const out = { noHover: !matchMedia('(hover: hover)').matches, label: button.getAttribute('aria-label'), expandedBefore: button.getAttribute('aria-expanded'),
           target: rect.width >= 24 && rect.height >= 24, opacity: Number(getComputedStyle(button).opacity) };
         const row = task();
-        // The arrow joins the last word in a .task-end group; undo that so this check can
-        // swap the whole title text and measure the bare tap target as before.
-        const end = row.querySelector('.task-end');
-        if (end) { end.replaceWith(...end.childNodes); row.querySelector('.task-text').normalize(); }
-        const title = row.querySelector('.task-text').firstChild;
-        const tail = row.querySelector('.task-tail'), originalTitle = title.textContent;
+        const tail = row.querySelector('.task-tail'), end = row.querySelector('.task-end');
         const count = tail.querySelector('.session-count.has-sessions');
         const agent = document.createElement('span');
         agent.className = 'agent-indicator';
-        agent.textContent = '↗';
-        tail.before(agent);
-        out.hiddenDetails = !!count && count.getClientRects().length === 0 && agent.getClientRects().length === 0;
+        agent.innerHTML = _AI_STAR;
+        end?.append(agent);
+        out.hiddenDetails = !!end && !!count && count.getClientRects().length === 0 && agent.getClientRects().length === 0;
+        agent.remove();
+        // The star joins the last word in a .task-end group; undo that so this check can
+        // swap the whole title text and measure the bare tap target as before.
+        if (end) { end.replaceWith(...end.childNodes); row.querySelector('.task-text').normalize(); }
+        const title = row.querySelector('.task-text').firstChild, originalTitle = title.textContent;
         out.rowHeights = [originalTitle, 'Pay the rent for December before the office closes'].map(text => {
           title.textContent = text;
           button.remove();
@@ -934,24 +934,23 @@ try {
           return [plain, row.getBoundingClientRect().height];
         });
         title.textContent = originalTitle;
-        agent.remove();
         button.click();
-        for (let i = 0; i < 100 && !document.querySelector('.gmail-card-row .focus-gmail-thread'); i++) await turn();
-        const card = document.querySelector('.gmail-card-row');
+        for (let i = 0; i < 100 && !document.querySelector('.ready-card .focus-gmail-thread'); i++) await turn();
+        const card = document.querySelector('.ready-card');
         Object.assign(out, { afterTask: card?.previousElementSibling === task(), visible: !!card && !card.hidden,
           detail: card?.querySelector('.focus-gmail-detail')?.textContent, expanded: task().querySelector('.gmail-indicator').getAttribute('aria-expanded'),
           notToggled: !task().classList.contains('done'), draft: !!card?.querySelector('.focus-gmail-draft-btn'),
           reject: !!card?.querySelector('[data-today-click="gmail.context"]'), link: card?.querySelector('.focus-gmail-open')?.getAttribute('href') });
         Today.use('connections').renderManual();
         await turn();
-        out.reanchored = document.querySelector('.gmail-card-row')?.previousElementSibling === task() && document.querySelectorAll('.gmail-card-row').length === 1
-          && !!document.querySelector('.gmail-card-row .focus-gmail-detail');
+        out.reanchored = document.querySelector('.ready-card')?.previousElementSibling === task() && document.querySelectorAll('.ready-card').length === 1
+          && !!document.querySelector('.ready-card .focus-gmail-detail');
         task().querySelector('button.gmail-indicator').click();
-        out.closed = !document.querySelector('.gmail-card-row') && task().querySelector('.gmail-indicator').getAttribute('aria-expanded') === 'false';
+        out.closed = !document.querySelector('.ready-card') && task().querySelector('.gmail-indicator').getAttribute('aria-expanded') === 'false';
         task().querySelector('button.gmail-indicator').click();
-        for (let i = 0; i < 100 && !document.querySelector('.gmail-card-row .focus-gmail-thread'); i++) await turn();
-        Today.use('gmail').closeCard(id);
-        out.closedForSuggestion = !document.querySelector('.gmail-card-row');
+        for (let i = 0; i < 100 && !document.querySelector('.ready-card .focus-gmail-thread'); i++) await turn();
+        Today.use('ready-card').close(id);
+        out.closedForSuggestion = !document.querySelector('.ready-card');
         out.noMatchNoIcon = !document.querySelector('.task[data-taskid="manual_1700000000002"] .gmail-indicator');
         return out;
       }).then(result => ({ ...result, errors }));
@@ -960,11 +959,11 @@ try {
   assert(phone.hiddenDetails && phone.rowHeights[1][0] > phone.rowHeights[0][0]
       && phone.rowHeights.every(([plain, enhanced]) => Math.abs(plain - enhanced) < 1),
     'phone: hidden details and the Gmail tap target do not add height to short or wrapped task titles', phone);
-  assert(phone.noHover && phone.label === 'Show email context' && phone.expandedBefore === 'false' && phone.target && phone.opacity > 0
+  assert(phone.noHover && phone.label === 'Show what’s ready for this task' && phone.expandedBefore === 'false' && phone.target && phone.opacity > 0
       && phone.afterTask && phone.visible && phone.detail === 'Rent 9500 kr due 28 Nov' && phone.expanded === 'true' && phone.notToggled
       && phone.draft && phone.reject && phone.link?.endsWith('#all/landlord') && phone.reanchored && phone.closed && phone.closedForSuggestion
       && phone.noMatchNoIcon && !phone.errors.length,
-    'phone: ↩ is a 24px native button; tapping opens the Focus email card under its task (detail, Draft reply, not this thread, thread link), survives re-render, closes on a second tap or a suggestion', phone);
+    'phone: the ✦ is a 24px native button; tapping opens the Focus email card under its task (detail, Draft reply, not this thread, thread link), survives re-render, closes on a second tap or a suggestion', phone);
 
   const diagnostics = await page.evaluate(async () => {
     __mailbox({});

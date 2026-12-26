@@ -57,6 +57,7 @@
       const snapshot = _snapshotRows(list, selector);
       if (afterTarget) list.insertBefore(source, target.nextSibling);
       else list.insertBefore(source, target);
+      Today.use('ready-card').anchor();
       _animateReorder(snapshot, source);
     }
 
@@ -110,6 +111,7 @@
       const snapshot = _snapshotRows(list, selector);
       if (delta < 0) list.insertBefore(row, rows[to]);
       else list.insertBefore(rows[to], row);
+      Today.use('ready-card').anchor();
       _animateReorder(snapshot, row);
       _saveReorderedList(list.id);
       _haptic('selection');

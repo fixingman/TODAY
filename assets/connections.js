@@ -554,7 +554,7 @@
       if (timerControl) {
         const target = timerControl.isConnected ? timerControl
           : list.contains(document.activeElement) && document.activeElement.closest('.focus-timer') ? document.activeElement
-          : list.querySelector(timerControl.matches('.focus-agent-feedback') ? '.focus-agent-feedback' : '.focus-ai-timer-btn');
+          : list.querySelector('.focus-agent-feedback');
         target?.focus({ preventScroll:true });
       }
     }
@@ -874,7 +874,7 @@
       const nameWrap = document.getElementById('meetingNameWrap');
       if (nameWrap) nameWrap.style.display = bothConnected ? '' : 'none';
 
-      // Gate ✦ ask button visibility on AI being configured
+      // Gate AI surfaces on AI being configured
       document.body.classList.toggle('ai-connected', _aiIsConfigured());
       _renderConnectionsPrivacy();
 
@@ -963,7 +963,6 @@
       if (provider === 'claude') Today.use('task-enrich').clearFeedback();
       Today.use('gmail').clearFeedback(true);
       Today.use('pool-wording').clear();
-      Today.use('focus-wording-store').clear();
       // If we just cleared the default, switch default to the other provider if it has a key
       const other = provider === 'gemini' ? 'claude' : 'gemini';
       if (_aiGetProvider() === provider) {

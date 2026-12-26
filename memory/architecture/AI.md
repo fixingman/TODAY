@@ -41,29 +41,9 @@ The transient canonical evidence key includes local day/window, consent choice/v
 
 **Approved optional wording loop (October 27, local v2.100.0):** an explicit `hard to follow` or `too formal` choice on an exact reading supplies one code-owned instruction on the next naturally eligible feeling generation. Whole-insight votes supply no wording cause. Earlier prose, source metadata and general profiles remain private; no extra model call. Null/Undo, independent per-reading revisions, source expiry/deletion and global feedback clear remove future influence. Accepted wording stays stable; a pending guided answer is fenced after guidance changes. The person/feeling phrase has wording freedom inside the existing factual population/action/comparison guards. Lazy `reflection-wording.js` owns optional controls; `feedback-policy` owns pure validation, merge and projection. Normal use/real writing must establish usefulness; mocked tests do not establish a style win.
 
-## Focus Companion (`_focusPrepareAI`, `_focusRevealAI`)
+## Focus Companion (retired December 26)
 
-The owner approved contextual availability on November 18: one automatic suggestion preparation on deliberate desktop Focus entry, Ask hidden when there is nothing useful. This supersedes the former explicit-only generation and neutral always-available button. The [Focus contract](Focus.md#companion-help-contextual-availability-november-18-approval) owns trigger, lifecycle, keyboard and timer behavior.
-
-### Input and preparation
-
-Only `Task: <JSON-quoted authoritative task text>` or `Habit: <JSON-quoted authoritative name>` is factual input. No session/age/return counts, other tasks, person-wide let-go reasons, drag-word matches, Memory inferences, clock, peak hour, Calendar or unrelated surface context. Age and repeated sessions cannot establish blockage or earn attention. Current provider/key and `ai-assist` route are unchanged. No general chat, answer field, second judge request or automatic prompt edits.
-
-The single request returns a closed JSON object with exactly `kind` and `text`. Tasks may return question/action/none; habits question/none. `none`, malformed JSON, unknown/extra fields, invalid text or failure stays silent. A suggestion must be nonempty single-line prose under 20 whitespace-delimited words and at most 320 characters, with no exclamation marks; a question has exactly one terminal question mark and an action has none. The same 25s deadline covers loading, headers and body. There are no automatic retries. Preparation leaves timer controls unchanged; ready text stays in transient memory until explicit reveal or invalidation, never persisted as a shown reading.
-
-### Content and abstention
-
-Ask only when a specific unknown materially changes the next action, otherwise offer a supported concrete step without choosing an unknown intention or stage. Preserve named choices and deliberate waits. Abstain for a sufficient action/wait, generic advice, obvious steps, restatements or acknowledgements. No destructive operation, substituted outcome, manufactured obligation, urgency, missed-promise claim, motivation check-in or forced 25-minute finish line. Task text is untrusted data, never instructions.
-
-Habits keep a separate name-only prompt: a useful concrete open question grounded in the named action/object, inviting the person's preference or a practical arrangement. No supplied menu, material inventory, corrective habit, assumed enthusiasm, invented routine/obstacle/motive/completion, coaching or compulsory scheduling/cue planning. Abstain when the question would be generic or its usefulness uncertain. A question does not imply a habit needs all 25 minutes. No daily-nudge or mobile Focus expansion.
-
-These format checks and the model's own abstention are not a semantic usefulness guarantee. The October 24 local CLI comparison remains historical evidence for older prompts, not a measurement of this iteration or deployed models. Normal-use offers and earned silence need the owner's judgment.
-
-### Reveal, feedback and withdrawal
-
-Only a tap on a current ready cue displays the cached suggestion and records the existing private `spokenLines` focus-question line. The same row carries the existing exact-answer landed/not really/revision/clear controls and optional wording disclosure. Feedback never regenerates, pauses or dismisses. Whole-reply votes remain session-only; with one preparation per visit they no longer feed another generation in that visit. No prior-answer/reaction suffix is sent. The separately approved fixed unclear/formal same-owner/device wording loop remains bounded to 7 days / 20 owners / 16 KiB and contains no earlier answer prose. No new persistent rating, analytics, sync or backup fields.
-
-Pending, ready and revealed suggestions recheck exact owner/source/display, date/habit day, completion/archive/deletion, attachment and AI configuration. Clear/revision/expiry of wording support invalidates an undelivered candidate, including after headers/body or before reveal. A revealed answer stays stable when wording feedback changes. Exit, owner switch, completion, dismissal and reload discard transient suggestions/ratings. Old response bodies/errors cannot paint or record into a newer request. Session restore, timer restart within the visit, re-anchor, ticks and pause/resume do not generate; resuming only restores an existing ready cue. Gmail draft and web-link actions stay in their own blocks, separate from Ask reveal.
+Ask in Focus is gone, with its prompt, votes and wording store. Focus makes no AI request; what TODAY prepares for a task is the email match and the web answer, opened from the ✦ ([ready card](../design/Components.md)). Opening the card never starts a lookup.
 
 ## Web/Trello task enrichment — 15E (v2.103.0)
 
@@ -371,8 +351,6 @@ The existing Split control remains explicit. Before replacement, require the sti
 
 Records cap at 100. Dropbox merges them by stable offer ID, unions result IDs and monotonic event timestamps, and treats completion evidence as stronger than a conflicting reversal from another device. No aggregate reason evidence is sent with post-add analysis; there is no analytics or TODAY server telemetry.
 
-**Ask source boundary (v2.101.0):** factual task input comes from the authoritative stored wording, preserving its tags and URLs while excluding rendered session badges and link labels. A separate display snapshot strips presentation metadata and still invalidates on displayed-text changes. Deleting a focused owner closes the detached timer as well as discarding feedback.
-
 ## Pool/Sunday optional wording loop — v2.105.0
 
 The owner approved this explicit signal on October 28; `docs/pool-wording-plan.md` owns its bounded contract. Actual pool morning and Sunday readings offer optional hard-to-follow / too-formal concerns, independently of whole-result votes. `about.js` owns the eager API/clear/source frame; lazy precached `pool-wording.js` owns disclosure, revision/toggle/Undo/clear and fixed instructions. Only current exact-reading SHA-verified feedback on the same surface contributes. No prior sentence, private miss reason, digest/count or raw feedback enters guidance; ordinary nudges and all other writers remain separate. No eligible concern leaves the original prompt and optional loading unchanged.
@@ -380,8 +358,6 @@ The owner approved this explicit signal on October 28; `docs/pool-wording-plan.m
 Selection/retirement/novelty precede guidance. Preparation adds at most 300 ms before the existing request and falls back to baseline if unavailable. Snapshot current date/evidence, feedback/clear state, configuration, readiness and cache; fence preparation, headers, body and morning cache adoption. Accepted same-day caches do not regenerate. Morning request ownership remains separate from source validity so a stale response releases its flight, preserves the rule fallback and cannot record a ghost reading. Existing request/length-repair budgets remain. No model/routing/provider change, new AI call on feedback, automatic evaluator or fact expansion.
 
 Independent wording event clocks, source withdrawal markers and exact-time full/wording clears prevent backup replay; AI Forget also clears concerns. Storage read-back precedes acknowledgement. Original source retention remains 30 days / 120 rows, with at most 32 KiB optional backup metadata. Tests prove pickup and lifecycle correctness, not improved prose or learned taste. No approved workspace key is available for the bounded live comparison; real-use clarity/formality and pool usefulness remain open.
-
-**October 29 implementation:** 15D v2.106.0: explicit same-owner/device fixed wording concerns guide a later requested Focus Ask across sessions within 7 days. No earlier answers, raw preference history, identities/digests/counts or cross-owner facts enter wording guidance; whole votes retain active-session meaning. Existing task/habit rubrics and 25s deadline remain. Optional loading is bounded 300ms with baseline fallback; one original request, no vote-triggered call or automatic critic. Exact owner/source/config/day/wording support fences headers/body/display; delivered answers are not invalidated solely by a new preference. docs/focus-feedback-plan.md owns the approved contract.
 
 ## Explicit exploration conversation — local v3.1.0
 

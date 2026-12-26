@@ -1,5 +1,7 @@
 # 15D — optional Focus wording across sessions
 
+> Retired December 26: Ask in Focus and this wording store were removed. Kept as history.
+
 Requested and explicitly approved by the owner October 29. Existing whole-answer landed/not-landed ratings remain active-session context; they do not imply a style cause. Preserve Ask turning into the answer, the isolated answer line, right-edge feedback, one reaction row and no added row after landed. Answer dismissal returns to counter/progress.
 
 ## Approved scope

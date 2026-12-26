@@ -65,7 +65,6 @@
     }
     if (_focusView && (_task(_focusView.id)?.text !== _focusView.text || _focusView.source !== _sourceKey())) {
       _closeFocus();
-      _shortcut(null);
     }
   }
   function _setCache(taskId, entry) {
@@ -99,7 +98,7 @@
       return _feedbackComponent = Today.use('enrichment-feedback').create({
         entries:_entries,view:() => _focusView,get:_getCache,set:_setCache,current:_viewCurrent,identity:_identity,
         revision:id => localStorage.getItem(CACHE_PREFIX + id),changed:_feedbackChanged,
-        clear:_clearFeedback,indicator:_agentUpdateIndicator,retry:(view,entry) => _agentEnrichTask(view.id,view.text,{view,entry}),
+        clear:_clearFeedback,indicator:_agentUpdateIndicator,record:(id,change,save) => Today.use('gmail').record(id,change,save,'web'),retry:(view,entry) => _agentEnrichTask(view.id,view.text,{view,entry}),
       });
     }).catch(error => { _feedbackLoading = null; throw error; });
   }
@@ -169,7 +168,7 @@
         if (_setCache(taskId, { v:CACHE_VERSION, state:card ? 'success' : 'no_result', card,
           taskText, boardId:JSON.parse(source).trelloBoardId, fetchedAt:Date.now(),
           ...(retry && help.wording(existing) ? {wording:help.wording(existing)} : {}) })) {
-          if (card) _agentUpdateIndicator(taskId,true);
+          if (card) { Today.use('gmail').record(taskId, {}, false, 'web'); _agentUpdateIndicator(taskId,true); }
           return 'updated';
         }
         return 'failed';
@@ -189,12 +188,9 @@
     if (!_task(taskId)) return;
     const cached = _getCache(taskId);
     if (!cached?.card || cached.state === 'hidden') return;
-    const span = document.createElement('span');
-    span.className = 'agent-indicator';
-    span.innerHTML = _AI_STAR;
-    span.classList.toggle('seen', _aiSeen('w:' + taskId, _seenKey(cached)));
-    span.setAttribute('aria-label', 'Web context available — start a focus session');
+    const span = Today.use('ready-card').star('agent-indicator', taskId, _aiSeen('w:' + taskId, _seenKey(cached)), cached.fetchedAt);
     _attachRowIndicator(taskEl.querySelector('.task-text'), span);
+    Today.use('ready-card').cap();
     if (fresh) _playEnrichmentArrival(span);
   }
   function _agentRestoreAllIndicators() {
@@ -216,40 +212,40 @@
       if (focusControl) _feedbackComponent?.focus(focusControl.action,focusControl.concern);
     }
   }
-  function _closeFocus() {
+  function _closeFocus(settle = true) {
     for (const [id,request] of _inflight) if (request.view && request.view === _focusView) {
       request.controller.abort(); _inflight.delete(id);
     }
     _focusView = null;
     const block = document.getElementById('focusAgentBlock');
     if (block) { block.hidden = true; block.innerHTML = ''; }
+    if (settle) Today.use('ready-card').settle();
   }
   function _viewCurrent(view) {
     return _focusView === view && _task(view.id)?.text === view.text && view.source === _sourceKey()
-      && !!document.querySelector('.task.focused[data-taskid="' + CSS.escape(view.id) + '"]');
+      && (Today.use('ready-card').openId() === view.id || !!document.querySelector('.task.focused[data-taskid="' + CSS.escape(view.id) + '"]'));
   }
   function _agentRenderFocusBlock(taskId, taskText) {
     const block = document.getElementById('focusAgentBlock');
     if (!block) return;
     const prior = _focusView;
     const retain = prior && _viewCurrent(prior) && prior.id === taskId && prior.text === taskText;
-    _closeFocus();
-    _shortcut(null);
+    _closeFocus(false);
     const view = _focusView = { id:taskId, text:taskText, source:_sourceKey(),
       wordingOpen:retain && prior.wordingOpen,retryUsed:retain && prior.retryUsed };
     if (!_viewCurrent(view)) return;
     const cached = _getCache(taskId);
     if (cached?.card) { _renderFocus(cached,view); return; }
-    if (!cached && _enrichShouldTrigger(taskText)) _agentEnrichTask(taskId, taskText).then(() => {
+    if (!cached && !block.closest('.ready-card') && _enrichShouldTrigger(taskText)) _agentEnrichTask(taskId, taskText).then(() => {
       const entry = _getCache(taskId);
       if (_viewCurrent(view) && entry?.card) _renderFocus(entry,view);
     });
   }
   const _identity = entry => JSON.stringify([entry.v,entry.taskText,entry.boardId,entry.card,entry.fetchedAt]);
-  function _shortcut(cta) { _feedbackComponent?.shortcut(cta); }
   const _seenKey = entry => entry.card.cta?.href || entry.card.headline;
   function _renderFocus(entry, view, undo = false) {
     if (entry.state !== 'hidden') {
+      Today.use('gmail').record(view.id, { seen: true }, false, 'web');
       _aiMarkSeen('w:' + view.id, _seenKey(entry));
       document.querySelector('.task[data-taskid="' + CSS.escape(view.id) + '"] .agent-indicator')?.classList.add('seen');
     }
@@ -257,8 +253,7 @@
     else _feedback().then(help => { if (_viewCurrent(view)) help.render(entry,view,undo); }).catch(() => {});
   }
 
-  Today.define('task-enrich', { closeFocus:_closeFocus, clearFeedback:_clearFeedback,
-    refreshShortcut() { const entry=_focusView && _getCache(_focusView.id); _shortcut(entry?.state==='success'?entry.card?.cta:null); } });
+  Today.define('task-enrich', { closeFocus:_closeFocus, clearFeedback:_clearFeedback });
   window.addEventListener('storage', event => {
     if (!event.key || event.key.startsWith(CACHE_PREFIX) || ['trello_config','trello_token','today_ai_key_claude'].includes(event.key)) {
       _feedbackChanged(); _agentRestoreAllIndicators();
@@ -269,4 +264,110 @@
   window._agentRestoreAllIndicators = _agentRestoreAllIndicators;
   window._agentRenderFocusBlock = _agentRenderFocusBlock;
   window._agentCleanupCache = _agentCleanupCache;
+})();
+
+// The one card for whatever is ready on a task (email, web), opened from its ✦ on
+// phone and desktop. gmail.js and task-enrich.js fill the two blocks, as they do in Focus.
+(function() {
+  'use strict';
+  const MAX_READY = 3; // unopened stars shown at once, newest first; the rest wait
+  let _row = null, _size = null, _lent = []; // _lent: the Focus timer's own two blocks, nameless while the card is open
+
+  const _taskEl = id => document.querySelector('.task[data-taskid="' + CSS.escape(id) + '"]');
+  const _stars = id => _taskEl(id)?.querySelectorAll('.gmail-indicator, .agent-indicator') || [];
+  const _openId = () => _row?.dataset.forTask || null;
+
+  // Fixed markup, so the action stays a literal, reachable control.
+  function star(cls, taskId, seen, at) {
+    const holder = document.createElement('span');
+    holder.innerHTML = '<button type="button" data-today-click="ready.open" aria-label="Show what’s ready for this task">' + _AI_STAR + '</button>';
+    const button = holder.firstElementChild;
+    button.className = cls + (seen ? ' seen' : '');
+    button.dataset.at = at || 0;
+    button.setAttribute('aria-expanded', String(_openId() === taskId));
+    return button;
+  }
+
+  function cap() {
+    [...document.querySelectorAll('.task :is(.gmail-indicator, .agent-indicator)')]
+      .filter(el => { el.classList.remove('waiting'); return !el.classList.contains('seen'); })
+      .sort((a, b) => b.dataset.at - a.dataset.at)
+      .reduce((tasks, el) => {
+        const id = el.closest('.task').dataset.taskid;
+        if (!tasks.has(id) && tasks.size >= MAX_READY && id !== _openId()) el.classList.add('waiting');
+        else tasks.add(id);
+        return tasks;
+      }, new Set());
+  }
+
+  function close(taskId) {
+    if (!_row || (taskId && _openId() !== taskId)) return;
+    const row = _row, id = _openId();
+    _row = null; _size?.disconnect(); _size = null;
+    Today.use('gmail').closeFocus();
+    Today.use('task-enrich').closeFocus();
+    row.remove();
+    _lent.splice(0).forEach(([block, name]) => { block.id = name; });
+    _stars(id).forEach(el => el.setAttribute('aria-expanded', 'false'));
+    cap();
+  }
+  // A source went away (sign-out, a stale answer): nothing left to show closes the card.
+  function settle() {
+    if (_row && ![..._row.children].some(block => !block.hidden)) close();
+  }
+  // Renders and drags move rows: the card stays under its own task.
+  function anchor() {
+    if (!_row) return;
+    const id = _openId(), el = _taskEl(id);
+    if (!el || doneIds.has(id) || !manualTasks.some(t => t.id === id)) { close(); return; }
+    if (_row.previousElementSibling !== el) el.after(_row);
+  }
+  function _fit() {
+    if (!_row) return;
+    let band = null;
+    try { band = Today.use('assistant')._aiClearBand(); } catch (_) { return; }
+    const need = _row.getBoundingClientRect().bottom + 8 - band.bottom, top = _taskEl(_openId())?.getBoundingClientRect().top;
+    if (need > 0 && top - need >= band.top) window.scrollBy({ top: need, behavior: _motionReduced() ? 'auto' : 'smooth' });
+  }
+
+  function open(taskId) {
+    const el = _taskEl(taskId), task = manualTasks.find(t => t.id === taskId), same = _openId() === taskId;
+    close();
+    // In Focus the same answers already sit under the timer.
+    if (same || !el || !task || doneIds.has(taskId) || el.classList.contains('focused')) return;
+    if (document.querySelector('.task-suggestion[data-for-task="' + CSS.escape(taskId) + '"]')) {
+      try { Today.use('assistant')._aiDismissSuggestion(); } catch (_) {}
+    }
+    const mail = !!el.querySelector('.gmail-indicator'), web = !!el.querySelector('.agent-indicator');
+    _row = document.createElement('div');
+    _row.className = 'ready-card';
+    _row.dataset.forTask = taskId;
+    _row.innerHTML = '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div><div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
+    _lent = [...document.querySelectorAll('#focusGmailBlock, #focusAgentBlock')].map(block => [block, block.id]);
+    _lent.forEach(([block]) => block.removeAttribute('id'));
+    el.after(_row);
+    _stars(taskId).forEach(s => s.setAttribute('aria-expanded', 'true'));
+    if (mail) { Today.use('gmail').record(taskId, { opened: true }); _gmailRenderFocusBlock(taskId, task.text); }
+    if (web) { Today.use('gmail').record(taskId, { opened: true }, false, 'web'); _agentRenderFocusBlock(taskId, task.text); }
+    _size = new ResizeObserver(_fit); _size.observe(_row);
+  }
+
+  Today.define('ready-card', { star, cap, open, close, settle, anchor, openId: _openId });
+  Today.ui.register('click', 'ready.open', (event, button) => {
+    event.preventDefault();
+    const id = button.closest('.task[data-taskid]')?.dataset.taskid;
+    if (id) open(id);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !_row) return;
+    const id = _openId(), at = document.activeElement;
+    if (at !== document.body && !_row.contains(at) && !_taskEl(id)?.contains(at)) return;
+    event.preventDefault();
+    close();
+    (_taskEl(id)?.querySelector('[data-today-click="ready.open"]') || _taskEl(id))?.focus({ preventScroll: true });
+  });
+  // After "not this" the star is gone, so any tap elsewhere puts the leftover card away.
+  document.addEventListener('click', event => {
+    if (_row && event.target.isConnected && !_row.contains(event.target) && !_stars(_openId()).length) close();
+  });
 })();

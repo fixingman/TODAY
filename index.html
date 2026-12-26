@@ -383,72 +383,6 @@
       color: var(--muted);
       font-family: var(--font-mono);
     }
-    /* Idle: small button on left of timer bar */
-    .focus-ai-timer-btn {
-      position: absolute;
-      left: var(--space-4);
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: 1px solid transparent;
-      border-radius: var(--radius-md);
-      color: var(--muted);
-      font-size: var(--text-xs);
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-      padding: 2px var(--space-2);
-      cursor: pointer;
-      opacity: var(--opacity-label);
-      transition: opacity var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
-      white-space: nowrap;
-      line-height: 1.6;
-      pointer-events: auto;
-    }
-    .focus-ai-timer-btn[hidden] { display: none; }
-    .focus-timer.ai-ready .focus-ai-timer-btn { color: var(--accent); }
-    .focus-ai-timer-btn:hover { opacity: 1; color: var(--text); border-color: var(--border); }
-    /* Hide when paused text is showing (they share the left position) */
-    #focusPaused.show ~ .focus-ai-timer-btn { opacity: 0; pointer-events: none; }
-    /* Hide when session is complete — bar turns into restart prompt */
-    .focus-timer.complete .focus-ai-timer-btn { display: none; }
-    /* Hide when no AI key is configured */
-    body:not(.ai-connected) .focus-ai-timer-btn { display: none; }
-
-    /* ai-active: bar stays exactly 34px — time/paused fade, fill keeps showing progress */
-    .focus-timer.ai-active .focus-timer-time,
-    .focus-timer.ai-active #focusPaused { opacity: 0; pointer-events: none; }
-    .focus-timer.ai-active .focus-ai-timer-btn {
-      left: var(--space-4);
-      right: var(--space-4);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-align: left;
-      font-size: var(--text-xs);
-      letter-spacing: 0;
-      color: var(--text);
-      opacity: var(--opacity-strong);
-      border: none;
-      padding: 0;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-    .focus-timer.ai-active .focus-ai-timer-btn:hover { opacity: 1; }
-    .focus-timer.ai-active .focus-ai-timer-btn.loading {
-      color: var(--muted);
-      opacity: var(--opacity-label);
-      letter-spacing: 0.04em;
-      cursor: default;
-    }
-    /* Question text longer than the bar: clip instead of ellipsis, inner span scrolls */
-    .focus-timer.ai-active .focus-ai-timer-btn.question-scroll { text-overflow: clip; }
-    .focus-q-text { display: inline-block; }
-    /* Fade scrolling answer text before the feedback button — softer than a hard clip */
-    .focus-timer.has-focus-answer .focus-ai-timer-btn.question-scroll {
-      -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent 100%);
-      mask-image: linear-gradient(to right, black calc(100% - var(--space-8)), transparent 100%);
-    }
-
   } /* end @media (hover: hover) */
 
   /* ── The AI mark ─ one drawn ✦, coloured by its place (Design.md → The AI mark) */
@@ -474,38 +408,41 @@
     user-select: none;
   }
   .gmail-indicator.seen, .agent-indicator.seen, .ai-written { color: var(--muted); }
-  /* Never two stars on one row. */
-  .task-end:has(.gmail-indicator) .agent-indicator,
-  .ai-written:has(~ .gmail-indicator, ~ .agent-indicator) { display: none; }
+  /* Never two stars on one row: an unopened one wins, then email. Extra unopened ones wait. */
+  .task-end:has(.agent-indicator:not(.seen)) .gmail-indicator.seen,
+  .task-end:has(.gmail-indicator:not(.seen)) .agent-indicator,
+  .task-end:has(.gmail-indicator.seen) .agent-indicator.seen,
+  .ai-written:has(~ .gmail-indicator, ~ .agent-indicator),
+  .task .waiting { display: none; }
 
-  /* ── Gmail enrichment ─ */
-  /* Touch: a native button that opens the email card below the task. */
-  button.gmail-indicator {
+  /* A native button opens the ready card below the task. Padding is its tap target; the
+     margins hand that room back, so the star changes no line height or wrap. */
+  button:is(.gmail-indicator, .agent-indicator) {
     background: none;
     border: none;
-    padding: 0;
     font-family: inherit;
-    line-height: inherit;
-    margin-left: 0; /* the star is centred in its tap target, which already spaces it */
-    min-width: var(--space-6);
-    min-height: var(--space-6);
-    /* Keep the tap target while letting it extend into the row's padding. */
-    margin-block: calc(-1 * var(--space-1));
+    line-height: 1;
+    padding: var(--space-2);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
     vertical-align: middle;
+    border-radius: var(--radius-md);
     pointer-events: auto;
     cursor: pointer;
   }
-  /* Phone card: the Focus email card as a sibling row, shaped like .task-suggestion. */
-  .focus-gmail-block.gmail-card-row {
-    border-top: none;
+  button:is(.gmail-indicator, .agent-indicator):is(:hover, [aria-expanded="true"]) { color: var(--text); }
+  button:is(.gmail-indicator, .agent-indicator) .ai-star { display: block; margin: 0; }
+
+  /* The ready card: a sibling row under its task, shaped like .task-suggestion. */
+  .ready-card {
     margin: 0 0 var(--space-2) 26px; /* align with task text, past checkbox */
     background: var(--color-surface);
     border-radius: var(--radius-md);
     animation: revealDown var(--dur-fast) var(--ease-out);
   }
-  /* Narrow card: "not this thread" wraps under the links; the 24px tap heights already space the rows. */
-  .gmail-card-row .focus-gmail-actions { row-gap: 0; }
-  .gmail-card-row .gmail-context-feedback { margin-top: 0; }
+  .ready-card:not(:has(> :not([hidden]))) { display: none; }
+  .ready-card > :first-child, .ready-card > [hidden] + * { border-top: none; }
+  .ready-card .focus-gmail-actions { row-gap: 0; }
+  .ready-card .gmail-context-feedback { margin-top: 0; }
   .focus-gmail-detail {
     font-size: var(--text-sm);
     color: var(--text);
@@ -545,8 +482,7 @@
   }
   .focus-gmail-draft-btn,
   .focus-gmail-open,
-  .focus-ask-feedback,
-  .focus-ask-reaction {
+  .focus-reaction {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--highlight-ui);
@@ -560,17 +496,16 @@
   }
   .focus-gmail-draft-btn:hover,
   .focus-gmail-open:hover,
-  .focus-ask-feedback:hover,
-  .focus-ask-reaction:hover { opacity: 1; }
+  .focus-reaction:hover { opacity: 1; }
   .focus-gmail-draft-btn:disabled { opacity: var(--opacity-dim); cursor: default; }
-  .focus-gmail-block .focus-ask-reaction { color: var(--muted); opacity: 1; }
-  .focus-gmail-block .focus-ask-reaction:hover { color: var(--text); }
-  .focus-gmail-block .focus-ask-reaction[aria-pressed="true"] { color: var(--accent); }
+  .focus-gmail-block .focus-reaction { color: var(--muted); opacity: 1; }
+  .focus-gmail-block .focus-reaction:hover, .focus-agent-feedback:not([aria-pressed="true"]):hover { color: var(--text); }
+  .focus-gmail-block .focus-reaction[aria-pressed="true"] { color: var(--accent); }
   .gmail-wording-panel { flex-basis: 100%; min-width: 0; }
   .focus-gmail-thread, .focus-gmail-draft { min-width: 0; overflow-wrap: anywhere; }
   .focus-gmail-actions .focus-gmail-draft-btn,
   .focus-gmail-actions .focus-gmail-open,
-  .focus-agent-call { min-height: 24px; display: inline-flex; align-items: center; }
+  .focus-agent-link { min-height: 24px; display: inline-flex; align-items: center; }
   .focus-gmail-draft-label { transition: opacity var(--dur-fast) var(--ease-std); }
   .focus-gmail-draft-label.changing { opacity: 0; }
   .focus-gmail-draft {
@@ -584,35 +519,9 @@
     user-select: text;
   }
 
-  /* Focus feedback expands independently below the unchanged answer row. */
-  .focus-timer { --focus-feedback-width: 0px; }
-  .focus-timer.has-focus-answer .focus-ai-timer-btn {
-    right: calc(var(--focus-feedback-width) + var(--space-4) + var(--space-3));
-  }
-  .focus-ask-feedback {
-    position: absolute; right: var(--space-4); top: 50%;
-    transform: translateY(-50%); min-height: 24px;
-  }
-  .focus-ask-feedback[hidden], .focus-ask-feedback-panel[hidden],
-  .focus-ask-reaction[hidden] { display: none; }
-  .focus-ask-feedback-panel {
-    border-top: 1px solid var(--accent-focus-divider);
-    background: var(--accent-timer-bg);
-    padding: var(--space-1) var(--space-4) var(--space-2);
-  }
-  .focus-ask-feedback-actions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
-  }
-  .focus-ask-reaction { min-height: 24px; }
-  .focus-wording-toggle.on { color: var(--accent); opacity: 1; }
-  .focus-wording-choices [aria-pressed="true"] { color: var(--accent); opacity: 1; }
-  .focus-wording-choices { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding-top: var(--space-2); }
-  .focus-ask-feedback-actions [data-today-click="focus-ask.clear"] { margin-left: auto; }
-  .focus-ask-feedback-actions:has(.on) [data-choice] { color: var(--muted); opacity: 1; }
-  .focus-ask-feedback-actions [data-choice].on { color: var(--accent); opacity: 1; }
-  .focus-ask-feedback:focus-visible, .focus-ask-reaction:focus-visible {
-    outline: 2px solid var(--accent); outline-offset: 2px;
-  }
+  .focus-reaction { min-height: 24px; }
+  .focus-reaction[hidden] { display: none; }
+  .focus-reaction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ── Agent focus block ─ */
   .focus-agent-block {
@@ -640,11 +549,10 @@
   }
   .focus-agent-link:hover { opacity: 1; }
   .focus-agent-feedback {
-    font-family: inherit; background: none; border: 0; padding: 0;
+    color: var(--muted); opacity: 1; font-family: inherit; background: none; border: 0; padding: 0;
     cursor: pointer; min-height: 24px;
   }
-  .focus-agent-feedback:hover { opacity: 1; }
-  .focus-agent-feedback[aria-pressed="true"] { opacity: 1; }
+  .focus-agent-feedback[aria-pressed="true"] { color: var(--accent); }
   .focus-agent-link:focus-visible, .focus-agent-feedback:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
@@ -1773,9 +1681,6 @@
   /* The ✦ stays with the title's last word, never alone on a line. */
   .task-end { white-space: nowrap; }
 
-  @media (hover: none) {
-    .task .agent-indicator { display: none; }
-  }
   @media (hover: none), (max-width: 480px) {
     /* No room for a count beside the title: it shows after it, once the task is done. */
     .task .session-count:not(.has-sessions),

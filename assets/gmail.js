@@ -101,23 +101,14 @@
         })]);
       } finally { clearTimeout(timer); controller.signal.removeEventListener('abort', stop); }
     }
-    function _closeFocus(removeCard = true) {
+    function _closeFocus(settle = true) {
       _focusView?.draft?.abort();
       const pending = _focusView && _lookups.get(_focusView.id);
       if (pending?.view === _focusView) pending.controller.abort();
       _focusView = null;
       const block = document.getElementById('focusGmailBlock');
       if (block) { block.hidden = true; block.innerHTML = ''; delete block.dataset.focusTaskId; }
-      if (removeCard && _cardRow) {
-        const id = _cardRow.dataset.forTask;
-        _cardRow.remove(); _cardRow = null;
-        document.querySelector('.task[data-taskid="' + CSS.escape(id) + '"] .gmail-indicator')?.setAttribute('aria-expanded', 'false');
-      }
-      const ask = document.querySelector('.focus-ai-timer-btn');
-      if (ask && !ask.hasAttribute('data-focus-suggestion') && !ask.closest('.ai-active') && /draft reply/i.test(ask.textContent)) {
-        ask.textContent = '✦︎ ask'; ask.setAttribute('aria-label','Ask for focus help');
-        Today.use('task-enrich').refreshShortcut();
-      }
+      if (settle) Today.use('ready-card').settle();
     }
     function _viewCurrent(view) {
       return !!view && view === _focusView && (!view.expires || Date.now() < view.expires) && _task(view.id)?.text === view.text && !doneIds.has(view.id)
@@ -480,12 +471,13 @@
 
     // Kept in memory and the backup so a wrong or useful match can be learned from later:
     // the task and what happened to its match. Nothing from the email, never sent to a model.
-    function _recordMatch(taskId, change, save) {
+    // Web answers share the list under their own id, so one place tells what helped.
+    function _recordMatch(taskId, change, save, source) {
       const task = _owner(taskId), rows = Array.isArray(appMemory?.mailMatches) ? appMemory.mailMatches : [];
-      const prior = rows.find(row => row.taskId === taskId);
+      const id = source ? source + ':' + taskId : taskId, prior = rows.find(row => row.taskId === id);
       if (!task || (prior && Object.keys(change).every(key => prior[key] === change[key]))) return;
       const at = new Date().toISOString();
-      const row = { date: _day(), seen: false, used: false, rejected: false, ...prior, ...change, taskId, task: String(task.text).slice(0, 120), at };
+      const row = { date: _day(), seen: false, used: false, rejected: false, ...prior, ...change, taskId: id, ...(source ? { source } : {}), task: String(task.text).slice(0, 120), at };
       appMemory.mailMatches = Today.use('sync-merge').mergeMailMatches(rows.filter(r => r !== prior), [row], appMemory.clearedAt);
       _saveMemory();
       if (save && typeof dropboxAutoSave === 'function') dropboxAutoSave();
@@ -804,22 +796,9 @@
       const enrichment = _getEnrichment(taskId, undefined, prune);
       if (!_task(taskId) || doneIds.has(taskId) || !enrichment || _hidden(enrichment) || !_gmailIsConnected()) return;
 
-      const touch = !window.matchMedia('(hover: hover)').matches;
-      let span;
-      if (touch) {
-        // Fixed markup (no interpolation) so the action stays a literal, reachable control.
-        const holder = document.createElement('span');
-        holder.innerHTML = '<button type="button" class="gmail-indicator" data-today-click="gmail.card" aria-label="Show email context">' + _AI_STAR + '</button>';
-        span = holder.firstElementChild;
-        span.setAttribute('aria-expanded', String(_cardRow?.dataset.forTask === taskId));
-      } else {
-        span = document.createElement('span');
-        span.className = 'gmail-indicator';
-        span.innerHTML = _AI_STAR;
-        span.setAttribute('aria-label', 'Email context available — start a focus session');
-      }
-      span.classList.toggle('seen', _aiSeen('m:' + taskId, enrichment.messageId || enrichment.threadId));
+      const span = Today.use('ready-card').star('gmail-indicator', taskId, _aiSeen('m:' + taskId, enrichment.messageId || enrichment.threadId), enrichment.fetchedAt);
       _attachRowIndicator(taskEl.querySelector('.task-text'), span);
+      Today.use('ready-card').cap();
       if (fresh) _playEnrichmentArrival(span);
     }
 
@@ -829,39 +808,8 @@
         .filter(k => k.startsWith('gmail_enrichment_'))
         .forEach(k => _gmailUpdateIndicator(k.replace('gmail_enrichment_', ''), false, prune));
       // Re-renders replace task rows: keep the open card attached to its task.
-      if (_cardRow) {
-        const id = _cardRow.dataset.forTask, taskEl = document.querySelector('.task[data-taskid="' + CSS.escape(id) + '"]');
-        if (!taskEl || !_task(id) || doneIds.has(id) || !_getEnrichment(id, undefined, false)) _closeFocus();
-        else if (_cardRow.previousElementSibling !== taskEl) taskEl.after(_cardRow);
-      }
+      Today.use('ready-card').anchor();
     }
-
-    // Phones have no Focus mode: the same card opens as a sibling row under the task.
-    let _cardRow = null;
-    function _openCard(taskId) {
-      const taskEl = document.querySelector('.task[data-taskid="' + CSS.escape(taskId) + '"]'), task = _task(taskId);
-      const open = _cardRow?.dataset.forTask === taskId;
-      _closeFocus();
-      if (open || !taskEl || !task || doneIds.has(taskId)) return;
-      if (document.querySelector('.task-suggestion[data-for-task="' + CSS.escape(taskId) + '"]')) {
-        try { Today.use('assistant')._aiDismissSuggestion(); } catch (_) {}
-      }
-      const row = document.createElement('div');
-      row.className = 'focus-gmail-block gmail-card-row';
-      row.id = 'focusGmailBlock'; row.dataset.forTask = taskId; row.hidden = true;
-      taskEl.after(row); _cardRow = row;
-      taskEl.querySelector('.gmail-indicator')?.setAttribute('aria-expanded', 'true');
-      _gmailRenderFocusBlock(taskId, task.text);
-      requestAnimationFrame(() => {
-        if (_cardRow !== row || row.hidden) return;
-        let band = null;
-        try { band = Today.use('assistant')._aiClearBand(); } catch (_) {}
-        const need = band ? row.getBoundingClientRect().bottom + 8 - band.bottom : 0, top = taskEl.getBoundingClientRect().top;
-        if (need > 0 && top - need >= band.top)
-          window.scrollBy({ top: need, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      });
-    }
-    function _closeCard(taskId) { if (_cardRow && (!taskId || _cardRow.dataset.forTask === taskId)) _closeFocus(); }
 
     // Focus block.
     let _feedbackComponent, _feedbackLoading;
@@ -900,6 +848,7 @@
       const cached = _connectionKey && _getEnrichment(taskId, taskText);
       view.cache = localStorage.getItem('gmail_enrichment_' + taskId);
       if (cached && _viewCurrent(view)) { _doRenderBlock(block, taskText, cached); return; }
+      if (block.closest('.ready-card')) return; // a tapped card shows what is ready, it never starts a search
       _gmailEnrichTask(taskId, taskText, view).then(data => {
         if (!data || view !== _focusView || _task(taskId)?.text !== taskText || doneIds.has(taskId)) return;
         view.source = view.source || _source();
@@ -908,11 +857,6 @@
       });
     }
 
-    if (window.Today) Today.ui.register('click', 'gmail.card', (ev, button) => {
-      ev.preventDefault();
-      const id = button.closest('.task[data-taskid]')?.dataset.taskid;
-      if (id) _openCard(id);
-    });
     // Message links also use same-context Mail navigation.
     if (window.Today) Today.ui.register('click', 'gmail.open-mail', (ev, link) => {
       ev.preventDefault();
@@ -928,7 +872,7 @@
     window._gmailRestoreAllIndicators   = _gmailRestoreAllIndicators;
     window._gmailUpdateIndicator        = _gmailUpdateIndicator;
     Today.define('gmail', { observationAudit:_gmailObservationAudit, contentQuery:_contentQuery, ground:_ground,
-      closeFocus:_closeFocus, closeCard:_closeCard, cleanup:_cleanup,clearFeedback:_clearFeedback, recheck:_recheckOpenTasks });
+      closeFocus:_closeFocus, record:_recordMatch, cleanup:_cleanup,clearFeedback:_clearFeedback, recheck:_recheckOpenTasks });
     window.addEventListener('storage', event => {
       if (event.key === null || /^gmail_(?:access_token|refresh_token)$/.test(event.key || '')) {
         if (!_gmailIsConnected() || _connectionToken !== _refreshToken()) {

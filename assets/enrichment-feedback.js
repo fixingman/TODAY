@@ -73,6 +73,7 @@ function create(hooks) {
     if (!hidden && card.cta) {
       const link = document.createElement('a'); link.className = 'focus-agent-link'; link.textContent = (number && /^call$/i.test(card.cta.label) ? 'Website' : card.cta.label) + ' ↗';
       link.href = card.cta.href; link.target = '_blank'; link.rel = 'noopener'; actions.append(link);
+      link.addEventListener('click',() => hooks.record(view.id,{used:true}));
     }
     function button(parent,label,action,name) {
       const el = document.createElement('button'); el.type = 'button'; el.className = 'focus-agent-feedback';
@@ -85,7 +86,7 @@ function create(hooks) {
     if (hidden) {
       const retry = button(actions,view.pending ? 'looking…' : 'try other context','enrichment.retry','Try other context for this task');
       retry.disabled = !!view.retryUsed;
-      if (view.retryUsed && !view.pending) retry.setAttribute('aria-label','Try other context — available on your next focus visit');
+      if (view.retryUsed && !view.pending) retry.setAttribute('aria-label','Try other context — available on your next visit');
     }
     const toggle = button(actions,'wording','enrichment.wording','Wording feedback for future web and Trello context');
     toggle.setAttribute('aria-expanded',String(!!view.wordingOpen)); toggle.setAttribute('aria-controls','enrichmentWording');
@@ -96,22 +97,24 @@ function create(hooks) {
     choices.setAttribute('aria-label','Wording for future web and Trello context'); panel.append(choices);
     for (const concern of CONCERNS) {
       const choice = button(choices,concern === 'hard_to_follow' ? 'hard to follow' : 'too formal','enrichment.concern');
-      choice.dataset.concern = concern; choice.classList.add('focus-ask-reaction');
+      choice.dataset.concern = concern; choice.classList.add('focus-reaction');
       choice.setAttribute('aria-pressed',String(guide?.concern === concern)); choice.classList.toggle('on',guide?.concern === concern);
     }
     const undo = button(choices,'undo','enrichment.wording-undo','Undo wording feedback for this task'); undo.hidden = !view.wordingUndo;
     const clear = button(choices,'clear all','enrichment.wording-clear','Clear all web and Trello wording feedback on this device');
     clear.hidden = !snapshot().concerns.length;
-    block.hidden = false; _shortcut(hidden ? null : card.cta); window._focusExpandTimer?.();
+    block.hidden = false; window._focusExpandTimer?.();
   }
   Today.ui.register('click','enrichment.call',(event,link) => {
     if (!current(link) || hooks.get(hooks.view().id)?.state === 'hidden') stop(event);
+    else hooks.record(hooks.view().id,{used:true});
   });
   Today.ui.register('click','enrichment.feedback',(event,button) => {
     stop(event); const value = current(button); if (!value) return;
     const {view,entry} = value, hide = button.dataset.hide === 'true';
     entry.state = hide ? 'hidden' : 'success'; delete entry.hiddenAt;
     if (!hooks.set(view.id,entry)) return;
+    hooks.record(view.id,{rejected:hide},true);
     view.message = null; hooks.indicator(view.id,false); render(entry,view,hide);
     document.querySelector('#focusAgentBlock .focus-agent-feedback')?.focus();
     announce(hide ? 'Context hidden for this task. Undo is available.' : 'Context restored for this task.');
@@ -179,13 +182,6 @@ function create(hooks) {
     if (fresh?.card) { render(fresh,view); hooks.indicator(view.id,false); }
     announce(result === 'updated' ? 'Other context is ready.' : view.message || 'Context changed.');
   });
-  function _shortcut(cta) {
-    const ai = document.querySelector('.focus-ai-timer-btn');
-    if (!ai || ai.hasAttribute('data-focus-suggestion') || ai.closest('.ai-active')) return;
-    if (document.querySelector('#focusGmailBlock:not([hidden]) .focus-gmail-draft-btn:not([hidden])')) cta = { label:'Draft reply' };
-    ai.textContent = '✦︎ ' + (cta ? cta.label.toLowerCase() : 'ask');
-    ai.setAttribute('aria-label', cta ? cta.label + ' context source' : 'Ask for focus help');
-  }
   function avoidSource(entry) {
     try {
       const url = new URL(entry.card.cta.href);
@@ -195,7 +191,7 @@ function create(hooks) {
       return url.origin + path;
     } catch (_) { return ''; }
   }
-  return {render,snapshot,wording,avoidSource,shortcut:_shortcut,focus};
+  return {render,snapshot,wording,avoidSource,focus};
 }
 Today.define('enrichment-feedback',{create});
 })();

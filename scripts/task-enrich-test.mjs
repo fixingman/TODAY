@@ -309,7 +309,7 @@ try {
     return { calls, cached, label: indicator?.getAttribute('aria-label') };
   });
   assert(client.calls.length === 1 && client.calls[0].apiKey === 'browser-key'
-      && client.cached.state === 'success' && client.label === 'Web context available — start a focus session',
+      && client.cached.state === 'success' && client.label === 'Show what’s ready for this task',
     'client sends its key, caches a successful card, and renders a named indicator', client);
 
   // BUG-116: use both real indicator owners inside the app's repaint boundary.
@@ -623,7 +623,7 @@ try {
   await page.click('[data-today-click="enrichment.feedback"]');assert(!await page.$('[data-today-click="enrichment.call"]'),'hiding a phone card removes the call action');
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.task.focused'));
 
-  // Exercise the actual focus component, delegated controls and shortcut after hide.
+  // Exercise the actual focus component, and delegated controls after hide.
   await page.evaluate(async () => {
     manualTasks=[]; doneIds.clear(); _agentCleanupCache();
     __agentSeed('manual_agent_focus','Find white paint');
@@ -660,11 +660,10 @@ try {
     noTimestamp:!Object.hasOwn(JSON.parse(localStorage.getItem('agent_enrichment_manual_agent_focus')),'hiddenAt'),
     state:JSON.parse(localStorage.getItem('agent_enrichment_manual_agent_focus')).state,
     focused:document.activeElement.textContent.slice(0,100), calls:__enrichCalls,
-    ask:document.querySelector('.focus-ai-timer-btn').getAttribute('aria-label'),
   }));
   assert(hidden.noLink && hidden.noArrow && hidden.stored && hidden.focused==='undo'
-    && hidden.ask==='Ask for focus help' && hidden.calls===1 && hidden.state==='hidden' && hidden.noTimestamp,
-    'keyboard hide withholds the exact card, removes source shortcut/arrow, restores Ask and focuses Undo without a call',hidden);
+    && hidden.calls===1 && hidden.state==='hidden' && hidden.noTimestamp,
+    'keyboard hide withholds the exact card, removes the star and focuses Undo without a call',hidden);
   const interleaved=await page.evaluate(()=>{
     const undo=document.activeElement;
     Today.use('connections').renderManual();
@@ -734,17 +733,6 @@ try {
     return block.scrollWidth<=block.clientWidth;
   });
   assert(longWrap,'maximum unbroken card text wraps inside the 320px component');
-  const mailPriority=await page.evaluate(()=>{
-    const mail=document.getElementById('focusGmailBlock');
-    mail.hidden=false; mail.innerHTML='<button class="focus-gmail-draft-btn">Draft reply</button>';
-    _agentRenderFocusBlock('manual_agent_focus','Find white paint');
-    document.querySelector('#focusAgentBlock .focus-agent-feedback').click();
-    const label=document.querySelector('.focus-ai-timer-btn').textContent;
-    mail.hidden=true; mail.innerHTML='';
-    document.querySelector('#focusAgentBlock .focus-agent-feedback').click();
-    return label;
-  });
-  assert(!mailPriority.includes('draft reply'),'card hiding does not relabel the independently prepared Focus cue',mailPriority);
   const exactCard=await page.evaluate(()=>{
     const button=document.querySelector('#focusAgentBlock .focus-agent-feedback');
     const key='agent_enrichment_manual_agent_focus',entry=JSON.parse(localStorage.getItem(key));

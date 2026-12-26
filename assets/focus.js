@@ -1,49 +1,10 @@
-// TODAY — focus mode: Pomodoro timer, PiP session, AI focus companion.
+// TODAY — focus mode: Pomodoro timer, PiP session.
 window._startFocus = (function() {
   let started = false;
   return function() {
     if (started) return; started = true;
 
-  const wordingKey='today_focus_wording_v1', wordingLife=7*86400000;
-  let wordingExpiry;
-  const wordTag=value=>{let n=2166136261;for(let i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);return(n>>>0).toString(16).padStart(8,'0');};
-  function wordingOwners(){
-    const list=value=>Array.isArray(value)?value:[];
-    const tasks=[...list(safeJSON('today_manual',[])),...list(safeJSON('today_trello_cache',{})?.tasks)],storedDone=new Set(list(safeJSON('today_done',[]))),storedHabits=safeJSON('today_habit_completions',{})||{};
-    return [...tasks.filter(r=>!doneIds.has(r.id)&&!storedDone.has(r.id)).map(r=>({id:r.id,source:r.text,habit:false})),
-      ...list(safeJSON('today_habits',[])).filter(r=>!r.archived&&!(habitCompletions[r.id]||[]).includes(_habitTodayISO())&&!(storedHabits[r.id]||[]).includes(_habitTodayISO())).map(r=>({id:r.id,source:r.name,habit:true}))]
-      .filter(r=>typeof r.id==='string'&&typeof r.source==='string');
-  }
-  const wordTime=value=>typeof value==='string'&&value.length===24&&Number.isFinite(Date.parse(value))&&new Date(Date.parse(value)).toISOString()===value?Date.parse(value):0;
-  function wordingRead(input){
-    const raw=input===undefined?localStorage.getItem(wordingKey):input;let data;
-    try{data=raw&&raw.length<=16384?JSON.parse(raw):null;}catch(_){data=null;}
-    const now=Date.now(),clearedAt=wordTime(data?.clearedAt)>0&&wordTime(data?.clearedAt)<=now+60000?data.clearedAt:'';
-    const live=wordingOwners().map(r=>[wordTag(JSON.stringify([r.habit,r.id])),wordTag(JSON.stringify([r.habit,r.id,r.source]))]);
-    const byOwner=new Map();
-    for(const row of Array.isArray(data?.rows)?data.rows:[]){
-      if(data.policy!==1||!row||!['owner','source','reading'].every(k=>/^[a-f0-9]{64}$/.test(row[k]||''))||!['ownerTag','sourceTag'].every(k=>/^[a-f0-9]{8}$/.test(row[k]||''))||!['focus-task-v1','focus-habit-v1'].includes(row.writer)||![null,'unclear','formal'].includes(row.concern))continue;
-      const at=wordTime(row.at),end=wordTime(row.expiresAt);
-      if(!at||at>now+60000||at<=wordTime(clearedAt)||end<=now||end>at+wordingLife||end<=at)continue;
-      const clean={owner:row.owner,source:row.source,reading:row.reading,ownerTag:row.ownerTag,sourceTag:row.sourceTag,writer:row.writer,concern:live.some(([id,source])=>id===row.ownerTag&&source===row.sourceTag)?row.concern:null,at:row.at,expiresAt:row.expiresAt};
-      const old=byOwner.get(clean.owner);if(!old||clean.at>old.at||clean.at===old.at&&clean.concern===null)byOwner.set(clean.owner,clean);
-    }
-    return{policy:1,clearedAt,rows:[...byOwner.values()].sort((a,b)=>b.at.localeCompare(a.at)||a.owner.localeCompare(b.owner)).slice(0,20)};
-  }
-  function wordingWrite(data){
-    const text=JSON.stringify(wordingRead(JSON.stringify(data)));if(new TextEncoder().encode(text).length>16384)throw new Error('Focus wording limit');
-    localStorage.setItem(wordingKey,text);if(localStorage.getItem(wordingKey)!==text)throw new Error('Focus wording was not saved');
-    document.dispatchEvent(new Event('today:focus-wording-change'));
-  }
-  const wordingStore=Today.define('focus-wording-store',{key:wordingKey,read:wordingRead,write:wordingWrite,owners:wordingOwners,tag:wordTag,supports:request=>wordingOwners().some(r=>r.habit===request.habit&&r.id===request.id&&r.source===request.source),
-    clear(){const current=wordingRead();wordingWrite({policy:1,clearedAt:new Date(Math.max(Date.now(),wordTime(current.clearedAt),...current.rows.map(r=>wordTime(r.at)))).toISOString(),rows:[]});}});
-  function pruneWording(){
-    clearTimeout(wordingExpiry);if(!localStorage.getItem(wordingKey))return;
-    const data=wordingRead(),text=JSON.stringify(data);if(localStorage.getItem(wordingKey)!==text)wordingWrite(data);
-    if(data.rows.length)wordingExpiry=setTimeout(pruneWording,Math.min(2147483647,Math.max(1,Math.min(...data.rows.map(r=>wordTime(r.expiresAt)))-Date.now())));
-  }
-  pruneWording();window.addEventListener('storage',pruneWording);document.addEventListener('visibilitychange',pruneWording);
-  new MutationObserver(pruneWording).observe(document.getElementById('main-app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
+  localStorage.removeItem('today_focus_wording_v1'); // Ask's wording notes; Ask is gone
 
 
 
@@ -180,7 +141,7 @@ window._startFocus = (function() {
     if (!taskStates[taskId]) taskStates[taskId] = FocusSession.create(TOTAL);
     return taskStates[taskId];
   }
-  function clearState(taskId) { delete taskStates[taskId]; _focusHelp?.forget(taskId); }
+  function clearState(taskId) { delete taskStates[taskId]; }
 
 
   const kbdHint = document.createElement('div');
@@ -189,170 +150,6 @@ window._startFocus = (function() {
   kbdHint.hidden = true;
   kbdHint.setAttribute('aria-hidden', 'true');
   kbdHint.innerHTML = '<span class="focus-kbd-hints"><kbd>space</kbd> breathe &nbsp;&nbsp; <kbd>esc</kbd> rest</span>';
-  let focusAIBtn;
-  let _focusCue = null, _focusSuggestionAttempted = false;
-  let _focusAIRequest = null;
-  let _focusHelp = null, _focusHelpLoading = null;
-
-  function _focusResetAI(clearHistory = false) {
-    const wasFocused = document.activeElement === focusAIBtn;
-    _focusHelp?.reset(clearHistory);
-    timeEl.inert = false; timeEl.removeAttribute('aria-hidden');
-    if (_focusAIRequest) {
-      const request = _focusAIRequest;
-      _focusAIRequest = null;
-      clearTimeout(request.timeout);
-      request.controller.abort();
-    }
-    if (_focusCue) { _focusCue.cancel(); _focusCue = null; }
-    timerEl.classList.remove('ai-active', 'ai-preparing', 'ai-ready');
-    if (focusAIBtn) {
-      focusAIBtn.hidden = true;
-      focusAIBtn.classList.remove('loading', 'question-scroll');
-      focusAIBtn.textContent = '\u2726\ufe0e ask';
-      focusAIBtn.setAttribute('aria-label', 'Ask for focus help');
-      if (wasFocused && timerEl.classList.contains('open') && uiTaskEl?.isConnected) timeEl.focus();
-
-      focusAIBtn.style.pointerEvents = 'none';
-      requestAnimationFrame(() => { if (focusAIBtn) focusAIBtn.style.pointerEvents = ''; });
-    }
-  }
-
-  function _focusFailAI(request) {
-    if (_focusAIRequest === request) _focusResetAI(true);
-  }
-
-  function _focusRequestCurrent(request) {
-    if (_focusAIRequest !== request || request.controller.signal.aborted ||
-        uiTaskId !== request.id || !uiTaskEl?.isConnected ||
-        !uiTaskEl.classList.contains('focused')) return false;
-    return _focusSourceCurrent(request);
-  }
-
-  function _focusTaskDisplay() {
-    const text = uiTaskEl?.querySelector('.task-text')?.cloneNode(true);
-    text?.querySelectorAll('.task-tail, .task-link, .gmail-indicator, .agent-indicator').forEach(el => el.remove());
-    return text ? text.textContent.trim() : null;
-  }
-
-  function _focusSourceCurrent(request) {
-    if (request.wordingFrame && !request.delivered && !_focusHelp?.wordingCurrent(request)) return false;
-    if (uiTaskId !== request.id || !uiTaskEl?.isConnected || !uiTaskEl.classList.contains('focused') || timerEl.classList.contains('complete') ||
-        request.date !== _localISO() || request.day !== (request.habit ? _habitTodayISO() : _localISO())) return false;
-    if (Today.use('connections')._aiGetProvider() !== request.provider ||
-        Today.use('connections')._aiGetKey() !== request.key) return false;
-    if (!request.habit) {
-      const task = manualTasks.find(t => t.id === request.id) || trelloTasks.find(t => t.id === request.id);
-      return task?.text === request.source && !uiTaskEl.classList.contains('done') && !doneIds.has(request.id) &&
-        _focusTaskDisplay() === request.display;
-    }
-    const habit = habitsList.find(h => h.id === request.id && !h.archived);
-    return habit?.name === request.source && habit.name.trim() === request.name && request.day === _habitTodayISO() &&
-      !(habitCompletions[request.id] || []).includes(request.day);
-  }
-
-  function _syncFocusCue() {
-    const ready = timerEl.classList.contains('ai-ready');
-    const visible = ready && !pausedEl.classList.contains('show');
-    if (ready) focusAIBtn.hidden = !visible;
-    if ((!visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches) && _focusCue) {
-      _focusCue.cancel(); _focusCue = null;
-    }
-    if (visible && !_focusCue) _focusCue = _loopPulse(focusAIBtn,
-      [{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.55 }], 2400); // motion-literal: quiet ready-suggestion breath
-  }
-
-  function _focusRevealAI() {
-    const request = _focusAIRequest;
-    if (!request || !_focusRequestCurrent(request)) { _focusResetAI(true); return; }
-    if (request.delivered) {
-      _focusResetAI(true);
-      return;
-    }
-    if (!request.suggestion || focusAIBtn.hidden) return;
-    if (_focusCue) { _focusCue.cancel(); _focusCue = null; }
-    timerEl.classList.remove('ai-ready');
-    timerEl.classList.add('ai-active');
-    timeEl.inert = true; timeEl.setAttribute('aria-hidden','true');
-    focusAIBtn.textContent = request.suggestion;
-    focusAIBtn.setAttribute('aria-label', request.suggestion);
-    if (typeof _memoryRecordSpokenLine === 'function') _memoryRecordSpokenLine('focus question', request.suggestion);
-    _focusHelp.offered(request,request.suggestion);
-  }
-
-  async function _focusPrepareAI() {
-    // One attempt per deliberate entry. Restores, ticks, pauses and re-anchors never call this.
-    if (_focusSuggestionAttempted) return;
-    _focusSuggestionAttempted = true;
-    if (!Today.use('connections')._aiIsConfigured()) return;
-
-    const habitId = uiTaskEl?.dataset.habitId;
-    const habit = habitId ? habitsList.find(h => h.id === habitId && !h.archived) : null;
-    if (habitId && !habit) return;
-    const source = habit ? habit.name : (manualTasks.find(t => t.id === uiTaskId) || trelloTasks.find(t => t.id === uiTaskId))?.text;
-    if (typeof source !== 'string' || !source.trim()) return;
-    const taskText = source.trim();
-
-    const request = { id: uiTaskId, name: taskText, source, display:habit ? null : _focusTaskDisplay(), habit: !!habit,
-      provider: Today.use('connections')._aiGetProvider(), key: Today.use('connections')._aiGetKey(),
-      date: _localISO(), day: habit ? _habitTodayISO() : _localISO(), controller: new AbortController() };
-    _focusAIRequest = request;
-    timerEl.classList.add('ai-preparing');
-    if (!_focusRequestCurrent(request)) { _focusResetAI(true); return; }
-    request.timeout = setTimeout(() => {
-      _focusFailAI(request);
-    }, 25000);
-    try {
-      _focusHelpLoading ||= Promise.all([import('/assets/focus-ask.js'),Promise.race([Promise.all([import('/assets/feedback-policy.js'),import('/assets/focus-wording.js')]).catch(()=>null),new Promise(resolve=>setTimeout(resolve,300))])]).then(() => {
-        _focusHelp = Today.use('focus-ask').create(timerEl,focusAIBtn,{
-          current:_focusRequestCurrent, sourceCurrent:_focusSourceCurrent,
-          invalidate:() => { if (uiTaskEl && !uiTaskEl.isConnected) closeUI(true); else _focusResetAI(true); }
-        });
-        return _focusHelp;
-      }).catch(error => { _focusHelpLoading = null; throw error; });
-      const help = await _focusHelpLoading;
-      if (!_focusRequestCurrent(request)) return;
-      const {messages,systemPrompt} = help.build(request);
-      const key      = request.key;
-      const provider = request.provider;
-      const res = await fetch('/.netlify/functions/ai-assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: request.controller.signal,
-        body: JSON.stringify({
-          provider,
-          apiKey: key,
-          messages,
-          systemPrompt
-        })
-      });
-      if (!_focusRequestCurrent(request)) {
-        if (_focusAIRequest === request) _focusResetAI();
-        return;
-      }
-      if (!res.ok) {
-        if (!habit) res.json().then(e => console.warn('[focus ask]', res.status, e?.error)).catch(() => {});
-        _focusFailAI(request); return;
-      }
-      const data = await res.json();
-      if (!_focusRequestCurrent(request)) {
-        if (_focusAIRequest === request) _focusResetAI();
-        return;
-      }
-      const suggestion = help.parseSuggestion(_parseAIText(data),request.habit);
-      if (!suggestion) { _focusFailAI(request); return; }
-      request.suggestion = suggestion;
-      timerEl.classList.remove('ai-preparing');
-      timerEl.classList.add('ai-ready');
-      focusAIBtn.setAttribute('aria-label', 'Show focus suggestion');
-      _syncFocusCue();
-    } catch (_) {
-      _focusFailAI(request);
-    } finally {
-      clearTimeout(request.timeout);
-    }
-  }
-
   document.body.appendChild(kbdHint);
 
   const timerEl = document.createElement('div');
@@ -365,19 +162,11 @@ window._startFocus = (function() {
     '<div class="focus-timer-inner" role="complementary" aria-label="Focus timer controls">' +
       '<div class="focus-timer-fill" id="focusFill" role="progressbar" aria-label="Focus session progress" aria-valuemin="0" aria-valuemax="1500" aria-valuenow="0"></div>' +
       '<span class="focus-timer-paused" id="focusPaused">paused</span>' +
-      '<button hidden data-focus-suggestion class="focus-ai-timer-btn" aria-label="Ask for focus help" aria-live="polite" aria-atomic="true">✦ ask</button>' +
       '<button type="button" class="focus-timer-time" id="focusTime" aria-label="Pause focus timer">25:00</button>' +
     '</div>' +
     '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div>' +
     '<div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
   document.body.appendChild(timerEl);
-  focusAIBtn = timerEl.querySelector('.focus-ai-timer-btn');
-  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', _syncFocusCue);
-  focusAIBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    _focusRevealAI();
-  });
-
   const fillEl   = timerEl.querySelector('#focusFill');
   const timeEl   = timerEl.querySelector('#focusTime');
   const pausedEl = timerEl.querySelector('#focusPaused');
@@ -512,7 +301,6 @@ window._startFocus = (function() {
     timeEl.classList.toggle('paused', on);
     fillEl.classList.toggle('paused', on);
     pausedEl.classList.toggle('show', on);
-    _syncFocusCue();
     timeEl.setAttribute('aria-label', on ? 'Resume focus timer' : 'Pause focus timer');
     _breatheRun(fillEl, !on);
   }
@@ -574,7 +362,7 @@ window._startFocus = (function() {
     return true;
   }
 
-  function openUI(taskEl, taskId, prepareSuggestion = false) {
+  function openUI(taskEl, taskId) {
 
     if (uiTaskEl && uiTaskEl !== taskEl) closeUI(false);
     // Supersede the prior close callback before reusing the timer (BUG-065).
@@ -582,6 +370,7 @@ window._startFocus = (function() {
     appEl.classList.remove('focus-exiting');
     _clearFocusWave();
 
+    Today.use('ready-card').close();
     uiTaskEl = taskEl;
     uiTaskId = taskId;
     window._focusUIActive = true;
@@ -688,7 +477,6 @@ window._startFocus = (function() {
     if (_hdr) {
       document.body.style.paddingTop = _hdr.getBoundingClientRect().height + 'px';
     }
-    if (prepareSuggestion) _focusPrepareAI();
   }
 
 
@@ -740,8 +528,6 @@ window._startFocus = (function() {
     uiTaskEl?.closest('#sbContent')?.classList.remove('focusing');
     document.getElementById('sidebarRoot')?.classList.remove('focusing');
     _setFocusInert(false, uiTaskEl);
-    _focusResetAI(true);
-    _focusSuggestionAttempted = false;
     _updateBreatheOverlay(false);
     _breatheRun(fillEl, false);
     const _gmailBlock = document.getElementById('focusGmailBlock');
@@ -923,7 +709,7 @@ window._startFocus = (function() {
     st.tracked    = false;
     playStartSound();
 
-    openUI(taskEl, taskId, true);
+    openUI(taskEl, taskId);
     _saveSession(taskId, getState(taskId));
     tickFor(taskId);
   }
@@ -1024,7 +810,6 @@ window._startFocus = (function() {
 
   // Complete
   function completeFor(taskId) {
-    if (taskId === uiTaskId) _focusResetAI(true);
     const st = getState(taskId);
     // Guard against double-call (can happen if PiP RAF and tickFor both hit zero)
     if (!st.running) return;
@@ -1143,7 +928,7 @@ window._startFocus = (function() {
     if (e.target.closest('[data-today-click="exploration.open"]')) return;
     if (e.target.closest('.task-check'))  return;
     if (e.target.closest('.task-copy'))   return;
-    if (e.target.closest('.task-copy'))   return;  // copy button — handled by event delegation
+    if (e.target.closest('[data-today-click="ready.open"], .ready-card')) return; // the ✦ and its card
     if (e.target.closest('.zone-badge'))  return;  // pull button in SOON/PAST
     if (e.target.closest('.zone-list'))   return;  // don't focus tasks in SOON/PAST zones
     if (e.target.closest('.habit-check')) return;
@@ -1216,7 +1001,7 @@ window._startFocus = (function() {
       // Stop any background tick for this task — openUI + tickFor will restart it
       clearTimeout(tickHandle);
       st.running = false; // temporarily so tickFor doesn't double-fire
-      openUI(focusEl, taskId, true);
+      openUI(focusEl, taskId);
       // openUI's internal close cleared the persisted session; re-assert it here so a
       // re-opened paused task still survives an iOS kill. tickFor overwrites this a
       // moment later in the auto-resume branch, which is harmless. (BUG-065)

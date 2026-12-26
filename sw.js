@@ -76,8 +76,6 @@ const CACHE_APP_SHELL = [
   '/assets/day-lifecycle.js',
   '/assets/focus-session.js',
   '/assets/focus.js',
-  '/assets/focus-ask.js',
-  '/assets/focus-wording.js',
   '/assets/apple-touch-icon.png',
   '/assets/icon-192.png',
   '/assets/icon-512.png',

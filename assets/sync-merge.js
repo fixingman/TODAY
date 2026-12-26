@@ -111,8 +111,8 @@
     for (const row of [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])]) {
       if (!row?.taskId || typeof row.at !== 'string' || row.at <= (clearedAt || '') || row.at < floor) continue;
       const mine = rows.get(row.taskId);
-      if (!mine || row.at > mine.at) rows.set(row.taskId, { ...row, used: !!(row.used || mine?.used) });
-      else if (row.used) mine.used = true;
+      if (!mine || row.at > mine.at) rows.set(row.taskId, { ...row, used: !!(row.used || mine?.used), ...(row.opened || mine?.opened ? { opened: true } : {}) });
+      else { if (row.used) mine.used = true; if (row.opened) mine.opened = true; }
     }
     return [...rows.values()].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0).slice(-400);
   }

@@ -63,7 +63,7 @@ const SUITE_TIMEOUT_MS = 120000;
 const RUN_ALONE = new Set(['startup-test', 'sound-test']);
 // Slowest first, so a long suite never starts last and holds up the end. Advisory order only.
 const SLOWEST = ['nudge-delivery-test', 'nudge-test', 'focus-test', 'pool-wording-test', 'splash-test', 'exploration-test',
-  'focus-wording-test', 'assistant-test', 'habit-tasks-test', 'platform-test', 'sidebar-test', 'nudge-feedback-test', 'gmail-feedback-test'];
+  'assistant-test', 'habit-tasks-test', 'platform-test', 'sidebar-test', 'nudge-feedback-test', 'gmail-feedback-test'];
 // A suite runs up to a quarter slower beside others; the longest took 91s.
 const LIMIT_MS = JOBS > 1 ? SUITE_TIMEOUT_MS * 1.5 : SUITE_TIMEOUT_MS;
 const ROOT = join(DIR, '..');

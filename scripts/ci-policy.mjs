@@ -17,6 +17,7 @@ export const SUITE = [
   "trello-test",
   "gmail-test",
   "gmail-feedback-test",
+  "ready-card-test",
   "pool-wording-test",
   "calendar-test",
   "calendar-nudge-policy-unit-test",
@@ -66,7 +67,6 @@ export const SUITE = [
   "day-lifecycle-test",
   "drag-test",
   "focus-test",
-  "focus-wording-test",
   "focus-session-unit-test",
   "insights-test",
   "noticed-model-unit-test",
@@ -215,13 +215,10 @@ export const GROUPS = {
   "focus": {
     "files": [
       "assets/focus.js",
-      "assets/focus-ask.js",
-      "assets/focus-wording.js",
       "assets/focus-session.js"
     ],
     "suites": [
       "focus-test",
-      "focus-wording-test",
       "focus-session-unit-test"
     ],
     "dependents": [
@@ -295,6 +292,7 @@ export const GROUPS = {
       "mailto-test"
     ],
     "dependents": [
+      "enrichment",
       "focus",
       "connections",
       "assistant"
@@ -307,7 +305,8 @@ export const GROUPS = {
       "netlify/functions/task-enrich.js"
     ],
     "suites": [
-      "task-enrich-test"
+      "task-enrich-test",
+      "ready-card-test"
     ],
     "dependents": [
       "focus",

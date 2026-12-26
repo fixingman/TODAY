@@ -279,9 +279,10 @@ try {
         window.__deleteHaptic = null;
         window._haptic = type => { window.__deleteHaptic = type; };
         document.querySelector('.task[data-taskid="task_1"] .task-delete')?.click();
-        await new Promise(resolve => setTimeout(resolve, _motionDuration('--dur-slow') + 100)); // row exit, then state update
+        const gone = () => !manualTasks.some(task => task.id === 'task_1');
+        for (let i = 0; i < 100 && !gone(); i++) await new Promise(resolve => setTimeout(resolve, 50)); // row exit, then state update
         return {
-          taskRemoved: !manualTasks.some(task => task.id === 'task_1'),
+          taskRemoved: gone(),
           warningHaptic: window.__deleteHaptic === 'warning',
         };
       });

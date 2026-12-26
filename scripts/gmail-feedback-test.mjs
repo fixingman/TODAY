@@ -31,7 +31,7 @@ async function fixture(context){
   localStorage.setItem('today_manual',JSON.stringify([{id:A,text:'Reply about contract'},{id:B,text:'Reply about invoice'}]));
   window.__entry=(text,threadId='first',snippet='The contract is ready to review.')=>({taskText:text,threadId,subject:text.includes('invoice')?'Invoice':'Contract',from:'Sam <sam@example.com>',date:'2026-10-20',messageId:threadId+'@fictional.invalid',snippet,fetchedAt:Date.now(),matchPolicy:'judge-v1',ownerPolicy:'owner-v2',connectionKey:grant});
   for(const [id,text]of[[A,'Reply about contract'],[B,'Reply about invoice']]){if(!localStorage.getItem('gmail_enrichment_'+id))localStorage.setItem('gmail_enrichment_'+id,JSON.stringify(__entry(text)));localStorage.setItem('gmail_classify_'+id,JSON.stringify({taskText:text,isComm:true,searchQuery:'subject:'+(text.includes('invoice')?'invoice':'contract'),source:'ai',ownerPolicy:'owner-v2',connectionKey:grant}));}
-  window.__draftRequests=[];window.__askRequests=[];window.__mailRequests=[];window.__draftQueue=[];window.__holding=null;window.__mailCandidates=['first','second'];
+  window.__draftRequests=[];window.__mailRequests=[];window.__draftQueue=[];window.__holding=null;window.__mailCandidates=['first','second'];
   const response=data=>({ok:true,status:200,json:async()=>data});const originalFetch=window.fetch.bind(window);
   window.fetch=async(url,options={})=>{
    const address=String(url);
@@ -43,7 +43,6 @@ async function fixture(context){
      if(next.hold==='body')return{ok:true,status:200,json:()=>new Promise(resolve=>{__holding={item,release:()=>resolve({content:'Late draft must not appear.'})};})};
      return response(next);
     }
-    if(String(sent.systemPrompt).startsWith('Prepare at most one optional focus suggestion for a task')){__askRequests.push(sent);return response({content:JSON.stringify({kind:'question',text:'Which contract section needs your draft reply?'})});}
     if(sent.surface==='gmail-judge'){const input=JSON.parse(sent.messages[0].content),index=input.conversations.length?0:null;
      return response(index===null?{index:null}:{index,message:0,evidence:'ready to review',detail:'Ready to review'});}
     return response({content:''});
@@ -98,33 +97,18 @@ try{
  });
  check(async()=>{
   const{page,errors}=await fixture();
-  await page.evaluate(id=>localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:3,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}})),A);
-  await open(page);await page.waitForFunction(()=>document.querySelector('#focusAgentBlock .focus-agent-link'));
-  await page.waitForSelector('.focus-timer.ai-ready');
-  assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),'Show focus suggestion');
-  assert.equal(await page.$eval('#focusGmailBlock .focus-gmail-draft-btn',e=>e.hidden),false);
+  await page.evaluate(id=>{localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:3,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}}));_agentRestoreAllIndicators();},A);
+  await page.click('.task[data-taskid="'+A+'"] .gmail-indicator');
+  await page.waitForFunction(()=>document.querySelector('.ready-card #focusAgentBlock .focus-agent-link')&&document.querySelector('.ready-card .focus-gmail-thread'));
   await click(page,'gmail.context');
+  const stars=()=>page.evaluate(id=>['.gmail-indicator','.agent-indicator'].map(s=>!!document.querySelector('.task[data-taskid="'+id+'"] '+s)),A);
+  assert.deepEqual(await stars(),[false,true]);
   assert.equal(await page.$eval('#focusAgentBlock .focus-agent-link',e=>e.href),'https://example.org/contract');
-  assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),'Show focus suggestion');
-  await page.evaluate(()=>{window.__opened=[];window.open=(...args)=>__opened.push(args);});
-  await page.click('.focus-ai-timer-btn');
-  await page.waitForSelector('.focus-timer.has-focus-answer');
-  assert.equal(await page.evaluate(()=>__opened.length+__draftRequests.length),0);
-  assert.equal(await page.evaluate(()=>__askRequests.length),1);assert.deepEqual(errors,[]);
-  ok('mail/web context actions cannot relabel or hijack the prepared Focus cue; reveal uses the cached suggestion');await page.browserContext().close();
- });
- check(async()=>{
-  const{page,errors}=await fixture();await open(page);await page.waitForSelector('.focus-timer.ai-ready');await click(page,'gmail.context');
-  assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.textContent),'✦ ask');
-  assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),'Show focus suggestion');
-  await page.click('.focus-ai-timer-btn');const answer='Which contract section needs your draft reply?';
-  await page.waitForFunction(answer=>document.querySelector('.focus-ai-timer-btn').textContent===answer,{},answer);
-  assert.equal(await page.evaluate(()=>__draftRequests.length),0);assert.equal(await page.evaluate(()=>__askRequests.length),1);
-  const sent=await page.evaluate(()=>__askRequests[0]);assert.equal(JSON.stringify(sent).includes('The contract is ready to review.'),false);
-  await click(page,'gmail.context');assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.textContent),answer);
-  await page.evaluate(()=>Today.use('gmail').closeFocus());
-  assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.textContent),answer);assert.equal(await page.$eval('.focus-ai-timer-btn',e=>e.getAttribute('aria-label')),answer);
-  assert.deepEqual(errors,[]);ok('hiding/restoring/closing mail preserves task-only preparation and the revealed answer');await page.browserContext().close();
+  await click(page,'gmail.context');assert.deepEqual(await stars(),[true,true]);
+  assert.equal(await page.evaluate(()=>__mailRequests.length+__draftRequests.length),0);assert.equal(await page.$('.task.focused'),null);
+  await click(page,'gmail.draft');await page.waitForSelector('.ready-card .focus-gmail-draft');
+  assert.equal(await page.evaluate(()=>__draftRequests.length),1);
+  assert.deepEqual(errors,[]);ok('in the ready card, hiding the email leaves the web answer and its star; a draft is written only on request');await page.browserContext().close();
  });
  check(async()=>{
   const{page,errors}=await fixture();await open(page);await page.evaluate(()=>__mailCandidates=['first']);await click(page,'gmail.context');await click(page,'gmail.context-retry');

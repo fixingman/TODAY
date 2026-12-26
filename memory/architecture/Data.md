@@ -143,10 +143,6 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
 - `alpha_down = 0.97` — misses are gentle (30-day streak miss: 3% drop, not 10%)
 - Perfect streaks reach identical peaks. One bad day doesn't feel catastrophic.
 
-### Transient Focus feedback (v2.101.0)
-
-`focus-ask` keeps one current task/habit scope and at most three accepted `{id, text, reaction}` reply records in memory (800 characters per reply; landed/missed/null plus one transient Undo). Identity is per accepted response, not the historical spoken-line date key. Exact source/name, owner type/id, local date/habit day, current AI configuration and active Focus session govern eligibility. Exit/completion/restart, source change/deletion, rollover, configuration change or reload clears it. Opening/closing controls and neutral dismissal write no feedback to localStorage. Existing accepted spoken history is unchanged and does not receive these votes. There is no new storage key, retention policy, backup field, schema migration or cross-device merge. A sync-adopted source change/deletion can invalidate local influence; it cannot replay a vote.
-
 ### Memory (AI Companion)
 
 | Key | Type | Description |
@@ -197,7 +193,7 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
   obligationLanguageTally: { week, count, completed, tasks: [] },  // this week's obligation-framed tasks; resets Monday
   obligationHistory: [],             // [{ text, date, done }] — 90-day log of obligation-framed tasks; re-validated against the current detector on load. `date` is the ADD date, not an outcome date
   taskAgeBuckets: { d1to3, d4to6, d7to13, d14plus },
-  mailMatches: [],                   // [{ taskId, task, date, seen, used, rejected, at }] — what became of each Gmail match; one per task, one year, cap 400, latest `at` wins; no email content, never sent to a model
+  mailMatches: [],                   // [{ taskId, task, date, source?, seen, opened, used, rejected, at }] — what became of each email match and web answer (`web:<taskId>`, source 'web'); opened = its ✦ was tapped; one per task, one year, cap 400, latest `at` wins; no email content, never sent to a model
   nudgeCompare: [],                  // [{ date, voice, text, reaction, reason?, at }] — Compare voices votes; one per day, voice and sentence, latest `at` wins, one year, cap 400. Starts 2026-12-26: earlier votes judged the old voices and are dropped on load and merge. Nothing in the app reads them yet beyond lighting the buttons
   spokenLines: [],                   // [{ surface, date, text, kind?, policy?, reaction?, reactedAt? }] — what TODAY said on its own initiative, with the votes; one year, one per surface per day, cap 2000; `wording` and `observationChoice` stay on the newest 120; every reader takes its own recent window (at most 45 days) (`kind` v2.80.0; `reaction` v2.86.0; Sunday `policy` v2.90.36 permits a same-day stale wording contract to be replaced exactly once)
   kindVerdicts: {},                  // 12e (v2.87.0) — { [kind]: { landed, missed, retired: ISO|null, updated: ISO } } — the permanent tally behind the reactions; never ages out. Two misses set `retired`; only `_memoryRestoreKind` (Memory panel "bring back") clears it. Read by `_observationGateExplain`, never sent to the model
@@ -325,11 +321,9 @@ Wording records bind `writer: gmail-draft-v1` and their disclosed `scope: task|d
 
 See docs/pool-wording-plan.md for the approved runtime contract. Optional spoken-line `wording:{policy:1,sourceId,sourceTag,writer,concern,at}` binds the exact retained surface/date/kind/policy/text with a SHA-256 digest; only explicit unclear/formal/null choices and two code-owned writer ids are valid. No prior prose/reason enters wording guidance. Independent monotonic timestamp, null-clear tie precedence, original 30-day/120-row source bounds and strict full-clear/wording-clear watermarks apply. Each optional field including overhead is capped at 256 UTF-8 bytes; all 120 existing rows plus one 64-byte watermark add at most 32,768 backup bytes, no new list/store/retention. `appMemory.poolWordingClearedAt` is max-wins; no old whole vote is migrated. The short sourceTag permits eager source-withdrawal checks; SHA-256 still validates identity before writer use. Replacement/changed source converts the last event to a null withdrawal marker at the same clock, retaining only a bounded anti-replay marker, never a new negative vote. Source mismatch/expiry removes influence; schema 5.5 remains. AI Forget and explicit clear remove wording, without changing whole votes or retirement. The owner approved this optional signal and fixed-concern use on October 28.
 
-## 15D Focus wording — approved October 29
+## 15D Focus wording — retired December 26
 
-One local key today_focus_wording_v1 stores {policy:1,clearedAt,rows}. Rows contain owner/source SHA-256 digests, ownerTag/sourceTag eight-hex checksums, writer id (focus-task-v1/focus-habit-v1), unclear/formal/null concern, at/expiresAt canonical clocks, and exact-answer digest reading. No prior answer/task prose or raw owner id. At most 20 owners / 16 KiB; expiry at most 7 days from explicit choice, never renewed by reads. Source edits/deletion/completion/archive withdraw concerns; SHA identity is rechecked before fixed instruction use. Revisions/toggles/null withdrawal and max-wins clear fences are independent of session-only whole votes. First-use scope is explained inside optional wording disclosure. The owner explicitly approved same-owner/device use October 29; no prior vote migration.
-
-Rollback: clear all Focus wording in the current build before using an older client. Older clients ignore this key and cannot enforce the new withdrawal/clear behavior; do not migrate its contents into sync or backup.
+Focus deletes the local key `today_focus_wording_v1` when it loads. It was never in the backup.
 
 ## Exploration — local v3.1.0
 
