@@ -849,6 +849,8 @@
       if (Array.isArray(remote.mailMatches) || appMemory.mailMatches?.length)
         appMemory.mailMatches = Today.use('sync-merge').mergeMailMatches(appMemory.mailMatches, remote.mailMatches, _clearedAt);
 
+      appMemory.nudgeCompare = Today.use('sync-merge').mergeCompareVotes(appMemory.nudgeCompare, remote.nudgeCompare, _clearedAt);
+
       if (Array.isArray(remote.recentCompletedTasks)) {
         const cutoff = new Date(Date.now() - 30 * 864e5);
         const existingRCT = new Set((appMemory.recentCompletedTasks || []).map(e => e.text + e.date));

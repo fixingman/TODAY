@@ -10,7 +10,7 @@ context.window.Today = {
 vm.runInNewContext(readFileSync(new URL('../assets/sync-merge.js', import.meta.url), 'utf8'), context);
 
 assert.equal(context.apiName, 'sync-merge');
-const { keepYear, mergeDailyHistory, mergeMailMatches, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed } = context.api;
+const { keepYear, mergeDailyHistory, mergeMailMatches, mergeCompareVotes, mergeSuggestionOutcomes, mergeDreamIndex, mergeDreamDismissed } = context.api;
 
 const days = mergeDailyHistory(
   [{ date: '2026-09-01', tasksDone: 2, tasksAdded: 99, focusMins: 10 }],
@@ -36,6 +36,18 @@ assert.deepEqual(JSON.parse(JSON.stringify(days[0])), {
   assert.equal(mergeMailMatches([row('y', '2026-01-05T08:00:00Z')], [], '', now).length, 1, 'an email match is kept for a year');
   assert.equal(merged[0].rejected, false, 'an undo made later wins over the earlier rejection');
   assert.ok(merged[1].rejected && merged[1].used, 'having used a match is never lost to a later change on another device');
+}
+{
+  const now = Date.parse('2026-12-30T12:00:00Z'), vote = (date, voice, text, reaction, time, extra) => ({ date, voice, text, reaction, ...(time ? { at: date + 'T' + time + ':00.000Z' } : {}), ...extra });
+  const phone = [vote('2026-12-22', 'butler', 'Old voice.', 'missed'), vote('2026-12-28', 'butler', 'One.', 'landed', '08:00'), vote('2026-12-28', 'wizard', 'Two.', 'missed', '09:00', { reason: 'voice_off' })];
+  const mac = [vote('2026-12-28', 'butler', 'One.', 'missed', '10:00'), vote('2026-12-28', 'butler', 'Another.', 'landed', '10:05'), vote('2026-12-26', 'quiet-friend', 'No stamp.', 'landed'), null, {}];
+  const read = rows => rows.map(r => [r.voice, r.text, r.reaction, r.reason || ''].join('|')).join();
+  const merged = read(mergeCompareVotes(phone, mac, '', now));
+  assert.equal(merged, 'quiet-friend|No stamp.|landed|,wizard|Two.|missed|voice_off,butler|One.|missed|,butler|Another.|landed|',
+    'compare votes from both devices are kept, the later vote on a sentence wins, votes before 26 December are dropped');
+  assert.equal(read(mergeCompareVotes(mac, phone, '', now)), merged, 'both devices end with the same votes');
+  assert.equal(read(mergeCompareVotes(phone, mac, '2026-12-28T09:30:00.000Z', now)), 'butler|One.|missed|,butler|Another.|landed|', 'a memory clear removes earlier votes');
+  assert.equal(mergeCompareVotes(phone, mac, '', Date.parse('2028-01-01')).length, 0, 'a compare vote is kept for a year');
 }
 const outcomes = mergeSuggestionOutcomes(
   [{ id: 'a', offeredAt: '2026-09-01', appliedAt: '2026-09-02', outcome: 'applied', resultTaskIds: ['one'] }],

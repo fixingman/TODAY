@@ -508,6 +508,21 @@ try {
   }
   ok('Compare voices: landed and missed light up, save their note and survive reopening');
 
+  // 14d. Votes from before the voices were rewritten are gone once the app has opened.
+  {
+    const first = await openPage();
+    const saved = await first.page.evaluate(() => {
+      const vote = (date, text) => ({ date, voice: 'butler', text, reaction: 'missed' });
+      return JSON.stringify({ ...appMemory, nudgeCompare: [vote('2026-12-22', 'Before the rewrite.'), vote('2026-12-26', 'After.')] });
+    });
+    await first.page.close();
+    const { page, errors } = await openPage({ today_memory: saved });
+    const kept = await page.evaluate(() => appMemory.nudgeCompare.map(v => v.text).join());
+    await expectAll('Compare votes start on 26 December', { kept: kept === 'After.', noErrors: errors.length === 0 });
+    ok('Compare voices: votes from before 26 December are dropped when the app opens');
+    await page.close();
+  }
+
   // 15. saveAIKey: valid key saves to localStorage after successful fetch ping.
   {
     const { page, errors } = await openPage();

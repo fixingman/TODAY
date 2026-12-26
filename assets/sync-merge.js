@@ -117,6 +117,19 @@
     return [...rows.values()].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0).slice(-400);
   }
 
+  // Compare voices votes: one row per day, voice and sentence; the later vote wins.
+  // Earlier votes judged the old voices.
+  const COMPARE_VOTES_FROM = '2026-12-26';
+  function mergeCompareVotes(localArr, remoteArr, clearedAt = '', now = Date.now()) {
+    const rows = new Map(), at = row => row.at || row.date;
+    for (const row of [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])]) {
+      if (!row?.voice || !row.text || !(row.date >= COMPARE_VOTES_FROM) || at(row) <= clearedAt) continue;
+      const key = row.date + row.voice + row.text, mine = rows.get(key);
+      if (!mine || at(row) > at(mine)) rows.set(key, row);
+    }
+    return keepYear([...rows.values()].sort((a, b) => at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0), 400, now);
+  }
+
   // DreamBank index (v2.93.0): union by id, the later updatedAt wins — a deletion is a
   // tombstone row, so it wins over the older live copy instead of being unioned back.
   // "Clear all memory" drops every row recorded before the watermark, on both sides.
@@ -228,7 +241,7 @@
     }
     return memory;
   }
-  const api = { keepYear, mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeMailMatches, mergeDreamIndex, mergeDreamDismissed,
+  const api = { keepYear, mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeMailMatches, mergeCompareVotes, mergeDreamIndex, mergeDreamDismissed,
     poolWriters, poolReadingKey, poolReadingTag, poolWordingTime, poolWordingEvent, mergePoolWording, normalizePoolWording, mergeObservationChoice, normalizeObservationChoices };
   if (global.Today) global.Today.define('sync-merge', api);
 })(window);

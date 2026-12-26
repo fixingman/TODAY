@@ -600,10 +600,16 @@ try {
       appMemory.obligationHistory = [
         { text: 'call insurance', date: iso(now - 3 * D), done: false },
       ];
+      appMemory.nudgeCompare = [{ date: iso(now), voice: 'butler', text: 'Local.', reaction: 'landed', at: iso(now) + 'T08:00:00.000Z' }];
 
       mergeRemoteData({
         ...base,
         memory: {
+          nudgeCompare: [
+            { date: iso(now), voice: 'butler', text: 'Local.', reaction: 'missed', reason: 'voice_off', at: iso(now) + 'T09:00:00.000Z' },
+            { date: iso(now), voice: 'wizard', text: 'Remote.', reaction: 'landed', at: iso(now) + 'T08:30:00.000Z' },
+            { date: '2026-12-22', voice: 'wizard', text: 'Before the rewrite.', reaction: 'missed' },
+          ],
           taskOutcomes: [
             // exact duplicate of the local row — must not double
             { id: 'local_1', date: iso(now), outcome: 'done', obligation: false, focusSessions: 2 },
@@ -655,6 +661,7 @@ try {
         verdictRemoteOnlyAdopted: appMemory.kindVerdicts['soon-pullback'].landed === 1,
         spokenReactionMergedIn:
           appMemory.spokenLines.find(l => l.surface === 'morning nudge' && l.date === iso(now))?.reaction === 'missed',
+        compareVotesFromBothDevices: appMemory.nudgeCompare.map(v => [v.voice, v.reaction, v.reason || ''].join('|')).join() === 'wizard|landed|,butler|missed|voice_off',
         obligationDoneFlagOred: insurance && insurance.done === true,
         obligationLetgoFlagOred: insurance && insurance.letgo === true,
         obligationRemoteOnlyMerged: oblig.some(e => e.text === 'should email landlord'),

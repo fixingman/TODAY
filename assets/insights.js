@@ -122,7 +122,7 @@ if (!appMemory.taskAgeBuckets)              appMemory.taskAgeBuckets = { d1to3: 
 if (!appMemory.revokedKnownItems)           appMemory.revokedKnownItems = {};
 // 12b: What TODAY has said on its own initiative — the app's memory of its own voice.
 if (!appMemory.spokenLines)                 appMemory.spokenLines = [];
-if (!appMemory.nudgeCompare)                appMemory.nudgeCompare = [];
+appMemory.nudgeCompare = Today.use('sync-merge').mergeCompareVotes(appMemory.nudgeCompare, [], appMemory.clearedAt);
 // 12c Phase 0: dated task-outcome log. Every approved 12c candidate is a windowed
 // contrast, and the pre-existing stores (letgoReasons, soonPulls) are undated lifetime
 // counters — counters cannot produce a contrast.
@@ -382,23 +382,18 @@ function _memoryReactToLine(surface, date, reaction) {
   return entry.reaction || null;
 }
 function _memoryRecordCompareReaction(voice, text, reaction, date, reason) {
-  if (!appMemory.nudgeCompare) appMemory.nudgeCompare = [];
-  const existing = appMemory.nudgeCompare.find(e => e.date === date && e.voice === voice);
+  // A vote belongs to its sentence.
+  let entry = appMemory.nudgeCompare.find(e => e.date === date && e.voice === voice && e.text === text);
   if (reason) {
-    if (existing?.text !== text || existing.reaction !== 'missed') return;
-    if (existing.reason === reason) delete existing.reason;
-    else existing.reason = reason;
-  } else if (existing) {
-    if (existing.text !== text || reaction !== 'missed') delete existing.reason;
-    existing.text = text;   // the note voted on, also when a new build wrote another
-    if (reaction === 'landed' || reaction === 'missed') existing.reaction = reaction;
-    else delete existing.reaction;
+    if (entry?.reaction !== 'missed') return;
+    if (entry.reason === reason) delete entry.reason;
+    else entry.reason = reason;
   } else {
-    const entry = { date, voice, text };
-    if (reaction === 'landed' || reaction === 'missed') entry.reaction = reaction;
-    appMemory.nudgeCompare.push(entry);
+    if (!entry) appMemory.nudgeCompare.push(entry = { date, voice, text });
+    entry.reaction = reaction;
+    if (reaction !== 'missed') delete entry.reason;
   }
-  appMemory.nudgeCompare = appMemory.nudgeCompare.slice(-90);
+  entry.at = _memoryReactionStamp(entry.at);
   _saveMemory();
   if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
 }

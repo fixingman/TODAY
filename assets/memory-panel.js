@@ -138,6 +138,7 @@
         appMemory.suggestionHistory = [];
         appMemory.suggestionOutcomes = [];
         appMemory.mailMatches = [];
+        appMemory.nudgeCompare = [];
         appMemory.suggestionCooldowns = {};
         // Keep taskOutcomesBackfilled true: reseeding would resurrect cleared history.
         appMemory.returningTasks = {};
