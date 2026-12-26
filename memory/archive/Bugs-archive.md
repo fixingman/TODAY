@@ -24,6 +24,8 @@
 
 | # | Description | Status |
 |---|---|---|
+| 207 | “Clear all memory” left the Compare voices votes and their sentences in place. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
+| 206 | A Compare voices vote never reached other devices, and the backup held only the votes of whichever device saved last. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
 | 205 | The hidden 🍅 count took width at the end of the title, and Focus narrowed it, so words dropped a line for no visible reason. | ✅ Verified by its test, 2026-12-26 (v3.31.0) |
 | 204 | Email context dropped correct matches whose summary was in another language than the email, or whose number sat outside the copied phrase. The copied phrase is now shown instead. | ✅ Verified by its test, 2026-12-25 (v3.30.1) |
 | 203 | Closing the morning note dropped landed / not really / explore 16px below the card while they were still fading. | ✅ Verified by its test, archived 2026-12-24 (v3.29.1) |
@@ -243,6 +245,26 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-207 — Clearing Memory kept Compare voices votes
+
+**Cause:** the clear action resets each record by name and `nudgeCompare` was missing.
+
+**Fix:** it is cleared with the rest, and the clear time removes earlier votes on other devices.
+
+**Verified:** `memory-panel-test` and `sync-merge-unit-test`.
+
+---
+
+## BUG-206 — Compare voices votes stayed on one device
+
+**Cause:** `_mergeAppMemory` is written field by field and `nudgeCompare` was never added, so a device neither received other votes nor kept them in the backup it wrote.
+
+**Fix:** votes merge by day, voice and sentence; the later vote wins.
+
+**Verified:** `sync-merge-unit-test` and `dropbox-test`.
 
 ---
 

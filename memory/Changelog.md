@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Compare voices votes reach every device and start fresh (BUG-206, BUG-207) (app v3.31.1)
+
+`appMemory.nudgeCompare` had no entry in `_mergeAppMemory`. It now merges through `mergeCompareVotes` in `sync-merge.js`: one row per day, voice and sentence, the later vote wins by a new `at` stamp, one year, cap 400. A vote belongs to its sentence, because each device writes its own three cards; before, a vote on another sentence the same day replaced it.
+
+Votes from before 2026-12-26 are dropped on load and on merge, at the owner's request: they judged voices that have since been rewritten. Votes on the morning note itself (`spokenLines`) are untouched.
+
+**Checks:** `sync-merge-unit-test` (both directions give the same result, later vote wins, start date, clear, one year), `dropbox-test` (the real merge), `memory-panel-test` (clear) and `connections-test` (old votes are gone after opening the app).
+
 ## One quiet star marks everything the AI made; task titles keep their line breaks (BUG-205) (app v3.31.0)
 
 **One mark.** Email ↩, web ↗, two habit icons, the hollow ✧ and several text glyphs all meant "AI". They are now one drawn `.ai-star` (CSS shape, 9px on tasks, 12px elsewhere). On a task it is soft white until its card is shown, then grey; a new answer flashes green once. AI-written daily habit tasks carry the grey star; the owner's own set lines and reworded ones don't. The morning line shows ✦ only when the AI wrote it, and the "new version" strip has none. The web star is now visible without hovering. The ↩ and ↗ in front of open cards are gone: ↗ only means "opens outside". Opened state lives in `today_ai_seen` on this device as short hashes. Rule: Design.md → The AI mark.
