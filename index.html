@@ -357,6 +357,9 @@
       font-size: var(--text-sm);
       color: var(--text);
       opacity: var(--opacity-soft); /* readable on the filled bar too (5.5:1) */
+      right: var(--space-20); /* always stops before the time */
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
       transition: opacity var(--dur-base) var(--ease-std);
       pointer-events: none;

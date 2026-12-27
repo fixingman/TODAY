@@ -578,7 +578,7 @@ try {
     await page.close(); ok('fresh writer uses bounded same-habit evidence and permits consolidation; source binding survives persistence');
   }
   // A step-up day says so in Focus, beside the timer, and nowhere on the list.
-  for (const size of ['deepen', 'practice']) {
+  for (const [size, width] of [['deepen', 1200], ['deepen', 320], ['practice', 1200]]) {
     const { seed, completions } = progressionSeed(), at = new Date(FIXTURE_NOW).toISOString();
     for (const o of Object.values(seed.occurrences)) o.text = 'Read 10 pages before bed';
     seed.occurrences['habit_a::' + TODAY] = { habitId: 'habit_a', day: TODAY, actionId: 'ai', text: 'Read 11 pages before bed', size, finalized: true,
@@ -586,15 +586,16 @@ try {
     const { page } = await openPage({ htSeed: seed, extraSeed: { today_habit_completions: { habit_a: completions } } });
     const row = `.task[data-taskid="${TASK_ID}"]`; await page.waitForSelector(row);
     const listText = await page.$eval(row, el => el.textContent);
+    // The width is set before Focus opens: Focus is a desktop state, not one that is resized into.
+    if (width !== 1200) await page.setViewport({ width, height: 700 });
     await page.click(row + ' .task-text');
     await page.waitForSelector('.focus-timer.open');
     const look = () => page.evaluate(() => { const n = document.querySelector('.focus-timer-note'), r = n.getBoundingClientRect(), t = document.getElementById('focusTime').getBoundingClientRect();
-      return { text: n.textContent, opacity: getComputedStyle(n).opacity, clear: r.right < t.left, live: document.getElementById('a11yPolite').textContent }; });
+      return { text: n.textContent, opacity: getComputedStyle(n).opacity, clear: r.width > 0 && r.right < t.left, whole: n.scrollWidth <= n.clientWidth, at: [r.left, r.right, t.left, t.right].map(Math.round), live: document.getElementById('a11yPolite').textContent }; });
     const words = size === 'deepen' ? 'one more than last time' : '';
     const seen = await look();
-    await expectAll('Focus on a ' + size + ' day', { words: seen.text === words, clear: seen.clear, spoken: !words || seen.live.includes(words), list: !listText.includes('more than') });
+    await expectAll(`Focus on a ${size} day at ${width}px, note and time at ${seen.at}`, { words: seen.text === words, clear: !words || seen.clear, whole: !words || seen.whole, spoken: !words || seen.live.includes(words), list: !listText.includes('more than') });
     if (words) {
-      await page.setViewport({ width: 320, height: 700 }); if (!(await look()).clear) await fail('step note overlaps the timer at 320px');
       await page.click('#focusTime');
       await page.waitForFunction(() => document.getElementById('focusPaused').classList.contains('show') && getComputedStyle(document.querySelector('.focus-timer-note')).opacity === '0');
     }
