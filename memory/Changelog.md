@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Focus tells you when a habit task is a step up (app v3.35.1)
+
+`stepNote` in `habit-task-policy.js` compares today's step with the last completed one and names the difference only when both carry one amount of the same thing. `focus.js` shows it in `.focus-timer-note` and adds it to the Focus announcement. The list is unchanged; nothing new is stored.
+
 ## The accessibility test keeps its morning clock until the note is open (engineering, app v3.35.0 unchanged)
 
 The morning note opens only after the pointer has rested for a second. `accessibility-test` set the clock to 9 for one call, so after noon the held opening read the real hour and stayed closed, failing dev CI for v3.35.0. The clock now stays at 9 until the note is visible. Test only.
