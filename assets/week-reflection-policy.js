@@ -647,33 +647,40 @@
     if (!candidate || !candidate.kind) return true;
     const s = String(text || '');
     const has = re => re.test(s);
+    // Ordinary ways to say the same thing: a check that knows one phrasing drops good lines.
+    const CHOSE = /\b(?:cho(?:se|sen|ose|osing|ice|ices))\b/i;
+    const OBLIGED = /\b(?:ha(?:ve|d) to|obligat\w*|obliged)\b/i;
+    const FINISHED = /\b(?:finish\w*|done|complet\w*|wrapped up)\b/i;
+    const LET_GO = /\b(?:let(?:ting)?(?: \w+){0,3} go|releas\w+)\b/i;
+    const CAME_BACK = /\b(?:back|return\w*|again|brought)\b/i;
+    const SOON = /\bSoon\b|["“'‘]soon["”'’]/;
     switch (candidate.kind) {
       case 'focus-vs-obligation':
         return has(/\b(?:focus|attention)\b/i)
-          && has(/\b(?:chose|chosen)\b/i)
-          && has(/\b(?:have to|obligations?)\b/i);
+          && has(CHOSE)
+          && has(OBLIGED);
       case 'obligation-completion':
-        return has(/\b(?:finish|finished|done|complete|completed)\b/i)
-          && has(/\b(?:chose|chosen)\b/i)
-          && has(/\b(?:have to|obligations?)\b/i);
+        return has(FINISHED)
+          && has(CHOSE)
+          && has(OBLIGED);
       case 'letgo-reason': {
-        if (!has(/\b(?:let go|letting go|leave|leaves|left)\b/i)) return false;
+        if (!has(LET_GO) && !has(/\b(?:leave|leaves|left)\b/i)) return false;
         const reason = candidate.signal && candidate.signal.reason;
         if (reason === 'not_relevant') return has(/\b(?:relevant|relevance|current|belong|belongs|belonged)\b/i);
-        if (reason === 'no_energy') return has(/\b(?:energy|tired|capacity)\b/i);
-        if (reason === 'lost_interest') return has(/\binterest\b/i);
-        if (reason === 'replaced') return has(/\b(?:replace|replaced|replacement|room for something else)\b/i);
+        if (reason === 'no_energy') return has(/\b(?:energy|tired|capacity|running low)\b/i);
+        if (reason === 'lost_interest') return has(/\binterest\w*\b/i);
+        if (reason === 'replaced') return has(/\b(?:replac\w+|(?:room|space|way) (?:for|to) (?:something|other|new|what|whatever)|something (?:else|new|other) (?:took|takes|came))\b/i);
         return true;
       }
       case 'soon-pullback':
-        return has(/\bSoon\b/) && has(/\b(?:back|return|returned|returns|returning)\b/i);
+        return has(SOON) && has(CAME_BACK);
       case 'letgo-return':
-        return has(/\b(?:let go|letting go|release|released)\b/i)
-          && has(/\b(?:back|return|returned|returns|returning)\b/i);
+        return has(LET_GO) && has(CAME_BACK);
       case 'return-finished':
-        return has(/\b(?:let go|letting go|release|released)\b/i)
-          && has(/\b(?:back|return|returned|returns|returning|brought)\b/i)
-          && has(/\b(?:finish|finished|done|complete|completed)\b/i);
+        if (!has(CAME_BACK) || !has(FINISHED)) return false;
+        // Some came back unfinished: the line must not read as if everything got done.
+        return candidate.signal && candidate.signal.finishedReturned < candidate.signal.distinctReturned
+          ? has(/\bnot\b|n['’]t\b|\b(?:some|only|one|few|part|without|different|separate)\b/i) : has(LET_GO);
       case 'habit-return': {
         const name = String(candidate.signal && candidate.signal.name || '').toLowerCase();
         return !!name && s.toLowerCase().includes(name) && has(/\b(?:back|again|return|returned|resumed|picked up)\b/i);
@@ -681,9 +688,9 @@
       case 'week-shape': {
         const shape = candidate.signal && candidate.signal.shape;
         const claim = shape === 'mixed' ? s : s.split(/\bthan\b/i)[0];
-        const done = /\b(?:finish(?:ed|ing)?|done|complet(?:e|ed|ing))\b/i.test(claim);
-        const released = /\b(?:let go|letting go|release|released)\b/i.test(claim);
-        const pulled = /\bSoon\b/.test(claim) && /\b(?:back|return|returned|returns|returning|brought|came)\b/i.test(claim);
+        const done = FINISHED.test(claim);
+        const released = LET_GO.test(claim);
+        const pulled = SOON.test(claim) && /\b(?:back|return\w*|brought|came|pulled)\b/i.test(claim);
         const majority = has(/\b(?:most|more|mostly|majority)\b/i);
         if (shape === 'done') return done && majority;
         if (shape === 'letgo') return released && majority;

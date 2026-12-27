@@ -716,21 +716,27 @@
           _setSundayAuditGeneration('http-error', { kind: insight.kind, httpStatus: res.status });
           return null;
         }
-        const text = _parseAIText(await res.json());
+        let text = _parseAIText(await res.json());
         if (!current()) return null;
+        let own = false;
         if (!text) {
           _setSundayAuditGeneration('empty-response', { kind: insight.kind });
           return null;
         }
         if (!_weekReflectionTextIsGrounded(text, insight)) {
-          _setSundayAuditGeneration('rejected-output', { kind: insight.kind });
-          return null;
+          // The finding is still true: say it in the app's own plain words instead of only numbers.
+          text = insight.insight;
+          if (!_weekReflectionTextIsGrounded(text, insight)) {
+            _setSundayAuditGeneration('rejected-output', { kind: insight.kind });
+            return null;
+          }
+          own = true;
         }
         // Carries the kind so the cross-surface cooldown sees what Sunday said.
         if (typeof _memoryRecordSpokenLine === 'function') {
           _memoryRecordSpokenLine('Sunday reflection', text, insight.kind, WEEK_REFLECTION_POLICY);
         }
-        _setSundayAuditGeneration('accepted', { kind: insight.kind });
+        _setSundayAuditGeneration(own ? 'accepted-own-words' : 'accepted', { kind: insight.kind });
         return text;
       } catch (e) {
         if (current()) _setSundayAuditGeneration('exception', { errorName: e && e.name ? e.name : 'Error' });

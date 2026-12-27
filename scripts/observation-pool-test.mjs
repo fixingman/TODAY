@@ -687,6 +687,22 @@ test('every observation kind supplies an insight that passes its own semantic gu
   return candidates.every(c => c && _weekReflectionTextIsGrounded(c.insight, c));
 });
 
+test('Sunday wording guard accepts ordinary phrasings of each supported insight', () => [
+  ['letgo-reason', { reason: 'replaced' }, 'You let go to make space for something new more often than because you were running low.'],
+  ['letgo-reason', { reason: 'no_energy' }, 'You tend to let things go because you\'re low on energy, not because they got replaced.'],
+  ['obligation-completion', {}, 'You finish what you choose more often than what you feel obligated to do.'],
+  ['soon-pullback', {}, 'Marking something "soon" has often just postponed it. It comes right back to today.'],
+  ['return-finished', { distinctReturned: 3, finishedReturned: 1 }, 'Bringing work back wasn\'t the same as finishing it.'],
+  ['week-shape', { shape: 'mixed' }, 'This week you wrapped up a few things, let some go, and pulled others back from Soon.'],
+].every(([kind, signal, text]) => _weekReflectionTextIsGrounded(text, { kind, signal })));
+
+test('Sunday wording guard still rejects a different or overstated claim', () => [
+  ['letgo-reason', { reason: 'replaced' }, 'You let go because you were running low.'],
+  ['obligation-completion', {}, 'You finish things most evenings.'],
+  ['soon-pullback', {}, 'Things will soon come back to you.'],
+  ['return-finished', { distinctReturned: 3, finishedReturned: 1 }, 'You brought work back and finished it.'],
+].every(([kind, signal, text]) => !_weekReflectionTextIsGrounded(text, { kind, signal })));
+
 // ── per-surface eligibility ────────────────────────────────────────────────
 console.log('\nobservation pool — eligibility\n');
 

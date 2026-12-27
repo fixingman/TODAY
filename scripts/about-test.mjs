@@ -549,8 +549,16 @@ try {
         return { ok: true, json: async () => ({ content: 'You gave your focus to chosen work, while obligations received none.' }) };
       };
       const text = await Today.use('about')._fetchWeekReflection({ insight, days: [], history: [] });
-      window.fetch = realFetch;
       const prompt = body?.messages?.[0]?.content || '';
+      const accepted = appMemory.spokenLines;
+      // A reply that drops the finding is replaced by the app's own true sentence.
+      appMemory.spokenLines = [];
+      window.fetch = async () => ({ ok: true, json: async () => ({ content: 'You had a thoughtful week.' }) });
+      const ownWords = await Today.use('about')._fetchWeekReflection({ insight, days: [], history: [] });
+      const ownStatus = JSON.parse(localStorage.getItem('sunday_observation_audit_' + _localISO())).generation.status;
+      const ownKept = appMemory.spokenLines[0]?.text === insight.insight;
+      window.fetch = realFetch;
+      appMemory.spokenLines = accepted;
       const spoken = (appMemory.spokenLines || []).find(l => l.surface === 'Sunday reflection');
       const audit = JSON.parse(localStorage.getItem('sunday_observation_audit_' + _localISO()) || 'null');
       return {
@@ -561,8 +569,8 @@ try {
         returnedLine:          !!text,
         kindRecorded:          spoken?.kind === 'focus-vs-obligation',
         policyRecorded:        spoken?.policy === window._weekReflectionPolicy,
-        generationRecorded:    audit?.generation?.status === 'accepted'
-                               && audit?.generation?.kind === 'focus-vs-obligation',
+        generationRecorded:    accepted[0]?.text === text && audit?.generation?.kind === 'focus-vs-obligation',
+        ownWordsShown:         ownWords === insight.insight && ownKept && ownStatus === 'accepted-own-words',
       };
     });
     await expectAll('Sunday reads the pool', { ...result, noErrors: errors.length === 0 });
