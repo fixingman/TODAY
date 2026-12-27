@@ -37,6 +37,8 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
 | 8 | 10a | [Granola meeting import](#10a-granola-meeting-import) | Queued; not started | Revalidate API/auth and reviewed task chips. This remains the priority meeting-capture path before native calendar-led capture. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 159; summer needs one poem to reach the existing target. Broaden voices/geography using the existing approval and rights rules. |
+| 9a | 2a | [Season poems](#2a-season-poems) | Open; own search, separate from #2 | Find a poem for each of the 72 micro-seasons, starting from its own image. 2 candidates so far. |
+| 9b | 2b | [Season notes](#2b-season-notes) | Design settled in prototype; five drafts written | A short note to open from each micro-season line. |
 | 10 | — | [First-run orientation](#open-decisions) | Product decision | Decide deliberate minimalism versus minimum orientation before designing or building an introduction. |
 | 11 | 13 | [DreamBank](#13-dreambank) | Waiting on natural recurrence | M1 and the sheet are kept; M2 needs more exposure. M3 and new dream-history input stay gated. |
 | 12 | — | [WEEK companion](#week-companion) | Gated | Await the #15C / 12c companion-usefulness verdict; history volume and positive implementation checks do not unlock it. |
@@ -214,6 +216,33 @@ M2 recurrence is on-device over existing images/people, not new AI matching or a
 **Next search:** broaden geography/voice, especially Africa, Latin America, Middle East and Southeast Asia, and ordinary lived detail around choosing/keeping/loosening/returning. Diversity is a tie-breaker, not a quota. New candidates are human-written, spare, concrete, held/affirming and 2–6 displayed lines; grandfathered longer approvals are not a new precedent.
 
 Follow the recorded author/translator worldwide-PD or verified CC0/dedication rule; preserve the five approved US-only exceptions without extending that route. No AI rewrites or silent translation modernization. Read the [curation ledger](archive/Backlog-archive.md#poem-curation-ledger) before proposing anything: permanent cuts, exceptions and pending leads remain authoritative. [Source-discovery conventions](Housekeeping.md#research-and-session-conventions) still apply.
+
+### 2a: Season poems
+
+**Goal:** a fitting poem for each of the 72 micro-seasons. This is its own search, separate from [#2](#2-poem-corpus): start from one micro-season's image or insight and look for a poem that meets it, instead of looking for good poems in general. The [#2](#2-poem-corpus) rights, verbatim-check, taste and cut rules still apply, and nothing is added without the owner's pick.
+
+On the micro-season's first day its poem becomes the daily poem on splash and in About; until one is found, the normal daily poem stays.
+
+**Candidates (2 of 72, not yet approved):**
+- 麋角解 · Deer shed their antlers: "My tidings for you: the stag bells" (trans. Kuno Meyer), already in the corpus under autumn.
+- 雪下出麦 · Wheat sprouts under the snow: Christina Rossetti, "Spring", first four lines ("Frost-locked all the winter"), Goblin Market and Other Poems, 1862; checked on Wikisource.
+
+**Known gaps in the corpus** (word search, 2026-12-27): fireflies, bears, salmon, iris, lotus, peach, pheasants, wheat.
+
+### 2b: Season notes
+
+**Not started; voice check first.** Tapping the Season line in About opens two or three sentences in place: what happens in nature and one surprising, sourced thing. All 72 notes are written ahead and checked against sources, never generated on the day, and load only on tap. "Read more" links to that micro-season's page on [72 Seasons with Ukiyo-e](https://72seasons.maikojapan.com/en/search-by-name/); it is a link, not a source.
+
+**Design settled in the prototype (2026-12-27); not approved for build yet:**
+- **Desktop splash:** "evening light". The picture is on the right at full brightness and its own ground carries on to the left; the dark side comes in at an angle, in a deep colour taken from the picture, never black. Wide pictures fill the screen.
+- **Phone splash:** the picture on top, its colour meeting it and running down behind the poem; the main subject stays above the logo. Open: whether the logo and poem sit lower on picture days, so the picture gets more than half the screen (proposed 2026-12-27).
+- **Opened note:** the picture edge to edge, then a long soft fade into the picture's deep colour under the words.
+- **Week line:** the micro-season's name directly under the "This week" heading, 11px (`--text-sm`), never mixed with the stats or put in the Sunday card or Noticed.
+- The Season line itself keeps showing for one day.
+
+**Pictures:** free to use (CC0 or public domain, checked one by one), trimmed and given a focus point by hand. Tested with four from the Cleveland Museum of Art: deer on silk, a pheasant, Hiroshige's snowy Kambara and his Awa whirlpools. Old paper and silk make many backgrounds brown, so vary the pictures.
+
+**Open:** whether the picture splash shows only on a micro-season's first day; whether each morning voice gets its own version of a note (written ahead, only where it adds something); finding up to 72 pictures. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
 
 ### 10a: Granola meeting import
 
