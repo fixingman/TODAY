@@ -266,12 +266,13 @@
   window._agentCleanupCache = _agentCleanupCache;
 })();
 
-// The one card for whatever is ready on a task (email, web), opened from its ✦ on
-// phone and desktop. gmail.js and task-enrich.js fill the two blocks, as they do in Focus.
+// Whatever is ready on a task (email, web) opens by tapping the task, never the ✦. With hover
+// that is Focus; a phone has no Focus, so the task's words open this card with the same two blocks.
 (function() {
   'use strict';
   const MAX_READY = 3; // unopened stars shown at once, newest first; the rest wait
-  let _row = null, _size = null, _lent = []; // _lent: the Focus timer's own two blocks, nameless while the card is open
+  const FOCUS = window.matchMedia('(hover: hover)').matches; // the same test focus.js makes at start
+  let _row = null, _size = null;
 
   const _taskEl = id => document.querySelector('.task[data-taskid="' + CSS.escape(id) + '"]');
   const _stars = id => _taskEl(id)?.querySelectorAll('.gmail-indicator, .agent-indicator') || [];
@@ -280,11 +281,13 @@
   // Fixed markup, so the action stays a literal, reachable control.
   function star(cls, taskId, seen, at) {
     const holder = document.createElement('span');
-    holder.innerHTML = '<button type="button" data-today-click="ready.open" aria-label="Show what’s ready for this task">' + _AI_STAR + '</button>';
+    // On a phone a screen reader needs a control; for everyone else the words around it do the same.
+    holder.innerHTML = FOCUS ? '<span role="img" aria-label="Something is ready in Focus">' + _AI_STAR + '</span>'
+      : '<button type="button" data-today-click="ready.open" aria-label="Show what’s ready for this task">' + _AI_STAR + '</button>';
     const button = holder.firstElementChild;
     button.className = cls + (seen ? ' seen' : '');
     button.dataset.at = at || 0;
-    button.setAttribute('aria-expanded', String(_openId() === taskId));
+    if (!FOCUS) button.setAttribute('aria-expanded', String(_openId() === taskId));
     return button;
   }
 
@@ -307,7 +310,6 @@
     Today.use('gmail').closeFocus();
     Today.use('task-enrich').closeFocus();
     row.remove();
-    _lent.splice(0).forEach(([block, name]) => { block.id = name; });
     _stars(id).forEach(el => el.setAttribute('aria-expanded', 'false'));
     cap();
   }
@@ -330,11 +332,18 @@
     if (need > 0 && top - need >= band.top) window.scrollBy({ top: need, behavior: _motionReduced() ? 'auto' : 'smooth' });
   }
 
+  // Opened with its star showing, in Focus or in the card.
+  function opened(taskId) {
+    const has = cls => !!_taskEl(taskId)?.querySelector(cls + ':not(.waiting)');
+    if (has('.gmail-indicator')) Today.use('gmail').record(taskId, { opened: true });
+    if (has('.agent-indicator')) Today.use('gmail').record(taskId, { opened: true }, false, 'web');
+  }
+
   function open(taskId) {
+    if (FOCUS) return;
     const el = _taskEl(taskId), task = manualTasks.find(t => t.id === taskId), same = _openId() === taskId;
     close();
-    // In Focus the same answers already sit under the timer.
-    if (same || !el || !task || doneIds.has(taskId) || el.classList.contains('focused')) return;
+    if (same || !el || !task || doneIds.has(taskId)) return;
     if (document.querySelector('.task-suggestion[data-for-task="' + CSS.escape(taskId) + '"]')) {
       try { Today.use('assistant')._aiDismissSuggestion(); } catch (_) {}
     }
@@ -343,20 +352,25 @@
     _row.className = 'ready-card';
     _row.dataset.forTask = taskId;
     _row.innerHTML = '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div><div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
-    _lent = [...document.querySelectorAll('#focusGmailBlock, #focusAgentBlock')].map(block => [block, block.id]);
-    _lent.forEach(([block]) => block.removeAttribute('id'));
     el.after(_row);
     _stars(taskId).forEach(s => s.setAttribute('aria-expanded', 'true'));
-    if (mail) { Today.use('gmail').record(taskId, { opened: true }); _gmailRenderFocusBlock(taskId, task.text); }
-    if (web) { Today.use('gmail').record(taskId, { opened: true }, false, 'web'); _agentRenderFocusBlock(taskId, task.text); }
+    opened(taskId);
+    if (mail) _gmailRenderFocusBlock(taskId, task.text);
+    if (web) _agentRenderFocusBlock(taskId, task.text);
     _size = new ResizeObserver(_fit); _size.observe(_row);
   }
 
-  Today.define('ready-card', { star, cap, open, close, settle, anchor, openId: _openId });
+  Today.define('ready-card', { star, cap, open, opened, close, settle, anchor, openId: _openId });
   Today.ui.register('click', 'ready.open', (event, button) => {
     event.preventDefault();
     const id = button.closest('.task[data-taskid]')?.dataset.taskid;
     if (id) open(id);
+  });
+  if (!FOCUS) document.addEventListener('click', event => {
+    const words = event.target.closest('#manualList .task[data-taskid] .task-text');
+    if (!words || event.target.closest('a, button')) return;
+    const id = words.closest('.task').dataset.taskid;
+    if ([..._stars(id)].some(star => star.getClientRects().length)) open(id);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !_row) return;

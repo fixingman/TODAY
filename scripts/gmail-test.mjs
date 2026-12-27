@@ -432,8 +432,8 @@ try {
     const el = row.querySelector('.gmail-indicator'), out = { tag: el?.tagName, opacity: el && getComputedStyle(el).opacity, star: !!el?.querySelector('.ai-star') };
     row.remove(); return out;
   });
-  assert(indicatorStyle.tag === 'BUTTON' && indicatorStyle.star && Number(indicatorStyle.opacity) > 0,
-    'on desktop the ✦ indicator is a quiet, always-visible star button', indicatorStyle);
+  assert(indicatorStyle.tag === 'SPAN' && indicatorStyle.star && Number(indicatorStyle.opacity) > 0,
+    'on desktop the ✦ indicator is a quiet, always-visible mark, not a control', indicatorStyle);
 
   const indicator = await page.evaluate(() => {
     const row = document.createElement('div');
@@ -447,7 +447,7 @@ try {
     return el && { label: el.getAttribute('aria-label'),
       beforeTail: el.parentElement?.classList.contains('task-end') && el.parentElement.nextElementSibling?.classList.contains('task-tail') };
   });
-  assert(indicator?.label === 'Show what’s ready for this task' && indicator.beforeTail,
+  assert(indicator?.label === 'Something is ready in Focus' && indicator.beforeTail,
     'email indicator is named and remains attached before the task tail', indicator);
 
   // The arrow keeps the title's last word with it: when only the arrow would overflow,

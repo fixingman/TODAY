@@ -139,6 +139,7 @@ window._startTaskActions = (function() {
                      (trelloTasks || []).find(t => 'trello_' + t.id === taskId);
         const taskText = task?.text || task?.name || '';
         _memoryOnTaskComplete(taskText, task?.id);
+        Today.use('ready-card').close(taskId);
       }
 
       const el = document.querySelector('.task[data-taskid="' + CSS.escape(taskId) + '"]');

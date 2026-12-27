@@ -309,7 +309,7 @@ try {
     return { calls, cached, label: indicator?.getAttribute('aria-label') };
   });
   assert(client.calls.length === 1 && client.calls[0].apiKey === 'browser-key'
-      && client.cached.state === 'success' && client.label === 'Show what’s ready for this task',
+      && client.cached.state === 'success' && client.label === 'Something is ready in Focus',
     'client sends its key, caches a successful card, and renders a named indicator', client);
 
   // BUG-116: use both real indicator owners inside the app's repaint boundary.

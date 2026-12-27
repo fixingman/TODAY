@@ -371,7 +371,6 @@ window._startFocus = (function() {
     appEl.classList.remove('focus-exiting');
     _clearFocusWave();
 
-    Today.use('ready-card').close();
     uiTaskEl = taskEl;
     uiTaskId = taskId;
     window._focusUIActive = true;
@@ -435,8 +434,10 @@ window._startFocus = (function() {
     const _focusTaskText = _focusTaskObj ? _focusTaskObj.text : '';
     const stepNote = Today.has('habit-tasks') ? Today.use('habit-tasks').stepNote(_focusTaskObj) : '';
     timerEl.querySelector('.focus-timer-note').textContent = stepNote;
+    Today.use('ready-card').opened(taskId);
     if (window._gmailRenderFocusBlock) _gmailRenderFocusBlock(taskId, _focusTaskText);
     if (window._agentRenderFocusBlock) _agentRenderFocusBlock(taskId, _focusTaskText);
+    Today.use('ready-card').cap(); // this star is seen now, so a waiting one may show
 
     timerEl.hidden = false;
     timerEl.setAttribute('aria-hidden', 'false');
@@ -931,7 +932,6 @@ window._startFocus = (function() {
     if (e.target.closest('[data-today-click="exploration.open"]')) return;
     if (e.target.closest('.task-check'))  return;
     if (e.target.closest('.task-copy'))   return;
-    if (e.target.closest('[data-today-click="ready.open"], .ready-card')) return; // the ✦ and its card
     if (e.target.closest('.zone-badge'))  return;  // pull button in SOON/PAST
     if (e.target.closest('.zone-list'))   return;  // don't focus tasks in SOON/PAST zones
     if (e.target.closest('.habit-check')) return;

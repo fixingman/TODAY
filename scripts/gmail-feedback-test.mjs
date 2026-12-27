@@ -18,12 +18,12 @@ let count=0;const ok=label=>{count++;console.log('  ✓ '+label);};
 const key=id=>'gmail_enrichment_'+id;
 const A='manual_1700000000001',B='manual_1700000000002';
 const grant=createHash('sha256').update(origin+'\0fictional-mail-grant').digest('hex');
-async function fixture(context){
+async function fixture(context,phone=false){
  const page=await (context||await browser.createBrowserContext()).newPage();await page.setViewport({width:1280,height:900});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.evaluateOnNewDocument(({grant,A,B})=>{
+ await page.evaluateOnNewDocument(({grant,A,B,phone})=>{
   const nativeMedia=window.matchMedia.bind(window);window.matchMedia=query=>{
-   const input={'(hover: hover)':true,'(hover: none)':false,'(pointer: fine)':true,'(pointer: coarse)':false};
+   const input={'(hover: hover)':!phone,'(hover: none)':phone,'(pointer: fine)':!phone,'(pointer: coarse)':phone};
    return Object.hasOwn(input,query)?{matches:input[query],media:query,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:nativeMedia(query);
   };
   localStorage.setItem('splash_shown_at',String(Date.now()));localStorage.setItem('gmail_access_token','fictional-access');localStorage.setItem('gmail_refresh_token','fictional-mail-grant');localStorage.setItem('gmail_token_expiry',String(Date.now()+3600000));
@@ -56,12 +56,12 @@ async function fixture(context){
    if(address.includes('/gmail-token'))return response({access_token:'fictional-renewed',expires_in:3600});
    return originalFetch(url,options);
   };
- },{grant,A,B});
+ },{grant,A,B,phone});
  await page.goto(origin,{waitUntil:'domcontentloaded',timeout:15000}).catch(error=>{console.error('Fixture navigation failed:',error.message);throw error;});await page.waitForFunction(()=>typeof window._gmailRenderFocusBlock==='function');
  await waitForFonts(page);
  // The same explicit hardware model must govern JS guards and CSS. Keep selectors,
  // declarations and actual width/motion conditions; Linux has no native pointer.
- await page.evaluate(()=>{function visit(rules){for(const rule of rules){if(rule.type===CSSRule.MEDIA_RULE)rule.media.mediaText=rule.conditionText.replace(/\((hover|pointer):\s*(hover|none|fine|coarse)\)/g,(_,kind,value)=>((kind==='hover'&&value==='hover')||(kind==='pointer'&&value==='fine'))?'(min-width: 0px)':'(max-width: 0px)');if(rule.cssRules)visit(rule.cssRules);}}for(const sheet of document.styleSheets)visit(sheet.cssRules);});
+ if(!phone)await page.evaluate(()=>{function visit(rules){for(const rule of rules){if(rule.type===CSSRule.MEDIA_RULE)rule.media.mediaText=rule.conditionText.replace(/\((hover|pointer):\s*(hover|none|fine|coarse)\)/g,(_,kind,value)=>((kind==='hover'&&value==='hover')||(kind==='pointer'&&value==='fine'))?'(min-width: 0px)':'(max-width: 0px)');if(rule.cssRules)visit(rule.cssRules);}}for(const sheet of document.styleSheets)visit(sheet.cssRules);});
  return{page,errors};
 }
 async function open(page,id=A){
@@ -96,9 +96,9 @@ try{
   assert.deepEqual(errors,[]);ok('thread rejection persists before hiding, Undo adds no call, one explicit alternative never fetches the rejected thread again');await page.browserContext().close();
  });
  check(async()=>{
-  const{page,errors}=await fixture();
+  const{page,errors}=await fixture(null,true);
   await page.evaluate(id=>{localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:3,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}}));_agentRestoreAllIndicators();},A);
-  await page.click('.task[data-taskid="'+A+'"] .gmail-indicator');
+  await page.click('.task[data-taskid="'+A+'"] .task-text');
   await page.waitForFunction(()=>document.querySelector('.ready-card #focusAgentBlock .focus-agent-link')&&document.querySelector('.ready-card .focus-gmail-thread'));
   await click(page,'gmail.context');
   const stars=()=>page.evaluate(id=>['.gmail-indicator','.agent-indicator'].map(s=>!!document.querySelector('.task[data-taskid="'+id+'"] '+s)),A);
@@ -299,13 +299,13 @@ try{
  check(async()=>{
   const{page}=await fixture();await open(page);
   const row=()=>page.evaluate(id=>appMemory.mailMatches?.find(r=>r.taskId===id)||null,A);
-  const shown=await row();assert.ok(shown?.seen&&!shown.rejected&&!shown.used,shown);
+  const shown=await row();assert.ok(shown?.seen&&shown.opened&&!shown.rejected&&!shown.used,shown);
   await click(page,'gmail.context');const rejected=await row();
   const saved=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('today_memory')).mailMatches));
   await click(page,'gmail.context');const restored=await row();
   await draft(page);const used=await row();
   assert.ok(rejected.rejected&&!restored.rejected&&used.used,{rejected,restored,used});
-  assert.deepEqual(Object.keys(used).sort(),['at','date','rejected','seen','task','taskId','used']);
+  assert.deepEqual(Object.keys(used).sort(),['at','date','opened','rejected','seen','task','taskId','used']);
   assert.ok(!/sam@|ready to review|first|second/i.test(saved),saved);
   const ai=await page.evaluate(()=>['nudge','assistant'].map(s=>{try{return JSON.stringify(_memoryForAI(s))||'';}catch(_){return '';}}).join(''));
   assert.ok(!ai.includes('mailMatches'));

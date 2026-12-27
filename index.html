@@ -432,7 +432,8 @@
   .ai-written:has(~ .gmail-indicator, ~ .agent-indicator),
   .task .waiting { display: none; }
 
-  /* A native button opens the ready card below the task. Padding is its tap target; the
+  /* Desktop: a plain mark, Focus shows what is ready. Phone: the task's words open the ready
+     card, and the star stays a native button for screen readers. Padding is its tap target; the
      margins hand that room back, so the star changes no line height or wrap. */
   button:is(.gmail-indicator, .agent-indicator) {
     background: none;
@@ -446,7 +447,8 @@
     pointer-events: auto;
     cursor: pointer;
   }
-  button:is(.gmail-indicator, .agent-indicator):is(:hover, [aria-expanded="true"]) { color: var(--text); }
+  button:is(.gmail-indicator, .agent-indicator)[aria-expanded="true"] { color: var(--text); }
+  .task-text:has(button:is(.gmail-indicator, .agent-indicator)) { cursor: pointer; } /* iOS sends taps on text only when it is clickable */
   button:is(.gmail-indicator, .agent-indicator) .ai-star { display: block; margin: 0; }
 
   /* The ready card: a sibling row under its task, shaped like .task-suggestion. */
