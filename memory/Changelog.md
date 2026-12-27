@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog records how season pictures are chosen and shown (engineering, app v3.34.1 unchanged)
+
+The season notes item now says the picture splash shows every day and changes with each micro-season, how the phone layout gives the picture room, and which pictures to choose: nature first, filling the whole desktop screen. Documentation only.
+
 ## Focus stays bright when you move over the sidebar (app v3.34.1)
 
 BUG-210: neither side dims on hover while a task or habit is in progress. The task composer still follows the pointer.
