@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog gains a season poem search and the settled season design (engineering, app v3.34.0 unchanged)
+
+Two new backlog items: 2a, a poem search of its own for the 72 micro-seasons, and 2b, the season notes and picture splash with the design choices settled in the prototype. Documentation only.
+
 ## The Sunday recap talks about your week (app v3.34.0)
 
 `_buildWeekCandidates` adds four Sunday-only findings, in the owner's order, ahead of the older ones. They use data already on the device and may name the habit or task and its numbers; `_weekLineIsTrue` rejects any other number, praise and reproach. Quiet weeks and dropped habits are never mentioned.
