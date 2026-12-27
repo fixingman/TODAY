@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The ready card test no longer trips over the idle mail recheck (engineering, app v3.34.1 unchanged)
+
+Once idle, the app rechecks mail for open tasks. On a slow CI machine that landed while the test was counting lookups, so it failed once and passed on retry. The test now starts with the day's recheck allowance spent; a lookup started by the card is still caught. Test only.
+
 ## Backlog records how season pictures are chosen and shown (engineering, app v3.34.1 unchanged)
 
 The season notes item now says the picture splash shows every day and changes with each micro-season, how the phone layout gives the picture room, and which pictures to choose: nature first, filling the whole desktop screen. Documentation only.
