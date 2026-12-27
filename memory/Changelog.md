@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The Sunday recap talks about your week (app v3.34.0)
+
+`_buildWeekCandidates` adds four Sunday-only findings, in the owner's order, ahead of the older ones. They use data already on the device and may name the habit or task and its numbers; `_weekLineIsTrue` rejects any other number, praise and reproach. Quiet weeks and dropped habits are never mentioned.
+
+A finding marked "already knew" no longer returns on Sunday until it has changed. The morning note's choice and wording are untouched.
+
 ## The Sunday recap says what it noticed (app v3.33.2)
 
 BUG-209: the wording check in `week-reflection-policy.js` accepts ordinary phrasings, and `about.js` shows the finding's own sentence when a reply still fails it. Selection, cooldowns and the prompt are unchanged.
