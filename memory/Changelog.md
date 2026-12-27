@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The step-up line always stops before the Focus time (app v3.35.2)
+
+`.focus-timer-note` had no right edge, so its room depended on the font. It now ends at `--space-20` with an ellipsis. `habit-tasks-test` failed on dev CI (Linux) at 320px after resizing an open Focus; it now sets the width first and reports the measured positions. The cause of that one measurement was not seen locally: 32px of room with four fonts.
+
 ## The step-up test runs with a desktop mouse (engineering, app v3.35.1 unchanged)
 
 Focus starts only where the pointer can hover. Dev CI's headless Linux Chrome reports no pointing device, so the new `habit-tasks-test` click never started Focus and failed v3.35.1 there. The suite now launches with the same desktop input settings as `accessibility-test`. Components.md records that the step-up line is desktop-only. No app change.
