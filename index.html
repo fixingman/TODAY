@@ -2303,7 +2303,9 @@
     .ex-sheet::after { content: ''; position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease-out); }
     body.ex-task-active .ex-sheet::after { opacity: var(--opacity-dim); }
     body.focus-locked .ex-sheet:not(:has(.habit.focused))::after { opacity:calc(1 - var(--opacity-recede-chrome)); }
-    body.ex-task-active .ex-scrim { opacity: 0; }
+    /* In Focus, hovering never dims: the task or habit in progress stays bright. */
+    body.ex-task-active .ex-scrim, body.focus-locked .ex-scrim,
+    body.focus-locked .ex-sheet:has(.habit.focused)::after { opacity: 0; }
   }
   /* Phone: full screen; conversation rises behind its composer. */
   @media (max-width: 600px) {

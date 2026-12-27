@@ -215,6 +215,9 @@ try{
  // Focus restores ordinary pane dimming. Reduced motion keeps the same state.
  await page.setViewport({width:1280,height:900});
  await page.evaluate(()=>document.addEventListener('click',e=>window.__lastFocusClick={tag:e.target.tagName,cls:e.target.className,id:e.target.id},true));
+ const settlePanes=()=>new Promise(r=>setTimeout(r,450));
+ const panes=()=>page.evaluate(()=>{const scrim=document.getElementById('exScrim'),bar=document.getElementById('addTaskBar'),s=getComputedStyle(bar);
+  return {dimmed:!scrim.hidden&&parseFloat(getComputedStyle(scrim).opacity)>.01,capture:s.visibility==='visible'&&parseFloat(s.opacity)>.9&&!bar.inert};});
  for(const reduced of [false,true]){
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]);
   for(const id of ['habits','about','memory','explore']){
@@ -225,9 +228,28 @@ try{
    await page.waitForFunction(()=>document.body.classList.contains('focus-locked')&&parseFloat(getComputedStyle(document.getElementById('sidebarRoot'),'::after').opacity)>.9);
    await page.mouse.move(1260,200);
    assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.getElementById('sidebarRoot'),'::after').opacity)>.9),'Focus keeps '+id+' dim when hovered');
+   // Capture follows the pointer in Focus, but the task never dims.
+   await settlePanes();assert.deepEqual(await panes(),{dimmed:false,capture:false},'hovering '+id+' in Focus hides the input bar without dimming the task');
+   await page.mouse.move(300,500);
+   await settlePanes();assert.deepEqual(await panes(),{dimmed:false,capture:true},'back over the tasks from '+id+', the input bar returns');
    await page.keyboard.press('Escape');
    await page.waitForFunction(()=>!document.body.classList.contains('focus-locked')&&document.querySelector('.focus-timer').hidden&&!document.getElementById('main-app').classList.contains('focus-exiting')&&parseFloat(getComputedStyle(document.getElementById('sidebarRoot'),'::after').opacity)<.5);
   }
  }
+ // Leaving Focus with the pointer still on the sidebar brings ordinary dimming back.
+ await openSidebar(page,'about');await page.click('.task-text');await page.waitForFunction(()=>document.body.classList.contains('focus-locked'));
+ await page.mouse.move(1260,200);await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.getElementById('sidebarRoot').inert&&!document.body.classList.contains('focus-locked'));
+ await page.mouse.move(1255,210);await settlePanes();assert.deepEqual(await panes(),{dimmed:true,capture:false},'ordinary dimming returns after Focus');
+ // A habit in Focus lives in the sidebar: capture still appears over the list, and its timer never dims.
+ await page.evaluate(()=>{habitsList=[{id:'habit_a',name:'Read'}];localStorage.setItem('today_habits',JSON.stringify(habitsList));});
+ await openSidebar(page,'habits');await page.waitForSelector('#sidebarRoot .habit');
+ await page.evaluate(()=>(document.querySelector('#sidebarRoot .habit .habit-name')||document.querySelector('#sidebarRoot .habit')).click());
+ await page.waitForSelector('#sidebarRoot .habit.focused');
+ for(const [x,capture]of [[1200,false],[300,true]]){
+  await page.mouse.move(x,500);await page.mouse.move(x+4,504);await settlePanes();
+  assert.deepEqual(await panes(),{dimmed:false,capture},'habit Focus at '+x);
+  assert.equal(await page.evaluate(()=>parseFloat(getComputedStyle(document.getElementById('sidebarRoot'),'::after').opacity)),0,'the habit timer stays bright at '+x);
+ }
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.habit.focused'));
  assert.deepEqual(errors,[]);console.log('✓ Sidebar: all panels, phone/desktop layout, native controls, close/reopen races and focus restoration');
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
