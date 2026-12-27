@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Daily habit suggestions step up as you keep them (app v3.35.0)
+
+**Why:** the owner said suggestions never got more challenging. 1 of 77 was a step up.
+
+`signals()` in `habit-task-policy.js` steps up after three of the last four suggestions, with two days between steps and on busy days only for a habit that holds on them. `level`, the last completed step, is derived from saved occurrences and sent to the writer; ordinary days hold it. A missed or "too hard" step holds for a week. Doses, dieting and healing are never stepped up, and a step past a limit in the note is rejected (`overLimit`). "Did it my way" no longer counts as the suggestion having worked. Design: `docs/habit-suggestion-progression.md`.
+
+BUG-211 ships with it.
+
 ## The ready card test no longer trips over the idle mail recheck (engineering, app v3.34.1 unchanged)
 
 Once idle, the app rechecks mail for open tasks. On a slow CI machine that landed while the test was counting lookups, so it failed once and passed on retry. The test now starts with the day's recheck allowance spent; a lookup started by the card is still caught. Test only.

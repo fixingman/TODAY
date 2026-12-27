@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 211 | A note such as "less than 20 minutes" made TODAY treat a habit being built as one being cut down, so its daily suggestions were written as replacements for an urge. | ✅ Verified by its test, 2026-12-27 (v3.35.0) |
 | 210 | With a sidebar open on desktop, moving the pointer over it during Focus dimmed the task in progress, although the sidebar is switched off then. | ✅ Verified by its test, 2026-12-27 (v3.34.1) |
 | 209 | The recap's wording check knew one phrasing per observation and dropped good sentences, so Sunday showed "N done · focus time" alone. | ✅ Verified by its test, 2026-12-27 (v3.33.2) |
 | 208 | The note arrived one to five seconds after opening and pushed every row down, so a tap could land on the wrong task or miss a ✦. It now opens only after finger, pointer and scrolling have rested for a second. | ✅ Verified by its test, 2026-12-26 (v3.33.1) |
@@ -248,6 +249,16 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-211 — A time limit in a habit note was read as wanting to do the habit less
+
+**Cause:** `REDUCE` in `habit-task-policy.js` matched "less" and "no more" on their own.
+
+**Fix:** "less than" and "no more than" are limits and no longer match.
+
+**Verified:** `habit-task-policy-unit-test` covers both phrases and keeps "Less …", "No …" and "cut down" as reduction goals.
 
 ---
 
