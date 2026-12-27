@@ -153,17 +153,17 @@ try {
   ok('Option+Arrow reorder persists and announces');
 
   // Reproduce a spoken morning line whose reaction choices were opened just
-  // before focus. checkDayNudge has a morning cutoff, so hold only this call at 9.
+  // before focus. The strip has a morning cutoff and opens only once the pointer has rested,
+  // so the clock stays at 9 until it is open.
   await page.evaluate(() => {
-    const getHours = Date.prototype.getHours;
+    window.__realGetHours = Date.prototype.getHours;
     Date.prototype.getHours = () => 9;
-    try {
-      localStorage.setItem('day_nudge_ai_' + _localISO(), 'A spoken morning line.');
-      _memoryRecordSpokenLine('morning nudge', 'A spoken morning line.', 'letgo-return');
-      checkDayNudge(false);
-    } finally { Date.prototype.getHours = getHours; }
+    localStorage.setItem('day_nudge_ai_' + _localISO(), 'A spoken morning line.');
+    _memoryRecordSpokenLine('morning nudge', 'A spoken morning line.', 'letgo-return');
+    checkDayNudge(false);
   });
   await page.waitForFunction(() => document.getElementById('dayNudge').classList.contains('visible'));
+  await page.evaluate(() => { Date.prototype.getHours = window.__realGetHours; });
   await page.click('#dayNudge');
   await page.waitForFunction(() => document.getElementById('dayNudgeReact').classList.contains('open'));
   await waitForFiniteMotion(page, '#dayNudgeReact');
