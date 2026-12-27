@@ -235,14 +235,17 @@ On the micro-season's first day its poem becomes the daily poem on splash and in
 
 **Design settled in the prototype (2026-12-27); not approved for build yet:**
 - **Desktop splash:** "evening light". The picture is on the right at full brightness and its own ground carries on to the left; the dark side comes in at an angle, in a deep colour taken from the picture, never black. Wide pictures fill the screen.
-- **Phone splash:** the picture on top, its colour meeting it and running down behind the poem; the main subject stays above the logo. Open: whether the logo and poem sit lower on picture days, so the picture gets more than half the screen (proposed 2026-12-27).
+- **Phone splash:** the picture on top, its colour meeting it and running down behind the poem; the main subject stays above the logo. The logo and poem sit lower on picture days, as far as the poem's length and the screen allow, so the picture gets the most room.
+- **When:** the picture splash is the splash, every day; the picture changes with each micro-season, about every five days (decided 2026-12-27).
 - **Opened note:** the picture edge to edge, then a long soft fade into the picture's deep colour under the words.
 - **Week line:** the micro-season's name directly under the "This week" heading, 11px (`--text-sm`), never mixed with the stats or put in the Sunday card or Noticed.
 - The Season line itself keeps showing for one day.
 
+**Choosing pictures (decided 2026-12-27):** a mix of artists and styles, nature first: animals, plants, weather and landscapes, with no portraits or people as the main subject. The app downloads only the current picture and the next one, never all 72; without a picture it shows the season's colour and the poem. On desktop the artwork fills the whole screen and carries on faintly under the text; it never stops halfway or fades into a flat panel. So choose wide pictures, or tall ones that still look good zoomed in. The exception is a picture with a calm, plain background, which can be extended to the left. Crop inside the print's border, notched corners and curved paper edges.
+
 **Pictures:** free to use (CC0 or public domain, checked one by one), trimmed and given a focus point by hand. Tested with four from the Cleveland Museum of Art: deer on silk, a pheasant, Hiroshige's snowy Kambara and his Awa whirlpools. Old paper and silk make many backgrounds brown, so vary the pictures.
 
-**Open:** whether the picture splash shows only on a micro-season's first day; whether each morning voice gets its own version of a note (written ahead, only where it adds something); finding up to 72 pictures. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
+**Open:** whether each morning voice gets its own version of a note (written ahead, only where it adds something); finding up to 72 pictures. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
 
 ### 10a: Granola meeting import
 
