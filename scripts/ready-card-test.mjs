@@ -40,6 +40,8 @@ async function open({ phone = false, mail = [0], web = [0, 1] } = {}) {
       ? (window.__calls.push(String(url) + ' ' + (options?.body || '')), Promise.resolve({ ok: true, status: 200, json: async () => ({ threads: [], content: '', card: null }) })) : original(url, options);
     // Before noon the morning note slides in above the list and moves a star between measuring and tapping it.
     localStorage.setItem('day_nudge_dismissed_' + new Date().toLocaleDateString('sv'), '1');
+    // Once idle, the app rechecks mail for open tasks. Spend only that allowance, so a lookup the card starts still shows up.
+    localStorage.setItem('gmail_daily_v1', JSON.stringify({ day: new Date().toLocaleDateString('sv'), total: 20, recheck: 20 }));
   }, { phone, tasks: TEXTS.map((text, n) => ({ id: id(n), text })) });
   await page.goto(URL_BASE, { waitUntil: 'domcontentloaded' });
   await waitForAppReady(page, { timeout: 30000, label: 'Ready card fixture', ready: () => Today.has('ready-card') && !!document.querySelector('.task') });
