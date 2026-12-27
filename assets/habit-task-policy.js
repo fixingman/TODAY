@@ -90,6 +90,7 @@
   //   saved day loads + checks ─► heavyDays (holds / slips)
   //   carry-over, calendar hours, yesterday's habits ─► load (light / normal / heavy)
   //   ─► size: practice · minimal · deepen · return
+  //   last completed step ─► level (what practice holds and the next step builds on)
   const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function shift(day, n) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); }
   // A check made on its own calendar date between 06:00 and 23:00 is a doing time;
@@ -101,7 +102,20 @@
     const h = t.getHours() + t.getMinutes() / 60;
     return h >= 6 && h < 23 ? h : null;
   }
-  const REDUCE = /\b(?:quit|stop|less|reduce|cut(?:ting)? (?:down|back)|fewer|no more|without)\b|^\s*no\s/i;
+  // Never stepped up, whatever the record says: doses, eating less, and healing bodies.
+  const NO_STEP = /\b(?:medic\w*|meds?|pills?|tablets?|capsules?|dos(?:e|es|age)|\d+\s?m[cg]g?|vitamins?|supplements?|insulin|inject\w*|antidepress\w*|fasting|intermittent fast|calories?|diet(?:s|ing)?|weigh(?:ing|-in)?|weight loss|los(?:e|ing) weight|injur\w*|rehab\w*|physio\w*|pain(?:s|ful)?|surgery|pregnan\w*)\b/i;
+  // "less than 20 minutes" is a limit, not a wish to do the habit less.
+  const REDUCE = /\b(?:quit|stop|less(?! than\b)|reduce|cut(?:ting)? (?:down|back)|fewer|no more(?! than\b)|without)\b|^\s*no\s/i;
+  // A step may use the room a stated limit leaves, never pass it.
+  const LIMIT = /\b(?:at most|max(?:imum)?|up to|no (?:more|longer) than|less than|under|within|limit|or less|tops)\b/i;
+  const WORDS = { five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, sixty: 60 };
+  const amounts = value => (String(value).toLowerCase().match(/\d+(?:[.,]\d+)?|\b(?:five|ten|fifteen|twenty|thirty|forty|sixty)\b/g) || [])
+    .map(n => WORDS[n] || Number(n.replace(',', '.')));
+  function overLimit(note, practice, reply) {
+    if (!LIMIT.test(note)) return false;
+    const known = amounts([note, ...practice].join(' '));
+    return known.length > 0 && amounts(reply).some(n => n > Math.max(...known));
+  }
   function median(values) {
     const v = values.filter(Number.isFinite).sort((a, b) => a - b);
     return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
@@ -192,14 +206,21 @@
     const heavyDays = heavy.length < 4 ? 'unknown' : rate(heavy) >= (rate(other) ?? 0) - 0.15 ? 'holds' : 'slips';
     // return: checked within 14 days but not in the last 3.
     const last3 = [1, 2, 3].some(n => own.has(shift(day, -n))), last14 = window.slice(0, 14).some(d => own.has(d));
-    const deepenedLately = [1, 2].some(n => occurrences[key(habit.id, shift(day, -n))]?.size === 'deepen');
+    // Stepping up: 3 of the last 4 suggestions done, the latest included, two days between
+    // steps. A step that was missed or too hard holds the level for a week.
+    const did = x => kept(x) && !x.o.dismissReason;
+    const steps = shown.filter(x => x.o.size === 'deepen'), last4 = shown.slice(0, 4);
+    const rested = !steps.length || steps[0].d < shift(day, did(steps[0]) ? -2 : -7);
+    const ready = last4.length === 4 && last4[3].d >= shift(day, -14) && did(last4[0]) && last4.filter(did).length >= 3;
+    const safe = !NO_STEP.test([habit.name, note, ...shown.filter(did).slice(0, 3).map(x => x.o.text)].join(' '));
+    const level = text(steps.find(did)?.o.text, 120) || null;
     let size = 'practice';
     if (!last3 && last14) size = 'return';
     else if (tooHard || lately === 'slipping' || (today === 'heavy' && heavyDays === 'slips')) size = 'minimal';
-    else if (lately === 'steady' && today !== 'heavy' && !deepenedLately) size = 'deepen';
-    const recentPractice = shown.filter(kept).slice(0, 3).map(x => text(x.o.text, 120)).filter(Boolean);
+    else if (ready && rested && safe && !ownWay && (today !== 'heavy' || heavyDays === 'holds')) size = 'deepen';
+    const recentPractice = shown.filter(did).slice(0, 3).map(x => text(x.o.text, 120)).filter(Boolean);
     return { size, usually, after, lately, heavyDays, today: today || 'normal', ownWay,
-      goal: REDUCE.test(habit.name + ' ' + note) ? 'reduce' : null, avoid, recentPractice };
+      goal: REDUCE.test(habit.name + ' ' + note) ? 'reduce' : null, avoid, recentPractice, level };
   }
   // recent: action ids of earlier days, newest first; the set rotates through before repeating.
   function choose(c, day, snapshot, now = Date.now(), recent = []) {
@@ -229,5 +250,5 @@
     let hash = 0; for (const char of day) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     return pool.length ? pool[hash % pool.length] : c.actions.find(a => a.id === c.defaultId) || c.actions[0];
   }
-  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, readLoad, REASON_LIST });
+  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, readLoad, overLimit, REASON_LIST });
 })(window);

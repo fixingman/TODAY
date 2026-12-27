@@ -11,7 +11,7 @@ context.window.Today = {
 vm.runInNewContext(readFileSync(new URL('../assets/habit-task-policy.js', import.meta.url), 'utf8'), context);
 
 assert.equal(context.apiName, 'habit-task-policy');
-const { key, taskId, config, clean, merge, choose, basis, signals, load, REASON_LIST } = context.api;
+const { key, taskId, config, clean, merge, choose, basis, signals, load, overLimit, REASON_LIST } = context.api;
 
 // ── key / taskId ────────────────────────────────────────────────────────────
 assert.equal(key('habit_abc', '2026-11-10'), 'habit_abc::2026-11-10');
@@ -220,6 +220,38 @@ assert.ok(['practice', 'minimal', 'return'].includes(signals(missedRun).size));
 const deepened = world({ aiDays: 7, keptAi: true }); deepened.occurrences[key('habit_stretch', back(1))].size = 'deepen';
 assert.equal(signals(deepened).size, 'practice', 'at most one deepen every 3 days');
 assert.equal(signals({ ...world({ aiDays: 7, keptAi: true }), today: 'heavy' }).size, 'practice', 'heavy day with unknown record: normal size, never shrink by default');
+
+// stepping up: 3 of the last 4 done, the latest included
+const run = (missed = [], edit = () => {}, extra = {}) => {
+  const w = world({ aiDays: 12 });
+  w.completions.habit_stretch = w.completions.habit_stretch.filter(d => !missed.some(n => back(n) === d));
+  edit(n => w.occurrences[key('habit_stretch', back(n))]);
+  return signals({ ...w, ...extra });
+};
+assert.equal(run([3]).size, 'deepen', '3 of the last 4 done is enough');
+assert.equal(run([1]).size, 'practice', 'the latest one missed → no step');
+assert.equal(run([2, 3]).size, 'practice', '2 of the last 4 → no step');
+assert.equal(run([], o => { o(1).dismissReason = 'my_way'; }).size, 'practice', 'did it my way is not the suggestion done');
+assert.equal(run([], o => { o(2).size = 'deepen'; }).size, 'practice', 'two days between steps');
+assert.equal(run([], o => { o(3).size = 'deepen'; }).size, 'deepen', 'a completed step three days ago allows the next');
+assert.equal(run([5], o => { o(5).size = 'deepen'; }).size, 'practice', 'a missed step holds the level for a week');
+assert.equal(run([8], o => { o(8).size = 'deepen'; }).size, 'deepen', 'after that week it may try again');
+assert.equal(run([], o => { o(5).size = 'deepen'; o(5).dismissReason = 'too_hard'; }).size, 'practice', 'a step that was too hard holds too');
+assert.equal(run([], o => { o(9).size = 'deepen'; o(4).size = 'deepen'; }).level, 'Stretch 4', 'the next step builds on the last completed one');
+assert.equal(run([4], o => { o(9).size = 'deepen'; o(4).size = 'deepen'; }).level, 'Stretch 9', 'a missed step never becomes the level');
+assert.equal(run().level, null, 'no completed step → no level');
+const busy = loads => run([], o => { for (let n = 1; n <= 12; n++) o(n).load = loads(n); }, { today: 'heavy' }).size;
+assert.equal(busy(n => n % 2 ? 'heavy' : 'normal'), 'deepen', 'a habit that holds on busy days may step up on one');
+assert.equal(busy(() => 'normal'), 'practice', 'an unknown busy-day record never steps up on one');
+for (const habit of ['Vitamin D', 'Take medication', 'Intermittent fasting', 'Physio for my knee', 'Count calories', 'Lose weight', 'Weigh in', 'Back pain exercises'])
+  assert.equal(run([], () => {}, { habit: { id: 'habit_stretch', name: habit } }).size, 'practice', habit + ' is never stepped up');
+for (const habit of ['Weighted squats', 'Lift weights', 'Painting', 'A fast walk'])
+  assert.equal(run([], () => {}, { habit: { id: 'habit_stretch', name: habit } }).size, 'deepen', habit + ' may step up');
+assert.equal(run([], o => { o(2).text = 'Take 1 tablet with breakfast'; }).size, 'practice', 'a dose named only in the task is never stepped up');
+assert.equal(overLimit('ten minutes at most', ['Play for 10 minutes'], 'Play for 11 minutes'), true, 'a step never passes a stated limit');
+assert.equal(overLimit('less than 20 minutes', ['Walk 15 minutes'], 'Walk 17 minutes'), false, 'it may use the room the limit leaves');
+assert.equal(overLimit('in the evening', ['Read 10 pages'], 'Read 11 pages'), false, 'no limit, no cap');
+console.log('  ✓ stepping up: 3 of 4, spaced, builds on completed steps, holds after a miss, busy days by record, never doses or healing');
 console.log('  ✓ size: steady deepens (spaced), heavy day alone never shrinks, a gap returns');
 
 // heavy-day record (D3: keep consistency on hard days)
@@ -254,6 +286,8 @@ console.log('  ✓ reasons: too hard → smaller, not useful/undone → avoided,
 assert.equal(signals({ ...world(), habit: { id: 'habit_stretch', name: 'Less snus' } }).goal, 'reduce');
 assert.equal(signals({ ...world(), habit: { id: 'habit_stretch', name: 'No snus' } }).goal, 'reduce');
 assert.equal(signals({ ...world(), note: 'cut down slowly' }).goal, 'reduce');
+assert.equal(signals({ ...world(), note: 'mornings, less than 20 minutes' }).goal, null, 'a time limit is not a wish to cut down');
+assert.equal(signals({ ...world(), note: 'no more than 20 minutes' }).goal, null);
 assert.equal(signals(world()).goal, null);
 console.log('  ✓ reduction goal from name or note');
 

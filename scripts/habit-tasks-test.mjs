@@ -527,7 +527,7 @@ try {
       starred: !!document.querySelector(`.task[data-taskid="${CSS.escape(id)}"] .ai-written`),
     }), TASK_ID, TASK_ID.replace('habit_task_', '')));
     await expectAll('fresh request carries bounded guidance without raw history', {
-      keys: JSON.stringify(Object.keys(sent).sort()) === '["after","avoid","earlier","goal","habit","heavyDays","lately","note","ownWay","recentPractice","size","today","usually"]',
+      keys: JSON.stringify(Object.keys(sent).sort()) === '["after","avoid","earlier","goal","habit","heavyDays","lately","level","note","ownWay","recentPractice","size","today","usually"]',
       habit: sent.habit === 'Morning read', note: sent.note === 'Evenings only',
       sparse: sent.size === 'practice' && sent.lately === 'unknown' && sent.heavyDays === 'unknown' && sent.usually === null && sent.after === null && sent.recentPractice.length === 0,
       loadStored: await page.evaluate(key => ['light', 'normal', 'heavy'].includes(Today.use('habit-tasks').read().occurrences[key]?.load), TASK_ID.replace('habit_task_', '')),

@@ -86,3 +86,18 @@ Six isolated generations used identical fresh instructions and fixed fictional i
 | Drawing, consolidate familiar practice | Sketch the desk mug again after tea, adding its cast shadow | After tea, sketch the mug on your desk for fifteen minutes |
 
 The consolidation pair shows useful pickup: guidance retained familiar practice where baseline added a new demand. Maintenance correctly stayed unchanged. The French pair is a weak progression distinction and its plural wording does not prove equal effort. This tiny author-reviewed sample supports testing restraint and source pickup, not a claim that adaptive suggestions are better or that all workload limits are guaranteed. Real-use acceptance remains open; retain weak evidence alongside the promising case.
+
+## Stepping up — December 27, 2026
+
+The owner reported that suggestions never felt more challenging. Counts agreed: 1 of 77 sized suggestions was a step up. The rule needed five checks on suggested days in a week, never stepped up on a busy day, and told the writer never to add time, amount or intensity.
+
+The owner approved a real, small increase. This replaces the November 17 ban on added amounts for habits being built. The cautions above still hold: a check does not prove ability, so steps are small, spaced and easy to stop.
+
+- **When:** three of the last four suggestions done, the latest included, within 14 days. At least two days between steps. On a busy day only when the habit has a record of holding on busy days. Not for a habit usually done "my way".
+- **How much:** one notch above `level`, the last completed step; about a tenth, at least one unit. Without an amount, one part of the action gets a little more demanding. Ordinary days hold the level.
+- **Easing off:** a missed or "too hard" step holds the level for a week and never becomes the level. "Too hard" still gives two days of the smallest version.
+- **Cutting down:** the amount never rises. The replacement moves into one more, or a slightly harder, moment.
+- **Never stepped up (code, not wording):** medicine, doses, supplements, fasting, dieting, weight, injury, pain, rehabilitation, pregnancy. English words only; the writer is told the same in general terms.
+- **Limits in the note:** a step that passes a stated limit is rejected.
+
+"Did it my way" no longer counts as the suggestion having worked. `level` is derived from saved occurrences; nothing new is stored. "Less than" and "no more than" in a note are limits, no longer read as a wish to cut down.
