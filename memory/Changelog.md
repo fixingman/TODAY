@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The step-up test runs with a desktop mouse (engineering, app v3.35.1 unchanged)
+
+Focus starts only where the pointer can hover. Dev CI's headless Linux Chrome reports no pointing device, so the new `habit-tasks-test` click never started Focus and failed v3.35.1 there. The suite now launches with the same desktop input settings as `accessibility-test`. Components.md records that the step-up line is desktop-only. No app change.
+
 ## Focus tells you when a habit task is a step up (app v3.35.1)
 
 `stepNote` in `habit-task-policy.js` compares today's step with the last completed one and names the difference only when both carry one amount of the same thing. `focus.js` shows it in `.focus-timer-note` and adds it to the Focus announcement. The list is unchanged; nothing new is stored.
