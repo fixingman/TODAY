@@ -67,6 +67,9 @@
     }
     persist(state); return true;
   }
+  function stepNote(task) {
+    return task?.habitTask ? policy.stepNote(read().occurrences, habitCompletions, task.habitTask.habitId, task.habitTask.day, task.text) : '';
+  }
   function detach(task) { changeState(task, 'detached'); delete task.habitTask; }
   function setLog(name, id, at) {
     const entries = safeJSON(name, []).filter(entry => entry.id !== id);
@@ -360,7 +363,7 @@
   }
   function schedule() { void reconcile().catch(error => { console.error('Habit daily tasks:', error); }); }
   function setReady() { ready = true; schedule(); }
-  Today.define('habit-tasks', { read, ask, makeSet, merge, saveConfig, current, dismiss, restore, restoreHabit, detach, fromTask, fromHabit, reasonsFor, recordReason, reconcile, setReady });
+  Today.define('habit-tasks', { read, ask, makeSet, merge, saveConfig, current, dismiss, restore, restoreHabit, detach, fromTask, fromHabit, reasonsFor, recordReason, stepNote, reconcile, setReady });
   Today.ready('boot', () => {
     if (!localStorage.getItem('dropbox_token')) setReady();
     setInterval(() => { if (!document.hidden) schedule(); }, 60000);

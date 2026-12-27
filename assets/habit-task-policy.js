@@ -222,6 +222,19 @@
     return { size, usually, after, lately, heavyDays, today: today || 'normal', ownWay,
       goal: REDUCE.test(habit.name + ' ' + note) ? 'reduce' : null, avoid, recentPractice, level };
   }
+  // What Focus says beside the timer on a step-up day; '' on every other day. A difference is
+  // named only when both tasks carry one amount of the same thing.
+  function stepNote(occurrences, completions, habitId, day, shownText) {
+    const o = occurrences[key(habitId, day)];
+    if (o?.size !== 'deepen' || o.actionId !== 'ai' || o.state !== 'active' || o.text !== shownText) return '';
+    const done = new Set(completions[habitId] || []);
+    const prior = Object.values(occurrences).filter(x => x.habitId === habitId && x.day < day && x.actionId === 'ai' && !x.dismissReason && done.has(x.day))
+      .sort((a, b) => b.day.localeCompare(a.day));
+    const one = value => amounts(value).length === 1 ? value.toLowerCase().match(/(\d+)\s+([a-z-]+)/) : null;
+    const now = one(o.text), was = one((prior.find(x => x.size === 'deepen') || prior[0])?.text || '');
+    const more = now && was && now[2].replace(/s$/, '') === was[2].replace(/s$/, '') ? now[1] - was[1] : 0;
+    return more > 0 ? `${more === 1 ? 'one' : more} more than last time` : 'a small step further';
+  }
   // recent: action ids of earlier days, newest first; the set rotates through before repeating.
   function choose(c, day, snapshot, now = Date.now(), recent = []) {
     const weekday = new Date(day + 'T12:00:00').getDay();
@@ -250,5 +263,5 @@
     let hash = 0; for (const char of day) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     return pool.length ? pool[hash % pool.length] : c.actions.find(a => a.id === c.defaultId) || c.actions[0];
   }
-  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, readLoad, overLimit, REASON_LIST });
+  global.Today.define('habit-task-policy', { key, taskId, config, clean, merge, choose, basis, signals, load, readLoad, overLimit, stepNote, REASON_LIST });
 })(window);

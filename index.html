@@ -348,6 +348,20 @@
       pointer-events: none;
     }
     .focus-timer-paused.show { opacity: var(--opacity-muted); }
+    /* A step-up day's few words, under the task text. "paused" and the finished bar take the row. */
+    .focus-timer-note {
+      position: absolute;
+      left: calc(var(--space-4) + 18px + var(--space-3));
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: var(--text-sm);
+      color: var(--text);
+      opacity: var(--opacity-soft); /* readable on the filled bar too (5.5:1) */
+      white-space: nowrap;
+      transition: opacity var(--dur-base) var(--ease-std);
+      pointer-events: none;
+    }
+    .focus-timer-paused.show + .focus-timer-note, .focus-timer.complete .focus-timer-note { opacity: 0; }
 
     .focus-kbd-hint {
       display: none; /* hidden by default */

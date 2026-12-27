@@ -162,6 +162,7 @@ window._startFocus = (function() {
     '<div class="focus-timer-inner" role="complementary" aria-label="Focus timer controls">' +
       '<div class="focus-timer-fill" id="focusFill" role="progressbar" aria-label="Focus session progress" aria-valuemin="0" aria-valuemax="1500" aria-valuenow="0"></div>' +
       '<span class="focus-timer-paused" id="focusPaused">paused</span>' +
+      '<span class="focus-timer-note"></span>' +
       '<button type="button" class="focus-timer-time" id="focusTime" aria-label="Pause focus timer">25:00</button>' +
     '</div>' +
     '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div>' +
@@ -432,6 +433,8 @@ window._startFocus = (function() {
 
     const _focusTaskObj  = (typeof manualTasks !== 'undefined' ? manualTasks : []).find(t => t.id === taskId);
     const _focusTaskText = _focusTaskObj ? _focusTaskObj.text : '';
+    const stepNote = Today.has('habit-tasks') ? Today.use('habit-tasks').stepNote(_focusTaskObj) : '';
+    timerEl.querySelector('.focus-timer-note').textContent = stepNote;
     if (window._gmailRenderFocusBlock) _gmailRenderFocusBlock(taskId, _focusTaskText);
     if (window._agentRenderFocusBlock) _agentRenderFocusBlock(taskId, _focusTaskText);
 
@@ -463,7 +466,7 @@ window._startFocus = (function() {
     kbdHint.classList.add('show');
     if (window._a11yAnnounce) {
       const focusName = taskEl.querySelector('.task-text,.habit-name')?.textContent?.trim() || 'item';
-      _a11yAnnounce(`Focus started for ${focusName}.`);
+      _a11yAnnounce(`Focus started for ${focusName}.${stepNote ? ` ${stepNote}.` : ''}`);
     }
 
 

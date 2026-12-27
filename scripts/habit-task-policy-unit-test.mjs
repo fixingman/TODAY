@@ -11,7 +11,7 @@ context.window.Today = {
 vm.runInNewContext(readFileSync(new URL('../assets/habit-task-policy.js', import.meta.url), 'utf8'), context);
 
 assert.equal(context.apiName, 'habit-task-policy');
-const { key, taskId, config, clean, merge, choose, basis, signals, load, overLimit, REASON_LIST } = context.api;
+const { key, taskId, config, clean, merge, choose, basis, signals, load, overLimit, stepNote, REASON_LIST } = context.api;
 
 // ── key / taskId ────────────────────────────────────────────────────────────
 assert.equal(key('habit_abc', '2026-11-10'), 'habit_abc::2026-11-10');
@@ -251,6 +251,17 @@ assert.equal(run([], o => { o(2).text = 'Take 1 tablet with breakfast'; }).size,
 assert.equal(overLimit('ten minutes at most', ['Play for 10 minutes'], 'Play for 11 minutes'), true, 'a step never passes a stated limit');
 assert.equal(overLimit('less than 20 minutes', ['Walk 15 minutes'], 'Walk 17 minutes'), false, 'it may use the room the limit leaves');
 assert.equal(overLimit('in the evening', ['Read 10 pages'], 'Read 11 pages'), false, 'no limit, no cap');
+const note = (today, before, edit = {}) => stepNote({
+  [key('habit_stretch', DAY)]: { habitId: 'habit_stretch', day: DAY, actionId: 'ai', state: 'active', size: 'deepen', text: today, ...edit },
+  [key('habit_stretch', back(1))]: { habitId: 'habit_stretch', day: back(1), actionId: 'ai', state: 'expired', size: 'practice', text: before },
+}, { habit_stretch: [back(1)] }, 'habit_stretch', DAY, today);
+assert.equal(note('Do 11 push-ups before breakfast', 'Do 10 push-ups after waking'), 'one more than last time');
+assert.equal(note('Read 22 pages', 'Read 20 pages'), '2 more than last time');
+assert.equal(note('Read 10 pages', 'Read after 9 tonight'), 'a small step further', 'different things are never compared');
+assert.equal(note('Walk 12 minutes at 7', 'Walk 10 minutes'), 'a small step further', 'two amounts are never compared');
+assert.equal(note('Wipe the desk too', 'Clear the desk'), 'a small step further');
+assert.equal(note('Read 22 pages', 'Read 20 pages', { size: 'practice' }), '', 'nothing on an ordinary day');
+assert.equal(note('Read 22 pages', 'Read 20 pages', { text: 'Older words' }), '', 'nothing once the words changed');
 console.log('  ✓ stepping up: 3 of 4, spaced, builds on completed steps, holds after a miss, busy days by record, never doses or healing');
 console.log('  ✓ size: steady deepens (spaced), heavy day alone never shrinks, a gap returns');
 
