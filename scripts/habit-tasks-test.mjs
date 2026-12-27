@@ -75,7 +75,7 @@ browser = await launchBrowser({
 });
 
 /** Open a fresh page, seed localStorage, wait for boot and lazy modules. */
-async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFreshDeadline = false, offlineAtBoot = false } = {}) {
+async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFreshDeadline = false, offlineAtBoot = false, width = 1200 } = {}) {
   const page = await browser.newPage();
   // ai: a reply object for /.netlify/functions/ai-assist; requests are recorded in window.__aiBodies.
   if (ai) {
@@ -87,7 +87,9 @@ async function openPage({ htSeed = HT_SEED, extraSeed = {}, ai = null, captureFr
       req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) });
     });
   }
-  await page.setViewport({ width: 1200, height: 900 });
+  // Set before loading. A later setViewport resets hover to the machine's real hardware, and
+  // dev CI has no mouse: the desktop-only Focus styles then drop out.
+  await page.setViewport({ width, height: 900 });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   // Pin the page clock to the fixture day so the suite does not depend on today's date.
@@ -583,18 +585,16 @@ try {
     for (const o of Object.values(seed.occurrences)) o.text = 'Read 10 pages before bed';
     seed.occurrences['habit_a::' + TODAY] = { habitId: 'habit_a', day: TODAY, actionId: 'ai', text: 'Read 11 pages before bed', size, finalized: true,
       createdAt: at, updatedAt: at, state: 'active', edited: false, basis: JSON.stringify(['Morning read', seed.configs.habit_a.updatedAt]) };
-    const { page } = await openPage({ htSeed: seed, extraSeed: { today_habit_completions: { habit_a: completions } } });
+    const { page } = await openPage({ htSeed: seed, width, extraSeed: { today_habit_completions: { habit_a: completions } } });
     const row = `.task[data-taskid="${TASK_ID}"]`; await page.waitForSelector(row);
     const listText = await page.$eval(row, el => el.textContent);
-    // The width is set before Focus opens: Focus is a desktop state, not one that is resized into.
-    if (width !== 1200) await page.setViewport({ width, height: 700 });
     await page.click(row + ' .task-text');
     await page.waitForSelector('.focus-timer.open');
     const look = () => page.evaluate(() => { const n = document.querySelector('.focus-timer-note'), r = n.getBoundingClientRect(), t = document.getElementById('focusTime').getBoundingClientRect();
       return { text: n.textContent, opacity: getComputedStyle(n).opacity, clear: r.width > 0 && r.right < t.left, whole: n.scrollWidth <= n.clientWidth, at: [r.left, r.right, t.left, t.right].map(Math.round), live: document.getElementById('a11yPolite').textContent }; });
     const words = size === 'deepen' ? 'one more than last time' : '';
     const seen = await look();
-    await expectAll(`Focus on a ${size} day at ${width}px, note and time at ${seen.at}`, { words: seen.text === words, clear: !words || seen.clear, whole: !words || seen.whole, spoken: !words || seen.live.includes(words), list: !listText.includes('more than') });
+    await expectAll(`Focus on a ${size} day at ${width}px, note and time at ${seen.at}`, { mouse: await page.evaluate(() => matchMedia('(hover: hover)').matches), words: seen.text === words, clear: !words || seen.clear, whole: !words || seen.whole, spoken: !words || seen.live.includes(words), list: !listText.includes('more than') });
     if (words) {
       await page.click('#focusTime');
       await page.waitForFunction(() => document.getElementById('focusPaused').classList.contains('show') && getComputedStyle(document.querySelector('.focus-timer-note')).opacity === '0');
