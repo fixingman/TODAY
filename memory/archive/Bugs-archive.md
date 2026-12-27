@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 210 | With a sidebar open on desktop, moving the pointer over it during Focus dimmed the task in progress, although the sidebar is switched off then. | ✅ Verified by its test, 2026-12-27 (v3.34.1) |
 | 209 | The recap's wording check knew one phrasing per observation and dropped good sentences, so Sunday showed "N done · focus time" alone. | ✅ Verified by its test, 2026-12-27 (v3.33.2) |
 | 208 | The note arrived one to five seconds after opening and pushed every row down, so a tap could land on the wrong task or miss a ✦. It now opens only after finger, pointer and scrolling have rested for a second. | ✅ Verified by its test, 2026-12-26 (v3.33.1) |
 | 207 | “Clear all memory” left the Compare voices votes and their sentences in place. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
@@ -247,6 +248,16 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-210 — Hovering the sidebar in Focus dimmed the task in progress
+
+**Cause:** the ordinary hover dimming in `index.html` also applied during Focus. In habit Focus the reverse dimmed the habit's timer.
+
+**Fix:** hovering does not dim either side during Focus. The input bar still follows the pointer: shown over the tasks, hidden over the sidebar.
+
+**Verified:** `sidebar-test` hovers each panel during task Focus and moves back, checks that dimming returns afterwards, and checks both sides during habit Focus.
 
 ---
 

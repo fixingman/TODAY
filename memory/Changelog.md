@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Focus stays bright when you move over the sidebar (app v3.34.1)
+
+BUG-210: neither side dims on hover while a task or habit is in progress. The task composer still follows the pointer.
+
 ## Backlog gains a season poem search and the settled season design (engineering, app v3.34.0 unchanged)
 
 Two new backlog items: 2a, a poem search of its own for the 72 micro-seasons, and 2b, the season notes and picture splash with the design choices settled in the prototype. Documentation only.
