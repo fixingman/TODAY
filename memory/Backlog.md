@@ -61,7 +61,7 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 | Slice | Status | Next checkpoint |
 |---|---|---|
 | 15A — daily nudge quality | Recovery v3.23.9 on dev (direct writing back, Sunday recap); rebuild approved 2026-12-18 | Baseline check once the recovery is on master (4 voted mornings, 2 Sundays), then [rebuild](#15a-morning-line-rebuild) gates |
-| 15C / 12c — pool morning / Sunday | Really good, continuing | Close iterate verdict when novelty confirmed over multiple Sundays |
+| 15C / 12c — pool morning / Sunday | Sunday now leads with what the week held (habit up, big week, main task, long wait; the owner's order, 2026-12-27) | Read the votes on the next two Sundays it reaches on master |
 | 15D — Focus Ask | **Retired 2026-12-26** | Replaced by the [ready card](#-v4-candidate--today-dot-proactive-errands) |
 | 15E — Trello / Gmail enrichment | No exposure yet | First time it fires |
 | 15F — post-add suggestions | Add-bar visibility/exposure fix verified by the owner November 22 (BUG-173, v3.11.6); usefulness review remains | 2026-12-02, first two weeks of visible offers |

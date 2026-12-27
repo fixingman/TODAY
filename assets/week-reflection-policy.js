@@ -10,6 +10,7 @@
   root._buildObservationCandidates = policy._buildObservationCandidates;
   root._buildOutcomeCandidates = policy._buildOutcomeCandidates;
   root._buildWeekShapeFallback = policy._buildWeekShapeFallback;
+  root._buildWeekCandidates = policy._buildWeekCandidates;
   root._observationNoveltyGate = policy._observationNoveltyGate;
   root._observationGateExplain = policy._observationGateExplain;
   root._observationTextIsGrounded = policy._observationTextIsGrounded;
@@ -249,6 +250,8 @@
   // eliminates candidates deterministically, rather than prompt text asking the model to
   // police itself.
   const _KIND_COOLDOWN_DAYS = {
+    // Not two Sundays running; a different finished task each week is fine.
+    'habit-up': 8, 'big-week': 8, 'main-task': 8, 'long-finished': 7,
     'week-shape': 7,
     // One day's event, not a month aggregate: at most about once a week.
     'habit-return': 5,
@@ -277,6 +280,93 @@
   }
 
   const _CROSS_SURFACE_MIN_DAYS = 7;
+
+  // ── What this one week held: Sunday only, in the owner's order (2026-12-27) ──
+  const _WEEK_KINDS = new Set(['habit-up', 'big-week', 'main-task', 'long-finished']);
+  const _dayBefore = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') - n * 86400000).toISOString().slice(0, 10);
+  // A title as it can be quoted: no links or phone numbers, cut at a word.
+  function _quotable(text) {
+    const t = String(text || '').replace(/https?:\/\/\S+/g, '').replace(/\+?\d[\d\s-]{6,}\d/g, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
+    return t.length <= 48 ? t : t.slice(0, 49).replace(/\s+\S*$/, '');
+  }
+
+  // input: { todayISO, focus:{ISO:minutes}, habits:[{name,days}], tasks:[{text,added,done,sessions,active}] }
+  function _buildWeekCandidates(input) {
+    const { todayISO, focus = {}, habits = [], tasks = [] } = input || {};
+    if (!/^\d{4}-\d\d-\d\d$/.test(todayISO || '')) return [];
+    const start = _dayBefore(todayISO, 6), from = _dayBefore(todayISO, 34);
+    const inWeek = d => d >= start && d <= todayISO, before = d => d >= from && d < start;
+    const out = [];
+
+    // A habit picking up. Only ever up: a drop would be nagging.
+    const up = habits.map(h => {
+      const days = [...new Set(h?.days || [])], name = _quotable(h?.name);
+      return { name, days: days.filter(inWeek).length, usual: days.filter(before).length / 4, known: days.some(d => d <= from) };
+    }).filter(h => h.name && h.known && h.days >= 3 && h.days - h.usual >= 2).sort((a, b) => (b.days - b.usual) - (a.days - a.usual))[0];
+    if (up) {
+      const usual = Math.round(up.usual);
+      out.push({ kind: 'habit-up', score: 140, signal: { name: up.name, numbers: [up.days, usual] },
+        evidence: 'A habit was kept on more days than usual.',
+        insight: `You kept "${up.name}" on ${up.days} days this week, ${usual ? `up from about ${usual} in a usual week` : 'more than in the weeks before'}.` });
+    }
+
+    // Much more focus than usual. A quiet week is never mentioned.
+    const minutes = test => Object.entries(focus).reduce((n, [d, m]) => n + (test(d) ? Number(m) || 0 : 0), 0);
+    const first = Object.keys(focus).filter(before).sort()[0];
+    const span = first ? _daysBetweenISO(first, start) : 0;
+    const now = minutes(inWeek), usual = span ? minutes(before) / span * 7 : 0;
+    if (span >= 14 && usual >= 120 && now >= usual * 1.3 && now - usual >= 180) {
+      const hours = [Math.round(now / 60), Math.round(usual / 60)];
+      out.push({ kind: 'big-week', score: 130, signal: { numbers: hours },
+        evidence: 'Focus time was well above a usual week.',
+        insight: `You focused for about ${hours[0]} hours this week; a usual week is about ${hours[1]}.` });
+    }
+
+    // One new task that took the week. Sessions are lifetime counts, so only a task
+    // added this week can be credited; any other active task still counts as a rival.
+    const ranked = tasks.filter(t => t && t.sessions > 0 && (inWeek(t.done || '') || (!t.done && inWeek(t.active || '')))).sort((a, b) => b.sessions - a.sessions);
+    const main = ranked[0], mainName = _quotable(main?.text);
+    if (mainName && inWeek(main.added || '') && main.sessions >= 6 && main.sessions >= 2 * (ranked[1]?.sessions || 0)) {
+      out.push({ kind: 'main-task', score: 120, signal: { name: mainName, finished: !!main.done, numbers: [main.sessions] },
+        evidence: 'One task took far more focus sessions than any other.',
+        insight: `"${mainName}" took ${main.sessions} focus sessions this week, and ${main.done ? 'you finished it' : 'it is still open'}.` });
+    }
+
+    // Something finished after a long wait.
+    const old = tasks.filter(t => t && t.added && inWeek(t.done || '') && _quotable(t.text))
+      .map(t => ({ name: _quotable(t.text), waited: _daysBetweenISO(t.added, t.done) })).filter(t => t.waited >= 10 && t.waited < 400).sort((a, b) => b.waited - a.waited)[0];
+    if (old) {
+      out.push({ kind: 'long-finished', score: 110, signal: { name: old.name, numbers: [old.waited] },
+        evidence: 'A task was finished long after it was added.',
+        insight: `You finished "${old.name}" this week, ${old.waited} days after adding it.` });
+    }
+    return out;
+  }
+
+  const _NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+  // A week line may use its own numbers and names, and no others.
+  function _weekLineIsTrue(text, { kind, signal }) {
+    const s = String(text || ''), lower = s.toLowerCase(), has = re => re.test(s);
+    const name = String(signal.name || '').toLowerCase();
+    const rest = name ? lower.split(name).join(' ') : lower;
+    const allowed = new Set([...(signal.numbers || []), ...(name.match(/\d+/g) || [])].map(Number));
+    if (/%/.test(rest) || (rest.match(/\d+(?:[.,:]\d+)?/g) || []).some(n => !allowed.has(Number(n)))) return false;
+    if (/\b(?:thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|twice|double|triple|half)\b/.test(rest)
+      || _NUMBER_WORDS.some((w, n) => n > 1 && new RegExp('\\b' + w + '\\b').test(rest) && !allowed.has(n))) return false;
+    if (name) {
+      const words = name.split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3);
+      if (kind === 'habit-up' || !words.length ? !lower.includes(name) : !words.some(w => lower.includes(w))) return false;
+    }
+    const finished = /\b(?:finish\w*|done|complet\w*|wrapped|closed|finally|at last|off your list)\b/i;
+    // No reproach, no praise, and never "most of your focus": only "more than any other task" is known.
+    if (/\b(?:less|fewer|dropped|behind|only|majority|(?:nicely|well) done|(?:good|great|nice) (?:job|work)|proud|congrat\w*)\b/i.test(rest)
+      || (kind === 'main-task' && /\bmost\b|\ball (?:of )?your\b/i.test(rest))) return false;
+    if (kind === 'habit-up') return has(/\b(?:more|up from|usual\w*|picked up|back)\b/i);
+    if (kind === 'big-week') return has(/\bfocus\w*\b/i) && has(/\b(?:more|usual\w*|above|than|up from|normal\w*)\b/i);
+    if (kind === 'main-task') return has(/\b(?:focus\w*|sessions?|time|attention)\b/i)
+      && (signal.finished ? has(finished) : has(/\b(?:still|open|not|yet|unfinished|ongoing)\b|n['’]t\b/i));
+    return kind === 'long-finished' && has(finished);
+  }
 
   function _surfaceGroup(surface) {
     const s = String(surface || '').toLowerCase();
@@ -323,11 +413,20 @@
     const k = knowledge || {};
     const today = k.todayISO || new Date().toISOString().slice(0, 10);
 
-    if (_AGE_CLAIM.test(String(candidate.evidence || '') + ' ' + String(candidate.insight || ''))) {
+    if (!_WEEK_KINDS.has(candidate.kind) && _AGE_CLAIM.test(String(candidate.evidence || '') + ' ' + String(candidate.insight || ''))) {
       return 'restates task age, which triage already prints';
     }
 
     const spoken = Array.isArray(k.spokenLines) ? k.spokenLines : [];
+
+    if (_surfaceGroup(k.surface) === 'sunday') {
+      // "Already knew" holds until the finding itself changes; the same name rests for a month.
+      const name = String(candidate.signal?.name || '').toLowerCase();
+      const said = spoken.filter(l => l?.kind === candidate.kind && l.date < today && (!name || String(l.text || '').toLowerCase().includes(name)));
+      const knew = said.filter(l => l.reactionReason === 'already_knew').sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (knew && !(candidate.kind === 'big-week' ? _daysBetweenISO(knew.date, today) >= 28 : _observationMateriallyChanged(candidate, k.outcomes, knew.date))) return 'you already knew this';
+      if (name && said.some(l => _daysBetweenISO(l.date, today) <= 28)) return 'said about the same thing this month';
+    }
 
     const verdict = k.kindVerdicts?.[candidate.kind];
     const learns = ['nudge','sunday'].includes(_surfaceGroup(k.surface));
@@ -546,7 +645,7 @@
 
     // Never pass taskTexts: candidate generation may use them to name a task, while
     // this diagnostic must be structurally unable to retain one.
-    const ranked = _buildObservationCandidates({ outcomes, todayISO: date });
+    const ranked = _buildObservationCandidates({ outcomes, todayISO: date }).concat(Array.isArray(inp.week) ? inp.week : []).sort((a, b) => b.score - a.score);
     const k = { ...(knowledge || {}), todayISO: date, surface: surface || 'sunday', outcomes };
     const candidateRows = ranked.map(candidate => {
       const eligible = _observationEligible(candidate, surface || 'sunday', ctx);
@@ -706,11 +805,12 @@
   // supported relationship. This is candidate-aware so semantic drift cannot pass
   // merely by avoiding a short list of bad words.
   function _weekReflectionTextIsGrounded(text, candidate) {
+    if (candidate && _WEEK_KINDS.has(candidate.kind)) return _observationTextIsGrounded(text, 32) && _weekLineIsTrue(text, candidate);
     if (!_observationTextIsGrounded(text, 24)) return false;
     // Sunday is an insight, not the evidence table rendered as prose.
     if (/\d|%/.test(text)) return false;
     return _weekReflectionCarriesInsight(text, candidate);
   }
 
-  return { _weekReflectionTextIsGrounded, _observationTextIsGrounded, _buildOutcomeCandidates, _buildObservationCandidates, _buildWeekShapeFallback, _observationNoveltyGate, _observationGateExplain, _observationEligible, _observationEligibleFor, _observationPoolAudit };
+  return { _weekReflectionTextIsGrounded, _observationTextIsGrounded, _buildOutcomeCandidates, _buildObservationCandidates, _buildWeekCandidates, _buildWeekShapeFallback, _observationNoveltyGate, _observationGateExplain, _observationEligible, _observationEligibleFor, _observationPoolAudit };
 });

@@ -764,6 +764,48 @@ try {
     await page.close();
   }
 
+  // 14b. This week's own findings come from the app's real lists, reach the writer by
+  //      name, are kept with their kind, and never enter the morning's pool.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(async () => {
+      const at = n => Date.now() - n * 86400000, day = n => _localISO(new Date(at(n)));
+      const shed = 'manual_' + at(3), bank = 'manual_' + at(30), open = 'manual_' + at(40);
+      manualTasks = [{ id: shed, text: 'home: Sort the shed', focusSessions: 9 }, { id: bank, text: 'Call the bank' }, { id: open, text: 'Unfinished thing' }];
+      doneIds.clear(); doneIds.add(shed); doneIds.add(bank);
+      habitsList = [{ id: 'habit_a', name: 'Stretch' }];
+      habitCompletions = { habit_a: [0, 1, 2, 3, 20, 36].map(day) };
+      localStorage.setItem('today_daily_history', JSON.stringify(Array.from({ length: 30 }, (_, i) => ({ date: day(i + 1), tasksDone: 2, focusMins: i < 6 ? 240 : 100 }))));
+      appMemory.spokenLines = []; appMemory.kindVerdicts = {};
+      appMemory.taskOutcomes = [[shed, 'home: Sort the shed', 9], [bank, 'Call the bank', 0], [open, 'Unfinished thing', 0]]
+        .map(([id, text, focusSessions]) => ({ id, date: day(1), outcome: 'done', obligation: false, focusSessions, key: _memoryTextKey(text) }));
+      const about = Today.use('about'), order = [];
+      for (let i = 0; i < 4; i++) {
+        const pick = about._pickSundayInsight({ days: [], history: [] });
+        order.push(pick?.kind + ':' + (pick?.signal.name || ''));
+        appMemory.spokenLines.push({ date: day(7 - i % 2), surface: 'Sunday reflection', kind: pick?.kind, text: pick?.insight });
+      }
+      appMemory.spokenLines = [];
+      const insight = about._pickSundayInsight({ days: [], history: [] }), realFetch = window.fetch;
+      let prompt = '';
+      window.fetch = async (_u, o) => { prompt = JSON.parse(o.body).messages[0].content; return { ok: true, json: async () => ({ content: 'Stretch picked up this week: 4 days, more than usual.' }) }; };
+      const text = await about._fetchWeekReflection({ insight, days: [], history: [] });
+      window.fetch = realFetch;
+      const audit = JSON.stringify(about._debugSundayAudit(_localISO()));
+      const morning = _buildObservationCandidates({ outcomes: appMemory.taskOutcomes, todayISO: _localISO(), habits: [] }).map(c => c.kind);
+      return {
+        ownersOrder: order.join() === 'habit-up:Stretch,big-week:,main-task:Sort the shed,long-finished:Call the bank' || order,
+        writerGetsName: prompt.includes('"Stretch" on 4 days') && prompt.includes('no others'),
+        shown: text?.startsWith('Stretch picked up'), kept: appMemory.spokenLines.at(-1)?.kind === 'habit-up',
+        auditHasNoNames: audit.includes('habit-up') && !/Stretch|the shed|the bank/.test(audit),
+        morningUntouched: !morning.some(k => ['habit-up', 'big-week', 'main-task', 'long-finished'].includes(k)),
+      };
+    });
+    await expectAll('Sunday week findings', { ...result, ownersOrder: result.ownersOrder === true, noErrors: errors.length === 0 });
+    ok('Sunday reflection: this week\'s findings come in the owner\'s order, by name, and stay out of the morning');
+    await page.close();
+  }
+
   // 15. _fetchWeekThemeAI reaches the AI endpoint and passes the key from
   //      Today.use('connections')._aiGetKey(), not the removed window._aiGetKey global.
   //      Before the v2.90.20 fix, the bare _aiGetKey guard evaluated to undefined →

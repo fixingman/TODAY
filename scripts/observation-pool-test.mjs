@@ -12,6 +12,7 @@ const {
   _buildOutcomeCandidates,
   _buildObservationCandidates,
   _buildWeekShapeFallback,
+  _buildWeekCandidates,
   _observationNoveltyGate,
   _observationGateExplain,
   _observationEligibleFor,
@@ -997,8 +998,58 @@ test('a disputed Sunday claim waits for new evidence, while usefulness feedback 
   return _observationGateExplain(weekShape,k)==='needs fresh supporting evidence'
     && _observationGateExplain(changed,k)===null
     && _observationGateExplain(weekShape,{...k,spokenLines:[
-      {...vote,reactionReason:'wrong_moment'},{...vote,date:ago(14),reactionReason:'already_knew'}],
+      {...vote,reactionReason:'wrong_moment'},{...vote,date:ago(14),reactionReason:'not_useful'}],
       kindVerdicts:{'week-shape':{retired:ago(7),missed:2}}})===null;
+});
+
+test('Sunday does not repeat what the person already knew until it changes; the morning keeps its own rule', () => {
+  const vote={date:ago(35),kind:'week-shape',surface:'Sunday reflection',reaction:'missed',reactionReason:'already_knew'};
+  const previous=weekRows(3,0,0).map(row=>({...row,date:ago(36)})), k={todayISO:TODAY,surface:'sunday',spokenLines:[vote]};
+  const now=[...previous,...weekRows(3,0,0)], other=[...previous,...weekRows(0,3,0)];
+  return _observationGateExplain(_buildWeekShapeFallback(now,TODAY),{...k,outcomes:now})==='you already knew this'
+    && _observationGateExplain(_buildWeekShapeFallback(other,TODAY),{...k,outcomes:other})===null
+    && _observationGateExplain(_buildWeekShapeFallback(now,TODAY),{...k,surface:'nudge',outcomes:now})===null;
+});
+
+// ── what this week held (Sunday only) ──────────────────────────────────────
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => ago(a + i));
+const focusDays = (week, prior) => Object.fromEntries([...range(0, 6).map(d => [d, week]), ...range(7, 30).map(d => [d, prior])]);
+const weekFull = {
+  todayISO: TODAY, focus: focusDays(220, 120),
+  habits: [{ name: 'Stretch', days: [ago(1), ago(2), ago(3), ago(5), ago(20), ago(34), ago(40)] }, { name: 'Read', days: range(0, 40) }],
+  tasks: [{ text: 'Sort the shed', added: ago(4), done: ago(1), sessions: 14 }, { text: 'Call the bank 0700-12 34 56', added: ago(33), done: ago(2), sessions: 1 }],
+};
+const week = change => _buildWeekCandidates({ ...weekFull, ...change });
+
+test('the week offers a habit, a big week, the main task and a long wait, in that order', () =>
+  week().map(c => c.kind).join() === 'habit-up,big-week,main-task,long-finished'
+  && _observationNoveltyGate(week(), { surface:'sunday', todayISO:TODAY, spokenLines:[], outcomes:[] })[0].kind === 'habit-up');
+test('every week finding passes its own check and keeps phone numbers out', () =>
+  week().every(c => _weekReflectionTextIsGrounded(c.insight, c)) && !JSON.stringify(week()).includes('0700'));
+test('quiet weeks, dropped habits, thin history and modest differences stay silent', () =>
+  !week({ focus: focusDays(40, 120) }).some(c => c.kind === 'big-week')
+  && !week({ focus: focusDays(140, 120) }).some(c => c.kind === 'big-week')
+  && !week({ focus: Object.fromEntries(range(0, 12).map((d, i) => [d, i < 7 ? 300 : 60])) }).some(c => c.kind === 'big-week')
+  && !week({ habits: [{ name: 'Stretch', days: range(7, 40) }] }).some(c => c.kind === 'habit-up')
+  && !week({ habits: [{ name: 'New', days: range(0, 6) }] }).some(c => c.kind === 'habit-up'));
+test('a task takes the week only when added this week and far ahead of every rival', () => {
+  const main = tasks => week({ tasks }).find(c => c.kind === 'main-task'), shed = weekFull.tasks[0];
+  return !main([{ ...shed, added: ago(20) }]) && !main([shed, { text:'Tax form', added:ago(50), done:null, active:ago(1), sessions:8 }])
+    && main([{ ...shed, done:null, active:ago(1) }]).insight.endsWith('it is still open.') && !main([{ ...shed, text:'' }]);
+});
+test('week wording keeps its facts: right numbers, right name, no reproach', () => {
+  const [habit, big, main, old] = week(), open = { ...main, signal:{ ...main.signal, finished:false } };
+  return [[habit,'Stretch picked up: four days this week, up from about one.'],[big,'About 26 hours of focus, well above your usual 14.'],
+    [main,'Sorting the shed took 14 focus sessions, and now it is done.'],[old,'You finally called the bank. It had waited 31 days.'],[open,'The shed took 14 focus sessions and is still open.']]
+      .every(([c, t]) => _weekReflectionTextIsGrounded(t, c))
+    && [[habit,'Stretch happened six days, more than usual.'],[habit,'A habit picked up this week.'],[big,'You focused 40 hours, more than usual.'],
+      [big,'You focused more than usual; last week fell behind.'],[main,'The garden took 14 focus sessions and is done.'],[main,'The shed took most of your focus, and it is done.'],[habit,'Stretch happened four days, more than usual. Nicely done.'],[open,'The shed took 14 focus sessions and got finished.']]
+      .every(([c, t]) => !_weekReflectionTextIsGrounded(t, c));
+});
+test('the same name rests for a month and no week kind but a finished wait runs two Sundays', () => {
+  const [habit,, , old] = week(), gate = (c, text, days) => _observationGateExplain(c, { surface:'sunday', todayISO:TODAY, outcomes:[], spokenLines:[{ date:ago(days), kind:c.kind, surface:'Sunday reflection', text }] });
+  return gate(habit, 'Stretch picked up.', 21) !== null && gate(habit, 'Stretch picked up.', 35) === null
+    && gate(habit, 'Read picked up.', 7) !== null && gate(old, 'You finally fixed the lamp.', 7) === null;
 });
 
 test('a prior landed theme breaks a close Sunday ranking without bypassing eligibility', () => {

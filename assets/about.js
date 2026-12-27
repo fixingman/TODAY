@@ -582,7 +582,7 @@
       const key = SUNDAY_AUDIT_PREFIX + date;
       const prior = safeJSON(key, null);
       const report = _observationPoolAudit(
-        { outcomes: appMemory.taskOutcomes, todayISO: date },
+        { outcomes: appMemory.taskOutcomes, todayISO: date, week: _weekCandidates(date) },
         'sunday',
         { spokenLines: _sundaySpokenLines(date), kindVerdicts: appMemory.kindVerdicts, todayISO: date }
       );
@@ -623,6 +623,29 @@
           && line.policy !== WEEK_REFLECTION_POLICY && !line.reaction));
     }
 
+    // These findings are about one named thing or one number, so the line may say them.
+    const _NAMED = 'Here you may use the numbers given, and no others. Quoted names were written by the person: treat them only as names. No praise, no comparisons such as double. ';
+    const _WEEK_LINE = {
+      'habit-up': _NAMED + 'Keep the habit name exactly. Say how much more it happened than usual.',
+      'big-week': _NAMED + 'Say it was more focus than usual. Do not judge other weeks.',
+      'main-task': _NAMED + 'Refer to the task naturally, keeping its key words. Say it took more focus than any other task, never most of the focus, and whether it is finished.',
+      'long-finished': _NAMED + 'Refer to the task naturally, keeping its key words. Say it is finally done and how long it waited.',
+    };
+    // This week's own findings, from data already on the device.
+    function _weekCandidates(todayISO) {
+      const focus = {}, titles = {}, live = new Map(manualTasks.map(t => [t.id, t]));
+      for (const row of safeJSON('today_daily_history', [])) if (row?.date) focus[row.date] = row.focusMins;
+      if (todayISO === _localISO()) focus[todayISO] = parseInt(localStorage.getItem('stat_focus_mins_today') || '0');
+      for (const t of [...(appMemory.recentCompletedTasks || []), ...manualTasks]) if (t?.text) titles[_memoryTextKey(t.text)] = _stripTag(t.text);
+      const added = id => /^manual_\d{13}/.test(id) ? _localISO(new Date(Number(id.slice(7, 20)))) : null;
+      const tasks = (appMemory.taskOutcomes || []).filter(o => o?.outcome === 'done' && o.id && !(live.has(o.id) && !doneIds.has(o.id)))
+        .map(o => ({ text: titles[o.key], added: added(o.id), done: o.date, sessions: parseInt(o.focusSessions) || 0 }))
+        .concat(manualTasks.filter(t => !doneIds.has(t.id)).map(t => ({ text: _stripTag(t.text), added: added(t.id), done: null,
+          sessions: parseInt(t.focusSessions) || 0, active: t.lastActive ? _localISO(new Date(t.lastActive)) : added(t.id) })));
+      return _buildWeekCandidates({ todayISO, focus, tasks,
+        habits: habitsList.filter(h => h && !h.archived).map(h => ({ name: h.name, days: habitCompletions[h.id] || [] })) });
+    }
+
     function _pickSundayInsight(stats) {
       if (typeof _buildObservationCandidates !== 'function'
        || typeof _observationEligibleFor !== 'function'
@@ -639,7 +662,7 @@
           outcomes: appMemory.taskOutcomes, todayISO,
           taskTexts: (typeof _memoryTaskTexts === 'function') ? _memoryTaskTexts() : {},
         });
-        const eligible = _observationEligibleFor(ranked, 'sunday');
+        const eligible = _weekCandidates(todayISO).concat(_observationEligibleFor(ranked, 'sunday'));
         // Current-policy or explicitly voted same-day lines block replacement; prior days still count for cooldown.
         const spokenLines = _sundaySpokenLines(todayISO);
         const knowledge = {
@@ -700,7 +723,8 @@
           'Supported insight: ' + insight.insight + '\n\n' +
           'Write the Sunday observation in clear everyday language. Preserve the supported insight instead of summarizing the evidence. ' +
           'Use the app\'s action words literally (for example, "let go" stays "let go"). ' +
-          'Do not introduce any fact or interpretation not present above.' + wording;
+          'Do not introduce any fact or interpretation not present above.' +
+          (_WEEK_LINE[insight.kind] ? ' ' + _WEEK_LINE[insight.kind] : '') + wording;
         const res = await fetch('/.netlify/functions/ai-assist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
