@@ -69,7 +69,9 @@ const HT_SEED = {
 browser = await launchBrowser({
   executablePath: CHROME,
   headless: 'new',
-  args: ['--no-first-run', '--disable-extensions'],
+  // CI's headless Linux Chrome reports no pointing device, and Focus runs only with hover:
+  // give it the desktop's mouse (as accessibility-test does).
+  args: ['--no-first-run', '--disable-extensions', '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4'],
 });
 
 /** Open a fresh page, seed localStorage, wait for boot and lazy modules. */
