@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The Sunday recap says what it noticed (app v3.33.2)
+
+BUG-209: the wording check in `week-reflection-policy.js` accepts ordinary phrasings, and `about.js` shows the finding's own sentence when a reply still fails it. Selection, cooldowns and the prompt are unchanged.
+
 ## The morning note waits for your hand (app v3.33.1)
 
 BUG-208: `_openStrip` in `nudge.js` holds the strip until no pointer, touch, wheel or drag event has arrived for a second; the text, its timing audit and the later upgrade are unchanged. Hiding the strip cancels a held opening.

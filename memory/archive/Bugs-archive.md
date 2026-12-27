@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 209 | The recap's wording check knew one phrasing per observation and dropped good sentences, so Sunday showed "N done · focus time" alone. | ✅ Verified by its test, 2026-12-27 (v3.33.2) |
 | 208 | The note arrived one to five seconds after opening and pushed every row down, so a tap could land on the wrong task or miss a ✦. It now opens only after finger, pointer and scrolling have rested for a second. | ✅ Verified by its test, 2026-12-26 (v3.33.1) |
 | 207 | “Clear all memory” left the Compare voices votes and their sentences in place. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
 | 206 | A Compare voices vote never reached other devices, and the backup held only the votes of whichever device saved last. | ✅ Verified by its test, 2026-12-26 (v3.31.1) |
@@ -246,6 +247,16 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-209 — Sunday recap showed only totals although an observation was ready
+
+**Cause:** `_weekReflectionCarriesInsight` looked for fixed words. For "let go, mostly replaced" it wanted "room for something else"; the writer said "something new". With fictional findings, 12 of 12 replies failed for that observation, and one other observation could never pass.
+
+**Fix:** the check accepts ordinary phrasings. A reply that still fails is replaced by the finding's own sentence.
+
+**Verified:** 48 of 52 fresh model replies about fictional findings now pass, across all observations; the other four fall back. `observation-pool-test` and `about-test` cover both.
 
 ---
 
