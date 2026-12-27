@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The step-up test opens at its width instead of resizing (engineering, app v3.35.2 unchanged)
+
+Dev CI measured the step-up words and the Focus time side by side (66, 260, 260, 297). The same numbers appear locally when hover is off: a `setViewport` after loading resets hover to the machine's real hardware, and dev CI has no mouse, so the desktop-only Focus styles dropped out. `habit-tasks-test` now sets the width before the page loads and asserts the mouse is present. The app was correct; the right edge added in v3.35.2 stays as a safeguard.
+
 ## The step-up line always stops before the Focus time (app v3.35.2)
 
 `.focus-timer-note` had no right edge, so its room depended on the font. It now ends at `--space-20` with an ellipsis. `habit-tasks-test` failed on dev CI (Linux) at 320px after resizing an open Focus; it now sets the width first and reports the measured positions. The cause of that one measurement was not seen locally: 32px of room with four fonts.
