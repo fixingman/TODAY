@@ -328,6 +328,8 @@ Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Tr
 - **The term's other two micro-season days:** the micro-season itself is the line. The term's line shows only on its own day.
 - **Sources:** names and meanings follow the 1874 almanac (略本暦; Japanese Wikipedia 七十二候). English labels are plain renderings of those meanings, with Nippon.com's "The 72 Seasons of Japan" (2015) as reference; credited in the `noticed-model.js` header. Start dates are typical and can drift a day between years.
 - **Owner decision 2026-12-21:** all 72, not only term days. The Wallpaper Test risk of showing it every five days was accepted, and each line still differs.
+- **Opened note (`assets/seasons.js`):** the block is a button (`.season-toggle`, `aria-expanded`). Opening it fills the block with the season's deep colour and adds `.season-more`: the picture with a long fade into that colour, two or three sentences, a "Read more" link to that season on 72 Seasons with Ukiyo-e (a link, not a source), and the picture credit where the licence asks for one. A same-day refresh keeps the note open and focus in place. No picture: colour and words.
+- **Week line:** `.week-season` under "This week" names the current micro-season every day, 11px, never mixed with the stats.
 - Deterministic and stateless: it shows on every About open that day, with no show-once bookkeeping. Day caches from before v3.24.0 may hold a season object; Noticed drops it.
 
 ---
@@ -556,6 +558,8 @@ the day. `_splashPoemHold` tells the 6s anim-stall safety this is deliberate; a 
 ceiling still backstops the whole coda. Splash content sits in `#splash-inner`
 (`margin:auto 0` + `overflow-y:auto` on `#splash`) so a long poem scrolls on a phone
 instead of clipping at the top — `justify-content:center` would clip invisibly.
+
+**Season picture:** `splash.js` loads `season-data.js`, `seasons.js` and `seasons.css` after the main script (component `season-files`), so they add nothing to startup. `seasons.paint()` runs before the logo appears, and nothing moves after that: first the season's deep colour, then its picture if it decodes within 1.5s. Wide screens show the picture across the whole splash with the deep colour coming in at an angle behind the words. Tall screens show it on top, with the logo at most two thirds of the way down and the picture running on 52px behind it. The logo waits at most 1.8s in total. Without the files the splash is the plain one; without the picture it keeps the colour. The Southern Hemisphere is 36 seasons on. On a season's first day `_poemOfTheDay()` returns its season poem.
 
 **Dismissal (v2.65.3, BUG-076):** static `TO` and `DAY` wrappers fade as two word layers,
 not five independently composited letters. TO runs for 250ms; DAY begins 150ms later; the

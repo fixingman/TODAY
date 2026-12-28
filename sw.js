@@ -5,6 +5,8 @@
 // index.html (separate context, no build step). scripts/smoke-test.mjs asserts it matches
 // `today-v${APP_VERSION}` and fails the pre-commit gate on drift.
 const CACHE_VERSION  = 'today-v3.36.2';
+// This season's picture and the next, filled by seasons.js; outlives app versions.
+const SEASON_PICTURES = 'today-seasons';
 const CACHE_APP_SHELL = [
   '/',
   '/poem.html',
@@ -14,6 +16,9 @@ const CACHE_APP_SHELL = [
   '/assets/accessibility.js',
   '/assets/poems.js',
   '/assets/poem-utils.js',
+  '/assets/season-data.js',
+  '/assets/seasons.js',
+  '/assets/seasons.css',
   '/assets/idle.js',
   '/assets/sound.js',
   '/assets/celebration.js',
@@ -213,7 +218,7 @@ self.addEventListener('activate', event => {
   console.log('[SW] Activating version:', CACHE_VERSION);
   event.waitUntil(
     caches.keys().then(keys => {
-      const oldKeys = keys.filter(key => key !== CACHE_VERSION);
+      const oldKeys = keys.filter(key => key !== CACHE_VERSION && key !== SEASON_PICTURES);
       if (oldKeys.length > 0) {
         console.log('[SW] Purging old caches:', oldKeys);
       }
@@ -232,6 +237,10 @@ self.addEventListener('fetch', event => {
 
   const key = url.pathname === '/index.html' ? '/' : url.pathname;
   const shell = CACHE_APP_SHELL.includes(key);
+  if (key.startsWith('/assets/seasons/')) {
+    event.respondWith(caches.open(SEASON_PICTURES).then(cache => cache.match(key)).then(hit => hit || fetch(request)));
+    return;
+  }
   // Private/API responses and unknown static resources are never cached.
   if (!shell && request.mode !== 'navigate') return;
   event.respondWith((async () => {

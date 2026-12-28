@@ -23,12 +23,6 @@ const POEMS = [
     source: 'Chamberlain 1902, no. 79',
   },
   {
-    text: 'The old pond, aye! and the sound\nof a frog leaping into the water.',
-    author: 'Bashō',
-    season: 'spring',
-    source: 'Chamberlain 1902 (rendered as one line in the original)',
-  },
-  {
     text: 'But for its voice, the heron were\nA line of snow, and nothing more.',
     author: 'Sōkan',
     season: 'winter',
@@ -534,13 +528,6 @@ const POEMS = [
     season: 'winter',
     source: "Chamberlain 1902, no. 1 (archive.org basho-and-the-japanses-poetical-epigram; Bonchō d. 1714, Chamberlain d. 1935 — '[swathed]' is Chamberlain's supplied word)",
   },
-  {
-    text: "The morns are meeker than they were,\nThe nuts are getting brown;\nThe berry's cheek is plumper,\nThe rose is out of town.\n\nThe maple wears a gayer scarf,\nThe field a scarlet gown.\nLest I should be old-fashioned,\nI'll put a trinket on.",
-    author: 'Emily Dickinson',
-    season: 'autumn',
-    source: "'Autumn', Poems (1890), Wikisource (d. 1886 — PD worldwide)",
-  },
-
   // ── Round 19 (Jul 2026) ─
   {
     text: 'To make a prairie it takes a clover and one bee,\nOne clover, and a bee,\nAnd revery.\nThe revery alone will do,\nIf bees are few.',

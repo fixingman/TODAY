@@ -31,6 +31,7 @@ export function classifyPath(path) {
   if (path.startsWith('scripts/visual-baselines/')) return { kind: 'group', group: 'accessibility' };
   if (path.startsWith('scripts/') || path.startsWith('.github/') || path.startsWith('.claude/') || path.startsWith('.conductor/') ||
       ['.gitignore','skills-lock.json','TODAY-dev-server.command'].includes(path)) return { kind: 'tooling', group: 'tooling' };
+  if (/^assets\/seasons\/\d{2}-(?:wide|tall)\.webp$/.test(path)) return { kind: 'group', group: 'seasons' };
   if (path.startsWith('assets/vendor/') || path.startsWith('fonts/') || path.startsWith('assets/splash/') ||
       /^assets\/[^/]+\.(png|svg|ico)$/.test(path) || ['netlify.toml'].includes(path)) return { kind: 'group', group: 'foundation' };
   if (path === 'memory/performance-baseline.json' || path === 'memory/Performance-audit.md') return { kind: 'performance', group: 'tooling' };
@@ -369,8 +370,10 @@ export function createRepoPlan(root = ROOT, env = process.env, baseRef) {
   const { changes, ...context } = collectChanges(root, env, baseRef);
   return planChanges(changes, context);
 }
+// Includes new files git does not track yet, so a missing classification fails before the commit.
 export function trackedPaths(root = ROOT) {
-  return git(root, ['ls-files','-z']).split('\0').filter(Boolean);
+  return git(root, ['ls-files','--cached','--others','--exclude-standard','-z']).split('\0')
+    .filter(path => path && !path.startsWith('.context/')); // test evidence; only some checkouts ignore it
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);

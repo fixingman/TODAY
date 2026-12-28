@@ -1,0 +1,85 @@
+# Season pictures: sources
+
+One picture for each of the 72 micro-seasons, chosen by the owner. Files are `assets/seasons/NN-wide.webp`
+and `NN-tall.webp`, where NN is the position in `assets/season-data.js` (01 = Parsley thrives, 6 January).
+Each is a crop of the work below: frames, margins and paper edges are trimmed.
+
+The licence column is what the source page stated when it was checked in December 2026. Works that need a
+credit (4 and 10) show it in the app, in the opened Season note; the text lives in `season-data.js`.
+
+When a picture is replaced, update its row here.
+
+| # | Season | Artist | Source | Licence |
+|---|--------|--------|--------|---------|
+| 1 | Parsley thrives | Utagawa Hiroshige | [MET DP121491](https://commons.wikimedia.org/wiki/File:MET_DP121491.jpg) | CC0 |
+| 2 | Frozen springs start to stir | Frits Thaulow | [Winter at the River Simoa](https://commons.wikimedia.org/wiki/File:Frits_Thaulow_-_Winter_at_the_River_Simoa_-_Google_Art_Project.jpg) | Public domain |
+| 3 | Pheasants start to call | Ohara Koson | [Fazantenkoppel in de sneeuw, RP-P-1999-428](https://commons.wikimedia.org/wiki/File:Fazantenkoppel_in_de_sneeuw,_RP-P-1999-428.jpg) | CC0 |
+| 4 | Butterbur buds | Unknown | [Butterbur, flowering stem](https://commons.wikimedia.org/wiki/File:Butterbur_%28Petasites_hybridus%29%3B_flowering_stem._Watercolour%2C_Wellcome_V0043250.jpg) | CC BY 4.0 |
+| 5 | Ice thickens on the marshes | Ohara Koson | [Twee eenden bij besneeuwde lotus, RP-P-1999-378](https://commons.wikimedia.org/wiki/File:Twee_eenden_bij_besneeuwde_lotus,_RP-P-1999-378.jpg) | CC0 |
+| 6 | Hens start to lay | Ohara Koson | [Haan en drie kuikens, RP-P-2005-464](https://commons.wikimedia.org/wiki/File:Haan_en_drie_kuikens,_RP-P-2005-464.jpg) | CC0 |
+| 7 | East wind starts to melt the ice | Utagawa Hiroshige | [De pruimenboomgaard te Kameido Kameido umeyashiki (titel op object) Ho](https://commons.wikimedia.org/wiki/File:De_pruimenboomgaard_te_Kameido_Kameido_umeyashiki_%28titel_op_object%29_Honderd_beroemde_gezichten_op_Edo_%28serietitel%29_Meisho_Edo_hyakkei_%28serietitel_op_object%29,_RP-P-1956-743.jpg) | CC0 |
+| 8 | Warblers sing in the hills | Archibald Thorburn | [Warbler and Wrens](https://commons.wikimedia.org/wiki/File:Archibald_Thorburn_Warbler_and_Wrens_1913.jpg) | Public domain |
+| 9 | Fish leap through cracked ice | Katsushika Hokusai | [Cleveland Museum of Art 1943.3](https://clevelandart.org/art/1943.3) | CC0 |
+| 10 | Rain dampens the soil | Utagawa Hiroshige | [木曽街道　沓掛ノ駅　平塚原雨中之景](https://colbase.nich.go.jp/collection_items/tnm/A-12499-85) | Credit required (ColBase) |
+| 11 | Mist starts to trail | Ohara Koson | [Boten en ondergaande zon., RP-P-2005-478](https://commons.wikimedia.org/wiki/File:Boten_en_ondergaande_zon.,_RP-P-2005-478.jpg) | CC0 |
+| 12 | Plants start to bud | Vincent van Gogh | [Almond Blossom](https://commons.wikimedia.org/wiki/File:Amandelbloesem_-_s0176V1962_-_Van_Gogh_Museum.jpg) | Public domain |
+| 13 | Wintering insects come out | Jan van Kessel the Elder | [Study of fruit and insects](https://commons.wikimedia.org/wiki/File:Jan_van_Kessel_002.jpg) | Public domain |
+| 14 | Peach blossoms open | Vincent van Gogh | [Peach Trees in Blossom](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Perzikbomen_in_bloei.jpg) | Public domain |
+| 15 | Caterpillars become butterflies | Odilon Redon | [Evocation of Butterflies](https://commons.wikimedia.org/wiki/File:Redon_-_Evocation_of_Butterflies%2C_ca._between_1910_and_1912.jpg) | Public domain |
+| 16 | Sparrows start to nest | Bruno Liljefors | [House sparrows among the thorns](https://commons.wikimedia.org/wiki/File:Bruno_Liljefors_-_House_sparrows_among_the_thorns_1886.jpg) | Public domain |
+| 17 | Cherry blossoms open | Utagawa Hiroshige | [名所雪月花. , 小かねいつつみの花盛 - 広重画Kokanei Tsutsumi no hanazakari - Hiroshige-ga](https://commons.wikimedia.org/wiki/File:%E5%90%8D%E6%89%80%E9%9B%AA%E6%9C%88%E8%8A%B1._,_%E5%B0%8F%E3%81%8B%E3%81%AD%E3%81%84%E3%81%A4%E3%81%A4%E3%81%BF%E3%81%AE%E8%8A%B1%E7%9B%9B_-_%E5%BA%83%E9%87%8D%E7%94%BBKokanei_Tsutsumi_no_hanazakari_-_Hiroshige-ga_-_btv1b10526785x.jpg) | Public domain |
+| 18 | Distant thunder starts | Ohara Koson | [Koekoek in storm, RP-P-2005-485](https://commons.wikimedia.org/wiki/File:Koekoek_in_storm,_RP-P-2005-485.jpg) | CC0 |
+| 19 | Swallows arrive from the south | Kōno Bairei | [Zwaluw](https://iiif.micr.io/XMSyY/full/max/0/default.jpg) | Public domain (Rijksmuseum) |
+| 20 | Wild geese fly north | Ohara Koson | [Kolganzen in de vlucht, RP-P-1999-490](https://commons.wikimedia.org/wiki/File:Kolganzen_in_de_vlucht,_RP-P-1999-490.jpg) | CC0 |
+| 21 | Rainbows appear after rain | Frederic Edwin Church | [Rainy Season in the Tropics](https://commons.wikimedia.org/wiki/File:Frederic_Edwin_Church_-_Rainy_Season_in_the_Tropics_-_Google_Art_Project.jpg) | Public domain |
+| 22 | Reeds start to sprout | Bruno Liljefors | [Swans Among Reeds and Water Lilies](https://commons.wikimedia.org/wiki/File:Bruno_Liljefors_-_Swans_Among_Reeds_and_Water_Lilies_1939.jpg) | Public domain |
+| 23 | Frost ends, rice seedlings grow | Utagawa Hiroshige | [Riziere Oki](https://commons.wikimedia.org/wiki/File:Riziere_Oki.jpg) | Public domain |
+| 24 | Peonies bloom | Ohara Koson | [Pioenroos met vlinder, RP-P-1999-384](https://commons.wikimedia.org/wiki/File:Pioenroos_met_vlinder,_RP-P-1999-384.jpg) | CC0 |
+| 25 | Frogs start to sing | Ohara Koson | [Kikker en kikkervisjes, RP-P-1999-466](https://commons.wikimedia.org/wiki/File:Kikker_en_kikkervisjes,_RP-P-1999-466.jpg) | CC0 |
+| 26 | Earthworms surface | Ohara Koson | [Kuikens en worm, RP-P-1999-547](https://commons.wikimedia.org/wiki/File:Kuikens_en_worm%2C_RP-P-1999-547.jpg) | CC0 |
+| 27 | Bamboo shoots come up | Giuseppe Castiglione | [Xian'e Changchun Album 09](https://commons.wikimedia.org/wiki/File:Xian%27e_Changchun_Album_09.jpg) | Public domain |
+| 28 | Silkworms feast on mulberry | Brockhaus' Konversations-Lexikon, 1892 | [Brockhaus' Konversations-Lexikon (1892) (14781504751)](https://commons.wikimedia.org/wiki/File:Brockhaus%27_Konversations-Lexikon_%281892%29_%2814781504751%29.jpg) | No known restrictions |
+| 29 | Safflowers bloom in full | Shibata Zeshin | [Safflowers by Shibata Zeshin from Comparing Flowers, Volume 6](https://commons.wikimedia.org/wiki/File:Safflowers_by_Shibata_Zeshin_from_Comparing_Flowers%2C_Volume_6.JPG) | Public domain |
+| 30 | Wheat ripens | Vincent van Gogh | [Vincent Van Gogh - Wheatfield With Cornflowers - Google Art Project](https://commons.wikimedia.org/wiki/File:Vincent_Van_Gogh_-_Wheatfield_With_Cornflowers_-_Google_Art_Project.jpg) | Public domain |
+| 31 | Mantises hatch | Edward Donovan (1768–1837) | [Donovan - Insects of China, 1838 - pl 09](https://commons.wikimedia.org/wiki/File:Donovan_-_Insects_of_China,_1838_-_pl_09.jpg) | Public domain |
+| 32 | Fireflies rise from damp grass | Unknown (Rijksmuseum) | [De Komoro rivier bij Tennoji, RP-P-1988-282](https://commons.wikimedia.org/wiki/File:De_Komoro_rivier_bij_Tennoji%2C_RP-P-1988-282.jpg) | CC0 |
+| 33 | Plums turn yellow | Louise Moillon | [Apricots in a ceramic bowl, with plums on a stone ledge](https://commons.wikimedia.org/wiki/File:Louise_Moillon_-_Apricots_in_a_ceramic_bowl%2C_with_plums_on_a_stone_ledge_2015_CKS_10392_0120.jpg) | Public domain |
+| 34 | Self-heal withers | Ohara Koson | [Konijnen bij volle maan, RP-P-2001-735](https://commons.wikimedia.org/wiki/File:Konijnen_bij_volle_maan,_RP-P-2001-735.jpg) | CC0 |
+| 35 | Irises bloom | Ohara Koson | [Blauwe irissen, RP-P-1999-419](https://commons.wikimedia.org/wiki/File:Blauwe_irissen,_RP-P-1999-419.jpg) | CC0 |
+| 36 | Crow-dipper sprouts | William Ward / After Peter Charles Henderson | [Amgueddfa Cymru - The Dragon Arum - 132008](https://commons.wikimedia.org/wiki/File:Amgueddfa_Cymru_-_The_Dragon_Arum_-_132008.jpeg) | CC0 |
+| 37 | Warm winds blow | Utagawa Hiroshige | [Utagawa Hiroshige The Sea off Satta in Suruga Province (Suruga Satta k](https://commons.wikimedia.org/wiki/File:Utagawa_Hiroshige_The_Sea_off_Satta_in_Suruga_Province_%28Suruga_Satta_kaijo%29.jpeg) | Public domain |
+| 38 | Lotuses start to open | Ohara Koson | [Waterlelies, RP-P-1999-381](https://commons.wikimedia.org/wiki/File:Waterlelies,_RP-P-1999-381.jpg) | CC0 |
+| 39 | Young hawks learn to fly | Utagawa Hiroshige | [Havik op pijnboom, RP-P-1956-765](https://commons.wikimedia.org/wiki/File:Havik_op_pijnboom,_RP-P-1956-765.jpg) | CC0 |
+| 40 | Paulownia sets its buds | Unknown maker, Japan | [Bedcover](https://ids.si.edu/ids/deliveryService?id=CHSDM-F12685EA57102_02-000001&max=2400) | CC0 |
+| 41 | Damp earth, humid heat | Marianne North | [Palms and Ferns, a Scene in the Botanic Garden, Queensland](https://commons.wikimedia.org/wiki/File:Marianne_North_%281830-1890%29_-_Palms_and_Ferns%2C_a_Scene_in_the_Botanic_Garden%2C_Queensland_-_MN732_-_Marianne_North_Gallery.jpg) | Public domain |
+| 42 | Sudden downpours | Ohara Koson | [Zilverreiger in de regen, RP-P-1999-548](https://commons.wikimedia.org/wiki/File:Zilverreiger_in_de_regen,_RP-P-1999-548.jpg) | CC0 |
+| 43 | Cool winds blow | Claude Monet | [The Cliff Walk at Pourville](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Cliff_Walk_at_Pourville_-_Google_Art_Project.jpg) | Public domain |
+| 44 | Evening cicadas sing | Martin Johnson Heade | [Sunset over the Marsh](https://commons.wikimedia.org/wiki/File:Sunset_over_the_Marsh-Martin_Johnson_Heade.jpg) | Public domain |
+| 45 | Thick fog settles | Caspar David Friedrich | [Wanderer above the Sea of Fog](https://commons.wikimedia.org/wiki/File:Friedrich%2C_Caspar_David_-_Wanderer_%C3%BCber_dem_Nebelmeer.jpg) | Public domain |
+| 46 | Cotton bolls open | Maria Sibylla Merian, engraved by Pieter Sluyter | [Surinaamse cattoen boom Maria Sibylla Merian 1705 plate X](https://commons.wikimedia.org/wiki/File:Surinaamse_cattoen_boom_Maria_Sibylla_Merian_1705_plate_X.png) | Public domain |
+| 47 | The heat finally eases | Katsushika Hokusai | [The Great Wave off Kanagawa](https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_-_The_Great_Wave_off_the_Coast_of_Kanagawa_LCCN2008660568.jpg) | Public domain |
+| 48 | Rice ripens | Ohara Koson | [Sprinkhanen op rijstplanten, RP-P-1999-555](https://commons.wikimedia.org/wiki/File:Sprinkhanen_op_rijstplanten%2C_RP-P-1999-555.jpg) | CC0 |
+| 49 | Dew glistens white on grass | John Everett Millais | [John Everett Millais - Dew-Drenched Furze - Google Art Project](https://commons.wikimedia.org/wiki/File:John_Everett_Millais_-_Dew-Drenched_Furze_-_Google_Art_Project.jpg) | Public domain |
+| 50 | Wagtails start to sing | Ferdinand von Wright | [White Wagtail](https://commons.wikimedia.org/wiki/File:Ferdinand_von_Wright_-_White_Wagtail_-_A_IV_3026_-_Finnish_National_Gallery.jpg) | Public domain |
+| 51 | Swallows leave for the south | Ohara Koson | [Drie roodstuitzwaluwen in duikvlucht, RP-P-1999-400](https://commons.wikimedia.org/wiki/File:Drie_roodstuitzwaluwen_in_duikvlucht%2C_RP-P-1999-400.jpg) | CC0 |
+| 52 | Thunder falls quiet | Martin Johnson Heade | [Thunder Storm on Narragansett Bay](https://commons.wikimedia.org/wiki/File:Martin_Johnson_Heade_-Thunder_Storm_on_Narragansett_Bay_ATC.jpg) | Public domain |
+| 53 | Insects seal their burrows | Rommel & Co | [Tak met drie kevers](https://id.rijksmuseum.nl/200489511) | Public domain |
+| 54 | Fields are drained | Utagawa Kuniyoshi | [P.75.51.61](https://collections.artsmia.org/art/68774) | Public domain |
+| 55 | Wild geese return | Bruno Liljefors | [Resting Geese](https://commons.wikimedia.org/wiki/File:Bruno_Liljefors_-_Resting_Geese_1915.jpg) | Public domain |
+| 56 | Chrysanthemums bloom | Ohara Koson | [Chrysanten en water, RP-P-2005-480](https://commons.wikimedia.org/wiki/File:Chrysanten_en_water,_RP-P-2005-480.jpg) | CC0 |
+| 57 | Crickets sing at the door | Sheikh Zain al-Din | [Oriental Magpie Robin with Katydid and Leaf Hopper on Monkey Jack Bran](https://collections.artsmia.org/art/118872) | Public domain |
+| 58 | Frost starts to fall | Armand Guillaumin | [Gelée blanche à Crozant (Guillaumin)](https://commons.wikimedia.org/wiki/File:Gel%C3%A9e_blanche_%C3%A0_Crozant_%28Guillaumin%29.jpg) | Public domain |
+| 59 | Light rain, on and off | Ohara Koson | [Twee vrouwen in de regen, RP-P-2005-477](https://commons.wikimedia.org/wiki/File:Twee_vrouwen_in_de_regen%2C_RP-P-2005-477.jpg) | CC0 |
+| 60 | Maples and ivy turn | Ohara Koson | [Koolmees op paulownia tak, RP-P-1999-375](https://commons.wikimedia.org/wiki/File:Koolmees_op_paulownia_tak%2C_RP-P-1999-375.jpg) | CC0 |
+| 61 | Sasanquas start to bloom | Louis van Houtte | [Flore des serres v15 005a](https://commons.wikimedia.org/wiki/File:Flore_des_serres_v15_005a.jpg) | Public domain |
+| 62 | The ground starts to freeze | Claude Monet | [Ice Floes at Twilight](https://commons.wikimedia.org/wiki/File:La_D%C3%A9b%C3%A2cle_de_la_Seine_-_Claude_Monet_-_Museum_Langmatt-8639_%28without_frame%29.jpg) | Public domain |
+| 63 | Daffodils bloom | Ohara Koson | [Zangvogel bij hooibundel, RP-P-1999-365](https://commons.wikimedia.org/wiki/File:Zangvogel_bij_hooibundel,_RP-P-1999-365.jpg) | CC0 |
+| 64 | Rainbows hide | Harald Sohlberg | [Winter Night in the Mountains](https://commons.wikimedia.org/wiki/File:Harald_Sohlberg_-_Winter_Night_in_the_Mountains_-_Google_Art_Project.jpg) | Public domain |
+| 65 | North wind strips the leaves | Katsushika Hokusai | [冨嶽三十六景 駿州江尻-Ejiri in Suruga Province (Sunshū Ejiri), from the series T](https://commons.wikimedia.org/wiki/File:%E5%86%A8%E5%B6%BD%E4%B8%89%E5%8D%81%E5%85%AD%E6%99%AF_%E9%A7%BF%E5%B7%9E%E6%B1%9F%E5%B0%BB-Ejiri_in_Suruga_Province_%28Sunsh%C5%AB_Ejiri%29%2C_from_the_series_Thirty-six_Views_of_Mount_Fuji_%28Fugaku_sanj%C5%ABrokkei%29_MET_DP140977.jpg) | CC0 |
+| 66 | Tachibana oranges turn yellow | Luis Egidio Meléndez | [Luis Egidio Meléndez - Still-Life with Oranges and Walnuts, 1772](https://commons.wikimedia.org/wiki/File:Luis_Egidio_Mel%C3%A9ndez_-_Still-Life_with_Oranges_and_Walnuts,_1772.jpg) | Public domain |
+| 67 | Cold sets in, winter begins | Utagawa Hiroshige | [名所江戸百景 目黒太鼓橋夕日の岡-The Taiko (Drum) Bridge and the Yuhi Mound at Meguro ](https://commons.wikimedia.org/wiki/File:%E5%90%8D%E6%89%80%E6%B1%9F%E6%88%B8%E7%99%BE%E6%99%AF_%E7%9B%AE%E9%BB%92%E5%A4%AA%E9%BC%93%E6%A9%8B%E5%A4%95%E6%97%A5%E3%81%AE%E5%B2%A1-The_Taiko_%28Drum%29_Bridge_and_the_Yuhi_Mound_at_Meguro_MET_DP121475.jpg) | CC0 |
+| 68 | Bears hide in their dens | Unknown | [Astrology: constellations, the Great Bear](https://wellcomecollection.org/works/hat2u5qz) | Public domain |
+| 69 | Salmon gather and swim upstream | Winslow Homer | [A Brook Trout](https://commons.wikimedia.org/wiki/File:Winslow_Homer_-_A_Brook_Trout_%281892%29.jpg) | Public domain |
+| 70 | Self-heal sprouts | Ohara Koson | [Vliegenvangers op een nandinastruik, RP-P-1999-552](https://commons.wikimedia.org/wiki/File:Vliegenvangers_op_een_nandinastruik,_RP-P-1999-552.jpg) | CC0 |
+| 71 | Deer shed their antlers | Franz Marc | [Red Deer II](https://commons.wikimedia.org/wiki/File:Franz_Marc_022.jpg) | Public domain |
+| 72 | Wheat sprouts under the snow | Gustaf Fjæstad | [Gustaf Fjaestad Sun Reflections in Winter Landscape 1916](https://commons.wikimedia.org/wiki/File:Gustaf_Fjaestad_Sun_Reflections_in_Winter_Landscape_1916.jpg) | Public domain |

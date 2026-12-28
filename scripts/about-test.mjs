@@ -369,7 +369,7 @@ try {
   // micro-season, line); Noticed keeps its own lines instead of being replaced.
   {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const realLocalISO = _localISO;
       const today = '2026-12-21';
       window._localISO = d => d ? realLocalISO(d) : today;
@@ -379,6 +379,7 @@ try {
       ]));
       const south = _isSouthernTimezone();
       Today.use('about').renderInfoStats();
+      await Today.use('season-files').load();
       const season = document.getElementById('seasonBlock');
       const noticed = document.getElementById('noticedBlock');
       const label = season?.querySelector('.week-label')?.textContent || '';
@@ -402,11 +403,12 @@ try {
   // 8b2. A later micro-season day: term label, micro-season as the line.
   {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const realLocalISO = _localISO;
       window._localISO = d => d ? realLocalISO(d) : '2026-12-27';
       const south = _isSouthernTimezone();
       Today.use('about').renderInfoStats();
+      await Today.use('season-files').load();
       window._localISO = realLocalISO;
       const season = document.getElementById('seasonBlock');
       return {
@@ -423,10 +425,11 @@ try {
   // 8c. Ordinary day: Season block stays hidden.
   {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const realLocalISO = _localISO;
       window._localISO = d => d ? realLocalISO(d) : '2026-12-22';
       Today.use('about').renderInfoStats();
+      await Today.use('season-files').load();
       window._localISO = realLocalISO;
       const season = document.getElementById('seasonBlock');
       return { hidden: !!season && season.style.display === 'none' };

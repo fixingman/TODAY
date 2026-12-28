@@ -17,6 +17,8 @@ import { chromePath } from './test-browser.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const base = process.argv[process.argv.indexOf('--base') + 1] && process.argv.includes('--base')
   ? process.argv[process.argv.indexOf('--base') + 1] : 'origin/dev';
+// --only about-390,memory-rows-390 repeats single views; a publish check runs them all.
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
 const OUT = join(ROOT, '.context/css-compare', new Date().toISOString().replace(/[:.]/g, '-'));
 const MIME = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml' };
 
@@ -92,8 +94,9 @@ const VIEWS = [
   // The Connections panel mounted inside Explore (its connections view).
   ['explore-connections', [DESKTOP, PHONE], async page => {
     await sidebar('explore')(page);
-    await page.waitForSelector('#exConnections', { timeout: 8000 });
-    await page.click('#exConnections');
+    // With nothing connected Explore opens on this view by itself and has no plug button.
+    await page.waitForSelector('#exConnections, #exConnectionsMount', { timeout: 8000 });
+    if (!await page.$('#exConnectionsMount')) await page.click('#exConnections');
     await page.waitForSelector('#exConnectionsMount #configPanel', { timeout: 8000 });
   }],
   // Connections in every state the seed cannot reach: offline banner, privacy note,
@@ -138,7 +141,10 @@ const VIEWS = [
   }, { hour: 21 }],
   // Every Memory row, action and reflection state, injected with the real classes so a
   // CSS move is checked even where the seed has no memories, dreams or reflections.
-  ['memory-rows', [DESKTOP, PHONE], async page => { await sidebar('memory')(page); await page.evaluate(() => {
+  ['memory-rows', [DESKTOP, PHONE], async page => { await sidebar('memory')(page);
+    // Memory redraws as its lazy parts arrive; rows added before that would be wiped.
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 });
+    await page.evaluate(() => {
     const root = document.getElementById('memoryKept') || document.getElementById('memoryContent');
     const row = (inner, cls = '') => `<div class="memory-item ${cls}">${inner}</div>`;
     root.insertAdjacentHTML('afterbegin',
@@ -228,8 +234,10 @@ function pixelsMatch(bufA, bufB) {
 const browser = await puppeteer.launch({ executablePath: await chromePath(), headless: 'new' });
 let differences = 0;
 try {
-  const before = await render(baseDir, join(OUT, 'before'), browser);
-  const after = await render(ROOT, join(OUT, 'after'), browser);
+  const before = await render(baseDir, join(OUT, 'before'), browser, ONLY);
+  const after = await render(ROOT, join(OUT, 'after'), browser, ONLY);
+  const unknown = (ONLY || []).filter(key => !(key in before));
+  if (unknown.length) throw new Error('Unknown view: ' + unknown.join(', '));
   const same = async (b, a, dirB, dirA, key) => JSON.stringify(b[key]) === JSON.stringify(a[key])
     && pixelsMatch(await readFile(join(dirB, key + '.png')), await readFile(join(dirA, key + '.png')));
   // Blur and compositing can vary by a few pixels between runs: a differing view is

@@ -35,6 +35,9 @@ export const OWNERS = {
     // Explore and focus mode mention a habit while Habits is closed; their rules stay inline.
     guests: ['assets/exploration.css'],
   },
+  'assets/seasons.css': {
+    own: [/^\.season-/, /^\.week-season$/],
+  },
   'index.html#nudge': {
     own: [/^\.(morning|update)-nudge/, /^\.nudge-/, /^\._nudge-/, /^\.pool-wording-/, /^#dayNudge/, /^#todayNudgeBlock$/],
     // Connections' voice picker and Compare voices.
@@ -53,8 +56,9 @@ export const STYLE_SCOPES = {
   'assets/triage.css': ['tasks', 'reflections'],
   'assets/connections.css': ['connections', 'exploration'],
   'assets/habits.css': ['habits', 'habit-tasks', 'focus'],
+  'assets/seasons.css': ['seasons', 'startup', 'about'],
   // The card, its vote row reused by About, Memory and the new-version card, and the focus dimming.
-  'index.html#nudge': ['nudge', 'about', 'memory', 'reflections', 'insights', 'exploration', 'calendar', 'platform', 'accessibility', 'focus'],
+  'index.html#nudge': ['nudge', 'about', 'memory', 'reflections', 'insights', 'exploration', 'calendar', 'platform', 'accessibility', 'focus', 'seasons'],
 };
 // Checks every style change runs: lint and its CSS test, contrast, the loader, precache.
 export const STYLE_SUITES = ['design-lint-css-test', 'styles-loader-test', 'accessibility-test', 'service-worker-test'];

@@ -524,19 +524,9 @@
       }
 
 
-      // Solar term and micro-season: its own block, not Noticed (Components.md).
-      const _seasonEl = document.getElementById('seasonBlock');
-      if (_seasonEl && typeof _seasonMomentForDate === 'function') {
-        const _moment = _seasonMomentForDate(_today);
-        if (_moment) {
-          _seasonEl.innerHTML = '<div class="week-label">' + esc(_moment.term) + '</div>' +
-            (_moment.line ? '<div class="season-ko">' + esc(_moment.ko) + '</div>' : '') +
-            '<div class="week-summary">' + esc(_moment.line || _moment.ko) + '</div>';
-          _nudgeBlockShow(_seasonEl, _nudgeStagger++ * 60);
-        } else {
-          _seasonEl.style.display = 'none';
-        }
-      }
+      // Season line, its note and the week line: seasons.js, loaded beside the app.
+      const _seasonDelay = _nudgeStagger++ * 60;
+      Today.use('season-files').load().then(seasons => seasons?.about(el => _nudgeBlockShow(el, _seasonDelay)));
 
       const _noticedEl = document.getElementById('noticedBlock');
       if (_noticedEl && typeof _noticedLines === 'function') {

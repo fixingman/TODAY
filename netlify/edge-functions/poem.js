@@ -7,23 +7,15 @@ export default async function handler(request, context) {
   const dateParam = url.searchParams.get('date'); // 'YYYY-MM-DD' or null
 
   // Load poems from the static asset (same-origin CDN hit — fast)
-  let POEMS = [];
+  let POEMS = [], SEASONS = [];
   try {
-    const resp      = await fetch(new URL('/assets/poems.js', url));
-    if (!resp.ok) throw new Error('Poem corpus unavailable');
-    const src       = await resp.text();
-    // Strip the corpus header comments plus `const POEMS =`, then evaluate only
-    // the array literal. The old start-anchored replacement missed those comments,
-    // turning `return // TODAY...` into an automatic-semicolon return of undefined.
-    const arrayText = src.replace(/^[\s\S]*?\bconst\s+POEMS\s*=\s*/, '').replace(/;\s*$/, '');
-    const parsed = new Function('return (' + arrayText + ')')();
-    if (!Array.isArray(parsed)) throw new Error('Invalid poem corpus');
-    POEMS = parsed;
+    [POEMS, SEASONS] = await Promise.all([loadList(url, 'poems', 'POEMS'),
+      loadList(url, 'season-data', 'SEASONS').catch(() => [])]); // without it: the daily poem
   } catch (_) {
     return context.next(); // poems unavailable — serve static page as-is
   }
 
-  const poem = poemForDate(POEMS, dateParam);
+  const poem = seasonPoem(SEASONS, dateParam) || poemForDate(POEMS, dateParam);
   if (!poem) return context.next();
 
   // Fetch the base poem.html (our own static file)
@@ -48,6 +40,24 @@ export default async function handler(request, context) {
   headers.delete('content-encoding');
   headers.set('content-type', 'text/html; charset=utf-8');
   return new Response(injected, { status: response.status, headers });
+}
+
+async function loadList(url, file, name) {
+  const resp = await fetch(new URL('/assets/' + file + '.js', url));
+  if (!resp.ok) throw new Error('Poem corpus unavailable');
+  // Strip the header comments plus `const NAME =`, then evaluate only the array literal.
+  // The old start-anchored replacement missed those comments, turning `return // TODAY...`
+  // into an automatic-semicolon return of undefined.
+  const arrayText = (await resp.text()).replace(new RegExp('^[\\s\\S]*?\\bconst\\s+' + name + '\\s*=\\s*'), '').replace(/;\s*$/, '');
+  const parsed = new Function('return (' + arrayText + ')')();
+  if (!Array.isArray(parsed)) throw new Error('Invalid poem corpus');
+  return parsed;
+}
+
+// Mirror _seasonPoem(): a micro-season's own poem, on its first day.
+function seasonPoem(SEASONS, dateParam) {
+  const day = (dateParam || new Date().toISOString().slice(0, 10)).slice(5);
+  return SEASONS.find(season => season.day === day)?.poem || null;
 }
 
 // Mirror _poemOfTheDay() — no southern-hemisphere flip (server has no viewer TZ)

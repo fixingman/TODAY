@@ -340,13 +340,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
     counts[key] = (counts[key] || 0) + 1;
     return counts;
   }, {});
-  const seasonCountDrift = seasonCounts.winter !== 18 || seasonCounts.spring !== 18 ||
-    seasonCounts.summer !== 15 || seasonCounts.autumn !== 18 || seasonCounts['year-round'] !== 90;
-  if (poems.length !== 159 || malformed.length || !hasAllApprovedVoices || !hasForeverNows || !hasBecauseRose || !hasNietzscheStory || !hasThoreauLifePoem || !hasNietzscheLove || !hasNietzscheStar || !hasAiyarSneeze || newLineLimitDrift || hasSkippedVoice || seasonTagDrift || seasonCountDrift) {
+  const seasonCountDrift = seasonCounts.winter !== 18 || seasonCounts.spring !== 17 ||
+    seasonCounts.summer !== 15 || seasonCounts.autumn !== 17 || seasonCounts['year-round'] !== 90;
+  if (poems.length !== 157 || malformed.length || !hasAllApprovedVoices || !hasForeverNows || !hasBecauseRose || !hasNietzscheStory || !hasThoreauLifePoem || !hasNietzscheLove || !hasNietzscheStar || !hasAiyarSneeze || newLineLimitDrift || hasSkippedVoice || seasonTagDrift || seasonCountDrift) {
     console.error('✗ FAIL — reviewed poem corpus count, schema, line limit, or season tags drifted.');
     process.exit(1);
   }
-  console.log('  ✓ 159-poem reviewed corpus shape, approved selections, and audited seasons');
+  console.log('  ✓ 157-poem reviewed corpus shape, approved selections, and audited seasons');
 
   try {
     globalThis.fetch = async request => {

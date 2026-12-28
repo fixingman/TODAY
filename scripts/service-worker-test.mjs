@@ -148,7 +148,7 @@ try {
   });
 
   const installed = await page.evaluate(async ({ current, legacy, shell }) => {
-    const keys = await caches.keys();
+    const keys = (await caches.keys()).filter(k=>k!=='today-seasons');
     const cache = await caches.open(current);
     const cached = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
     return {
@@ -225,7 +225,7 @@ try {
     assert.equal(state,'redundant','an incomplete update must fail installation rather than replace the complete offline worker');
     const retained = await page.evaluate(async ({current,failed}) => {
       const registration = await navigator.serviceWorker.getRegistration('/');
-      const keys = await caches.keys(), cache = await caches.open(current);
+      const keys = (await caches.keys()).filter(k=>k!=='today-seasons'), cache = await caches.open(current);
       return {sameWorker:registration.active === window.__workerBeforeFailedUpgrade,
         oldShell:!!(await cache.match('/')) && !!(await cache.match('/assets/enrichment-feedback.js')),
         noPartialCache:!keys.includes(failed)};
@@ -269,7 +269,7 @@ try {
     controller:navigator.serviceWorker.controller===__originalController,
     marker:__sessionMarker,
     draft:document.getElementById('newTask').value,
-    cache:(await caches.keys()).includes(current),
+    cache:((await caches.keys()).filter(k=>k!=='today-seasons')).includes(current),
   }),CACHE_VERSION);
   assert.deepEqual(retained,{controller:true,marker:'original-session',draft:'Fictional unsent draft',cache:true});
   assert.equal(automaticNavigations,0,'installing an update cannot reload the open app');
@@ -348,7 +348,7 @@ try {
   page=await browser.newPage();
   await page.goto(BASE+'/',{waitUntil:'load',timeout:15000});
   await page.waitForFunction(async upgraded=>{
-    const keys=await caches.keys();
+    const keys=(await caches.keys()).filter(k=>k!=='today-seasons');
     return keys.length===1&&keys[0]===upgraded&&!!navigator.serviceWorker.controller;
   },{timeout:15000},UPGRADE_VERSION);
   const upgraded = await page.evaluate(async ({ upgraded, shell }) => {
@@ -387,7 +387,7 @@ try {
   await openUpdateOptions(page);
   await page.click('#updateNudge [data-today-click="platform.update-restart"]');
   await page.waitForFunction(()=>document.querySelector('meta[name=sw-fixture-build]')?.content==='reload',{timeout:15000});
-  await page.waitForFunction(async v=>{const keys=await caches.keys();return keys.length===1&&keys[0]===v&&!!navigator.serviceWorker.controller;},{timeout:15000},SECOND_UPGRADE_VERSION);
+  await page.waitForFunction(async v=>{const keys=(await caches.keys()).filter(k=>k!=='today-seasons');return keys.length===1&&keys[0]===v&&!!navigator.serviceWorker.controller;},{timeout:15000},SECOND_UPGRADE_VERSION);
   assert.equal(reloadNavigations,2,'the reload adds exactly one stand-in navigation');
   assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration('/')).waiting),false);
   console.log('  ✓ restart in the card (a reload of the only window) takes the waiting update once; a page message cannot force it');

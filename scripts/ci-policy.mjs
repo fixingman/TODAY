@@ -9,6 +9,7 @@ export const SUITE = [
   "accessibility-test",
   "visual-test",
   "splash-test",
+  "seasons-test",
   "platform-test",
   "netlify-security-test",
   "sidebar-test",
@@ -117,6 +118,21 @@ export const GROUPS = {
     ],
     "full": true,
     "performance": true
+  },
+  "seasons": {
+    "files": [
+      "assets/seasons.js",
+      "assets/season-data.js",
+      "assets/seasons.css"
+    ],
+    "suites": [
+      "seasons-test"
+    ],
+    "dependents": [
+      "startup",
+      "about",
+      "poems"
+    ]
   },
   "platform": {
     "files": [
@@ -358,6 +374,7 @@ export const GROUPS = {
       "noticed-model-unit-test"
     ],
     "dependents": [
+      "seasons",
       "nudge",
       "reflections",
       "memory",

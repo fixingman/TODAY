@@ -4,8 +4,17 @@
 // window._startSplash() immediately after init(). Cross-file dependencies resolve
 // at call time through the shared classic-script global environment.
 (function() {
+  // Season files (Backlog 2b) load beside the app. Resolves to the component, or null if missing.
+  let _season;
+  Today.define('season-files', { load: () => _season ||= Promise.all([Today.use('styles').load('seasons'),
+    ...['season-data', 'seasons'].map(name => new Promise((resolve, reject) =>
+      document.head.append(Object.assign(document.createElement('script'),
+        { src: `/assets/${name}.js`, async: false, onload: resolve, onerror: reject }))))])
+    .then(() => Today.use('seasons'), () => null) });
+
   window._startSplash = function() {
 // Two-flag gate: splash dismisses only when both animation AND init/load are done
+const _seasonFiles = Today.use('season-files').load();
 let _splashAnimDone = false;
 let _appLoadDone    = false;
 let _splashPoemHold = false; // poem coda is holding the splash deliberately — not a stall
@@ -63,7 +72,7 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
   // The poem and its day are fixed together here: a coda that fades in after midnight
   // still shows, and records, the day it was chosen for.
   const _codaDay = _localISO();
-  const _codaPoem = localStorage.getItem('poem_splash_date') !== _codaDay ? Today.use('about')._poemOfTheDay() : null;
+  let _codaPoem = localStorage.getItem('poem_splash_date') !== _codaDay ? Today.use('about')._poemOfTheDay() : null;
   const _showPoemCoda = !!_codaPoem;
   if (_showPoemCoda) {
     _splashPoemHold = true;
@@ -72,6 +81,9 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
     // later via opacity only — no layout shift, no logo jerk.
     // (localStorage key is still written at fade-in so an interrupted open
     // doesn't burn the day's coda.)
+    _fillCoda();
+  }
+  function _fillCoda() {
     const _codaEl   = document.getElementById('splash-poem');
     if (_codaPoem && _codaEl) {
       _codaEl.querySelector('.splash-poem-text').innerHTML = _poemHTML(_codaPoem.text);
@@ -323,6 +335,12 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
 
   // Wait for fonts to be truly ready before animating — prevents swap flash
   let _splashStarted = false;
+  // The season's poem, colour and picture go in before the reveal or not at all: 1.8 s at most.
+  const _seasonReady = Promise.race([_seasonFiles.then(seasons => {
+    if (!seasons || _splashStarted) return;
+    if (_showPoemCoda) { _codaPoem = _poemForDate(_codaDay); _fillCoda(); }
+    return seasons.paint(_codaDay, () => _splashStarted);
+  }).catch(() => {}), new Promise(resolve => setTimeout(resolve, 1800))]);
   const startSplash = (animated) => {
     // Guard: the ceiling and the font-check poll can both reach startSplash — second
     // run would restart the typewriter mid-type (BUG-032)
@@ -403,7 +421,7 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
       document.fonts.load('300 13px "DM Mono"', 'JANUARY'),
     ]).then(() => 'ready');
     const ceiling = new Promise(res => setTimeout(() => res('ceiling'), 2000));
-    Promise.race([fontsReady, ceiling]).then(o => startSplash(o === 'ready'));
+    Promise.race([fontsReady, ceiling]).then(o => _seasonReady.then(() => startSplash(o === 'ready')));
   } else {
     setTimeout(() => startSplash(true), 500);
   }

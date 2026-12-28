@@ -21,6 +21,7 @@ const WEIGHTS = {
   "accessibility-test": 6.181,
   "visual-test": 8.293,
   "splash-test": 45.175,
+  "seasons-test": 12,
   "platform-test": 28.45,
   "netlify-security-test": 1.781,
   "sidebar-test": 27.038,

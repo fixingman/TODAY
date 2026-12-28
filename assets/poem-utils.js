@@ -14,11 +14,21 @@ function _isSouthernTimezone() {
   return _SOUTHERN_TZ.some(prefix => tz.startsWith(prefix));
 }
 
+// A micro-season's own poem, on its first day only (season-data.js, loaded separately).
+function _seasonPoem(date) {
+  if (typeof SEASONS === 'undefined') return null;
+  const day = [date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const i = SEASONS.findIndex(s => s.day === day);
+  return i < 0 ? null : SEASONS[(i + (_isSouthernTimezone() ? 36 : 0)) % SEASONS.length].poem || null;
+}
+
 // Returns the poem for a given YYYY-MM-DD string, or today if omitted.
 // Applies southern-hemisphere season flip via viewer timezone.
 function _poemForDate(dateStr) {
   if (typeof POEMS === 'undefined' || !POEMS.length) return null;
   const date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+  const own = _seasonPoem(date);
+  if (own) return own;
   let m = date.getMonth();
   if (_isSouthernTimezone()) m = (m + 6) % 12;
   const season = m >= 2 && m <= 4 ? 'spring'
