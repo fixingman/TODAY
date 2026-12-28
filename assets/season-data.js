@@ -127,7 +127,7 @@ const SEASONS = [
     poem: { text: "I thought I had forgotten,\nBut it all came back again\nTo-night with the first spring thunder\nIn a rush of rain.",
       author: "Sara Teasdale", source: "“Spring Rain”, 1917 (Gutenberg #442)" } },
   { day: "04-05", page: "tsubame-kitaru", deep: "16 15 17",
-    term: { deep: "28 42 62", fade: [68, 0.97, 17, 77],
+    term: { deep: "44 40 54", fade: [68, 0.96, 24, 76],
       note: "Families visit the graves of their ancestors and sweep them. Then, as it is spring, they go walking and fly kites. Some used to cut the string, so that bad luck drifted off with the kite.",
       poem: { text: "When clouds are thin, and the wind is light,\nabout the noontide hour,\nI cross the stream, through willow paths\nwith all around in flower.",
         author: "Ch’êng Hao (trans. Herbert A. Giles)", source: "Chinese Poetry in English Verse, 1898" } },

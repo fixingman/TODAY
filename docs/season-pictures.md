@@ -96,7 +96,7 @@ The crop of t12 is shared under the same licence as its photo.
 | t04 | Rain Water | Tom Thomson | [Spring Flood](https://commons.wikimedia.org/wiki/File:Thomson,_Spring_Flood.jpg) | Public domain |
 | t05 | Awakening of Insects | Nikolai Astrup | [The White Horse in Spring](https://commons.wikimedia.org/wiki/File:Nikolai_Astrup_-_The_white_Horse_in_Spring_-_Google_Art_Project.jpg) | Public domain |
 | t06 | Spring Equinox | Alfred Sisley | [First Day of Spring in Moret](https://commons.wikimedia.org/wiki/File:Premier_jour_de_printemps_%C3%A0_Moret_-_Alfred_Sisley.jpg) | Public domain |
-| t07 | Clear and Bright | Isaac Levitan | [Spring in Italy](https://commons.wikimedia.org/wiki/File:Levitan_VesnaVItalii.jpg) | Public domain |
+| t07 | Clear and Bright | Chen Mei | [Album of Landscapes and Pavilions, leaf 1](https://commons.wikimedia.org/wiki/File:%E9%99%88%E6%9E%9A%E5%B1%B1%E6%B0%B4%E6%A5%BC%E9%98%81%E5%9B%BE%E5%86%8C-1.jpg) (Palace Museum, Beijing) | Public domain |
 | t08 | Grain Rain | George Inness | [After a Summer Shower](https://commons.wikimedia.org/wiki/File:George_Inness_-_After_a_Summer_Shower_-_1911.29_-_Art_Institute_of_Chicago.jpg) | Public domain |
 | t09 | Start of Summer | Gustav Klimt | [Avenue to Schloss Kammer](https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Allee_zum_Schloss_Kammer_-_2892_-_%C3%96sterreichische_Galerie_Belvedere.jpg) | Public domain |
 | t10 | Grain Buds | Vincent van Gogh | [Wheat Field with a Lark](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Getreidefeld_mit_Mohnblumen_und_Lerche.jpeg) | Public domain |

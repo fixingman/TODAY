@@ -38,7 +38,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 8 | 10a | [Granola meeting import](#10a-granola-meeting-import) | Queued; not started | Revalidate API/auth and reviewed task chips. This remains the priority meeting-capture path before native calendar-led capture. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 157; summer needs one poem to reach the existing target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
-| 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Open: a version of each note per morning voice. |
+| 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
 | 10 | — | [First-run orientation](#open-decisions) | Product decision | Decide deliberate minimalism versus minimum orientation before designing or building an introduction. |
 | 11 | 13 | [DreamBank](#13-dreambank) | Waiting on natural recurrence | M1 and the sheet are kept; M2 needs more exposure. M3 and new dream-history input stay gated. |
 | 12 | — | [WEEK companion](#week-companion) | Gated | Await the #15C / 12c companion-usefulness verdict; history volume and positive implementation checks do not unlock it. |
@@ -247,7 +247,9 @@ To replace one, search from that season's own image. The [#2](#2-poem-corpus) ri
 
 **Built (2026-12-28).** Splash picture, opened note and week line: [Components → Season Block and Splash Screen](design/Components.md). All 96 pictures were chosen by the owner; sources and licences are in [season-pictures.md](../docs/season-pictures.md). The 96 notes are written ahead, never generated on the day. Five were corrected in a fact-check; a few details (rainy-season wind names, vernalization, cotton) rest on general knowledge because their source pages could not be fetched.
 
-**Open:** whether each morning voice gets its own version of a note. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
+**Chinese paintings (2026-12-28):** the owner compared 20 with the current term pictures and swapped in one, Chen Mei's blossom courtyard for Clear and Bright. Scholars' ink landscapes were rejected as sepia and sketchy; do not offer them again.
+
+**Later (owner, 2026-12-28):** a version of each note per morning voice (Butler, Wizard and the others). Wait until the voices themselves are settled, then try one season in every voice before writing the rest: 96 notes per voice, each fact-checked like the neutral one. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
 
 ### 10a: Granola meeting import
 
