@@ -27,16 +27,16 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 
 | Priority | ID | Item | State | Next action / gate |
 |---|---|---|---|---|
-| 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Phase 0 bench on dev (2026-12-21); gate waits for captured voted mornings | Since the Dec 10 chosen-fact pipeline the morning line misses, mostly "already knew", and Butler/Wizard read dry. Rebuild per [the plan](../docs/morning-line-rebuild.md): test bench first, then voice, then off-screen facts. Ends prompt-by-prompt patching: every change is judged old vs new on test mornings. |
+| 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Voices and off-screen facts are on master; since v3.38.1 (2026-12-28) also the rule that a joke makes sense on the first read | The owner votes on real mornings; read the votes around 2026-12-30, counts only. Leave wording and choice alone during the test unless a named defect appears. Then: Calendar event names, fact check, old against new. |
 | 1b | 15C / 15D / 15E / 15F | [AI quality and feedback acceptance](#15-sub-items) | Observe / iterate | Pool/Sunday readings feel good; Focus Ask is retired. Enrichment and post-add verdicts wait for natural exposure. |
 | 2 | 15G | [Release and installed verification](#release-verification) | Verify | [Current hosted proof](../docs/ci-release-evidence.md#recorded-full-release-proof) is recorded separately from installed acceptance. Future master promotion needs its own exact-SHA proof and explicit approval. Preserve BUG-118/139 installed checks and BUG-135 deployed-performance follow-up. |
-| 3 | — | [KNOWN and PATTERNS](#memory-record-and-patterns) | Verdict due | Review the overdue November 1 KNOWN and October 27 PATTERNS checkpoints: useful returns, valued patterns and continued suppression of AI restatements. |
+| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Verdict 2026-12-28: not earning its place** | The owner rarely opens Memory. Design session: what to keep, fold away or remove, before anything is added. |
 | 4 | 15B | [HOW DAYS FELT personal style](#15-sub-items) | First post-v3 design; waiting on exposure | Explicitly deferred November 1. Resume design after a second qualifying insight and sufficient reaction signal; bring clarity, data density, style dimensions. No additional collection is approved. |
-| 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | Second post-v3 design; gated | After the style-design follow-up and post-v3 acceptance, decide whether accumulated deterministic observations should support interpretation nudges or an inspectable memory trail. No implementation decision yet. |
+| 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | No new Memory surface until the rethink decides what Memory is for. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
-| 8 | 10a | [Granola meeting import](#10a-granola-meeting-import) | Queued; not started | Revalidate API/auth and reviewed task chips. This remains the priority meeting-capture path before native calendar-led capture. |
-| 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 157; summer needs one poem to reach the existing target. Broaden voices/geography using the existing approval and rights rules. |
+| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | Exploring; fictional pilot only | Decide where the shared copy of the tasks lives before any build on real lists. |
+| 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 157; summer needs one. First look among the approved summer season poems ([2](#2-poem-corpus)). |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
 | 10 | — | [First-run orientation](#open-decisions) | Product decision | Decide deliberate minimalism versus minimum orientation before designing or building an introduction. |
@@ -44,6 +44,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 12 | — | [WEEK companion](#week-companion) | Gated | Await the #15C / 12c companion-usefulness verdict; history volume and positive implementation checks do not unlock it. |
 | 13 | — | [New week recognition](#new-week-recognition) | Gated | After 12c acceptance, establish a distinct week-scale relationship, useful choice and novelty against Today/Sunday. |
 | 14 | 9 | [Google Drive sync](#9-google-drive-sync) | Parked | Revalidate auth/shared merge/current Connections if reopened. Keep one active sync provider and the recorded migration boundaries. |
+| 15 | 10a | [Granola meeting import](#10a-granola-meeting-import) | Parked 2026-12-28 | The owner no longer uses Granola personally. Reopen if that changes. |
 
 ---
 
@@ -62,11 +63,11 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 
 | Slice | Status | Next checkpoint |
 |---|---|---|
-| 15A — daily nudge quality | Recovery v3.23.9 on dev (direct writing back, Sunday recap); rebuild approved 2026-12-18 | Baseline check once the recovery is on master (4 voted mornings, 2 Sundays), then [rebuild](#15a-morning-line-rebuild) gates |
+| 15A — daily nudge quality | Rebuilt voices and facts on master; clearer jokes since 2026-12-28 | Votes around 2026-12-30, then the next [rebuild](#15a-morning-line-rebuild) step |
 | 15C / 12c — pool morning / Sunday | Sunday now leads with what the week held (habit up, big week, main task, long wait; the owner's order, 2026-12-27) | Read the votes on the next two Sundays it reaches on master |
 | 15D — Focus Ask | **Retired 2026-12-26** | Replaced by the [ready card](#-v4--a-morning-note-you-can-rely-on) |
-| 15E — Trello / Gmail enrichment | No exposure yet | First time it fires |
-| 15F — post-add suggestions | Add-bar visibility/exposure fix verified by the owner November 22 (BUG-173, v3.11.6); usefulness review remains | 2026-12-02, first two weeks of visible offers |
+| 15E — Trello / Gmail / web finds | Ready card on master since 2026-12-28. Three email finds before it: one rejected, none used. Finds by country from v3.39.0 | `mailMatches` around 2027-01-01 and at the end of the two weeks (2027-01-11); read the days before and after v3.39.0 separately |
+| 15F — post-add suggestions | **Verdict 2026-12-28: iterate.** The owner has hardly seen them. Eight offers since November 22: 7 ignored, 1 dismissed, 0 used | Rethink the purpose with [16](#16-assistants-read-and-change-tasks-mcp): help make a task clear enough for someone else to act on |
 
 ### Gated roadmap items that may now unlock
 
@@ -88,11 +89,8 @@ email, errands on autopilot, any server-side runner. Data stays on the device an
 2. **Calendar event names in the note**, once the current note test ends (decided 2026-12-25).
 3. **The ready card keeps its two-week test on master**, and goes if it isn't used.
 
-**Idea, not decided: let an assistant read the lists.** Only when the person turns it on, TODAY
-would keep one small readable file in their Dropbox with open tasks and habits, for an assistant
-they have connected to Dropbox. Read only: nothing an assistant writes comes back into TODAY.
-Never the full backup, which also holds memory, reflections and votes. To settle first: does the
-owner's assistant read Dropbox files well, and which lists belong in the file.
+**Open: how an assistant reaches the lists** ([16](#16-assistants-read-and-change-tasks-mcp)). Never
+through the full backup, which also holds memory, reflections and votes.
 
 ### Ready card (the part of the dot that was built)
 
@@ -213,6 +211,13 @@ Execution order is independent of the letters. Implemented mechanisms are not a 
 
 ### Memory record and patterns
 
+**Verdict (owner, 2026-12-28): clean up and rethink.** The owner rarely looks at Memory and doubts it is
+still useful. This closes the overdue KNOWN and PATTERNS checks as **iterate**. The session starts from
+what the owner would open it for, then decides per block: keep, fold away or remove. Separate two things:
+the screen, and the data behind it. The morning note, Sunday and habit suggestions read that data, and
+the clear and forget controls are a privacy promise, so both survive a smaller screen. No new block,
+source or generation before then. Background for the session:
+
 **KNOWN:** v2.97.4 implements the October 18 iterate verdict: focus-backed returning tasks lead, intentional Soon waits stay inspectable under show waiting, zero recorded focus does not mean unstarted, outcome counts sit in coverage and Dreams is last. **Next:** November 1 check on whether the record helps choose what to revisit; implementation is not a keep verdict.
 
 **PATTERNS:** merged list and corrected obligation/return calculations are implemented; October 27 checks whether valued lines still help and AI restatements stay gone. Inspect existing semantic/procedural/episodic confirmation statuses before adding generation or sources; the owner's limited interest is not permission to expand collection.
@@ -232,6 +237,11 @@ M2 recurrence is on-device over existing images/people, not new AI matching or a
 ### 2: Poem corpus
 
 **Current verified count:** 157 — winter 18, spring 17, summer 15, autumn 17, year-round 90 (plus the season poems in 2a). Summer needs one to reach the existing target of 16; the other seasonal pools already exceed it. Expansion is ongoing, not an unresolved shuffle fix.
+
+**Summer, first look (owner's idea, 2026-12-28):** the season poems are already approved and rights-checked, so
+one summer poem could also join the daily rotation. Suggested: Rossetti's resting reapers (July 2), then
+Kālidāsa's midday plunge (July 7) and Li Po's flute (August 7). The owner picks. Each poem is stored
+once, so it would be marked for both uses, not copied, and must not appear twice within a few days.
 
 **Next search:** broaden geography/voice, especially Africa, Latin America, Middle East and Southeast Asia, and ordinary lived detail around choosing/keeping/loosening/returning. Diversity is a tie-breaker, not a quota. New candidates are human-written, spare, concrete, held/affirming and 2–6 displayed lines; grandfathered longer approvals are not a new precedent.
 
@@ -253,7 +263,7 @@ To replace one, search from that season's own image. The [#2](#2-poem-corpus) ri
 
 ### 10a: Granola meeting import
 
-**Not started; priority path:** manual structured meeting notes/action import through a revalidated Granola API/auth contract, then extraction and reviewed task chips. Build before native calendar-led capture; the integration is independent of TODAY's Calendar connection. Gate: are the proposed chips what the person would have written themselves? Existing endpoint/MCP sketches need fresh validation before implementation.
+**Parked 2026-12-28 (owner no longer uses Granola personally; maybe later).** The earlier plan: manual structured meeting notes/action import through a revalidated Granola API/auth contract, then extraction and reviewed task chips. Build before native calendar-led capture; the integration is independent of TODAY's Calendar connection. Gate: are the proposed chips what the person would have written themselves? Existing endpoint/MCP sketches need fresh validation before implementation.
 
 ### 10b: Google Calendar context
 
@@ -264,6 +274,26 @@ To replace one, search from that season's own image. The [#2](#2-poem-corpus) ri
 **Keep the increment narrow:** one supported same-task continuity/deadline relationship, fresh complete intervals and a bounded lazy read; omit context for unknown/open/stale/slow input. No task-duration guess, event-title matching, raw events/titles/participants/intervals to AI/storage, agenda, new scopes or routing changes. Pool/Sunday/focus remain outside this integration. Delivery fences and ordinary recovery stay with the owning writer.
 
 **Still unbuilt:** Join / Record offer after real-account checks and a separate design/W1–W2 pass; resolve no-link, overlapping-event and PiP behavior. Calendar is input, never output; a timed event is not proof of attendance and never authorizes auto-recording. Preserve in-room/speakerphone limits on mobile. Capture/transcription comparisons wait for real recordings; no new bake-off is owed now.
+
+### 16: Assistants read and change tasks (MCP)
+
+**Exploring (2026-12-28).** The owner wants assistants they already use to see their tasks and perhaps
+change some. Two routes:
+
+| | List file in Dropbox | TODAY MCP connection |
+|---|---|---|
+| Can do | Read only | Read, add, rename, move, check off |
+| Needs | An opt-in file with open tasks and habits | A reachable service holding a copy of the shared tasks and a queue of changes |
+| Fits "no server, data on device and in Dropbox" (v4) | Yes | **No.** Needs the owner's explicit decision |
+| Tried | Made-up list with the owner's assistant: read correctly, noticed changes, prepared useful work, sent nothing, asked about vague tasks. Waiting: does it act unprompted (2026-12-29, 9:00) | Local pilot with fictional tasks passed: changes queued while closed, retries safe, stale edits refused. Not tried with a live assistant or Dropbox sync |
+
+**Settle first:** where the copy lives; which lists and which changes are allowed, with deletion always
+asked in TODAY; whether an assistant connected to Dropbox can see everything in it.
+
+**How a task is written matters more here (owner, 2026-12-28).** A clear request got useful work back; a
+bare noun got a question. Of 81 recent tasks, 9 were too vague to act on. TODAY stays a place for quick
+notes: help only when a task is about to be handed over, never ask for longer tasks on capture. This is
+the new purpose to test for 15F.
 
 ### 11: Task enrichment
 
@@ -352,9 +382,9 @@ Resolve as **kept**, **iterated** or **removed** from actual exposure. No exposu
 | [#15B](#15-sub-items) — HOW DAYS FELT | 2026-10-25 — overdue | **Personal style deferred to post-v3 (November 1).** Continue accumulating reaction signal (landed/hard to follow/wording concerns) for post-v3 design. W1 recognizable relationship; W2 qualified comparison or silence fenced to current evidence. Usefulness verdict remains open; style design intentionally parked. |
 | [#15A](#15-sub-items) — nudge length recovery | **Closed 2026-11-19** | Met: all 31 morning lines Oct 19–Nov 18 are ≤30 words (15 in the 26–30 band), none withheld for length; the useful line survives. |
 | Triage touch countdown | 2026-10-27 — overdue | **Re-observing.** W1 enough time to read; W2 hold only during the active countdown, resume on release/cancel. Physical-phone naturalness/scrolling/choice check is still owed. |
-| Memory → PATTERNS | 2026-10-27 — overdue | **Re-observing.** W1 corrected useful timing/outcome comparisons without HOW YOU WORK echo; W2 bounded list/qualified evidence. Judge valued lines and continued suppression of AI restatements. |
+| Memory → PATTERNS | **Closed 2026-12-28: iterate** (Memory rethink) | **Re-observing.** W1 corrected useful timing/outcome comparisons without HOW YOU WORK echo; W2 bounded list/qualified evidence. Judge valued lines and continued suppression of AI restatements. |
 | Calendar-supported daily writer | 2026-10-28 target — exposure unconfirmed; folds into the rebuild | The rebuild uses `readLoad` busy hours as a fact and keeps `writerTextIsBounded` until Calendar facts move into the code check. W1 supported same-task continuity contrast; W2 rare explicit evidence without forced content or title import. Confirm deployed build and actual eligible use; no exposure means no verdict. |
-| Memory → KNOWN | 2026-11-01 | **Iterate October 18, v2.97.4 implemented.** W1 helps choose a return; W2 focus-backed returns lead, intentional waits inspectable. Judge whether it earns a visit without readiness inference or task reordering. |
+| Memory → KNOWN | **Closed 2026-12-28: iterate** (Memory rethink) | **Iterate October 18, v2.97.4 implemented.** W1 helps choose a return; W2 focus-backed returns lead, intentional waits inspectable. Judge whether it earns a visit without readiness inference or task reordering. |
 | [#15A](#15-sub-items) — ordinary feedback (published v2.98.1 foundation) | **Closed 2026-11-18** | Checkpoint met from the owner's own votes (production backup, counts only): 31 morning lines Oct 19–Nov 18, 28 voted, 22 landed / 6 not really; reasons `already_knew` 4, `wrong_moment` 1, `not_true` 1. The landed/missed steering stays as is. |
 | [#15A](#15-sub-items) — one-sentence morning line (v3.11.5) | **Superseded 2026-12-18** | Overtaken by the Dec 10 pipeline (every voted note after it missed) and the v3.23.6 30-word restore; quality is now judged by the recovery checkpoint (v3.23.5–6 + v3.23.9) and the rebuild's test mornings. Original row: prompt asks for one sentence (a second only if it adds) and, when naming a task, for what reading it would not tell. Compare the two weeks after release with Oct 19–Nov 18: one-sentence share (was 22/28 voted), landed rate (22/28), `already_knew` share of misses (4/6). Revert if landed falls or `already_knew`/`hard to follow` rise. Read counts only from the backup, never line text. |
 | [#15B](#15-sub-items) — feeling feedback (v2.98.0) | 2026-11-08 | W1 a vote can withhold an unhelpful unchanged insight and preserve valid useful wording. W2 existing sentence/reaction patterns, explained first vote, review inline within HOW DAYS FELT block; no new panel/count or cross-surface sensitive input. Local checks are not a keep verdict; verify installed behavior and usefulness after release. |
@@ -374,7 +404,7 @@ These already-shipped mechanisms still need a confirmed release/exposure date or
 | #15B optional wording feedback (published v2.100.0; approved October 27) | 14 days after actual release | **November 1 checkpoint:** one insight seen total, same wording as before AI work, voted "hard to follow." Second generation not yet observed — wording concern effect unverified. Low reflection data density likely limiting eligibility. Resume when a second qualifying insight appears. |
 | #15E exact-card control (published v2.99.1) | 14 days after actual release | W1 remove unhelpful context and resume the task; W2 existing card/action row, optional local hide/Undo with no survey or extra call. Technical correctness is separate from relevance/style learning. |
 | #15F post-add recovery (published v2.99.1, BUG-129) | 14 days after actual release | **November 18:** offers were being shown under the add bar (BUG-173), so this could not be judged; re-judge with the visibility repair row below. W1 useful capture-time help survives a brief outage; W2 latest unchanged capture only, two-minute window and one retry with existing frequency/viewport limits. Verify actual delivery/usefulness after release; no automatic old-task review. |
-| #15F post-add suggestions — visibility repair (v3.11.6) | 2026-12-02 | The owner never saw suggestions; 29 of 50 records were "ignored" because a row under the add bar counted as seen, which throttled every reason to one in four. Old ignores no longer count; offers now appear above the bar. Judge with visible offers: applied / dismissed / ignored per reason. The split reason still carries 10 real dismissals from September. |
+| #15F post-add suggestions — visibility repair (v3.11.6) | **Closed 2026-12-28: iterate** (0 of 8 used) | The owner never saw suggestions; 29 of 50 records were "ignored" because a row under the add bar counted as seen, which throttled every reason to one in four. Old ignores no longer count; offers now appear above the bar. Judge with visible offers: applied / dismissed / ignored per reason. The split reason still carries 10 real dismissals from September. |
 | #15C Sunday fallback integration (published v2.99.1, BUG-126) | 14 days after actual release | W1 a reading respects rejected kinds and accurately describes supported actions; W2 existing Sunday component, one qualified reading or silence, no extra call/controls. Technical checks do not establish usefulness; the older pool iterate verdict stays open. |
 | DreamBank M2 recurrence | next natural dream accumulation | **Extended.** M1 and dream sheet are kept/archived; M2 lacks enough exposure. Judge recognition versus a word count before M3. |
 | Nudge readout / gentle default upgrade | once phone-first delivery is understood | **Temporary diagnostic.** Use the content-free Today readout to resolve the actual device path; then remove readout/`display` events. Judge the one bounded untouched-default upgrade separately. |
