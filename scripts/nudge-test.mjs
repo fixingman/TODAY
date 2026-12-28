@@ -39,7 +39,11 @@ import assert from 'node:assert/strict';
   const many = ask('butler', [1, 2, 3, 4, 5].map(i => vote('butler', 'Line ' + i + '.', 'landed', '', '2026-12-2' + i)));
   assert.deepEqual(many.match(/- Line \d/g), ['- Line 5', '- Line 4', '- Line 3'], 'the newest three');
   assert.ok(taught.startsWith(ask('butler', [vote('butler', 'Liked one.', 'landed'), vote('butler', 'Off one.', 'missed', 'voice_off')], false)), 'shortening keeps what was learned');
-  assert.match(ask('quiet-friend', []), /You have no life story: never make up something you did/, 'the friend does not invent a past to compare with');
+  for (const voice of ['quiet-friend', 'butler', 'wizard']) {
+    const prompt = ask(voice, []);
+    assert.match(prompt, /The joke has to be complete in the line/, voice + ': no joke with a missing step');
+    assert.match(prompt, /drop any whose joke they would have to work out/, voice + ': the pick is the one understood at once');
+  }
   console.log('  ✓ voice votes: own voice only, four weeks, newest three, manner reasons only; no votes leave the prompt unchanged');
 }
 
