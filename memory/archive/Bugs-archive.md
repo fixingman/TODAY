@@ -24,6 +24,8 @@
 
 | # | Description | Status |
 |---|---|---|
+| 214 | The header control in Memory hid the whole sidebar after About's *see more*. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
+| 213 | In Focus, copy touched the 🍅 count and sat 3px too high. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
 | 212 | On a phone, checking a task while its ready card was open marked it done but left the card under it. | ✅ Verified by its test, 2026-12-27 (v3.36.0) |
 | 211 | A note such as "less than 20 minutes" made TODAY treat a habit being built as one being cut down, so its daily suggestions were written as replacements for an urge. | ✅ Verified by its test, 2026-12-27 (v3.35.0) |
 | 210 | With a sidebar open on desktop, moving the pointer over it during Focus dimmed the task in progress, although the sidebar is switched off then. | ✅ Verified by its test, 2026-12-27 (v3.34.1) |
@@ -250,6 +252,22 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-214 — Memory opened from About closes the sidebar instead of going back
+
+**Cause:** the sidebar kept no record of the panel another panel was opened from.
+**Fix:** it now remembers, shows a back arrow named "Back to About" and returns to the same place.
+**Verified:** `sidebar-test` on desktop and phone, including the phone's back gesture.
+
+---
+
+## BUG-213 — Copy touches the Pomodoro count and sits above the title's line
+
+**Cause:** copy was placed from the row's edge, not the title's line, and is 44px wide where the count left 44px of room, so the gap was zero.
+**Fix:** centre copy on the first line and keep the count `--space-2` clear of it.
+**Verified:** measured in the browser before (0px gap, 3px off) and after (8px, level); `focus-test` checks 33 widths.
 
 ---
 

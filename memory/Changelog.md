@@ -2,6 +2,16 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Copy lines up with the task, and Memory opened from About goes back to About (BUG-213, BUG-214) (app v3.38.2)
+
+**Focused row (BUG-213):** copy is centred on the title's first line, and the count's
+reserved room is `--space-2` wider in every state, so titles still never move.
+**Explore button:** the ✦ alone in an icon button drops the 2px lift meant for a star beside text.
+**Sidebar (BUG-214):** `open(id, ctx, from)` records where a panel was opened from.
+The header control and the phone's back gesture then return there, with its scroll position and focus.
+About's *see more* uses it; every other way into Memory still hides. *see more* is also visible on
+keyboard focus. Tests: `focus-test` (gap and level at 33 widths), `sidebar-test` (star, back, phone back).
+
 ## Clear and Bright has a Chinese painting (app v3.38.1)
 
 Backlog 2b. `t07` changes from Levitan's "Spring in Italy" to a leaf of Chen Mei's "Album of Landscapes and Pavilions"
