@@ -8,7 +8,7 @@
     if (_platformStarted) return;
     _platformStarted = true;
 
-// ─── External links → system browser in standalone PWA ───────────────────────────────
+// ─ External links → system browser in standalone PWA ─
 // In standalone/window-controls-overlay mode, external link clicks open within the PWA
 // window. Intercept them and use window.open so Chrome routes them to the system browser.
 (function() {
@@ -28,7 +28,7 @@
   }, true);
 })();
 
-// ─── Service Worker registration + background updates ────────────────────────────────
+// ─ Service Worker registration + background updates ─
 // Only register SW on actual deployment domains, skip preview iframes and local dev
 const SW_ALLOWED_HOSTS = ['today-here.netlify.app', 'dev--today-here.netlify.app', 'localhost', '127.0.0.1'];
 const canRegisterSW = SW_ALLOWED_HOSTS.some(h => location.hostname === h || location.hostname.endsWith('.' + h));
@@ -60,7 +60,7 @@ if ('serviceWorker' in navigator && canRegisterSW) {
   });
 }
 
-// ─── New-version card (desktop, the only window) ───────────────────────────────────
+// ─ New-version card (desktop, the only window) ─
 // A downloaded update otherwise waits until every window closes (BUG-156). On a
 // desktop with one TODAY window, a quiet card under the morning note offers the
 // restart; the reload hands over to the waiting worker (sw.js, reloadIntoUpdate).
@@ -131,10 +131,8 @@ function _watchForUpdate(reg) {
   const input = document.getElementById('newTask');
   if (!bar || !input) return;
 
-  // Only on touch devices
   if (!window.matchMedia('(pointer: coarse)').matches) return;
 
-  // Check for visualViewport support
   const vv = window.visualViewport;
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -168,11 +166,9 @@ function _watchForUpdate(reg) {
     if (!bar.classList.contains('keyboard-open')) return;
     if (!vv) return;
 
-    // Cancel any pending frame to prevent stacking
     if (rafId) cancelAnimationFrame(rafId);
 
     rafId = requestAnimationFrame(() => {
-      // Calculate where bottom of visual viewport is
       const keyboardTop = vv.offsetTop + vv.height;
 
       const targetTop = keyboardTop - bar.offsetHeight;
@@ -254,9 +250,7 @@ function _watchForUpdate(reg) {
   }
 })();
 
-// ═══════════════════════════════════════════════════════════════════════════
 // PWA Install Prompt (Android only)
-// ═══════════════════════════════════════════════════════════════════════════
 let _deferredInstallPrompt = null;
 
 // Capture the beforeinstallprompt event (fires on Android Chrome when installable)
@@ -264,11 +258,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   _deferredInstallPrompt = e;
 
-  // Show install button in About panel
   const btn = document.getElementById('installBtn');
   if (btn) btn.style.display = 'inline-flex';
 
-  // Show install row in Connections panel
   const section = document.getElementById('pwaInstallSection');
   if (section) {
     section.innerHTML = `<div class="connection-row">
@@ -291,17 +283,14 @@ function refreshInstall(){
   if(btn)btn.style.display=_deferredInstallPrompt&&!matchMedia('(display-mode: standalone)').matches&&!matchMedia('(display-mode: window-controls-overlay)').matches&&!navigator.standalone?'inline-flex':'none';
 }
 
-// Handle install button click
 function installPWA() {
   if (!_deferredInstallPrompt) {
     console.log('[PWA] No install prompt available');
     return;
   }
 
-  // Trigger native install dialog
   _deferredInstallPrompt.prompt();
 
-  // Wait for user choice
   _deferredInstallPrompt.userChoice.then((result) => {
     console.log('[PWA] User choice:', result.outcome);
     if (result.outcome === 'accepted') {
@@ -314,7 +303,6 @@ function installPWA() {
   });
 }
 
-// Hide install UI if already running as installed PWA
 window.addEventListener('appinstalled', () => {
   console.log('[PWA] App installed successfully');
   _deferredInstallPrompt = null;
@@ -324,7 +312,6 @@ window.addEventListener('appinstalled', () => {
   if (section) section.style.display = 'none';
 });
 
-// Also hide install button if already in standalone mode (already installed)
 if (window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: window-controls-overlay)').matches || window.navigator.standalone) {
   console.log('[PWA] Running in standalone mode — already installed');
@@ -334,7 +321,7 @@ if (window.matchMedia('(display-mode: standalone)').matches ||
   });
 }
 
-// ── PWA install promotion for non-Chrome browsers ────────────────────────────
+// ─ PWA install promotion for non-Chrome browsers ─
 const _PWA_STEPS = {
   mac: 'File → Add to Dock',
   ios: 'Share ↑ → Add to Home Screen',
@@ -421,7 +408,6 @@ function _pwaCopyLink(btn) {
 // bfcache can restore stale focus CSS after JS state resets; run wake recovery.
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) {
-    // bfcache restore — run full wake sequence
     if (window._onWake) window._onWake();
   }
 });
