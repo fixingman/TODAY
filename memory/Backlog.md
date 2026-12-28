@@ -64,7 +64,7 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 |---|---|---|
 | 15A — daily nudge quality | Recovery v3.23.9 on dev (direct writing back, Sunday recap); rebuild approved 2026-12-18 | Baseline check once the recovery is on master (4 voted mornings, 2 Sundays), then [rebuild](#15a-morning-line-rebuild) gates |
 | 15C / 12c — pool morning / Sunday | Sunday now leads with what the week held (habit up, big week, main task, long wait; the owner's order, 2026-12-27) | Read the votes on the next two Sundays it reaches on master |
-| 15D — Focus Ask | **Retired 2026-12-26** | Replaced by the [ready card](#-v4-candidate--today-dot-proactive-errands) |
+| 15D — Focus Ask | **Retired 2026-12-26** | Replaced by the [ready card](#-v4--a-morning-note-you-can-rely-on) |
 | 15E — Trello / Gmail enrichment | No exposure yet | First time it fires |
 | 15F — post-add suggestions | Add-bar visibility/exposure fix verified by the owner November 22 (BUG-173, v3.11.6); usefulness review remains | 2026-12-02, first two weeks of visible offers |
 
@@ -76,7 +76,25 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 
 ---
 
-## ▸ v4 candidate — TODAY dot (proactive errands)
+## ▸ v4 — a morning note you can rely on
+
+**Decided 2026-12-28 (the owner): no full dot.** TODAY notices; the person, or an assistant they
+already use, does the errand. Running errands needs a server holding the person's data, a Gmail
+send permission and a lot of trust, and general assistants already cover it. Dropped: sending
+email, errands on autopilot, any server-side runner. Data stays on the device and in Dropbox.
+
+**v4 is, in order:**
+1. **The morning note lands** ([15A](#15a-morning-line-rebuild)): most of the effort.
+2. **Calendar event names in the note**, once the current note test ends (decided 2026-12-25).
+3. **The ready card keeps its two-week test on master**, and goes if it isn't used.
+
+**Idea, not decided: let an assistant read the lists.** Only when the person turns it on, TODAY
+would keep one small readable file in their Dropbox with open tasks and habits, for an assistant
+they have connected to Dropbox. Read only: nothing an assistant writes comes back into TODAY.
+Never the full backup, which also holds memory, reflections and votes. To settle first: does the
+owner's assistant read Dropbox files well, and which lists belong in the file.
+
+### Ready card (the part of the dot that was built)
 
 **Status: first version on dev 2026-12-26 (the ready card).** One ✦ on a task hands over
 something ready (an answer from email or the web), opened by tapping the task: in Focus on desktop, in one card on a phone (since 2026-12-27; the star itself is not a button). It never
@@ -90,6 +108,8 @@ owner's own work, 9 were too vague, 7 wanted a link or opening hours, 7 compared
 email behind them and 4 meant writing to someone. Ask was opened on 18 days between 27 September
 and 15 November and on none since; it only existed on desktop, inside Focus, and offered a question
 rather than an answer.
+
+### Earlier dot idea (decided against 2026-12-28, kept for the reasoning)
 
 **The original idea, captured 2026-12-18.** The owner's
 framing: like the "dot" products other assistants ship, TODAY could work on tasks in the

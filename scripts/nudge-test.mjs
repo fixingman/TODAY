@@ -39,6 +39,7 @@ import assert from 'node:assert/strict';
   const many = ask('butler', [1, 2, 3, 4, 5].map(i => vote('butler', 'Line ' + i + '.', 'landed', '', '2026-12-2' + i)));
   assert.deepEqual(many.match(/- Line \d/g), ['- Line 5', '- Line 4', '- Line 3'], 'the newest three');
   assert.ok(taught.startsWith(ask('butler', [vote('butler', 'Liked one.', 'landed'), vote('butler', 'Off one.', 'missed', 'voice_off')], false)), 'shortening keeps what was learned');
+  assert.match(ask('quiet-friend', []), /You have no life story: never make up something you did/, 'the friend does not invent a past to compare with');
   console.log('  ✓ voice votes: own voice only, four weeks, newest three, manner reasons only; no votes leave the prompt unchanged');
 }
 
