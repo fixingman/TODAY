@@ -533,6 +533,36 @@ try {
       && mailOpen.oldText === 'Open in Gmail ↗',
     'desktop Mac opens the thread in Apple Mail via message://; other platforms and old caches open the matched Gmail conversation, not a search', mailOpen);
 
+  // The installed app sends web links to the browser; mail and phone links must skip that hop.
+  const installed = await browser.newPage();
+  await installed.evaluateOnNewDocument(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = query => /display-mode: standalone/.test(query) ? { matches: true, addEventListener() {}, addListener() {} } : real(query);
+  });
+  await installed.goto(URL_BASE, { waitUntil: 'domcontentloaded' });
+  await waitForAppReady(installed);
+  const viaBrowser = await installed.evaluate(() => {
+    const opened = []; window.open = url => { opened.push(url); return null; };
+    for (const href of ['message://%3Ca%40example.com%3E', 'mailto:a@example.com', 'tel:+442079460123', 'https://example.com/page']) {
+      const link = document.createElement('a'); link.href = href; document.body.append(link);
+      link.addEventListener('click', event => event.preventDefault());
+      link.click(); link.remove();
+    }
+    return opened;
+  });
+  assert(JSON.stringify(viaBrowser) === '["https://example.com/page"]', 'installed app: only web links go through the browser, mail and phone links open their app directly', viaBrowser);
+  await installed.close();
+
+  // Draft reply, Open in Mail and not this thread sit on one line.
+  const row = await page.evaluate(() => {
+    const actions = document.createElement('div'); actions.className = 'focus-gmail-actions';
+    actions.innerHTML = '<button class="focus-gmail-draft-btn">Draft reply</button><a class="focus-gmail-open" href="#">Open in Mail ↗</a><span class="gmail-context-feedback focus-gmail-actions"><button class="focus-reaction">not this thread</button></span>';
+    document.body.append(actions);
+    const tops = [...actions.querySelectorAll('button, a')].map(el => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().top * 2) / 2; });
+    actions.remove(); return tops;
+  });
+  assert(new Set(row).size === 1, 'the email actions share one text line', row);
+
   // BUG-115: Google answers a refresh with 400 invalid_grant once the saved sign-in is gone.
   // The app stops asking, reports once, and Connections offers Reconnect instead of "Connected".
   const expired = await page.evaluate(async () => {

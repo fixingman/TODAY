@@ -463,7 +463,6 @@
   .ready-card:not(:has(> :not([hidden]))) { display: none; }
   .ready-card > :first-child, .ready-card > [hidden] + * { border-top: none; }
   .ready-card .focus-gmail-actions { row-gap: 0; }
-  .ready-card .gmail-context-feedback { margin-top: 0; }
   .focus-gmail-detail {
     font-size: var(--text-sm);
     color: var(--text);
@@ -501,10 +500,12 @@
     margin-top: var(--space-1);
     flex-wrap: wrap;
   }
+  .gmail-context-feedback { margin-top: 0; } /* nested in the row above, which already has the gap */
   .focus-gmail-draft-btn,
   .focus-gmail-open,
   .focus-reaction {
     font-family: var(--font-mono);
+    line-height: normal; /* a link inherits it, a button does not */
     font-size: var(--text-xs);
     color: var(--highlight-ui);
     background: none;

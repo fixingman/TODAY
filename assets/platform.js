@@ -21,7 +21,7 @@
     if (!a) return;
     try {
       const url = new URL(a.href);
-      if (url.origin === location.origin) return;
+      if (url.origin === location.origin || !/^https?:$/.test(url.protocol)) return; // mail/phone links go straight to their app
       e.preventDefault();
       window.open(url.href, '_blank', 'noopener,noreferrer');
     } catch {}
