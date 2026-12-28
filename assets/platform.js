@@ -9,8 +9,7 @@
     _platformStarted = true;
 
 // ─ External links → system browser in standalone PWA ─
-// In standalone/window-controls-overlay mode, external link clicks open within the PWA
-// window. Intercept them and use window.open so Chrome routes them to the system browser.
+// Otherwise the installed app opens them in its own window.
 (function() {
   const _standalone = window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: window-controls-overlay)').matches ||
@@ -61,8 +60,7 @@ if ('serviceWorker' in navigator && canRegisterSW) {
 }
 
 // ─ New-version card (desktop, the only window) ─
-// A downloaded update otherwise waits until every window closes (BUG-156). On a
-// desktop with one TODAY window, a quiet card under the morning note offers the
+// An update otherwise waits until every window closes (BUG-156). The card offers the
 // restart; the reload hands over to the waiting worker (sw.js, reloadIntoUpdate).
 // Never with a second window open: that window would keep the old version.
 const UPDATE_LATER_KEY = 'today_update_later';
@@ -103,8 +101,7 @@ function _toggleUpdate() {
   card.querySelectorAll('.nudge-react-btn').forEach(button => { button.tabIndex = open ? 0 : -1; });
 }
 async function _restartIntoUpdate() {
-  // A second window may have opened since the card appeared; the takeover would
-  // refuse anyway, so the card steps aside instead of reloading into the old build.
+  // A second window may have opened since: step aside instead of reloading into the old build.
   if (await _windowCount() !== 1) { _hideUpdateCard(); return; }
   location.reload();
 }
@@ -211,9 +208,7 @@ function _watchForUpdate(reg) {
     bar.classList.add('keyboard-open');
     // Position above the keyboard without scrolling the input into view.
     setTimeout(positionBar, 100);
-    // Fallback: iOS PWA standalone mode may suppress vv.resize when the
-    // keyboard opens. Poll vv.height via RAF so the bar tracks the keyboard
-    // even when the resize event is not dispatched.
+    // Fallback: installed iOS apps may not send vv.resize when the keyboard opens, so poll.
     if (vv) {
       let lastPollHeight = vv.height;
       const deadline = performance.now() + 1500;
@@ -253,7 +248,6 @@ function _watchForUpdate(reg) {
 // PWA Install Prompt (Android only)
 let _deferredInstallPrompt = null;
 
-// Capture the beforeinstallprompt event (fires on Android Chrome when installable)
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   _deferredInstallPrompt = e;

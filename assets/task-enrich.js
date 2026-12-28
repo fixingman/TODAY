@@ -3,7 +3,10 @@
   'use strict';
   const CACHE_PREFIX = 'agent_enrichment_';
   const CACHE_VERSION = 4;
-  const MAX_AGE = 30 * 86400000;
+  const DAY_MS = 86400000, MAX_AGE = 30 * DAY_MS;
+  // A price goes stale long before an address does. A hidden card keeps its full life, so it stays hidden.
+  const PRICE_RE = /[$€£]\s?\d|\d\s?(?:[$€£]|(?:kr|sek|nok|dkk|eur|usd|gbp)\b|:-)/i;
+  const _life = entry => entry.state === 'success' && PRICE_RE.test(entry.card?.headline + ' ' + entry.card?.body) ? 3 * DAY_MS : MAX_AGE;
   const TRIGGER_RE = /https?:\/\/|\b(book|order|where|directions|price|hours|find|look\s+up|compare|research|navigate|reserve|schedule|answer|reply|call|contact|email|message|reach\s+out|follow\s+up|respond|check\s+in)\b/i;
   const _inflight = new Map();
   let _focusView = null, _feedbackComponent = null, _feedbackLoading = null, _feedbackEpoch = 0;
@@ -37,7 +40,7 @@
       const task = _owner(taskId);
       if (!task || entry.v !== CACHE_VERSION || entry.taskText !== task.text
           || entry.boardId !== _source().trelloBoardId
-          || !Number.isFinite(entry.fetchedAt) || Date.now() - entry.fetchedAt > MAX_AGE
+          || !Number.isFinite(entry.fetchedAt) || Date.now() - entry.fetchedAt > _life(entry)
           || entry.fetchedAt > Date.now() + 60000
           || !['success','hidden','no_result'].includes(entry.state)
           || (entry.state !== 'no_result' && !_card(entry.card))) {
@@ -99,6 +102,7 @@
         entries:_entries,view:() => _focusView,get:_getCache,set:_setCache,current:_viewCurrent,identity:_identity,
         revision:id => localStorage.getItem(CACHE_PREFIX + id),changed:_feedbackChanged,
         clear:_clearFeedback,indicator:_agentUpdateIndicator,record:(id,change,save) => Today.use('gmail').record(id,change,save,'web'),retry:(view,entry) => _agentEnrichTask(view.id,view.text,{view,entry}),
+        look:task => _enrichShouldTrigger(task.text) && !_inflight.has(task.id) && !_getCache(task.id) && (() => _agentEnrichTask(task.id,task.text)),
       });
     }).catch(error => { _feedbackLoading = null; throw error; });
   }
@@ -181,7 +185,14 @@
     return request.promise;
   }
 
+  // A phone has no Focus to look again from: open tasks with no answer get a quiet look (enrichment-feedback.js).
+  const _lookAgain = async () => { if (!matchMedia('(hover: hover)').matches && document.visibilityState === 'visible' && _source().apiKey) await (await _feedback()).lookAgain(); };
+  const _lookSoon = () => setTimeout(() => _lookAgain().catch(() => {}), 15000); // after sync has brought the other device's answers
+  Today.ready('load', _lookSoon);
+  document.addEventListener('visibilitychange', _lookSoon);
+
   function _agentUpdateIndicator(taskId, fresh) {
+    if (fresh && document.querySelector('.dragging')) { setTimeout(_agentUpdateIndicator, 500, taskId, fresh); return; } // never touch a row in the hand
     const taskEl = document.querySelector('.task[data-taskid="' + CSS.escape(taskId) + '"]');
     if (!taskEl) return;
     taskEl.querySelector('.agent-indicator')?.remove();
@@ -253,7 +264,7 @@
     else _feedback().then(help => { if (_viewCurrent(view)) help.render(entry,view,undo); }).catch(() => {});
   }
 
-  Today.define('task-enrich', { closeFocus:_closeFocus, clearFeedback:_clearFeedback });
+  Today.define('task-enrich', { closeFocus:_closeFocus, clearFeedback:_clearFeedback, lookAgain:_lookAgain });
   window.addEventListener('storage', event => {
     if (!event.key || event.key.startsWith(CACHE_PREFIX) || ['trello_config','trello_token','today_ai_key_claude'].includes(event.key)) {
       _feedbackChanged(); _agentRestoreAllIndicators();

@@ -86,16 +86,15 @@ exports.handler = async function(event) {
     }],
     systemInstruction: { parts: [{ text: systemPrompt }] },
     generationConfig: {
-      maxOutputTokens: 1024, // room for a dream retelling alongside the items
-      temperature: 0.3,
+      maxOutputTokens: 1536, // room for a dream retelling alongside the items, and any thinking
       responseMimeType: 'application/json', // BUG-110: prose around the JSON used to parse-fail into a silent empty result
-      thinkingConfig: { thinkingBudget: 0 }, // Disable thinking — prevents Netlify 10s timeout
+      thinkingConfig: { thinkingLevel: 'MINIMAL' }, // the least this model offers — keeps clear of the Netlify timeout
     },
   };
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -139,7 +138,7 @@ exports.handler = async function(event) {
       return _json(500, { error: 'Invalid JSON from Gemini API' });
     }
 
-    const responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const responseText = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     // A blocked/empty/unreadable chunk is not fatal to the meeting — but it must not look
     // like "nothing was said" either (BUG-110). `note` names why; the client reports it.
     const emptyResult = note => _json(200, { actionItems: [], updatedContext: context, dream: '', lang: '', note });

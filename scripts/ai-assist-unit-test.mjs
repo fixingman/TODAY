@@ -107,8 +107,12 @@ try {
   assert.equal(r.body.content, LONG, 'Gemini plain text must arrive whole too');
   r = await run('gemini', 'daily-nudge');
   assert.equal(r.body.content, LONG);
-  assert.equal(lastRequest.body.generationConfig.maxOutputTokens, 512);
-  assert.deepEqual(lastRequest.body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  assert.equal(lastRequest.body.generationConfig.maxOutputTokens, 1024);
+  assert.deepEqual(lastRequest.body.generationConfig.thinkingConfig, { thinkingLevel: 'MINIMAL' });
+  assert.ok(!('temperature' in lastRequest.body.generationConfig) && lastRequest.url.includes('/gemini-3.5-flash-lite:'), 'the current model takes no sampling settings');
+  stub({ candidates: [{ content: { parts: [{ text: 'PRIVATE_THOUGHT', thought: true }, { text: LONG.slice(0, 40) }, { text: LONG.slice(40) }] } }] });
+  r = await run('gemini');
+  assert.equal(r.body.content, LONG, 'thoughts are left out and every text part is kept');
   ok('Gemini plain-text reply arrives whole');
 
   // A structured Explore result must be complete before the client may save it.
@@ -123,8 +127,8 @@ try {
       assert.equal(r.status,capped?502:200,provider+' Explore completion fence');
       if(capped)assert.deepEqual(r.body,{error:'Exploration response incomplete',code:'exploration-incomplete'},'Do not return partial/private model text');
       else assert.equal(r.body.reply,'Fictional reply');
-      assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,2048,'Explore reserves bounded room for reply, cumulative summary, evidence IDs and six experiment fields');
-      assert.deepEqual(provider==='claude'?lastRequest.body.thinking:lastRequest.body.generationConfig.thinkingConfig,provider==='claude'?{type:'disabled'}:{thinkingBudget:0});
+      assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?2048:2560,'Explore reserves bounded room for reply, cumulative summary, evidence IDs and six experiment fields');
+      assert.deepEqual(provider==='claude'?lastRequest.body.thinking:lastRequest.body.generationConfig.thinkingConfig,provider==='claude'?{type:'disabled'}:{thinkingLevel:'MINIMAL'});
       if(capped){
         const unmarked=await run(provider);
         assert.equal(unmarked.status,200,'Other callers keep their existing behavior');
@@ -145,11 +149,11 @@ try {
     };
     r=await run(provider,'exploration');
     assert.equal(r.status,200);assert.deepEqual(r.body,complete);assert.equal(calls,1);
-    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,2048);
+    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?2048:2560);
     if(provider==='claude')assert.equal(lastRequest.body.model,'claude-sonnet-5');
-    else assert.ok(lastRequest.url.includes('/gemini-2.5-flash:generateContent'));
+    else assert.ok(lastRequest.url.includes('/gemini-3.5-flash-lite:generateContent'));
     await run(provider,'EXPLORATION');
-    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,512,'Only the exact Explore marker gets the larger allowance');
+    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?512:1024,'Only the exact Explore marker gets the larger allowance');
   }
   ok('Explore reserves a fixed 2048-token ceiling, passes complete six-bound results in one call, and still rejects capped results');
   for(const provider of ['claude','gemini']){

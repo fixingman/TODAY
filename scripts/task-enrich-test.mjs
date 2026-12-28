@@ -576,6 +576,9 @@ try {
       localStorage.setItem(key,JSON.stringify(value)); _agentCleanupCache();
       rejected.push({label,removed:!localStorage.getItem(key)});
     }
+    const aged=(body,state,days)=>{localStorage.setItem(key,JSON.stringify({...entry,state,card:{...entry.card,body},fetchedAt:Date.now()-days*86400000}));_agentCleanupCache();return !!localStorage.getItem(key);};
+    rejected.push({label:'price life',removed:['1 299 kr at a shop','From $20','59:- each','€32 entry'].every(b=>aged(b,'success',2)&&!aged(b,'success',4)&&aged(b,'hidden',4))
+      &&['Open until 18:00','Krukmakargatan 4','2 km away'].every(b=>aged(b,'success',29))});
     for (let i=0;i<65;i++) {
       __agentSeed('cap_'+i,'Find paint');
       localStorage.setItem('agent_enrichment_cap_'+i,JSON.stringify({...entry,fetchedAt:Date.now()-i}));

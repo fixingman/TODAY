@@ -23,6 +23,22 @@ function create(hooks) {
     }).sort((a,b) => a[0].localeCompare(b[0]));
     return { stamp:JSON.stringify(rows), concerns:CONCERNS.filter(c => rows.some(row => row[1] === c)) };
   }
+  // Newest first, 3 tasks a day, one at a time. An answer or a "nothing found" is kept, so a task is not asked twice.
+  let looking = false;
+  async function lookAgain() {
+    if (looking) return;
+    looking = true;
+    try {
+      for (const task of [...manualTasks]) {
+        const day = new Date().toDateString(), spent = safeJSON('agent_looks_v1', {}), n = spent?.day === day ? spent.n : 0;
+        if (n >= 3) break;
+        const ask = !task.habitTask && !doneIds.has(task.id) && manualTasks.includes(task) && hooks.look(task);
+        if (!ask) continue;
+        localStorage.setItem('agent_looks_v1', JSON.stringify({ day, n:n + 1 }));
+        await ask();
+      }
+    } finally { looking = false; }
+  }
   function current(button) {
     const view = hooks.view(), entry = view && hooks.get(view.id);
     return view && hooks.current(view) && entry?.card && !button.closest('[hidden]')
@@ -191,7 +207,7 @@ function create(hooks) {
       return url.origin + path;
     } catch (_) { return ''; }
   }
-  return {render,snapshot,wording,avoidSource,focus};
+  return {render,snapshot,wording,avoidSource,focus,lookAgain};
 }
 Today.define('enrichment-feedback',{create});
 })();

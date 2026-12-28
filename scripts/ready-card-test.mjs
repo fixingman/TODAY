@@ -62,6 +62,32 @@ async function open({ phone = false, mail = [0], web = [0, 1] } = {}) {
   const finish = async label => { assert.deepEqual(errors, []); ok(label); await context.close(); };
   return { page, finish };
 }
+// A phone looks again on its own; a computer waits for Focus.
+const lookAgain = async phone => {
+  const { page, finish } = await open({ phone, mail: [], web: [1] });
+  const result = await page.evaluate(async () => {
+    const web = () => window.__calls.filter(c => c.includes('task-enrich')).map(c => JSON.parse(c.slice(c.indexOf(' ') + 1)).taskText), look = () => Today.use('task-enrich').lookAgain();
+    const base = window.fetch, answers = [];
+    window.fetch = (url, options) => /task-enrich$/.test(String(url)) ? (base(url, options), new Promise(done => answers.push(() => done({ ok: true, status: 200,
+      json: async () => ({ card: { icon: '↗', headline: 'Found later', body: 'Open until 18:00', cta: null } }) })))) : base(url, options);
+    const until = async test => { for (let i = 0; i < 100 && !test(); i++) await new Promise(r => setTimeout(r, 20)); };
+    const running = look(); look();
+    await until(() => answers.length);
+    const id = manualTasks.find(t => t.text === web()[0])?.id, row = () => document.querySelector('.task[data-taskid="' + id + '"]');
+    if (!id) { await running; return { asked: web() }; }
+    row().classList.add('dragging'); const before = row().innerHTML;
+    answers.shift()(); await until(() => answers.length); await new Promise(r => setTimeout(r, 100));
+    const untouched = row().innerHTML === before && row().classList.contains('dragging');
+    row().classList.remove('dragging'); await until(() => row().querySelector('.agent-indicator'));
+    const star = !!row().querySelector('.agent-indicator'), focus = !!document.querySelector('.task.focused, .ready-card');
+    let more = true; running.then(() => { more = false; }); await until(() => { answers.shift()?.(); return !more; });
+    const asked = web(); await look();
+    return { asked, again: web().length - asked.length, untouched, star, focus, spent: JSON.parse(localStorage.getItem('agent_looks_v1')).n };
+  });
+  if (phone) assert.deepEqual(result, { asked: [TEXTS[0], TEXTS[3], TEXTS[4]], again: 0, untouched: true, star: true, focus: false, spent: 3 });
+  else assert.deepEqual(result, { asked: [] });
+  await finish(phone ? 'phone: up to 3 open tasks a day get a quiet look; a row being dragged is left alone and nothing opens' : 'computer: no quiet look, Focus does it');
+};
 const visibleStar = (page, n) => page.evaluateHandle(selector => [...document.querySelectorAll(selector + ' [data-today-click="ready.open"]')].find(el => el.getClientRects().length), row(n));
 const tapWords = async (page, n) => { const box = await (await page.$(row(n) + ' .task-text')).boundingBox(); await page.touchscreen.tap(box.x + 20, box.y + 8); };
 const focused = page => page.waitForFunction(() => document.querySelector('.focus-timer.open'), { timeout: 5000 });
@@ -159,6 +185,8 @@ const checks = [
     assert.equal((await card(page)).under, id(1), 'and after dropping');
     await finish('phone: holding the star never drags, and dragging a row keeps the card with its task and opens no other');
   },
+  () => lookAgain(true),
+  () => lookAgain(false),
 ];
 
 try {

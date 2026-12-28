@@ -175,7 +175,7 @@ v2.83.1; configuring a provider does not reveal a general chat surface.
 
 ### Provider Selection
 
-Two providers: **Gemini** (Gemini 2.5 Flash, free) and **Claude** (paid; model in `architecture/AI.md` → Providers). User selects via toggle buttons (`setAIProvider('gemini'|'claude')`).
+Two providers: **Gemini** (Gemini 3.5 Flash-Lite, free) and **Claude** (paid; model in `architecture/AI.md` → Providers). User selects via toggle buttons (`setAIProvider('gemini'|'claude')`).
 
 **UI state per provider:**
 

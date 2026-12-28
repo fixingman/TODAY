@@ -62,15 +62,14 @@ exports.handler = async function(event) {
       ],
     }],
     generationConfig: {
-      maxOutputTokens: 256,
-      temperature: 0,
-      thinkingConfig: { thinkingBudget: 0 },
+      maxOutputTokens: 768, // any thinking counts toward this
+      thinkingConfig: { thinkingLevel: 'MINIMAL' }, // the least this model offers
     },
   };
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -102,7 +101,7 @@ exports.handler = async function(event) {
       return _json(502, { error: 'Invalid response from Gemini' });
     }
 
-    let text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    let text = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
     if (rejectSilence === true && /^\[?NO[_ -]?SPEECH\]?[.!\s]*$/i.test(text)) text = '';
     return _json(200, { text });
 

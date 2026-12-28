@@ -1,6 +1,6 @@
 // netlify/functions/ai-assist.js
 // Provider-agnostic AI assistant proxy for TODAY.
-// Supports Gemini 2.5 Flash (default, free) and Claude Haiku (private deployment).
+// Supports Gemini 3.5 Flash-Lite (default, free) and Claude.
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN || 'https://today-here.netlify.app',
@@ -64,7 +64,7 @@ exports.handler = async function(event) {
   try {
     let responseText;
 
-    // ── Gemini 2.5 Flash ─────────────────────────────────────────────────────
+    // ── Gemini Flash-Lite ─────────────────────────────────────────────────────
     if (provider === 'gemini') {
       const apiKey = process.env.GEMINI_API_KEY || clientKey;
       if (!apiKey) {
@@ -83,9 +83,8 @@ exports.handler = async function(event) {
       const geminiBody = {
         contents: geminiMessages,
         generationConfig: {
-          maxOutputTokens: outputTokens,
-          temperature: 0.7,
-          thinkingConfig: { thinkingBudget: 0 }, // Disable thinking — prevents Netlify 10s timeout
+          maxOutputTokens: outputTokens + 512, // any thinking counts toward this
+          thinkingConfig: { thinkingLevel: 'MINIMAL' }, // the least this model offers — keeps clear of the Netlify timeout
         },
       };
       if (systemPrompt) {
@@ -93,7 +92,7 @@ exports.handler = async function(event) {
       }
 
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -142,7 +141,7 @@ exports.handler = async function(event) {
           body: JSON.stringify({ error: 'Exploration response incomplete', code: 'exploration-incomplete' }),
         };
       }
-      responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      responseText = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
       if (!responseText) {
         // Check for blocked content
         const blockReason = data?.candidates?.[0]?.finishReason;
