@@ -2,6 +2,19 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Morning jokes make sense the first time you read them (app v3.36.2)
+
+Takes back v3.36.1's ban on the friend talking about itself: it misread the owner's report and made
+the lines dry. The real fault was a joke with a missing step, which had to be worked out. All three
+voices are now told to say the missing step or drop the joke, and to pick a draft that is understood
+at once. Checked on fictional facts for each voice; `nudge-test` keeps both instructions.
+
+## The handled-timeout check no longer fails on a busy computer (app v3.36.2)
+
+`ci-tooling-test` stopped its fixture after 150 ms. On a loaded computer Node had not yet installed the
+fixture's signal handler, so the signal killed it and the control read the wrong result. That case now
+waits 1.5 s; what it asserts is unchanged.
+
 ## Buddie no longer makes up stories about itself (app v3.36.1)
 
 A real morning line turned a returning habit into Buddie's own invented history, which hid the fact
