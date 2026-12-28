@@ -39,9 +39,9 @@
       return (data.content || data.message || '').trim().replace(/^["']+|["']+$/g, '') || null;
     }
 
-    function toggleMemory() {
+    function toggleMemory(event, trigger) {
       if (Today.use('sidebar').isOpen('memory')) { Today.use('sidebar').close(); return; }
-      Today.use('sidebar').open('memory');
+      Today.use('sidebar').open('memory', null, trigger?.id === 'weekMoreBtn' ? { id: 'about', label: 'About', focus: 'weekMoreBtn' } : null);
     }
     function _mountMemory(container) {
       container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1">${_AI_STAR} Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;

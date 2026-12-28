@@ -137,6 +137,26 @@ try{
    await page.evaluate(()=>Today.use('sidebar').close(true));
   }
  }
+ // Memory opened from About's week goes back to About, where it was left; opened on its own it hides.
+ const star=await page.evaluate(()=>{const mid=n=>{const r=n.getBoundingClientRect();return [(r.left+r.right)/2,(r.top+r.bottom)/2];},b=document.getElementById('trelloBtn'),[x,y]=mid(b),[u,v]=mid(b.querySelector('.ai-star'));return Math.max(Math.abs(x-u),Math.abs(y-v));});
+ assert.ok(star<0.5,'The Explore star sits in the middle of its button: '+star);
+ for(const width of [1280,390]){
+  await page.setViewport({width,height:500});
+  const control=()=>page.$eval('#sidebarRoot [data-sidebar-close]',node=>[node.getAttribute('aria-label'),node.querySelector('path').getAttribute('d')]);
+  const fromWeek=async()=>{await page.evaluate(()=>{const v=document.querySelector('#sidebarRoot .ex-sheet-scroll');v.scrollTop=40;window.__left=v.scrollTop;document.getElementById('weekMoreBtn').click();});await page.waitForFunction(()=>Today.use('sidebar').isOpen('memory'));};
+  const returned=()=>page.evaluate(()=>({open:Today.use('sidebar').isOpen('about'),place:document.querySelector('#sidebarRoot .ex-sheet-scroll').scrollTop===__left,focus:document.activeElement.id}));
+  await openSidebar(page,'about');await fromWeek();
+  assert.deepEqual(await control(),['Back to About','M12 5l-5 5 5 5']);
+  await page.click('#sidebarRoot [data-sidebar-close]');
+  assert.deepEqual(await returned(),{open:true,place:true,focus:'weekMoreBtn'},'Back returns to About at '+width);
+  assert.equal((await control())[0],'Hide About');
+  if(width<=600){
+   await fromWeek();await page.evaluate(()=>history.back());await page.waitForFunction(()=>Today.use('sidebar').isOpen('about'));
+   assert.deepEqual(await returned(),{open:true,place:true,focus:'weekMoreBtn'},'The phone back gesture returns to About too');
+  }
+  await page.evaluate(()=>Today.use('sidebar').open('memory'));assert.equal((await control())[0],'Hide Memory','Any other way into Memory keeps Hide');
+  await page.click('#sidebarRoot [data-sidebar-close]');await page.waitForFunction(()=>document.getElementById('sidebarRoot').hidden);
+ }
  await page.setViewport({width:1280,height:900});
  await page.click('#habitsBtn');
  await page.waitForFunction(()=>!document.getElementById('sidebarRoot').classList.contains('entering'));

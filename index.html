@@ -243,8 +243,9 @@
     .task-copy {
       display: block;
       position: absolute;
-      top: var(--space-2);
+      top: calc(var(--space-3) + var(--text-task) * 0.75); /* middle of the title's first line */
       right: var(--space-2);
+      translate: 0 -50%;
       opacity: 0;
       pointer-events: none;
     }
@@ -414,6 +415,7 @@
     forced-color-adjust: none;
   }
   :is(.btn-icon, .config-title, .section-label) .ai-star { width: 12px; }
+  .btn-icon .ai-star { margin: 0; } /* alone in its button: no text to line up with */
 
   /* On a task: soft white while ready and unopened, grey once seen or when the AI wrote the line. */
   .gmail-indicator, .agent-indicator, .ai-written {
@@ -2449,7 +2451,7 @@
     opacity: 0;
     pointer-events: none;
   }
-  #weekSection:hover #weekMoreBtn { opacity: var(--opacity-copy); pointer-events: auto; }
+  #weekSection:hover #weekMoreBtn, #weekMoreBtn:focus-visible { opacity: var(--opacity-copy); pointer-events: auto; }
   #weekSection:hover #weekMoreBtn:hover {
     opacity: 1;
     color: var(--text);
@@ -2875,12 +2877,12 @@
   @media (hover: hover) and (min-width: 481px) {
     /* The count sits right of the text, in room every row always keeps (clear of × and copy),
        so a Pomodoro, hover or Focus never moves a word. */
-    .task-text:has(> .task-tail) { padding-right: var(--space-8); }
-    .task-text:has(> .task-tail):not(.task:has(> .task-delete) *) { padding-right: calc(var(--space-8) * 2 + var(--space-3)); }
+    .task-text:has(> .task-tail) { padding-right: calc(var(--space-8) + var(--space-2)); }
+    .task-text:has(> .task-tail):not(.task:has(> .task-delete) *) { padding-right: calc(var(--space-8) * 2 + var(--space-3) + var(--space-2)); }
     .task-tail .session-count {
       position: absolute;
       top: var(--space-3);
-      right: 52px;
+      right: 60px;
       margin: 0;
       line-height: calc(var(--text-task) * 1.5);
     }

@@ -3,6 +3,8 @@
 'use strict';
 const phone=matchMedia('(max-width: 600px)'), registry=new Map();
 let home=null, root=null, active=null, pending=null, generation=0, closing=false, pane='sidebar', returnFocus=null, pointerX=null, hoverPane=null;
+// Where a panel opened from inside another panel returns to: {id,label,focus,scroll}.
+let back=null;
 function getRoot(){
   root ||= document.getElementById('sidebarRoot');
   if(!home){home=document.createComment('sidebar home');root.before(home);}
@@ -24,9 +26,10 @@ function getContent(){
   return content;
 }
 function setCloseIcon(button){
+  if(back)button.setAttribute('aria-label','Back to '+back.label);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'), path=document.createElementNS(svg.namespaceURI,'path');
   for(const [name,value]of Object.entries({width:20,height:20,viewBox:'0 0 20 20',fill:'none','aria-hidden':'true',focusable:'false'}))svg.setAttribute(name,value);
-  for(const [name,value]of Object.entries({d:phone.matches?(inline()?'M5 12l5-5 5 5':'M5 8l5 5 5-5'):'M8 5l5 5-5 5',stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round'}))path.setAttribute(name,value);
+  for(const [name,value]of Object.entries({d:back?'M12 5l-5 5 5 5':phone.matches?(inline()?'M5 12l5-5 5 5':'M5 8l5 5 5-5'):'M8 5l5 5-5 5',stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round'}))path.setAttribute(name,value);
   svg.append(path);button.replaceChildren(svg);
 }
 // Fit the keyboard viewport; otherwise use the sheet's CSS edges.
@@ -112,7 +115,7 @@ function startHabitsAtTop(){
 function register(id,adapter){registry.set(id,adapter);}
 const pointerPane=x=>x>=innerWidth-root.offsetWidth?'sidebar':'tasks';
 function prepare(id,label,cancel){
-  styleWait=null;
+  styleWait=back=null;
   const wasOpen=!!active&&!closing;
   generation++;closing=false;getRoot();if(active&&!pending){document.dispatchEvent(new CustomEvent('today:sidebar-unmount',{detail:getContent()}));registry.get(active)?.unmount?.();}returnFocus ||= document.activeElement;active=id;pending=cancel;pane='sidebar';root.hidden=false;root.setAttribute('aria-label',label);root.setAttribute('aria-busy','true');
   const content=getContent();content.className='';content.replaceChildren();surface(true);followPointer();if(wasOpen)root.classList.remove('entering','leaving');else motion('entering');return content;
@@ -121,17 +124,18 @@ function prepare(id,label,cancel){
 // architecture T7): at once when warmed, otherwise after it loads. A newer open or a
 // close in the meantime wins; if it cannot load the panel stays closed with a message.
 let styleWait=null;
-function open(id,ctx){
+function open(id,ctx,from){
   const panel=registry.get(id);if(!panel)return;
   if(panel.styles&&!Today.use('styles').ready(panel.styles)){
     if(styleWait===id)return;
     const wait=styleWait=id;
-    Today.use('styles').load(panel.styles).then(()=>{if(styleWait===wait){styleWait=null;open(id,ctx);}},
+    Today.use('styles').load(panel.styles).then(()=>{if(styleWait===wait){styleWait=null;open(id,ctx,from);}},
       ()=>{if(styleWait===wait){styleWait=null;_logSyncError(panel.label,'Could not open '+panel.label+'. Try again.');}});
     return;
   }
   styleWait=null;
   if(active===id&&!pending&&!ctx&&!closing){close();return;}
+  back=from?{...from,scroll:root?.querySelector('.ex-sheet-scroll')?.scrollTop||0}:null;
   const wasOpen=!!active&&!closing;generation++;closing=false;getRoot();if(pending&&active!==id)pending();if(wasOpen)root.classList.remove('entering','leaving');
   if(!wasOpen)returnFocus=document.activeElement;
   if(active&&!pending){document.dispatchEvent(new CustomEvent('today:sidebar-unmount',{detail:getContent()}));registry.get(active)?.unmount?.();}
@@ -142,6 +146,11 @@ function open(id,ctx){
   surface(true);panel.mount(content,ctx);startHabitsAtTop();root.removeAttribute('aria-busy');followPointer();
   if(!wasOpen)motion('entering');else content.querySelector('.ex-sheet-scroll')?.classList.add('ex-view-in');
   sync();
+}
+function goBack(){
+  const {id,focus,scroll}=back;open(id);
+  const view=root.querySelector('.ex-sheet-scroll');if(view)view.scrollTop=scroll;
+  document.getElementById(focus)?.focus({preventScroll:true});
 }
 function close(immediate=false){
   styleWait=null;
@@ -167,7 +176,7 @@ document.addEventListener('focusin',event=>{if(active&&!event.target.matches?.('
 document.addEventListener('click',event=>{
   const closeButton=event.target.closest('[data-sidebar-close]');
   if(!root?.contains(closeButton))return;
-  event.stopPropagation();close();
+  event.stopPropagation();if(back)goBack();else close();
 },true);
 document.addEventListener('keydown',event=>{
   if(!active||!phone.matches||inline()||event.key!=='Tab')return;
@@ -177,7 +186,7 @@ document.addEventListener('keydown',event=>{
   else if(!event.shiftKey&&document.activeElement===items.at(-1)){event.preventDefault();items[0].focus();}
 },true);
 phone.addEventListener('change',()=>{if(root)surface(!!active);root?.querySelectorAll('[data-sidebar-close]').forEach(setCloseIcon);});
-window.addEventListener('popstate',()=>{if(active&&phone.matches)close();});
+window.addEventListener('popstate',()=>{if(active&&phone.matches){if(back&&!closing)goBack();else close();}});
 if(window.visualViewport)for(const event of ['resize','scroll'])visualViewport.addEventListener(event,fitViewport);
 Today.define('sidebar',{register,prepare,open,close,isOpen,getRoot,surface,fitViewport,motion,modality,setCloseIcon});
 })();

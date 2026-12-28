@@ -235,7 +235,7 @@ try {
           return [...node.data.matchAll(/\S+/g)].map(m => { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
             const box = r.getBoundingClientRect(); return Math.round(box.left) + ',' + Math.round(box.top - top); }).join(' ');
         }).join('|');
-        let moved = 0, layouts = new Set(), overlap = 0;
+        let moved = 0, layouts = new Set(), overlap = 0, untidy = 0;
         for (let width = 300; width <= 620; width += 10) {
           list.style.width = width + 'px';
           list.querySelectorAll('.session-count').forEach(el => { el.textContent = ''; el.classList.remove('has-sessions'); });
@@ -245,13 +245,15 @@ try {
           list.querySelectorAll('.task').forEach(row => {
             const count = row.querySelector('.session-count').getBoundingClientRect(), text = document.createRange();
             text.selectNodeContents(row.querySelector('.task-text').firstChild);
+            const copy = row.querySelector('.task-copy').getBoundingClientRect(), mid = b => (b.top + b.bottom) / 2, first = mid(text.getClientRects()[0]);
+            if (count.width && (copy.left - count.right < 6 || [copy, count].some(b => Math.abs(mid(b) - first) > 1))) untidy++;
             if ([...text.getClientRects()].some(b => b.right > count.left) || count.right > row.querySelector('.task-delete').getBoundingClientRect().right) overlap++;
           });
           document.body.classList.add('focusing'); list.firstElementChild.classList.add('focused');
           if (words() !== before) moved++;
           document.body.classList.remove('focusing'); list.firstElementChild.classList.remove('focused');
         }
-        return { still: moved === 0, clear: overlap === 0, wrapped: layouts.size > 3 };
+        return { still: moved === 0, clear: overlap === 0, copyLevelAndApart: untidy === 0, wrapped: layouts.size > 3 };
       });
       await expectAll('titles keep their line breaks', { ...r, noErrors: !errors.length });
       ok('a Pomodoro count or Focus never changes where a task title breaks');
