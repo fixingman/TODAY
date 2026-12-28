@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Web suggestions look in your country and name one real thing (app v3.39.0)
+
+The lookup never said where the person is, so shopping tasks got US shops, dollars and category-page blurbs. The client sends the device time zone; `task-enrich.js` turns it into a country for the search tool's `user_location` and the prompt, and retries once without it if the provider rejects the country. The prompt asks for one particular product, place, price, number or time and otherwise no card, and caps searches at two. The answer is now read from every text block after the last search, so a remark before the search or cited text split into blocks no longer loses the card. The writer moves from Haiku 4.5 to Haiku 5.5: on fictional tasks it answered in 9 to 15 seconds where 4.5 often passed the 24-second limit, kept the task's language, and costs a tenth per token. Token and search counts are logged without content. Cache v4 drops the old cards. Tests: `task-enrich-test` (country mapping, invalid zones, provider fallback, split answers, time zone on the request).
+
+## Open in Mail goes straight to Mail in the installed app (BUG-215) (app v3.39.0)
+
+The installed app's outside-link rule in `platform.js` now covers http(s) links only. The email action row shares one text line: the nested feedback group no longer adds the row's top gap a second time, and links use the buttons' line height. Tests: `gmail-test` (link routing in the installed app, one text line).
+
 ## Copy lines up with the task, and Memory opened from About goes back to About (BUG-213, BUG-214) (app v3.38.2)
 
 **Focused row (BUG-213):** copy is centred on the title's first line, and the count's

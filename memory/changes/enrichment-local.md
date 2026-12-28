@@ -1,6 +1,0 @@
----
-bump: minor
-title: Web suggestions look in your country and name one real thing
-about: Suggestions on tasks now come from shops and places in your country, with local prices, and only when there is something specific to show.
----
-The lookup never said where the person is, so shopping tasks got US shops, dollars and category-page blurbs. The client sends the device time zone; `task-enrich.js` turns it into a country for the search tool's `user_location` and the prompt, and retries once without it if the provider rejects the country. The prompt asks for one particular product, place, price, number or time and otherwise no card, and caps searches at two. The answer is now read from every text block after the last search, so a remark before the search or cited text split into blocks no longer loses the card. The writer moves from Haiku 4.5 to Haiku 5.5: on fictional tasks it answered in 9 to 15 seconds where 4.5 often passed the 24-second limit, kept the task's language, and costs a tenth per token. Token and search counts are logged without content. Cache v4 drops the old cards. Tests: `task-enrich-test` (country mapping, invalid zones, provider fallback, split answers, time zone on the request).
