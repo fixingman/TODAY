@@ -5,6 +5,13 @@
   background: right center / cover no-repeat;
   pointer-events: none;
 }
+/* The picture appears out of its own dark colour. */
+.season-art::after {
+  content: ''; position: absolute; inset: 0;
+  background-color: inherit; opacity: 0;
+  animation: season-cover var(--dur-emphasis) var(--ease-out);
+}
+@keyframes season-cover { from { opacity: 1; } }
 .season-shade { position: absolute; inset: 0; }
 @media (orientation: portrait) {
   .season-art { bottom: auto; background-position: center; }

@@ -8,7 +8,7 @@
 (function() {
   'use strict';
   const CACHE = 'today-seasons'; // sw.js serves /assets/seasons/ from it and keeps it across versions
-  const PICTURE_WAIT = 1500;     // ms; later than this the splash goes on with the colour alone
+  const PICTURE_WAIT = 4000;     // ms; later than this the colour stays alone
   const STEPS = 24;
   const ease = t => t * t * (3 - 2 * t);
   // Many small steps: a two-stop fade to transparent shows a visible edge on dark colours.
@@ -37,27 +37,28 @@
     ]);
   }
 
-  // `started` says whether the logo is already showing; nothing may move after that.
+  // `started`: the logo is already showing, so nothing may move any more. Before that a tall
+  // screen lowers the words to leave the picture its room. The picture fades in on arrival.
   async function paint(iso, started) {
     const splash = document.getElementById('splash');
     const inner = document.getElementById('splash-inner');
-    if (!splash || !inner || started()) return;
+    if (!splash || !inner) return;
     const i = indexFor(iso), season = SEASONS[i], url = pictureUrl(i), tall = shape() === 'tall';
-    splash.style.backgroundColor = `rgb(${season.deep})`;
+    const deep = `rgb(${season.deep})`;
+    splash.style.backgroundColor = deep;
     // The grey date and author are too faint on a coloured ground.
     for (const el of [document.getElementById('splash-date'), inner.querySelector('.poem-author')]) el.style.color = 'var(--text)';
-    if (!await loadPicture(url) || started()) return;
-
     const art = document.createElement('div');
     art.className = 'season-art';
+    art.style.backgroundColor = deep; // the cover it fades out of (seasons.css)
     art.style.backgroundImage = `url("${url}")`;
     if (tall) {
-      // The picture gets the room the words leave, with the logo at most two thirds down,
-      // and runs on 52px behind the logo.
+      // The logo sits at most two thirds down; the picture runs on 52px behind it.
       const height = splash.clientHeight, padding = parseFloat(getComputedStyle(inner).paddingTop);
-      const top = Math.round(Math.min(height * 0.665 - padding, height - inner.offsetHeight));
+      const top = started ? inner.getBoundingClientRect().top
+        : Math.round(Math.min(height * 0.665 - padding, height - inner.offsetHeight));
       if (top < height * 0.25) return; // too little left for a picture
-      inner.style.marginTop = top + 'px';
+      if (!started) inner.style.marginTop = top + 'px';
       art.style.height = top + padding + 52 + 'px';
     }
     const [angle, alpha, from, to] = season.fade || (season.soft ? [68, 0.86, 22, 66] : [68, 0.97, 30, 76]);
@@ -67,7 +68,8 @@
       ? blend(season.deep, 'to top', 4, 46, t => 1 - t)
       : blend(season.deep, angle + 'deg', from, to, t => alpha * (1 - t));
     art.append(shade);
-    splash.prepend(art);
+    // Not while the splash is already leaving (it fades by inline opacity).
+    if (await loadPicture(url) && splash.isConnected && !splash.style.opacity) splash.prepend(art);
   }
 
   let _open = '';

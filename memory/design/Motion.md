@@ -181,7 +181,7 @@ One-shot gradient glint that fires when a tagged task (e.g. `work: ...`) is newl
 
 Strict order — each step gates the next:
 
-1. **Fonts ready, season picture painted or given up on (max 1.8s)** → `startSplash()` — star scales in (450ms), typewriter begins (rAF, ~38–60ms/char)
+1. **Fonts ready, stored season files read (first visit: no wait)** → `startSplash()`; the season picture fades in when it arrives (`season-cover`, `--dur-emphasis`) — star scales in (450ms), typewriter begins (rAF, ~38–60ms/char)
 2. **Typewriter done** → cursor blinks 500ms → optional poem coda → `_onSplashAnimDone`
 3. **App load done** (`_onAppLoadDone` from window.load sync) → `_doSplashDismiss`
 4. **Dismiss fires** — `TO` fades for 250ms; `DAY` starts at 150ms; date starts at 200ms; `sBurst(_burstX, _burstY)` fires at 300ms

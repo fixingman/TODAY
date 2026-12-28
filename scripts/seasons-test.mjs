@@ -4,7 +4,7 @@
 //   poems and notes; a season poem shows on its first day only and never in the daily pool;
 //   the app and the shared-poem edge function agree on every day of a year.
 // Splash: picture on a wide and a tall screen, subject room above the logo, no movement after
-//   the reveal; a missing picture leaves the colour, missing files leave the plain splash.
+//   the reveal; slow files or pictures never hold the logo; a missing picture leaves the colour, missing files leave the plain splash.
 // About: week line every day, note opens by keyboard, survives a refresh, offline fallback.
 // Offline: only this season's picture and the next are stored, and they are served offline.
 //
@@ -111,28 +111,33 @@ const BASE = `http://localhost:${server.address().port}`;
 const browser = await launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
 const DESK = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true };
 
-async function open(iso, viewport, { splash = true, block, worker = false } = {}) {
+async function open(iso, viewport, { splash = true, block, slow, worker = false, stored = !worker } = {}) {
   const context = await browser.createBrowserContext(), page = await context.newPage(), errors = [];
+  let held = []; // `slow` requests wait here until the test calls arrive()
   page.on('pageerror', error => errors.push(error.message));
   await page.emulateTimezone('Europe/Istanbul');
   await page.setViewport(viewport);
   const epoch = new Date(iso + 'T06:00:00Z').getTime();
   await installFixtureClock(page, epoch);
-  await page.evaluateOnNewDocument((skip, at) => {
+  await page.evaluateOnNewDocument((skip, at, stored) => {
+    // A returning device: the splash waits for stored season files, not for a first download.
+    if (stored) Object.defineProperty(navigator.serviceWorker, 'controller', { get: () => ({ postMessage() {} }) });
     if (skip) localStorage.setItem('splash_shown_at', String(at));
     if (!localStorage.getItem('today_daily_history'))
       localStorage.setItem('today_daily_history', JSON.stringify([{ date: new Date(at).toISOString().slice(0, 10), tasks: 2, focusMins: 25 }]));
-  }, !splash, epoch);
-  if (!worker || block) {
+  }, !splash, epoch, stored);
+  if (!worker || block || slow) {
     await page.setRequestInterception(true);
     page.on('request', request => {
       const path = new URL(request.url()).pathname;
       if ((!worker && path === '/sw.js') || block?.test(path)) request.respond({ status: 404, body: '' });
+      else if (held && slow?.test(path)) held.push(request);
       else request.continue();
     });
   }
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  return { page, errors, close: () => context.close() };
+  const arrive = () => { const waiting = held; held = null; return Promise.all(waiting.map(request => request.continue())); };
+  return { page, errors, arrive, close: () => context.close() };
 }
 const splashState = page => page.evaluate(() => {
   const box = selector => document.querySelector(selector)?.getBoundingClientRect();
@@ -151,20 +156,40 @@ async function pictureSplash(label, viewport, shape) {
   const { page, errors, close } = await open('2026-12-27', viewport);
   await revealed(page);
   const first = await splashState(page);
-  await poemShown(page);
+  await poemShown(page); await page.waitForSelector('.season-art');
   const later = await splashState(page);
   assert.equal(later.logoTop, first.logoTop, label + ': nothing moves after the logo shows');
   assert.equal(first.background, 'rgb(16, 15, 17)', label + ': deep colour from the picture');
-  assert.match(first.picture, new RegExp(`/assets/seasons/71-${shape}\\.webp`), label + ': its own picture');
+  assert.match(later.picture, new RegExp(`/assets/seasons/71-${shape}\\.webp`), label + ': its own picture');
   assert.match(later.poem, /Well rests the ruddy deer/, label + ': season poem');
   if (shape === 'tall') {
     assert.ok(first.logoTop >= viewport.height * 0.45, 'phone: the picture has the top of the screen');
     assert.ok(first.end <= viewport.height, 'phone: the whole poem fits');
-    assert.ok(Math.abs(first.artBottom - first.logoTop - 52) <= 2, 'phone: the picture runs down behind the logo');
+    assert.ok(Math.abs(later.artBottom - later.logoTop - 52) <= 2, 'phone: the picture runs down behind the logo');
   }
   assert.deepEqual(errors, []);
   await close();
   ok(label + ' splash: colour, picture and season poem, still after the reveal');
+}
+// Slow files or a slow picture never hold the logo, and arriving late never moves it.
+async function slowSplash(label, slow, poem) {
+  const { page, errors, arrive, close } = await open('2026-12-27', PHONE, { slow, stored: poem });
+  await page.evaluate(() => { window.shift = 0;
+    new PerformanceObserver(list => { for (const e of list.getEntries()) window.shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  await revealed(page);
+  const first = await splashState(page);
+  assert.equal(first.picture, '', label + ': the logo does not wait');
+  await arrive();
+  await page.waitForSelector('.season-art', { timeout: 6000 });
+  const later = await splashState(page);
+  assert.equal(later.logoTop, first.logoTop, label + ': nothing moves');
+  assert.ok(Math.abs(later.artBottom - later.logoTop - 52) <= 2, label + ': the picture ends behind the logo');
+  assert.equal(/ruddy deer/.test(later.poem), poem, label + ': the poem on screen is never swapped');
+  assert.equal(later.poem, first.poem);
+  assert.ok(await page.evaluate(() => window.shift) < 0.01, label + ': no layout shift');
+  assert.deepEqual(errors, []);
+  await close();
+  ok('splash with ' + label + ': starts at once, the picture fades in');
 }
 async function fallbackSplash(label, block, check) {
   const { page, errors, close } = await open('2026-12-27', PHONE, { block });
@@ -246,6 +271,8 @@ try {
   await Promise.all([
     pictureSplash('desktop', DESK, 'wide'),
     pictureSplash('phone', PHONE, 'tall'),
+    slowSplash('a slow picture', /^\/assets\/seasons\//, true),
+    slowSplash('slow season files', /^\/assets\/season/, false),
     fallbackSplash('its picture: the colour and the season poem', /^\/assets\/seasons\//, state => {
       assert.equal(state.picture, ''); assert.equal(state.background, 'rgb(16, 15, 17)'); assert.match(state.poem, /ruddy deer/);
     }),

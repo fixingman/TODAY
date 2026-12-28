@@ -335,12 +335,13 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
 
   // Wait for fonts to be truly ready before animating — prevents swap flash
   let _splashStarted = false;
-  // The season's poem, colour and picture go in before the reveal or not at all: 1.8 s at most.
+  // The season's poem and layout go in before the reveal or not at all; colour and picture may
+  // come later. Stored files are worth a wait; a first visit must not hold the logo for them.
   const _seasonReady = Promise.race([_seasonFiles.then(seasons => {
-    if (!seasons || _splashStarted) return;
-    if (_showPoemCoda) { _codaPoem = _poemForDate(_codaDay); _fillCoda(); }
-    return seasons.paint(_codaDay, () => _splashStarted);
-  }).catch(() => {}), new Promise(resolve => setTimeout(resolve, 1800))]);
+    if (!seasons) return;
+    if (_showPoemCoda && !_splashStarted) { _codaPoem = _poemForDate(_codaDay); _fillCoda(); }
+    seasons.paint(_codaDay, _splashStarted).catch(() => {});
+  }).catch(() => {}), new Promise(resolve => setTimeout(resolve, navigator.serviceWorker?.controller ? 2000 : 0))]);
   const startSplash = (animated) => {
     // Guard: the ceiling and the font-check poll can both reach startSplash — second
     // run would restart the typewriter mid-type (BUG-032)
@@ -357,6 +358,7 @@ setTimeout(() => { if (!_splashAnimDone) window._onSplashAnimDone && window._onS
     // collapsed to 0, content scrolls) untouched.
     const _sInner = document.getElementById('splash-inner');
     if (_sInner) {
+      _sInner.style.visibility = 'visible';
       const t = _sInner.getBoundingClientRect().top;
       if (t > 0) { _sInner.style.marginTop = t + 'px'; _sInner.style.marginBottom = 'auto'; }
     }
