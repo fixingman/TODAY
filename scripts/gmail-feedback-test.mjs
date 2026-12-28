@@ -97,7 +97,7 @@ try{
  });
  check(async()=>{
   const{page,errors}=await fixture(null,true);
-  await page.evaluate(id=>{localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:3,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}}));_agentRestoreAllIndicators();},A);
+  await page.evaluate(id=>{localStorage.setItem('agent_enrichment_'+id,JSON.stringify({v:4,taskText:'Reply about contract',boardId:'',state:'success',fetchedAt:Date.now(),card:{icon:'↗',headline:'Contract reference',body:'Reference for this contract.',cta:{label:'Open',href:'https://example.org/contract'}}}));_agentRestoreAllIndicators();},A);
   await page.click('.task[data-taskid="'+A+'"] .task-text');
   await page.waitForFunction(()=>document.querySelector('.ready-card #focusAgentBlock .focus-agent-link')&&document.querySelector('.ready-card .focus-gmail-thread'));
   await click(page,'gmail.context');

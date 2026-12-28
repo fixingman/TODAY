@@ -53,7 +53,7 @@ async function open({ phone = false, mail = [0], web = [0, 1] } = {}) {
     for (const n of mail) localStorage.setItem('gmail_enrichment_' + ids[n], JSON.stringify({ taskText: text(n), ownerPolicy: 'owner-v2', connectionKey, matchPolicy: 'judge-v1',
       fetchedAt: Date.now() - 9000, threadId: 'thread' + n, messageId: n + '@example.test', subject: 'Lease', from: 'Nora <nora@example.test>', replyFrom: 'Nora <nora@example.test>',
       date: 'Mon, 21 Dec 2026 10:00:00 +0100', snippet: 'Could you confirm the date', detail: 'Date needed by 31 December' }));
-    web.forEach((n, i) => localStorage.setItem('agent_enrichment_' + ids[n], JSON.stringify({ v: 3, state: 'success', taskText: text(n), boardId: '', fetchedAt: Date.now() - 8000 + i,
+    web.forEach((n, i) => localStorage.setItem('agent_enrichment_' + ids[n], JSON.stringify({ v: 4, state: 'success', taskText: text(n), boardId: '', fetchedAt: Date.now() - 8000 + i,
       card: { icon: '↗', headline: 'Answer ' + n, body: 'Open until 18:00', cta: { label: 'Website', href: 'https://example.com/' + n } } })));
     appMemory.mailMatches = [];
     _gmailRestoreAllIndicators(); _agentRestoreAllIndicators();

@@ -26,7 +26,7 @@ try{
   global.fetch=async(url,options)=>{
    if(String(url).startsWith('https://api.trello.com/'))return {ok:true,json:async()=>({cards:[{name:fixture.source,shortUrl:href}]})};
    assert.equal(String(url),'https://api.anthropic.com/v1/messages');
-   const body=JSON.parse(options.body);assert.equal(body.model,'claude-haiku-4-5-20251001');
+   const body=JSON.parse(options.body);assert.equal(body.model,'claude-haiku-5-5');
    providerTurns++;
    if(providerTurns===1)return {ok:true,json:async()=>({stop_reason:'tool_use',content:[{type:'tool_use',id:'fixture-source',name:'search_trello',input:{query:fixture.task}}]})};
    assert.ok(providerTurns<=3,'existing handler turn budget');

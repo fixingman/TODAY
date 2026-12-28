@@ -119,8 +119,8 @@ try {
   const card = JSON.parse(success.body).card;
   const sent = JSON.parse(providerRequest.body);
   assert(success.statusCode === 200 && providerRequest.headers['x-api-key'] === 'client-key'
-      && sent.model === 'claude-haiku-4-5-20251001' && sent.tools[0].type === 'web_search_20250305',
-    'function forwards the sanitized client key; Haiku 4.5 gets the basic web search variant it supports');
+      && sent.model === 'claude-haiku-5-5' && sent.max_tokens >= 2048 && !('temperature' in sent) && sent.tools[0].type === 'web_search_20250305',
+    'function forwards the sanitized client key; Haiku 5.5 gets room to think before a short card');
   assert(card.headline.length === 40 && card.body.length === 80 && card.cta.label.length === 10
       && card.cta.href === 'https://example.com/item',
     'provider cards are length-bounded and retain HTTPS actions', card);
@@ -131,6 +131,32 @@ try {
   }) });
   const unsafe = JSON.parse((await handler(event({ taskText: 'Find a thing', apiKey: 'key' }))).body).card;
   assert(unsafe.headline === 'Unsafe' && unsafe.cta === null, 'function rejects non-HTTPS actions without discarding useful text', unsafe);
+
+  // Location: only a country from the device's time zone reaches the search and the prompt.
+  const located = [];
+  const answerWith = content => async (_url, options) => { located.push(JSON.parse(options.body)); return { ok: true, json: async () => ({ stop_reason: 'end_turn', content }) }; };
+  global.fetch = answerWith([{ type: 'text', text: '{"card":null}' }]);
+  await handler(event({ taskText: 'Find paint price', apiKey: 'key', timeZone: 'Europe/Stockholm' }));
+  await handler(event({ taskText: 'Find paint price', apiKey: 'key', timeZone: 'Asia/Kolkata' }));
+  for (const timeZone of [undefined, 'UTC', 'Nowhere/PRIVATE_TOWN', 'Europe/Stockholm\nPRIVATE', 7]) await handler(event({ taskText: 'Find paint price', apiKey: 'key', timeZone }));
+  assert(JSON.stringify(located[0].tools[0].user_location) === '{"type":"approximate","country":"SE","timezone":"Europe/Stockholm"}'
+      && located[0].system.includes('Sweden') && located[1].tools[0].user_location.country === 'IN' && located[1].system.includes('India'),
+    'the device time zone becomes a country for the search and the writer', located[0].tools);
+  assert(located.slice(2).length === 5 && located.slice(2).every(body => body.system === sent.system && !body.tools[0].user_location && !JSON.stringify(body).includes('PRIVATE')),
+    'a missing, country-less or invalid time zone leaves the request without a location');
+  const uncovered = [];
+  global.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body); uncovered.push(body);
+    return body.tools[0].user_location ? { ok: false, status: 400 } : { ok: true, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"card":null}' }] }) };
+  };
+  const fallback = await handler(event({ taskText: 'Find paint price', apiKey: 'key', timeZone: 'Europe/Stockholm' }));
+  assert(fallback.statusCode === 200 && uncovered.length === 2 && uncovered[1].system.includes('Sweden'),
+    'a country the search does not cover is looked up once more without the hint', fallback);
+  global.fetch = answerWith([{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: 'Let me look.' }, { type: 'server_tool_use', id: 'a', name: 'web_search', input: {} },
+    { type: 'web_search_tool_result', tool_use_id: 'a', content: [] },
+    { type: 'text', text: 'Here it is: {"headline":"Fictional lamp","body":"' }, { type: 'text', text: '499 kr' }, { type: 'text', text: '","cta":{"label":"Open","href":"https://example.com/lamp"}}' }]);
+  const split = JSON.parse((await handler(event({ taskText: 'Buy table lamp', apiKey: 'key' }))).body).card;
+  assert(split?.headline === 'Fictional lamp' && split.body === '499 kr', 'a card after a remark, a search and cited text split into blocks is still read', split);
 
   global.fetch = async () => ({ ok: false, status: 500, text: async () => 'provider down' });
   const degraded = await handler(event({ taskText: 'Find a thing', apiKey: 'key' }));
@@ -416,7 +442,7 @@ try {
     localStorage.setItem('agent_enrichment_agent_old', JSON.stringify({ state: 'no_result', card: null, fetchedAt: Date.UTC(2026, 8, 20) }));
     __agentSeed('agent_old', 'Book a table for Friday');
     await _agentEnrichTask('agent_old', 'Book a table for Friday');
-    return { calls, refreshed: JSON.parse(localStorage.getItem('agent_enrichment_agent_old')).v === 3 };
+    return { calls, refreshed: JSON.parse(localStorage.getItem('agent_enrichment_agent_old')).v === 4 };
   });
   assert(poisoned.calls === 1 && poisoned.refreshed,
     'no-result entries written while every lookup failed (before v2.90.52) are retried once', poisoned);
@@ -541,10 +567,10 @@ try {
   const cacheRules = await page.evaluate(async () => {
     const id='cache_rules', text='Find paint'; __agentSeed(id,text);
     const key='agent_enrichment_'+id;
-    const entry={v:3,state:'success',taskText:text,boardId:'',card:{headline:'Paint shop',body:'Open now',cta:null},fetchedAt:Date.now()};
+    const entry={v:4,state:'success',taskText:text,boardId:'',card:{headline:'Paint shop',body:'Open now',cta:null},fetchedAt:Date.now()};
     const rejected=[];
     for (const [label, value] of [
-      ['old policy',{...entry,v:2}], ['different text',{...entry,taskText:'Find old paint'}],
+      ['old policy',{...entry,v:3}], ['different text',{...entry,taskText:'Find old paint'}],
       ['different board',{...entry,boardId:'old-board'}], ['expired',{...entry,fetchedAt:Date.now()-31*86400000}],
     ]) {
       localStorage.setItem(key,JSON.stringify(value)); _agentCleanupCache();
@@ -565,7 +591,7 @@ try {
   const zoneRetention=await page.evaluate(async()=>{
     const id='agent_zone_owner',text='Find paint';__agentSeed(id,text);
     const key='agent_enrichment_'+id;
-    localStorage.setItem(key,JSON.stringify({v:3,state:'hidden',taskText:text,boardId:'',fetchedAt:Date.now(),
+    localStorage.setItem(key,JSON.stringify({v:4,state:'hidden',taskText:text,boardId:'',fetchedAt:Date.now(),
       card:{headline:'Hidden card',body:'Fixture',cta:null}}));
     Today.use('connections').renderManual();
     // Zone moves as triage performs them (the only product path out of Today).
@@ -593,7 +619,7 @@ try {
   await page.evaluate(()=>{
     manualTasks=[];doneIds.clear();__agentSeed('manual_phone','Call fictional customer service Sweden');
     window.__phoneLookups=0;window.fetch=async(url)=>{if(String(url).includes('/task-enrich'))__phoneLookups++;return{ok:true,status:200,json:async()=>({card:null,threads:[],content:'{"kind":"none","text":""}'})};};
-    window.__phoneCard=(body,cta=null)=>{localStorage.setItem('agent_enrichment_manual_phone',JSON.stringify({v:3,state:'success',taskText:'Call fictional customer service Sweden',boardId:'',fetchedAt:Date.now(),card:{headline:'Fictional customer service',body,cta}}));};
+    window.__phoneCard=(body,cta=null)=>{localStorage.setItem('agent_enrichment_manual_phone',JSON.stringify({v:4,state:'success',taskText:'Call fictional customer service Sweden',boardId:'',fetchedAt:Date.now(),card:{headline:'Fictional customer service',body,cta}}));};
     __phoneCard('Call +46 70 123 45 67 or 020-123 456 (Mon–Fri 07:00–19:00)');Today.use('connections').renderManual();
   });
   await page.click('[data-taskid="manual_phone"] .task-text');
@@ -773,7 +799,7 @@ try {
     window.__writingRequests = []; window.__writingMode = 'success'; window.__writingRelease = null;
     window.__supportId = 'manual_wording_support';
     __agentSeed(__supportId,'Find North Quay Workshop opening hours');
-    window.__supportEntry = {v:3,state:'success',taskText:'Find North Quay Workshop opening hours',boardId:'',fetchedAt:Date.now(),
+    window.__supportEntry = {v:4,state:'success',taskText:'Find North Quay Workshop opening hours',boardId:'',fetchedAt:Date.now(),
       card:{icon:'↗',headline:'PRIVATE_OLD_CARD',body:'PRIVATE_OLD_BODY',cta:{label:'Visit',href:'https://example.com/old'}}};
     localStorage.setItem('agent_enrichment_'+__supportId,JSON.stringify(__supportEntry));
     window.fetch = (url,options) => {
@@ -937,6 +963,7 @@ try {
   assert(await page.evaluate(()=>__writingRequests.length===0),'a legacy hidden-card visit does not automatically look again');
   await activate('#focusAgentBlock [data-today-click="enrichment.retry"]');
   await page.waitForFunction(()=>document.getElementById('focusAgentBlock').textContent.includes('No other context found.'));
+  assert(await page.evaluate(()=>__writingRequests[0].timeZone===Intl.DateTimeFormat().resolvedOptions().timeZone),'the lookup carries the device time zone');
   const noOther=await page.evaluate(()=>({calls:__writingRequests.length,request:__writingRequests[0],
     stored:JSON.parse(localStorage.getItem('agent_enrichment_'+__supportId)),
     disabled:document.querySelector('[data-today-click="enrichment.retry"]').disabled}));

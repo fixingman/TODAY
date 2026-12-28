@@ -2,7 +2,7 @@
 (function() {
   'use strict';
   const CACHE_PREFIX = 'agent_enrichment_';
-  const CACHE_VERSION = 3;
+  const CACHE_VERSION = 4;
   const MAX_AGE = 30 * 86400000;
   const TRIGGER_RE = /https?:\/\/|\b(book|order|where|directions|price|hours|find|look\s+up|compare|research|navigate|reserve|schedule|answer|reply|call|contact|email|message|reach\s+out|follow\s+up|respond|check\s+in)\b/i;
   const _inflight = new Map();
@@ -141,7 +141,7 @@
         if (!current()) return 'stale';
         const res = await fetch('/.netlify/functions/task-enrich', {
           method:'POST', headers:{ 'Content-Type':'application/json' }, signal:request.controller.signal,
-          body:JSON.stringify({ taskText, ..._source(), ...(support.concerns.length ? {wordingConcerns:support.concerns} : {}),
+          body:JSON.stringify({ taskText, timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone, ..._source(), ...(support.concerns.length ? {wordingConcerns:support.concerns} : {}),
             ...(retry ? {avoidSource:help.avoidSource(retry.entry)} : {}) }),
         });
         if (!current()) return 'stale';
