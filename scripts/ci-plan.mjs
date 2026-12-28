@@ -31,7 +31,7 @@ export function classifyPath(path) {
   if (path.startsWith('scripts/visual-baselines/')) return { kind: 'group', group: 'accessibility' };
   if (path.startsWith('scripts/') || path.startsWith('.github/') || path.startsWith('.claude/') || path.startsWith('.conductor/') ||
       ['.gitignore','skills-lock.json','TODAY-dev-server.command'].includes(path)) return { kind: 'tooling', group: 'tooling' };
-  if (/^assets\/seasons\/\d{2}-(?:wide|tall)\.webp$/.test(path)) return { kind: 'group', group: 'seasons' };
+  if (/^assets\/seasons\/t?\d{2}-(?:wide|tall)\.webp$/.test(path)) return { kind: 'group', group: 'seasons' };
   if (path.startsWith('assets/vendor/') || path.startsWith('fonts/') || path.startsWith('assets/splash/') ||
       /^assets\/[^/]+\.(png|svg|ico)$/.test(path) || ['netlify.toml'].includes(path)) return { kind: 'group', group: 'foundation' };
   if (path === 'memory/performance-baseline.json' || path === 'memory/Performance-audit.md') return { kind: 'performance', group: 'tooling' };

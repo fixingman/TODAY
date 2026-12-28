@@ -1,11 +1,11 @@
 # Season pictures: sources
 
-One picture for each of the 72 micro-seasons, chosen by the owner. Files are `assets/seasons/NN-wide.webp`
+One picture for each of the 72 micro-seasons and the 24 solar terms, chosen by the owner. Files are `assets/seasons/NN-wide.webp`
 and `NN-tall.webp`, where NN is the position in `assets/season-data.js` (01 = Parsley thrives, 6 January).
-Each is a crop of the work below: frames, margins and paper edges are trimmed.
+The terms are `tNN-wide.webp` and `tNN-tall.webp`, t01 = Minor Cold. Each is a crop of the work below: frames, margins and paper edges are trimmed.
 
 The licence column is what the source page stated when it was checked in December 2026. Works that need a
-credit (4 and 10) show it in the app, in the opened Season note; the text lives in `season-data.js`.
+credit (4, 10 and t12) show it in the app, in the opened Season note; the text lives in `season-data.js`.
 
 When a picture is replaced, update its row here.
 
@@ -83,3 +83,34 @@ When a picture is replaced, update its row here.
 | 70 | Self-heal sprouts | Ohara Koson | [Vliegenvangers op een nandinastruik, RP-P-1999-552](https://commons.wikimedia.org/wiki/File:Vliegenvangers_op_een_nandinastruik,_RP-P-1999-552.jpg) | CC0 |
 | 71 | Deer shed their antlers | Franz Marc | [Red Deer II](https://commons.wikimedia.org/wiki/File:Franz_Marc_022.jpg) | Public domain |
 | 72 | Wheat sprouts under the snow | Gustaf Fjæstad | [Gustaf Fjaestad Sun Reflections in Winter Landscape 1916](https://commons.wikimedia.org/wiki/File:Gustaf_Fjaestad_Sun_Reflections_in_Winter_Landscape_1916.jpg) | Public domain |
+
+## Solar terms
+
+The crop of t12 is shared under the same licence as its photo.
+
+| # | Term | Artist | Source | Licence |
+|---|------|--------|--------|---------|
+| t01 | Minor Cold | Claude Monet | [Frost at Giverny](https://commons.wikimedia.org/wiki/File:CLAUDE_MONET_1840_-_1926_LE_GIVRE_%C3%80_GIVERNY.jpg) | Public domain |
+| t02 | Major Cold | Harald Sohlberg | [Street in Røros in Winter](https://commons.wikimedia.org/wiki/File:Harald_Sohlberg_-_Street_in_R%C3%B8ros_in_Winter_-_NG.M.00882_-_National_Museum_of_Art,_Architecture_and_Design.jpg) | Public domain |
+| t03 | Start of Spring | Tom Thomson | [Spring Ice](https://commons.wikimedia.org/wiki/File:Spring_Ice.jpg) | Public domain |
+| t04 | Rain Water | Tom Thomson | [Spring Flood](https://commons.wikimedia.org/wiki/File:Thomson,_Spring_Flood.jpg) | Public domain |
+| t05 | Awakening of Insects | Nikolai Astrup | [The White Horse in Spring](https://commons.wikimedia.org/wiki/File:Nikolai_Astrup_-_The_white_Horse_in_Spring_-_Google_Art_Project.jpg) | Public domain |
+| t06 | Spring Equinox | Alfred Sisley | [First Day of Spring in Moret](https://commons.wikimedia.org/wiki/File:Premier_jour_de_printemps_%C3%A0_Moret_-_Alfred_Sisley.jpg) | Public domain |
+| t07 | Clear and Bright | Isaac Levitan | [Spring in Italy](https://commons.wikimedia.org/wiki/File:Levitan_VesnaVItalii.jpg) | Public domain |
+| t08 | Grain Rain | George Inness | [After a Summer Shower](https://commons.wikimedia.org/wiki/File:George_Inness_-_After_a_Summer_Shower_-_1911.29_-_Art_Institute_of_Chicago.jpg) | Public domain |
+| t09 | Start of Summer | Gustav Klimt | [Avenue to Schloss Kammer](https://commons.wikimedia.org/wiki/File:Gustav_Klimt_-_Allee_zum_Schloss_Kammer_-_2892_-_%C3%96sterreichische_Galerie_Belvedere.jpg) | Public domain |
+| t10 | Grain Buds | Vincent van Gogh | [Wheat Field with a Lark](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Getreidefeld_mit_Mohnblumen_und_Lerche.jpeg) | Public domain |
+| t11 | Grain in Ear | Félix Vallotton | [The Wheat Fields](https://commons.wikimedia.org/wiki/File:F%C3%A9lix_Vallotton_%28French,_1865-1925%29_-_Corn_Fields_%28Les_Bl%C3%A9s%29_-_2020.115_-_Cleveland_Museum_of_Art.jpg) | CC0 |
+| t12 | Summer Solstice | Claude Monet | [Sailing Boat, Evening Effect](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Sailing_Boat,_Evening_Effect.jpg) | Painting: public domain; photo by Dudva: CC BY-SA 4.0 |
+| t13 | Minor Heat | Félix Vallotton | [Rising Tide, Evening](https://commons.wikimedia.org/wiki/File:Mar%C3%A9e_montante_le_soir_%281915%29_Felix_Vallotton.jpg) | Public domain |
+| t14 | Major Heat | Katsushika Hokusai | [Fine Wind, Clear Morning](https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_-_Fine_Wind,_Clear_Morning_%28Gaif%C5%AB_kaisei%29_-_Google_Art_Project.jpg) | Public domain |
+| t15 | Start of Autumn | Walter Leistikow | [Evening on the Havel](https://commons.wikimedia.org/wiki/File:Walter_Leistikow_Abend_an_der_Havel_um_1900.jpg) | Public domain |
+| t16 | End of Heat | Claude Monet | [Grainstack (Sunset)](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Graystaks_I.JPG) | Public domain |
+| t17 | White Dew | Kamisaka Sekka | [Susuki Grass in Moonlight](https://clevelandart.org/art/1988.23.2.9) | CC0 |
+| t18 | Autumnal Equinox | Mikalojus Konstantinas Čiurlionis | [Sea at Night](https://commons.wikimedia.org/wiki/File:Mikalojus_Konstantinas_Ciurlionis_-_SEA_AT_NIGHT_-_1906.jpg) | Public domain |
+| t19 | Cold Dew | J. E. H. MacDonald | [Falls, Montreal River](https://commons.wikimedia.org/wiki/File:J.E.H._MacDonald_-_Falls,_Montreal_River_-_Google_Art_Project.jpg) | Public domain |
+| t20 | Frost’s Descent | Marsden Hartley | [Autumn Color](https://commons.wikimedia.org/wiki/File:Autumn_Color_MET_DP319887.jpg) | CC0 |
+| t21 | Start of Winter | Edvard Munch | [The Oak](https://commons.wikimedia.org/wiki/File:Edvard_Munch_The_Oak_Thielska_294.tif) | Public domain |
+| t22 | Minor Snow | Emile Claus | [Winter](https://commons.wikimedia.org/wiki/File:Emile_Claus_-_Winter_-_1356_-_Royal_Museum_of_Fine_Arts_Antwerp.tiff) | Public domain |
+| t23 | Major Snow | Pieter Bruegel the Elder | [The Hunters in the Snow](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg) | Public domain |
+| t24 | Winter Solstice | Edvard Munch | [Field in Snow](https://commons.wikimedia.org/wiki/File:Edvard_Munch_Field_in_Snow_Thielska_295.tif) | Public domain |

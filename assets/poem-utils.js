@@ -14,12 +14,12 @@ function _isSouthernTimezone() {
   return _SOUTHERN_TZ.some(prefix => tz.startsWith(prefix));
 }
 
-// A micro-season's own poem, on its first day only (season-data.js, loaded separately).
+// The poem of a solar term or micro-season, on its one day (season-data.js, loaded separately).
 function _seasonPoem(date) {
-  if (typeof SEASONS === 'undefined') return null;
-  const day = [date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-  const i = SEASONS.findIndex(s => s.day === day);
-  return i < 0 ? null : SEASONS[(i + (_isSouthernTimezone() ? 36 : 0)) % SEASONS.length].poem || null;
+  if (typeof seasonOn === 'undefined' || isNaN(date)) return null;
+  const iso = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString().slice(0, 10);
+  const { first, shown } = seasonOn(iso, _isSouthernTimezone());
+  return first ? shown.poem : null;
 }
 
 // Returns the poem for a given YYYY-MM-DD string, or today if omitted.

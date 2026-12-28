@@ -13,6 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 assert.deepEqual(auditPolicy(trackedPaths(ROOT)), [], 'every tracked path and suite has a reviewed classification');
 assert.deepEqual(auditPolicy(), []);
 assert.equal(classifyPath('assets/seasons/01-wide.webp').group, 'seasons', 'a replaced season picture runs the season suites');
+assert.equal(classifyPath('assets/seasons/t01-tall.webp').group, 'seasons', 'so does a solar term picture');
 assert.equal(classifyPath('assets/seasons/notes.txt').kind, 'unknown');
 execFileSync(process.execPath, ['--input-type=module', '-'], { input: `await import(${JSON.stringify(new URL('./ci-plan.mjs', import.meta.url).href)}); await import(${JSON.stringify(new URL('./ci-execution.mjs', import.meta.url).href)});`, stdio: ['pipe', 'pipe', 'pipe'] });
 assert.deepEqual(auditConsumers(ROOT), [], 'every literal module consumer has reviewed suite coverage');

@@ -745,32 +745,7 @@ try {
     ok('Rules 35: AI context may state rhythms, never character judgements, identity labels, always/never or praise');
   }
 
-  // 12. Season moments — same date maps to the locally correct half-year term.
-
-  {
-    const { page, errors } = await openPage();
-    const r = await page.evaluate(() => {
-      const febNorth = _seasonMomentForDate('2026-02-04', false);
-      const febSouth = _seasonMomentForDate('2026-02-04', true);
-      const junNorth = _seasonMomentForDate('2026-06-21', false);
-      const junSouth = _seasonMomentForDate('2026-06-21', true);
-      return {
-        northSpring: febNorth?.term.includes('Start of Spring'),
-        southAutumn: febSouth?.term.includes('Start of Autumn'),
-        northSummerSolstice: junNorth?.term.includes('Summer Solstice'),
-        southWinterSolstice: junSouth?.term.includes('Winter Solstice'),
-        northMicroSeason: febNorth?.ko.includes('East wind starts to melt the ice'),
-        southMicroSeason: febSouth?.ko.includes('Cool winds blow'),
-        ordinaryDayNull: _seasonMomentForDate('2026-06-22', false) === null,
-      };
-    });
-    await expectAll('_seasonMomentForDate', { ...r, noErrors: !errors.length });
-    ok('_seasonMomentForDate: transition copy rotates by half a year in the Southern Hemisphere');
-    await page.close();
-  }
-
-
-  // 13. Static wiring — file reads only.
+  // 12. Static wiring — file reads only.
   {
     const modSrc = await readFile(join(ROOT, 'assets/insights.js'), 'utf8');
     const poemUtilsSrc = await readFile(join(ROOT, 'assets/poem-utils.js'), 'utf8');
@@ -779,7 +754,7 @@ try {
       '_memoryOnTaskComplete', '_memoryOnTaskLetgo', '_memoryOnTriageUndo',
       '_memoryOnSoonPull', '_memoryOnRevive', '_memoryOnFocusComplete',
       '_memoryOnStreakUpdate', '_memoryOnDaySummary', '_memoryForAI',
-      '_noticedEligible', '_noticedStamp', '_seasonMomentForDate', '_noticedLines',
+      '_noticedEligible', '_noticedStamp', '_noticedLines',
     ];
     const wiringResult = {};
     for (const name of EXPECTED_FNS) {
@@ -796,7 +771,7 @@ try {
     ok(`static wiring: all ${EXPECTED_FNS.length} functions present, appMemory not on window`);
   }
 
-  console.log('\nInsights tests passed (13 tests).');
+  console.log('\nInsights tests passed (12 tests).');
 } finally {
   if (browser) await browser.close();
   server.close();

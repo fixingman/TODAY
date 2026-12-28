@@ -4,7 +4,7 @@
 // of it counts toward startup. Without these files the app keeps its plain splash.
 //   paint()  splash: the season's deep colour, then its picture if it arrives in time
 //   about()  About: the week line, and the Season line opening its note
-//   keep()   stores only this season's picture and the next one for offline use
+//   keep()   stores only the picture in view and the next one for offline use
 (function() {
   'use strict';
   const CACHE = 'today-seasons'; // sw.js serves /assets/seasons/ from it and keeps it across versions
@@ -15,18 +15,12 @@
   const blend = (deep, angle, from, to, alpha) => `linear-gradient(${angle}, ${Array.from({ length: STEPS + 1 }, (_, i) =>
     `rgb(${deep} / ${alpha(ease(i / STEPS)).toFixed(3)}) ${(from + (to - from) * i / STEPS).toFixed(1)}%`).join()})`;
 
-  // Position in SEASONS for a local day; the Southern Hemisphere is half a year on.
-  function indexFor(iso) {
-    const day = iso.slice(5);
-    let at = 0;
-    SEASONS.forEach((season, i) => {
-      if (season.day <= day && (SEASONS[at].day > day || season.day > SEASONS[at].day)) at = i;
-    });
-    return (at + (_isSouthernTimezone() ? 36 : 0)) % SEASONS.length;
-  }
+  // A solar term has its day to itself; the micro-season follows (season-data.js).
+  const on = iso => seasonOn(iso, _isSouthernTimezone());
   const shape = () => innerWidth < innerHeight ? 'tall' : 'wide';
-  const pictureUrl = i => `/assets/seasons/${String(i % SEASONS.length + 1).padStart(2, '0')}-${shape()}.webp`;
-  const nameOf = i => Today.use('noticed-model').microSeasons[i].ko;
+  const pictureUrl = today => `/assets/seasons/${today.picture}-${shape()}.webp`;
+  const termOf = today => Today.use('noticed-model').seasonMoments[Math.floor(today.index / 3)];
+  const nameOf = today => today.term ? termOf(today).term : Today.use('noticed-model').microSeasons[today.index].ko;
 
   function loadPicture(url) {
     const image = new Image();
@@ -43,7 +37,7 @@
     const splash = document.getElementById('splash');
     const inner = document.getElementById('splash-inner');
     if (!splash || !inner) return;
-    const i = indexFor(iso), season = SEASONS[i], url = pictureUrl(i), tall = shape() === 'tall';
+    const today = on(iso), season = today.shown, url = pictureUrl(today), tall = shape() === 'tall';
     const deep = `rgb(${season.deep})`;
     splash.style.backgroundColor = deep;
     // The grey date and author are too faint on a coloured ground.
@@ -84,18 +78,18 @@
     block.querySelector('.season-toggle').setAttribute('aria-expanded', String(open));
     block.classList.toggle('season-open', open);
     block.querySelector('.season-more')?.remove();
-    const i = indexFor(_localISO()), season = SEASONS[i];
+    const today = on(_localISO()), season = today.shown;
     block.style.backgroundColor = open ? `rgb(${season.deep})` : '';
     if (!open) return;
     const more = document.createElement('div');
     more.className = 'season-more';
     more.id = 'seasonMore';
     more.innerHTML = '<div class="season-print" aria-hidden="true"></div><p>' + esc(season.note) + '</p>' +
-      '<a class="season-read" href="https://72seasons.maikojapan.com/en/' + season.page + '/" target="_blank" rel="noopener noreferrer"' +
-      ' aria-label="Read more about this season on 72 Seasons with Ukiyo-e, opens a new tab">Read more</a>' +
+      (today.term ? '' : '<a class="season-read" href="https://72seasons.maikojapan.com/en/' + season.page + '/" target="_blank" rel="noopener noreferrer"' +
+      ' aria-label="Read more about this season on 72 Seasons with Ukiyo-e, opens a new tab">Read more</a>') +
       (season.credit ? '<div class="season-credit">Picture: ' + esc(season.credit[0]) + '. <a href="' + esc(season.credit[2]) +
         '" target="_blank" rel="noopener noreferrer">' + esc(season.credit[1]) + '</a></div>' : '');
-    const url = pictureUrl(i), print = more.firstChild;
+    const url = pictureUrl(today), print = more.firstChild;
     print.style.backgroundImage = blend(season.deep, 'to top', 0, 58, t => 1 - t) + `, url("${url}")`;
     block.append(more);
     loadPicture(url).then(ok => { if (!ok) print.remove(); }); // offline or slow: colour and words
@@ -103,7 +97,7 @@
 
   // `show` is About's own entrance, so the block keeps its place in the stagger.
   function about(show) {
-    const today = _localISO();
+    const iso = _localISO(), today = on(iso);
     const grid = document.getElementById('weekGrid');
     if (grid) {
       let line = grid.parentNode.querySelector('.week-season');
@@ -111,20 +105,18 @@
         line = Object.assign(document.createElement('div'), { className: 'week-season' });
         grid.before(line);
       }
-      line.textContent = nameOf(indexFor(today));
+      line.textContent = nameOf(today);
     }
-    // Solar term and micro-season: its own block, not Noticed (Components.md).
+    // A term on its day, a micro-season on its first: its own block, not Noticed (Components.md).
     const block = document.getElementById('seasonBlock');
     if (!block) return;
-    const moment = _seasonMomentForDate(today);
-    if (!moment) { block.style.display = 'none'; return; }
+    if (!today.first) { block.style.display = 'none'; return; }
     // Same day: leave it alone, so an open note and keyboard focus survive a refresh.
-    if (block.dataset.day !== today || !block.firstChild) {
-      block.dataset.day = today;
+    if (block.dataset.day !== iso || !block.firstChild) {
+      block.dataset.day = iso;
       block.innerHTML = '<button type="button" class="season-toggle" aria-controls="seasonMore" data-today-click="season.note">' +
-        '<div class="week-label">' + esc(moment.term) + '</div>' +
-        (moment.line ? '<div class="season-ko">' + esc(moment.ko) + '</div>' : '') +
-        '<div class="week-summary">' + esc(moment.line || moment.ko) + '</div></button>';
+        '<div class="week-label">' + esc(termOf(today).term) + '</div>' +
+        '<div class="week-summary">' + esc(today.term ? termOf(today).line : nameOf(today)) + '</div></button>';
       renderNote(block);
     }
     show(block);
@@ -132,7 +124,11 @@
 
   async function keep() {
     if (!window.caches || !navigator.serviceWorker?.controller) return;
-    const i = indexFor(_localISO()), wanted = [pictureUrl(i), pictureUrl(i + 1)];
+    const now = Date.parse(_localISO()), wanted = [];
+    for (let day = 0; wanted.length < 2; day++) {
+      const url = pictureUrl(on(new Date(now + day * 864e5).toISOString().slice(0, 10)));
+      if (!wanted.includes(url)) wanted.push(url);
+    }
     const cache = await caches.open(CACHE);
     for (const url of wanted) if (!await cache.match(url)) await cache.add(url);
     // Only once both are safely stored may the older ones go.
@@ -140,7 +136,7 @@
       if (!wanted.includes(new URL(request.url).pathname)) await cache.delete(request);
   }
 
-  Today.define('seasons', { indexFor, paint, about });
+  Today.define('seasons', { paint, about });
   Today.ui.register('click', 'season.note', toggleNote);
   // The season poem arrives with this file: refresh the places already showing the daily one.
   Today.ready('boot', () => {

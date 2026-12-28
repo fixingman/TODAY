@@ -54,10 +54,18 @@ async function loadList(url, file, name) {
   return parsed;
 }
 
-// Mirror _seasonPoem(): a micro-season's own poem, on its first day.
+// Mirror _seasonPoem(): a solar term's poem on its day, the season's own the day after;
+// a season without a term has its poem on its first day.
 function seasonPoem(SEASONS, dateParam) {
-  const day = (dateParam || new Date().toISOString().slice(0, 10)).slice(5);
-  return SEASONS.find(season => season.day === day)?.poem || null;
+  const start = dateParam ? new Date(dateParam + 'T12:00:00Z') : new Date();
+  if (isNaN(start)) return null;
+  const on = back => {
+    const date = new Date(start);
+    date.setUTCDate(date.getUTCDate() - back);
+    return SEASONS.find(season => season.day === date.toISOString().slice(5, 10));
+  };
+  const today = on(0), yesterday = on(1);
+  return (today ? (today.term || today).poem : yesterday?.term && yesterday.poem) || null;
 }
 
 // Mirror _poemOfTheDay() — no southern-hemisphere flip (server has no viewer TZ)

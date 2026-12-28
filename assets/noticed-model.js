@@ -35,15 +35,6 @@
   const microSeasons = Object.freeze(seasonMoments.flatMap((moment, term) =>
     moment.ko.map((ko, i) => ({ date: i ? moment.next[i - 1] : moment.date, ko, term, first: !i }))));
 
-  // Southern Hemisphere: the same day shows the micro-season half a year on.
-  function seasonMomentForDate(todayISO, southern = false) {
-    const index = microSeasons.findIndex(micro => micro.date === String(todayISO).slice(5));
-    if (index < 0) return null;
-    const micro = microSeasons[(index + (southern ? 36 : 0)) % microSeasons.length];
-    const moment = seasonMoments[micro.term];
-    return { term: moment.term, ko: micro.ko, line: micro.first ? moment.line : null };
-  }
-
   function habitMilestone(run) {
     return run >= 100 ? Math.floor(run / 50) * 50 : [50, 30, 14, 7].find(value => run >= value);
   }
@@ -59,7 +50,6 @@
   if (global.Today) global.Today.define('noticed-model', {
     seasonMoments,
     microSeasons,
-    seasonMomentForDate,
     habitMilestone,
     focusMilestone,
     formatHour,

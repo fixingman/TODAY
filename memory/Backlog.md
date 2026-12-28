@@ -37,7 +37,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
 | 8 | 10a | [Granola meeting import](#10a-granola-meeting-import) | Queued; not started | Revalidate API/auth and reviewed task chips. This remains the priority meeting-capture path before native calendar-led capture. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 157; summer needs one poem to reach the existing target. Broaden voices/geography using the existing approval and rights rules. |
-| 9a | 2a | [Season poems](#2a-season-poems) | 63 of 72 done | 9 micro-seasons still use the daily poem. |
+| 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Open: a version of each note per morning voice. |
 | 10 | — | [First-run orientation](#open-decisions) | Product decision | Decide deliberate minimalism versus minimum orientation before designing or building an introduction. |
 | 11 | 13 | [DreamBank](#13-dreambank) | Waiting on natural recurrence | M1 and the sheet are kept; M2 needs more exposure. M3 and new dream-history input stay gated. |
@@ -239,13 +239,13 @@ Follow the recorded author/translator worldwide-PD or verified CC0/dedication ru
 
 ### 2a: Season poems
 
-**63 of 72 found and approved (2026-12-28).** On a micro-season's first day its poem is the daily poem on the splash, in About, in the empty states and on the shared page. It never appears in the normal rotation, and each poem is stored once. Seasons 1, 4, 5, 17, 23, 36, 40, 61, 62 have no poem yet and keep the daily one.
+**All 72 micro-seasons and 24 solar terms found and approved (2026-12-28).** On a solar term's day its poem, and on a micro-season's first day its own poem (the day after, when a term starts it), is the daily poem on the splash, in About, in the empty states and on the shared page. It never appears in the normal rotation, and each poem is stored once.
 
-A further search starts from that season's own image. The [#2](#2-poem-corpus) rights, verbatim-check, taste and cut rules apply, and nothing is added without the owner's pick. Read the season cuts in the [curation ledger](archive/Backlog-archive.md#poem-curation-ledger) first.
+To replace one, search from that season's own image. The [#2](#2-poem-corpus) rights, verbatim-check, taste and cut rules apply, and nothing is added without the owner's pick. Read the season cuts in the [curation ledger](archive/Backlog-archive.md#poem-curation-ledger) first.
 
 ### 2b: Season pictures and notes
 
-**Built (2026-12-28).** Splash picture, opened note and week line: [Components → Season Block and Splash Screen](design/Components.md). All 72 pictures were chosen by the owner; sources and licences are in [season-pictures.md](../docs/season-pictures.md). The 72 notes are written ahead, never generated on the day. Five were corrected in a fact-check; a few details (rainy-season wind names, vernalization, cotton) rest on general knowledge because their source pages could not be fetched.
+**Built (2026-12-28).** Splash picture, opened note and week line: [Components → Season Block and Splash Screen](design/Components.md). All 96 pictures were chosen by the owner; sources and licences are in [season-pictures.md](../docs/season-pictures.md). The 96 notes are written ahead, never generated on the day. Five were corrected in a fact-check; a few details (rainy-season wind names, vernalization, cotton) rest on general knowledge because their source pages could not be fetched.
 
 **Open:** whether each morning voice gets its own version of a note. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
 

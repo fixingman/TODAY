@@ -1209,14 +1209,6 @@ function _noticedStamp(key, todayISO) {
   if (!appMemory.noticedDates[key]) appMemory.noticedDates[key] = todayISO;
 }
 
-// Season moments follow the viewer's hemisphere.
-function _seasonMomentForDate(todayISO, southern) {
-  const isSouthern = southern === undefined
-    ? (typeof _isSouthernTimezone === 'function' && _isSouthernTimezone())
-    : southern;
-  return Today.use('noticed-model').seasonMomentForDate(todayISO, isSouthern);
-}
-
 function _noticedLines() {
   if (!appMemory.noticed) appMemory.noticed = {};
   const n = appMemory.noticed;

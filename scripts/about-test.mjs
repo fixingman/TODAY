@@ -383,12 +383,12 @@ try {
       const season = document.getElementById('seasonBlock');
       const noticed = document.getElementById('noticedBlock');
       const label = season?.querySelector('.week-label')?.textContent || '';
-      const ko = season?.querySelector('.season-ko')?.textContent || '';
+      const line = season?.querySelector('.week-summary')?.textContent || '';
       window._localISO = realLocalISO;
       return {
         seasonVisible: !!(season && season.style.display !== 'none'),
         termIsLabel: label.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
-        microSeason: ko.includes(south ? 'Self-heal withers' : 'Self-heal sprouts'),
+        termHasTheDay: line.includes(south ? 'longest day' : 'shortest day') && !season.textContent.includes('Self-heal'),
         noNoticedLabelOnSeason: !season.textContent.includes('Noticed'),
         noticedKeepsItsLine: noticed.style.display !== 'none' && noticed.textContent.includes('noticed something interesting'),
         oldSeasonEntryDropped: !noticed.textContent.includes('old season entry'),
@@ -400,12 +400,12 @@ try {
     await page.close();
   }
 
-  // 8b2. A later micro-season day: term label, micro-season as the line.
-  {
+  // 8b2. A micro-season day, also the day after a term: term label, micro-season as the line.
+  for (const [day, north, southern] of [['2026-12-22', 'Self-heal sprouts', 'Self-heal withers'], ['2026-12-27', 'Deer shed', 'Irises bloom']]) {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (day, north, southern) => {
       const realLocalISO = _localISO;
-      window._localISO = d => d ? realLocalISO(d) : '2026-12-27';
+      window._localISO = d => d ? realLocalISO(d) : day;
       const south = _isSouthernTimezone();
       Today.use('about').renderInfoStats();
       await Today.use('season-files').load();
@@ -414,11 +414,11 @@ try {
       return {
         visible: season.style.display !== 'none',
         termLabel: season.querySelector('.week-label').textContent.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
-        microSeasonIsLine: !!season.querySelector('.week-summary') && !season.querySelector('.season-ko'),
+        microSeasonIsLine: season.querySelector('.week-summary').textContent.includes(south ? southern : north),
       };
-    });
-    await expectAll('renderInfoStats later micro-season', { ...result, noErrors: errors.length === 0 });
-    ok('renderInfoStats: a later micro-season day shows the term label and the micro-season as its line');
+    }, day, north, southern);
+    await expectAll('renderInfoStats micro-season ' + day, { ...result, noErrors: errors.length === 0 });
+    ok('renderInfoStats: ' + day + ' shows the term label and the micro-season as its line');
     await page.close();
   }
 
@@ -427,7 +427,7 @@ try {
     const { page, errors } = await openPage();
     const result = await page.evaluate(async () => {
       const realLocalISO = _localISO;
-      window._localISO = d => d ? realLocalISO(d) : '2026-12-22';
+      window._localISO = d => d ? realLocalISO(d) : '2026-12-23';
       Today.use('about').renderInfoStats();
       await Today.use('season-files').load();
       window._localISO = realLocalISO;

@@ -37,7 +37,7 @@ Most task apps have the same bug: they remember everything, and opening them fee
 
 **The frame**
 - **Daily poem** — 157 reviewed, human-written, worldwide-public-domain selections rotating by day and season; greets you on the day's first open
-- **72 seasons** — a picture and a short note for each of Japan's 72 micro-seasons, about every five days, with a poem of its own for 63 of them ([picture sources](docs/season-pictures.md))
+- **72 seasons and 24 solar terms** — a picture, a poem and a short note for each of Japan's 72 micro-seasons, about every five days; the 24 Chinese solar terms get a day of their own ([picture sources](docs/season-pictures.md))
 - Pull in cards from a Trello board (read-only) so work tasks aren't re-typed
 - **Gmail enrichment** — person-based and topic-based follow-ups find the matching thread; focus mode surfaces the snippet and offers a draft reply
 - Idle companions — small creatures that wander the screen when you step away
