@@ -108,7 +108,7 @@ async function openPage(context = browser, { desktopFocus = false } = {}) {
   // init() populates $ before the yielded bootstrap registers platform. About
   // mounts platform-owned controls, so wait for the successful startup seal too.
   await waitForAppReady(page,{label:'About fixture',
-    ready:()=>typeof Today.use('about').toggleInfo==='function'&&!!$.infoPanel});
+    ready:()=>Today.has('about-panel')&&!!$.infoPanel});
   await page.evaluate(() => {
     Today.use('sidebar').open('about');
     window.dropboxBackup   = () => {};
@@ -1251,6 +1251,57 @@ try {
     await page.close();
   }
 
+  // 23. About opened before its panel file arrived: title at once, the rest when it lands,
+  // nothing drawn over another panel, and a failed download is tried again at the next open.
+  {
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setBypassServiceWorker(true);
+    await page.evaluateOnNewDocument(() => localStorage.setItem('splash_shown_at', String(Date.now())));
+    await page.setRequestInterception(true);
+    const held = [];
+    page.on('request', request => new URL(request.url()).pathname === '/assets/about-panel.js' ? held.push(request) : request.continue());
+    await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await waitForAppReady(page, { label: 'About before its panel', ready: () => !Today.has('about-panel') });
+    const early = await page.evaluate(() => {
+      document.getElementById('infoBtn').click();
+      const shown = { open: Today.use('sidebar').isOpen('about'), focused: document.activeElement?.id === 'aboutTitle',
+        close: !!document.querySelector('#sidebarRoot [data-sidebar-close] svg'), notDrawn: !document.getElementById('infoStats'),
+        poemReady: !!Today.use('about')._poemOfTheDay()?.text };
+      Today.use('about').renderInfoStats(); Today.use('about').renderDailyPoem(); // sync may ask before the panel exists
+      Today.use('sidebar').open('habits');
+      return shown;
+    });
+    while (!held.length) await new Promise(r => setTimeout(r, 20));
+    await held[0].continue();
+    await page.waitForFunction(() => Today.has('about-panel'));
+    const later = await page.evaluate(async () => {
+      await new Promise(r => setTimeout(r, 100));
+      const habitsKept = Today.use('sidebar').isOpen('habits') && !document.getElementById('infoStats');
+      Today.use('sidebar').open('about');
+      return { habitsKept, drawnAtOnce: !!document.querySelector('#infoStats .info-stat') && !!document.querySelector('#changelogPanel .changelog-entry') };
+    });
+    await expectAll('About opened before its panel arrived', { ...early, ...later, noErrors: errors.length === 0 });
+    await page.close();
+
+    const offline = await browser.newPage();
+    await offline.setBypassServiceWorker(true);
+    await offline.evaluateOnNewDocument(() => localStorage.setItem('splash_shown_at', String(Date.now())));
+    await offline.setRequestInterception(true);
+    let down = true;
+    offline.on('request', request => down && new URL(request.url()).pathname === '/assets/about-panel.js' ? request.abort() : request.continue());
+    await offline.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await waitForAppReady(offline, { label: 'About without its panel', ready: () => !Today.has('about-panel') });
+    await offline.click('#infoBtn');
+    await offline.waitForFunction(() => /could not load/.test(document.getElementById('sidebarRoot').textContent));
+    down = false;
+    await offline.evaluate(() => Today.use('sidebar').close(true));
+    await offline.click('#infoBtn');
+    await offline.waitForFunction(() => document.querySelector('#infoStats .info-stat'));
+    await offline.close();
+    ok('About opens at once before its panel arrives, never draws over another panel, and recovers from a failed download');
+  }
+
   // 21. An About panel left open across midnight refreshes its poem at the day change.
   {
     const { page, errors } = await openPage();
@@ -1292,9 +1343,10 @@ try {
         api:                     aboutSrc.includes("Today.define('about'"),
         policyExports:           ['_buildObservationCandidates', '_weekReflectionTextIsGrounded', '_observationPoolAudit', '_buildWeekShapeFallback']
           .every(n => policySrc.includes(`root.${n} = policy.${n};`)),
-        precached:               swSrc.includes("'/assets/about.js'"),
+        precached:               swSrc.includes("'/assets/about.js'") && swSrc.includes("'/assets/about-panel.js'"),
+        panelNotAtStart:         !indexSrc.includes('about-panel.js'),
         policyPrecached:         swSrc.includes("'/assets/week-reflection-policy.js'"),
-        changelogInModule:       aboutSrc.includes('changelogPanel'),
+        changelogInModule:       (await readFile(join(ROOT, 'assets/about-panel.js'), 'utf8')).includes('changelogPanel'),
         changelogRemovedFromIdx: !indexSrc.includes('const clPanel'),
       });
       ok('About + weekly policy wiring, exports, load order, precache, and changelog renderer correct');

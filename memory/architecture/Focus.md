@@ -8,6 +8,8 @@
 
 25-minute focus sessions with optional breaks. One task at a time.
 
+Focus needs a mouse: `index.html` writes its two script tags only on `(hover: hover)`, so phones never download it.
+
 `assets/focus.js` owns DOM, sound, PiP, companion, persistence wiring, and lifecycle events.
 DOM-free session creation, elapsed-time calculation, wall-clock restore correction, and
 serialization live in `assets/focus-session.js` and are tested directly. The extraction does

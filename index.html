@@ -3389,8 +3389,12 @@
 <script src="/assets/assistant.js"></script>
 <script src="/assets/nudge.js"></script>
 <script src="/assets/day-lifecycle.js"></script>
-<script src="/assets/focus-session.js"></script>
-<script src="/assets/focus.js"></script>
+<link rel="preload" as="script" href="/assets/focus-session.js" media="(hover: hover)">
+<link rel="preload" as="script" href="/assets/focus.js" media="(hover: hover)">
+<script>
+// Focus needs a mouse, so phones never download it. Written into the page to keep its place in the order.
+if (matchMedia('(hover: hover)').matches) document.write('<script src="/assets/focus-session.js"><\/script><script src="/assets/focus.js"><\/script>');
+</script>
 <script src="assets/week-reflection-policy.js"></script>
 <script src="assets/about.js"></script>
 <script src="assets/task-bounce.js"></script>
@@ -3654,7 +3658,7 @@ window._startMeeting(); yield;
 window._startVoiceCapture(); yield;
 init(); yield;
 window._startSplash(); yield;
-window._startFocus(); yield;
+window._startFocus?.(); yield;
 window._startPlatform(); yield;
   }
   for (const step of startupSteps()) {

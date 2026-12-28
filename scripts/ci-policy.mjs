@@ -428,6 +428,7 @@ export const GROUPS = {
   "about": {
     "files": [
       "assets/about.js",
+      "assets/about-panel.js",
       "assets/pool-wording.js"
     ],
     "suites": [
@@ -467,6 +468,7 @@ export const GROUPS = {
     "performance": true,
     "files": [
       "assets/poems.js",
+      "docs/poem-sources.json",
       "assets/poem-utils.js",
       "poem.html",
       "netlify/edge-functions/poem.js"

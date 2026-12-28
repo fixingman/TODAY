@@ -128,7 +128,7 @@ try {
     await observing.evaluate(()=>{setTimeout(()=>__releaseBoot(),50);});
     for(const [label,ready]of [
       ['Assistant',()=>typeof Today.use('assistant')._aiAnalyzeTask==='function'],
-      ['About',()=>typeof Today.use('about').toggleInfo==='function'&&!!$.infoPanel],
+      ['About',()=>Today.has('about-panel')&&!!$.infoPanel],
       ['Dropbox',()=>typeof dropboxBackup==='function'&&typeof mergeRemoteData==='function'&&Today.use('nudge').memoryReady()],
       ['Explore',undefined],
       ['Sidebar',()=>!!Today.use('sidebar')],

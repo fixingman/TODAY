@@ -55,13 +55,20 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
     assert.ok(season.poem?.author && season.poem.source && lines >= 2 && lines <= 8, at + ' has its reviewed poem');
   }
   const key = text => text.toLowerCase().replace(/[^\p{L}]/gu, '');
-  const seen = new Set(POEMS.map(p => key(p.text)));
+  // Three summer season poems are also daily poems (the owner, December 2026), word for word.
+  const both = ['term 07-07', '08-07', '06-11'];
+  for (const at of both) {
+    const own = all.find(s => s.at === at).poem;
+    assert.ok(POEMS.some(p => p.text === own.text && p.author === own.author && p.season === 'summer'), at + ' reads the same in the daily pool');
+  }
+  const shared = new Set(all.filter(s => both.includes(s.at)).map(s => key(s.poem.text)));
+  const seen = new Set(POEMS.map(p => key(p.text)).filter(text => !shared.has(text)));
   for (const { at, poem } of all) {
     assert.ok(!seen.has(key(poem.text)), at + ' poem is stored once and stays out of the daily pool');
     seen.add(key(poem.text));
   }
   assert.deepEqual(all.filter(s => s.credit).map(s => s.at), ['01-20', '02-19', 'term 06-21'], 'pictures whose licence asks for credit');
-  ok('72 seasons and 24 terms: dates, pictures, notes and poems, none repeated in the daily pool');
+  ok('72 seasons and 24 terms: dates, pictures, notes and poems, only the three chosen ones also in the daily pool');
 }
 
 // ── The app and the shared page choose the same poem ─────────────────────────
@@ -294,22 +301,24 @@ async function storedPictures() {
 }
 
 try {
-  await Promise.all([
-    pictureSplash('desktop', DESK, 'wide'),
-    pictureSplash('phone', PHONE, 'tall'),
-    pictureSplash('term day', PHONE, 'tall', ['2027-01-06', 'rgb(42, 53, 70)', 't01', /Icicle-like trees/]),
-    pictureSplash('the day after', DESK, 'wide', ['2027-01-07', 'rgb(21, 39, 50)', '01', /wakana/]),
-    slowSplash('a slow picture', /^\/assets\/seasons\//, true),
-    slowSplash('slow season files', /^\/assets\/season/, false),
-    fallbackSplash('its picture: the colour and the season poem', /^\/assets\/seasons\//, state => {
+  // Four pages at a time: more starve each other on a busy machine, and the splash has a deadline.
+  const pages = [
+    () => pictureSplash('desktop', DESK, 'wide'),
+    () => pictureSplash('phone', PHONE, 'tall'),
+    () => pictureSplash('term day', PHONE, 'tall', ['2027-01-06', 'rgb(42, 53, 70)', 't01', /Icicle-like trees/]),
+    () => pictureSplash('the day after', DESK, 'wide', ['2027-01-07', 'rgb(21, 39, 50)', '01', /wakana/]),
+    () => slowSplash('a slow picture', /^\/assets\/seasons\//, true),
+    () => slowSplash('slow season files', /^\/assets\/season/, false),
+    () => fallbackSplash('its picture: the colour and the season poem', /^\/assets\/seasons\//, state => {
       assert.equal(state.picture, ''); assert.equal(state.background, 'rgb(16, 15, 17)'); assert.match(state.poem, /ruddy deer/);
     }),
-    fallbackSplash('the season files: the plain splash and a daily poem', /^\/assets\/season/, state => {
+    () => fallbackSplash('the season files: the plain splash and a daily poem', /^\/assets\/season/, state => {
       assert.equal(state.picture, ''); assert.equal(state.background, 'rgb(14, 14, 16)');
       assert.ok(state.poem.length > 10 && !/ruddy deer/.test(state.poem));
     }),
-    aboutNote(), aboutTerm(), aboutOffline(),
-  ]);
+    aboutNote, aboutTerm, aboutOffline,
+  ];
+  await Promise.all(Array.from({ length: 4 }, async () => { while (pages.length) await pages.shift()(); }));
   await storedPictures(); // last: it takes the server down
 } catch (error) {
   console.error('✗ FAIL — ' + (error.stack || error));

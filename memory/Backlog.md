@@ -36,7 +36,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
 | 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | Exploring; fictional pilot only | Decide where the shared copy of the tasks lives before any build on real lists. |
-| 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 157; summer needs one. First look among the approved summer season poems ([2](#2-poem-corpus)). |
+| 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 160; every season meets its target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
 | 10 | — | [First-run orientation](#open-decisions) | Product decision | Decide deliberate minimalism versus minimum orientation before designing or building an introduction. |
@@ -236,12 +236,12 @@ M2 recurrence is on-device over existing images/people, not new AI matching or a
 
 ### 2: Poem corpus
 
-**Current verified count:** 157 — winter 18, spring 17, summer 15, autumn 17, year-round 90 (plus the season poems in 2a). Summer needs one to reach the existing target of 16; the other seasonal pools already exceed it. Expansion is ongoing, not an unresolved shuffle fix.
+**Current verified count:** 160 — winter 18, spring 17, summer 18, autumn 17, year-round 90 (plus the season poems in 2a). Every season meets the target of 16. Expansion is ongoing, not an unresolved shuffle fix.
 
-**Summer, first look (owner's idea, 2026-12-28):** the season poems are already approved and rights-checked, so
-one summer poem could also join the daily rotation. Suggested: Rossetti's resting reapers (July 2), then
-Kālidāsa's midday plunge (July 7) and Li Po's flute (August 7). The owner picks. Each poem is stored
-once, so it would be marked for both uses, not copied, and must not appear twice within a few days.
+**Season poems in the daily rotation (owner, 2026-12-28):** Kālidāsa's midday plunge, Li Po's flute and Suiriū's
+firefly joined summer; they keep their own season day too. Until 2036 the two showings are never closer than
+four days. Offered and not picked for the daily rotation: Rossetti's reapers, Carman's August, Dickinson's
+bumblebees. Sources of all daily poems: [poem-sources.json](../docs/poem-sources.json).
 
 **Next search:** broaden geography/voice, especially Africa, Latin America, Middle East and Southeast Asia, and ordinary lived detail around choosing/keeping/loosening/returning. Diversity is a tie-breaker, not a quota. New candidates are human-written, spare, concrete, held/affirming and 2–6 displayed lines; grandfathered longer approvals are not a new precedent.
 
@@ -282,10 +282,15 @@ change some. Two routes:
 
 | | List file in Dropbox | TODAY MCP connection |
 |---|---|---|
-| Can do | Read only | Read, add, rename, move, check off |
+| Can do | Read; changes through small notes left in an inbox folder (below) | Read, add, rename, move, check off |
 | Needs | An opt-in file with open tasks and habits | A reachable service holding a copy of the shared tasks and a queue of changes |
 | Fits "no server, data on device and in Dropbox" (v4) | Yes | **No.** Needs the owner's explicit decision |
-| Tried | Made-up list with the owner's assistant: read correctly, noticed changes, prepared useful work, sent nothing, asked about vague tasks. Waiting: does it act unprompted (2026-12-29, 9:00) | Local pilot with fictional tasks passed: changes queued while closed, retries safe, stale edits refused. Not tried with a live assistant or Dropbox sync |
+| Tried | Made-up list with the owner's assistant: read correctly, noticed changes, prepared useful work, sent nothing, asked about vague tasks. It also created a correct inbox note (`add: …`) and touched no other file. Waiting: does it act unprompted (2026-12-29, 9:00) | Local pilot with fictional tasks passed: changes queued while closed, retries safe, stale edits refused. Not tried with a live assistant or Dropbox sync |
+
+**Preferred direction (2026-12-28): Dropbox both ways, no TODAY server.** TODAY keeps a small list file; the
+assistant leaves one small note per change in an inbox folder (add, rename, move, check off; never delete);
+TODAY applies them the next time it is open. Off by default. Open: whether the assistant's Dropbox access can
+be limited to one folder (no such setting found), and whether it can write while the owner is away.
 
 **Settle first:** where the copy lives; which lists and which changes are allowed, with deletion always
 asked in TODAY; whether an assistant connected to Dropbox can see everything in it.

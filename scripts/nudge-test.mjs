@@ -92,6 +92,11 @@ browser = await launchBrowser({
   args: ['--no-first-run', '--disable-extensions'],
 });
 
+// Scenarios own their storage and page, so four run side by side. A line that sums up several
+// scenarios is printed only once all of them have passed.
+const jobs = [], afterwards = [];
+const job = run => { jobs.push(run); };
+
 // Default seed: 1 undone task (so checkDayNudge has content), hour=9 (morning),
 // and dismiss flag seeded so init()'s checkDayNudge(false) cannot render,
 // keeping _nudgeRendered=false. skipDismiss=true lets init() render the nudge.
@@ -176,7 +181,7 @@ try {
     console.log('\nNudge tests passed (pre-extraction baseline, 1 check).');
   } else {
     // Clearing one scenario must never clear or import another scenario's state.
-    {
+    job(async () => {
       const a = await openPage();
       await a.page.evaluate(() => localStorage.setItem('fixture_owner', 'first scenario'));
       const b = await openPage();
@@ -186,9 +191,9 @@ try {
       });
       await Promise.all([a.page.close(), b.page.close()]);
       ok('nudge fixture storage is isolated across scenarios');
-    }
+    });
     // 1. Cached AI text → shows immediately when cache is valid.
-    {
+    job(async () => {
       const { page, errors } = await openPage({
         extraSeed: { ['day_nudge_ai_' + TODAY]: "Today's insight." },
       });
@@ -205,10 +210,10 @@ try {
       await expectAll('cached AI nudge', { ...result, noErrors: errors.length === 0 });
       ok("checkDayNudge: cached AI text shows immediately");
       await page.close();
-    }
+    });
 
     // 2. Noon+ → nudge stays hidden (hour gate in checkDayNudge).
-    {
+    job(async () => {
       const { page, errors } = await openPage({ hourOverride: 13 });
       const result = await page.evaluate(() => {
         const nudge = document.getElementById('dayNudge');
@@ -220,10 +225,10 @@ try {
       await expectAll('noon+ nudge hidden', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: nudge stays hidden after noon');
       await page.close();
-    }
+    });
 
     // 2b. Cold-start callers cannot generate before Dropbox has merged spokenLines.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -247,11 +252,11 @@ try {
       await expectAll('nudge memory readiness', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: generation waits until synced spokenLines are ready');
       await page.close();
-    }
+    });
 
     // 3. Slow AI (2s): nothing shows while waiting, then the AI line is the first and only
     //    text — the plain count never appears (it used to win a 1s race every new day).
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -281,10 +286,10 @@ try {
       await expectAll('slow AI waits instead of showing the fallback', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: a 2s AI line is shown first; the fallback never renders');
       await page.close();
-    }
+    });
 
     // 3b. AI past the wait cap → fallback at the cap; AI failure → fallback right away.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -320,14 +325,14 @@ try {
       await expectAll('wait cap and failure', { ...result, ...failed, noErrors: errors.length === 0 });
       ok('checkDayNudge: fallback at the 5s cap when AI is slower; immediately when AI fails');
       await page.close();
-    }
+    });
 
     // 3c. Task-reading feedback is not a pool-kind verdict, and a miss does not
     //     silence the morning: recent "not really" lines steer the next one instead.
     //     Fixed guidance adapts to a miss while its private reason stays out of the request.
     //     Ordinary readings do not need a contrast keyword to earn delivery.
     //     These are synthetic lines: personal voted prose stays out of the repo.
-    {
+    job(async () => {
       const steered = await openPage();
       const steeredResult = await steered.page.evaluate(async balanced => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -396,9 +401,9 @@ try {
       await expectAll('age with a meaningful turn survives', { ...contrastedResult, noErrors: contrasted.errors.length === 0 });
       await contrasted.page.close();
       ok('task-reading: "not really" lines steer the next line (wording only, never the reason); ordinary readings survive without a contrast keyword');
-    }
+    });
 
-    for (const scenario of ['accepted', 'edited', 'unsupported', 'repeat-miss']) {
+    for (const scenario of ['accepted', 'edited', 'unsupported', 'repeat-miss']) job(async () => {
       const {page,errors} = await openPage();
       const result = await page.evaluate(async scenario => {
         const date = _localISO(), now = Date.now();
@@ -444,7 +449,7 @@ try {
       },scenario);
       await expectAll('direct morning writer '+scenario,{...result,noErrors:errors.length===0});
       await page.close();
-    }
+    });
     // 3c.2 The writer sends four drafts and its favourite. The favourite is shown unless the
     //      app's own checks refuse it; then the next sound draft is, without a second request.
     //      Broken JSON never reaches the strip.
@@ -453,7 +458,7 @@ try {
       ['refused favourite', { lines:['The proofs, second choice.', 'The courier is waiting for you.', 'word '.repeat(31).trim()], best:1 }, 'The proofs, second choice.'],
       ['odd reply', { lines:['', null, 'The proofs, only one left.'], best:9 }, 'The proofs, only one left.'],
       ['broken JSON', { content:'{"lines":["The proofs, cut off' }, null],
-    ]) {
+    ]) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async ({ reply, expected }) => {
         localStorage.setItem('today_ai_key_claude', 'test-key');
@@ -470,10 +475,10 @@ try {
       }, { reply, expected });
       await expectAll('drafts: ' + name, { ...result, noErrors:errors.length === 0 });
       await page.close();
-    }
+    });
     // 3c.3 Yesterday's finished tasks reach the writer only as finished. The chosen subject is
     //      kept on the spoken line, as a family and a text hash, so it stays away for a while.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.setItem('today_ai_key_claude', 'test-key');
@@ -496,15 +501,15 @@ try {
       });
       await expectAll('morning subject', { ...result, noErrors:errors.length === 0 });
       await page.close();
-    }
-    ok('subjects: a finished task is offered as finished, and the told subject is remembered without its words');
-    ok('drafts: favourite first, next sound draft when refused, no second request, no raw JSON');
-    ok('daily prose writes directly, rejects unsupported output, fences stale edits and records feedback');
+    });
+    afterwards.push(() => ok('subjects: a finished task is offered as finished, and the told subject is remembered without its words'));
+    afterwards.push(() => ok('drafts: favourite first, next sound draft when refused, no second request, no raw JSON'));
+    afterwards.push(() => ok('daily prose writes directly, rejects unsupported output, fences stale edits and records feedback'));
 
     // 3d. Capture the ordinary facts and request boundary with fictional inputs.
     // These data/isolation checks do not assert model quality. No explicitly
     // constrained task is present, so even a connected Calendar remains absent.
-    for (const calendarState of ['empty', 'stale', 'populated']) {
+    for (const calendarState of ['empty', 'stale', 'populated']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async calendarState => {
         const date = _localISO(), now = Date.now(), D = 86400000;
@@ -568,13 +573,13 @@ try {
       }, calendarState);
       await expectAll('ordinary facts/request isolation with ' + calendarState + ' Calendar', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('ordinary request: task/card facts, rich context and daily AI route; unsupported tasks receive no Calendar input (3 states)');
+    });
+    afterwards.push(() => ok('ordinary request: task/card facts, rich context and daily AI route; unsupported tasks receive no Calendar input (3 states)'));
 
     // 3d.2 Voice comparison: each card is written in its own voice, whatever voice is
     //      saved. The typed-observation and pool writers used to read the saved voice,
     //      so all three cards came out as the saved one.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const now = Date.now();
@@ -609,12 +614,12 @@ try {
       });
       await expectAll('voice comparison: each card in its own voice', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('voice comparison writes each card in its own voice regardless of the saved voice');
+    });
+    afterwards.push(() => ok('voice comparison writes each card in its own voice regardless of the saved voice'));
 
     // 3c.2 Comparing voices chooses once: with facts to weigh (two deadlines) the choosing
     //      request (no voice) is sent a single time and every voice writes about what it chose.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const now = Date.now(), D = 86400000;
@@ -639,12 +644,12 @@ try {
       });
       await expectAll('voice comparison chooses once', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('voice comparison sends the choosing request once, not once per voice');
+    });
+    afterwards.push(() => ok('voice comparison sends the choosing request once, not once per voice'));
 
     // 3c.3 A plain list (no deadline, choice or shared word) is also chosen from once, and
     //      all three voices write about the chosen task.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const now = Date.now(), D = 86400000;
@@ -682,13 +687,13 @@ try {
       });
       await expectAll('voice comparison on a plain list', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('voice comparison on a plain list: one choice, each voice writes it itself, a fixed sentence is never shown');
+    });
+    afterwards.push(() => ok('voice comparison on a plain list: one choice, each voice writes it itself, a fixed sentence is never shown'));
 
     // 3d.3 The list changes while the morning request is in flight (a sync lands).
     //      The answer is stale; the morning must write again from the new list, not
     //      settle on the default line for the rest of the day.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const date = _localISO(), now = Date.now();
@@ -719,14 +724,14 @@ try {
       });
       await expectAll('stale morning request retries from the current list', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('a morning request overtaken by a list change retries instead of ending on the default line');
+    });
+    afterwards.push(() => ok('a morning request overtaken by a list change retries instead of ending on the default line'));
 
     // 3d.4 Messy morning: everything that happens on a real start at once. A voice is
     //      selected, a sync changes the list during the first request, the server
     //      answers 503 to the next, and the window wakes mid-way. The morning must end
     //      with an accepted line on screen, inside the attempt budget, in the saved voice.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const date = _localISO(), now = Date.now();
@@ -773,13 +778,13 @@ try {
       });
       await expectAll('messy morning: sync, wake and 503 still end with an accepted line on screen', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('messy morning (voice, mid-write sync, wake, 503) ends with an accepted line on screen');
+    });
+    afterwards.push(() => ok('messy morning (voice, mid-write sync, wake, 503) ends with an accepted line on screen'));
 
     // 3d.5 A retry whose answer arrives after the 5 s wait. Real retries make two model
     //      calls and nearly always answer late; the late path must still replace an
     //      untouched default (seen on a real list, 2026-12-14: accepted, kept default).
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const date = _localISO(), now = Date.now();
@@ -820,16 +825,14 @@ try {
       });
       await expectAll('late retry answer replaces the untouched default', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('a retry that answers after the wait still replaces the untouched default');
+    });
+    afterwards.push(() => ok('a retry that answers after the wait still replaces the untouched default'));
 
     // 3e. The actual lazy policy feeds the actual daily writer. All data/provider
     // responses are fictional. Compare omitted-input payloads byte-for-byte,
     // then invalidate the task/Calendar while an enriched response is in flight.
     let ordinaryCalendarFixture;
-    for (const scenario of ['empty', 'unrelated', 'stale', 'partial', 'disconnected', 'slow-read',
-      'qualified', 'ignored', 'removed-during-read', 'edited', 'completed', 'forgotten', 'account-changed',
-      'hidden', 'midnight', 'unsafe-text', 'malformed-text']) {
+    const calendarCase = async scenario => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async scenario => {
         // Restore real local-hour semantics for the evidence parser while fixing
@@ -941,12 +944,19 @@ try {
         noPrivateInput: result.noPrivateInput, noRawCalendarPersistence: result.noRawCalendarPersistence,
       });
       await page.close();
-    }
-    ok('Calendar supports the daily writer only on a qualified task; 17 omission/delivery/privacy cases preserve local recovery, ordinary recovery when stale, About and votes');
+    };
+    // Every other case is compared with the empty one, so that runs first.
+    job(async () => {
+      await calendarCase('empty');
+      for (const scenario of ['unrelated', 'stale', 'partial', 'disconnected', 'slow-read',
+      'qualified', 'ignored', 'removed-during-read', 'edited', 'completed', 'forgotten', 'account-changed',
+      'hidden', 'midnight', 'unsafe-text', 'malformed-text']) job(() => calendarCase(scenario));
+    });
+    afterwards.push(() => ok('Calendar supports the daily writer only on a qualified task; 17 omission/delivery/privacy cases preserve local recovery, ordinary recovery when stale, About and votes'));
 
     // Recovery is a lifecycle, not just an immediate offline fallback. No real
     // credentials or personal lines: the clock advances only in the test page.
-    for (const failure of ['network', 'timeout', '503', '429', '408', '401', 'unreadable', 'empty', 'length', 'grounding']) {
+    for (const failure of ['network', 'timeout', '503', '429', '408', '401', 'unreadable', 'empty', 'length', 'grounding']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async failure => {
         const audit = () => Today.use('nudge').generationAudit();
@@ -1024,11 +1034,11 @@ try {
       }, failure);
       await expectAll('nudge recovery ' + failure, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('generation audit distinguishes failures/rejections; only transient failures recover without a mid-read swap');
+    });
+    afterwards.push(() => ok('generation audit distinguishes failures/rejections; only transient failures recover without a mid-read swap'));
 
     // Overlong prose gets one shortening pass, within the same generation attempt.
-    for (const outcome of ['accepted', 'still-long', 'unsafe', 'unsafe-original', 'dismissed', 'noon']) {
+    for (const outcome of ['accepted', 'still-long', 'unsafe', 'unsafe-original', 'dismissed', 'noon']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async outcome => {
         localStorage.setItem('today_ai_provider', 'claude');
@@ -1084,11 +1094,11 @@ try {
       }, outcome);
       await expectAll('one length repair ' + outcome, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('one grounded shortening pass preserves the strict cap, route, cache/About, dismissal and terminal guards');
+    });
+    afterwards.push(() => ok('one grounded shortening pass preserves the strict cap, route, cache/About, dismissal and terminal guards'));
 
     // A pre-fix length rejection can recover naturally once; new-policy failures cannot reset.
-    for (const modern of [false, true]) {
+    for (const modern of [false, true]) job(async () => {
       const generation = { schema:1, date:TODAY, attempts:1, status:'rejected-length', retryAt:0, terminal:true, events:[], ...(modern && { lengthRepair:true }) };
       const { page, errors } = await openPage({ extraSeed: { today_nudge_generation_v1: JSON.stringify(generation) } });
       const result = await page.evaluate(async modern => {
@@ -1103,9 +1113,9 @@ try {
           dismissalKept: !!localStorage.getItem('day_nudge_dismissed_'+_localISO()) };
       },modern);
       await expectAll('old length state modern=' + modern,{...result,noErrors:errors.length===0});await page.close();
-    }
+    });
 
-    for (const duringRepair of [false, true]) {
+    for (const duringRepair of [false, true]) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async duringRepair => {
         const RealDate = Date; let now = new RealDate(); now.setHours(9,0,0,0); let instant = now.getTime();
@@ -1128,10 +1138,10 @@ try {
           separateBudget:Today.use('nudge').generationAudit().attempts===1};
       },duringRepair);
       await expectAll('length repair rollover during=' + duringRepair,{...result,noErrors:errors.length===0});await page.close();
-    }
+    });
 
     // Retry quota/backoff survive reloads; reopening is not a way to spam AI.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1173,11 +1183,11 @@ try {
       await expectAll('retry quota after reload', persisted);
       await reopened.page.close();
       ok('generation: 30s/2m backoff and three-attempt device-day cap survive reopening');
-    }
+    });
 
     // Dismissing the fallback hides the strip, not the missing About line.
     // Noon still blocks any new request.
-    for (const gate of ['dismissed', 'afternoon']) {
+    for (const gate of ['dismissed', 'afternoon']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async gate => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1208,11 +1218,11 @@ try {
       }, gate);
       await expectAll('recovery respects ' + gate, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
+    });
 
     // A genuine AI dismissal must never request replacement text, even with a
     // stale completion stamp or a missing cache (the spoken record survives).
-    for (const cachePresent of [true, false]) {
+    for (const cachePresent of [true, false]) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async cachePresent => {
         const date = _localISO(), good = 'Write the tests before the next change needs them.';
@@ -1233,11 +1243,11 @@ try {
       }, cachePresent);
       await expectAll('accepted dismissal cache=' + cachePresent, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
+    });
 
     // Drive only the scheduled backoff callbacks, without a wake/check/online
     // event. Keep About open to prove local recovery refreshes it automatically.
-    for (const cutoff of ['recover', 'undismissed', 'noon', 'offline', 'new-day']) {
+    for (const cutoff of ['recover', 'undismissed', 'noon', 'offline', 'new-day']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async cutoff => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1292,13 +1302,13 @@ try {
       }, cutoff);
       await expectAll('scheduled recovery ' + cutoff, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('dismissed fallback recovers into open About on bounded timers; real AI dismissals, noon, offline and rollover remain respected');
+    });
+    afterwards.push(() => ok('dismissed fallback recovers into open About on bounded timers; real AI dismissals, noon, offline and rollover remain respected'));
 
     // Two isolated device stores, using the real backup serializer and merge.
     // Device B adopts A's fallback dismissal, then a recovered line arrives
     // during B's own request. Its late reply must not reset the synced vote.
-    {
+    job(async () => {
       const contexts = await Promise.all([browser.createBrowserContext(), browser.createBrowserContext()]);
       const [a, b] = await Promise.all(contexts.map(context => openPage({ context })));
       const good = 'Write the tests could leave less uncertainty around the next change.';
@@ -1419,10 +1429,10 @@ try {
       await expectAll('two-device vote convergence', { ...converged, noErrors: !a.errors.length && !b.errors.length });
       await Promise.all(contexts.map(context => context.close()));
       ok('two devices: failed fallback → synced dismissal → timed recovery → live About → vote convergence; late local text cannot overwrite it');
-    }
+    });
 
     // Offline preflight spends no request budget; online recovers normally.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1441,11 +1451,11 @@ try {
       });
       await expectAll('offline then online', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
+    });
 
     // A request spanning midnight cannot write today's prose under yesterday's
     // key, speak for today's tasks, or unlock a new day's in-flight request.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const RealDate = Date;
@@ -1482,12 +1492,12 @@ try {
       });
       await expectAll('late request across midnight', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('generation: dismissal/noon, offline reconnect, and midnight request isolation remain intact');
+    });
+    afterwards.push(() => ok('generation: dismissal/noon, offline reconnect, and midnight request isolation remain intact'));
 
     // 4. Fallback upgrade: AI slower than the cap → fallback shows; a later call with the
     //    cached AI line replaces it (the v2.42.3 backstop).
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1526,11 +1536,11 @@ try {
       await expectAll('fallback upgrade', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: fallback upgrades to AI text on second call when cache available');
       await page.close();
-    }
+    });
 
     // 4b. Day rollover on a live page: yesterday's line leaves at once instead of
     //     staying up for the whole wait while today's line is written.
-    {
+    job(async () => {
       const { page, errors } = await openPage({ extraSeed: { ['day_nudge_ai_' + TODAY]: "Yesterday's line." } });
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1544,11 +1554,11 @@ try {
       await expectAll('rollover hides yesterday', { ...result, noErrors: errors.length === 0 });
       ok('_nudgeOnNewDay: yesterday\'s line is hidden while today\'s is written');
       await page.close();
-    }
+    });
 
     // 5. Accepted prose has no verified task link. Shared words, an exact mention,
     //    and unrelated completions cannot hide or regenerate the saved daily reading.
-    {
+    job(async () => {
       const cases = [
         { name:'one shared word', completed:'Buy stamps for the exhibition',
           line:'An exhibition draft can wait for a quieter hour.' },
@@ -1587,10 +1597,10 @@ try {
         await page.close();
       }
       ok('accepted readings stay stable after completion without inferred task links or new requests');
-    }
+    });
 
     // 6. Dismiss: clicking nudge hides it and writes the dismiss key.
-    {
+    job(async () => {
       const { page, errors } = await openPage({
         skipDismiss: true,
         extraSeed: { ['day_nudge_ai_' + TODAY]: 'Tap to dismiss this.' },
@@ -1611,10 +1621,10 @@ try {
       await expectAll('dismiss nudge', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: clicking nudge hides it and writes dismiss key');
       await page.close();
-    }
+    });
 
     // Landed dismisses immediately; a miss saves before its optional reason step.
-    for (const reaction of ['landed', 'missed']) {
+    for (const reaction of ['landed', 'missed']) job(async () => {
       const { page, errors } = await openPage({ skipDismiss: true });
       await page.evaluate(() => {
         localStorage.setItem('day_nudge_ai_' + _localISO(), 'A spoken line.');
@@ -1642,11 +1652,11 @@ try {
       }, reaction);
       await expectAll('task-list vote dismisses: '+reaction, {...result,noErrors:errors.length===0});
       await page.close();
-    }
-    ok('checkDayNudge: landed and a miss closed without a reason save the vote, dismiss and stay dismissed on a later tick');
+    });
+    afterwards.push(() => ok('checkDayNudge: landed and a miss closed without a reason save the vote, dismiss and stay dismissed on a later tick'));
 
     // The optional reason remains available in the reading's persistent About home.
-    {
+    job(async () => {
       const { page, errors } = await openPage({ skipDismiss:true });
       await page.evaluate(() => {
         localStorage.setItem('day_nudge_ai_' + _localISO(), 'Another spoken line.');
@@ -1671,12 +1681,12 @@ try {
       });
       await expectAll('optional reason in About after strip dismissal',{...result,noErrors:!errors.length});
       await page.close();
-    }
+    });
 
     // About and the task-list strip can be mounted at once. A vote in About
     // must update the already-rendered strip, which checkDayNudge deliberately
     // does not re-render after showing an AI line.
-    {
+    job(async () => {
       const { page, errors } = await openPage({ skipDismiss: true });
       const result = await page.evaluate(() => {
         const date = _localISO();
@@ -1710,10 +1720,10 @@ try {
       await expectAll('About vote updates task-list nudge', { ...result, noErrors: errors.length === 0 });
       ok('About: changing a daily vote updates the already-rendered task-list controls');
       await page.close();
-    }
+    });
 
     // 7. Already dismissed → nudge stays hidden on subsequent checkDayNudge() calls.
-    {
+    job(async () => {
       const { page, errors } = await openPage({
         extraSeed: { ['day_nudge_ai_' + TODAY]: 'Should not show.' },
         // dismiss key seeded by default
@@ -1728,13 +1738,13 @@ try {
       await expectAll('already dismissed', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: dismissed nudge stays hidden');
       await page.close();
-    }
+    });
 
     // 7b. 12c Phase 3 — the pool track. Selection happens in code, so the payload
     //     must carry evidence + the code-owned insight and nothing else. A leak of the task list or
     //     the _memoryForAI dump would silently restore the 12b architecture the pool
     //     exists to replace.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const D = 86400000, now = Date.now();
@@ -1793,12 +1803,12 @@ try {
       await expectAll('pool track payload', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: pool candidate sends evidence+supported insight only, records its kind');
       await page.close();
-    }
+    });
 
     // 7c. The three ways the pool declines. Each must fall through to the task-reading
     //     path rather than going silent — the nudge has a job beyond observation, and
     //     the morning is the signature beat.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const D = 86400000, now = Date.now();
@@ -1863,10 +1873,10 @@ try {
       ok('checkDayNudge: cooldown, abstention and guard rejection all fall through to the task path');
       await page.close();
 
-    }
+    });
 
     // A deadline and recorded focus both reach the direct writer. Slow AI still shows the deadline fallback.
-    for (const scenario of ['direct-deadline','direct-focus','slow-ai-fallback']) {
+    for (const scenario of ['direct-deadline','direct-focus','slow-ai-fallback']) job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async scenario => {
         const date = _localISO(), now = Date.now();
@@ -1904,8 +1914,8 @@ try {
       }, scenario);
       await expectAll('direct morning with a deadline: '+scenario, { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
-    ok('morning nudge: deadline and focus reach the direct writer; a slow AI shows the deadline');
+    });
+    afterwards.push(() => ok('morning nudge: deadline and focus reach the direct writer; a slow AI shows the deadline'));
 
     // 7d. Eligibility wiring in the browser. focus-vs-obligation is a 30-day
     //     aggregate; it may reach the morning only when an obligation-framed task is
@@ -1913,7 +1923,7 @@ try {
     //     The unit test covers the function; this covers the flag computed from the
     //     real manualTasks, which is what decides whether the morning gets a month
     //     insight again.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const D = 86400000, now = Date.now();
@@ -1953,10 +1963,10 @@ try {
       await expectAll('no obligation on list keeps the aggregate off the morning', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: focus-vs-obligation stays off the morning when no obligation-framed task is on the list');
       await page.close();
-    }
+    });
 
     // 8. Offline → _fetchDayNudgeAI returns null immediately, fallback shows quickly.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         localStorage.removeItem('day_nudge_dismissed_' + _localISO());
@@ -1972,10 +1982,10 @@ try {
       await expectAll('offline fallback', { ...result, noErrors: errors.length === 0 });
       ok('checkDayNudge: offline → rule-based fallback shows immediately');
       await page.close();
-    }
+    });
     // 8d. BUG-190: butler/wizard voice must stay quiet (not show voiceless orientation
     //     template) when AI output fails grounding on a task with recorded focus.
-    {
+    job(async () => {
       const { page, errors } = await openPage();
       const result = await page.evaluate(async () => {
         const date = _localISO(), now = Date.now();
@@ -2012,11 +2022,11 @@ try {
       });
       await expectAll('BUG-190: butler voice + grounding fail stays quiet, no voiceless orientation card', { ...result, noErrors: errors.length === 0 });
       await page.close();
-    }
+    });
 
 
     // 9. Version / Sunday / habit badge nudges — all three fire in one page.
-    {
+    job(async () => {
       const { page, errors } = await openPage({
         extraSeed: {
           'today_daily_history': JSON.stringify([{ date: '2026-08-16', done: 1 }]),
@@ -2051,13 +2061,13 @@ try {
       await expectAll('badge nudges', { ...result, noErrors: errors.length === 0 });
       ok('checkVersionNudge / checkSundayNudge / checkHabitNudge: badges fire and Sunday captures its local audit');
       await page.close();
-    }
+    });
 
     // 11. The wake repaint must not replay the strip's open motion. _forceRepaint
     //     toggles #main-app display, which restarts CSS animations from keyframe 0;
     //     the strip's padding/margin regrew on each pass and the list bobbed ~17px
     //     at 0.5 / 1.5 / 3 / 5 / 8 / 12s after every window focus on desktop PWA.
-    {
+    job(async () => {
       const { page, errors } = await openPage({ skipDismiss: true, extraSeed: {
         ['day_nudge_ai_' + TODAY]: 'A settled morning line for the repaint test.',
       } });
@@ -2083,10 +2093,10 @@ try {
       await expectAll('nudge survives wake repaint', { ...result, noErrors: errors.length === 0 });
       ok('morning strip opens once; the wake repaint display toggle does not replay it');
       await page.close();
-    }
+    });
 
     // 10. Static wiring: script tag, startup order, 4 exports, functions removed, precached.
-    {
+    job(async () => {
       const indexSrc  = await readFile(join(ROOT, 'index.html'), 'utf8');
       const swSrc     = await readFile(join(ROOT, 'sw.js'), 'utf8');
       const nudgeSrc  = await readFile(join(ROOT, 'assets/nudge.js'), 'utf8');
@@ -2108,8 +2118,10 @@ try {
         evidenceLazy:         !indexSrc.includes('/assets/nudge-evidence.js') && nudgeSrc.includes("import('./nudge-evidence.js')"),
       });
       ok('nudge module: 4 exports, functions removed from index.html, precached in sw.js');
-    }
+    });
 
+    await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));
+    for (const report of afterwards) report();
     console.log('\nNudge tests passed (including delivery recovery and diagnostics).');
   }
 } finally {

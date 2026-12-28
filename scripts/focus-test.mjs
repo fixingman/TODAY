@@ -871,10 +871,10 @@ try {
       const modSrc   = await readFile(join(ROOT, 'assets/focus.js'), 'utf8');
       const composition = indexSrc;
       const splashIdx = composition.indexOf('window._startSplash();');
-      const focusIdx  = composition.indexOf('window._startFocus();');
+      const focusIdx  = composition.indexOf('window._startFocus?.();');
       const initIdx   = composition.indexOf('\ninit();');
       await expectAll('static wiring', {
-        scriptTag:           indexSrc.includes('<script src="/assets/focus.js"></script>'),
+        mouseOnly:           /if \(matchMedia\('\(hover: hover\)'\)\.matches\) document\.write\('<script src="\/assets\/focus-session\.js"><\\\/script><script src="\/assets\/focus\.js"><\\\/script>'\)/.test(indexSrc),
         startupCall:         focusIdx !== -1,
         // _startFocus() must come after _startSplash() (preserves current load order)
         afterSplash:         splashIdx !== -1 && focusIdx !== -1 && focusIdx > splashIdx,

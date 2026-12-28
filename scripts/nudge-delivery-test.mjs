@@ -22,6 +22,10 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 
+// Every case owns its storage and page, so four run side by side.
+const jobs = [];
+const job = run => { jobs.push(run); };
+
 async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1, motion = 'reduce' } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
@@ -221,7 +225,7 @@ try {
   }));
   const QUIET_LINE = 'A library book has waited 4 days. A page might be enough to get you reading.';
   // This useful orientation was rejected solely for lacking a contrast keyword.
-  for (const mobile of [false, true]) {
+  for (const mobile of [false, true]) job(async () => {
     const { context, page, errors } = await fixture(mobile, { hour: 0 });
     try {
       assert.ok(await page.evaluate(() => window.__dailyRequests[0].body.messages[0].content.includes('4d old')),
@@ -240,10 +244,10 @@ try {
       assert.deepEqual(errors, []);
       console.log(`  ✓ ${mobile ? 'mobile' : 'desktop'} midnight: a quiet reading needs no contrast keyword`);
     } finally { await context.close(); }
-  }
+  });
   for (const mobile of [false, true]) {
     for (const scenario of ['resume', 'last-slot', 'quota', 'grounding', 'noon', 'dismissed-fallback',
-      'dismissed-ai', 'cached', 'unsafe-recovery', 'prior-day']) {
+      'dismissed-ai', 'cached', 'unsafe-recovery', 'prior-day']) job(async () => {
       const legacy = { schema: 1, date: scenario === 'prior-day' ? '2026-10-17' : '2026-10-18',
         attempts: scenario === 'quota' ? 3 : scenario === 'last-slot' ? 2 : 1,
         status: scenario === 'grounding' ? 'rejected-grounding' : 'rejected-recap',
@@ -291,10 +295,10 @@ try {
         assert.deepEqual(errors, []);
         console.log(`  ✓ ${mobile ? 'mobile' : 'desktop'} legacy recap / ${scenario}`);
       } finally { await context.close(); }
-    }
+    });
   }
   // Exercise the real wake/day cleanup path, including a restart after midnight.
-  for (const mobile of [false, true]) {
+  for (const mobile of [false, true]) job(async () => {
     const { context, page, errors } = await fixture(mobile, { hour: 23, expectRequests: 0 });
     try {
       await page.evaluate(() => window.__advance(3600000));
@@ -311,10 +315,10 @@ try {
       assert.deepEqual(errors, []);
       console.log(`  ✓ ${mobile ? 'mobile' : 'desktop'} natural midnight rollover and restart reuse one daily line`);
     } finally { await context.close(); }
-  }
+  });
   for (const mobile of [false, true]) {
     const device = mobile ? 'mobile' : 'desktop';
-    for (const scenario of ['fast', 'late', 'body-late', 'repair', 'late-touched', 'dismissed', 'noon']) {
+    for (const scenario of ['fast', 'late', 'body-late', 'repair', 'late-touched', 'dismissed', 'noon']) job(async () => {
       const { context, page, errors } = await fixture(mobile);
       try {
         assert.equal((await state(page)).shown, false, 'startup waits for AI instead of immediately painting counts');
@@ -416,14 +420,14 @@ try {
         assert.deepEqual(errors, []);
         console.log(`  ✓ ${device} real startup / ${scenario}: strip, About, cache and spoken record`);
       } finally { await context.close(); }
-    }
+    });
   }
   // Agreement after real list/sync events (desktop + touch): one staleness rule for both homes.
   const OTHER = 'The quiet hour suits the plant watering more than the book.';
   for (const mobile of [false, true]) {
     const device = mobile ? 'mobile' : 'desktop';
     for (const scenario of ['complete-overlap', 'complete-named', 'complete-unrelated',
-      'sync-line', 'sync-done', 'sync-overlap', 'voted-sync-done', 'noon-cache', 'next-day-cache']) {
+      'sync-line', 'sync-done', 'sync-overlap', 'voted-sync-done', 'noon-cache', 'next-day-cache']) job(async () => {
       // Seed the whole list before the held morning request. These cases edit the list after acceptance.
       const created = new Date(2026, 9, 14, 9).getTime();
       const tasks = ['Choose a library book', 'Water the plants', 'Buy a library card']
@@ -490,10 +494,10 @@ try {
         assert.deepEqual(errors,[]);
         console.log(`  ✓ ${device} agreement / ${scenario}: accepted reading, votes and lifecycle`);
       } finally {await context.close();}
-    }
+    });
   }
   // A line that arrives while a hand is busy waits, so no row moves under a tap.
-  for (const mobile of [false, true]) {
+  for (const mobile of [false, true]) job(async () => {
     const { context, page, errors } = await fixture(mobile);
     try {
       const top = () => page.$eval('.task', el => Math.round(el.getBoundingClientRect().top));
@@ -512,8 +516,8 @@ try {
       assert.deepEqual(errors, []);
       console.log(`  ✓ ${mobile ? 'phone' : 'desktop'}: the note never moves a row under a busy hand`);
     } finally { await context.close(); }
-  }
-  { // A dismissal from another device, or a new day, cancels a held strip.
+  });
+  job(async () => { // A dismissal from another device, or a new day, cancels a held strip.
     const { context, page } = await fixture(false);
     try {
       await page.evaluate(() => { const move = () => document.dispatchEvent(new Event('wheel')); move(); window.__busy = setInterval(move, 50); });
@@ -523,7 +527,8 @@ try {
       assert.equal(await page.$eval('#dayNudge', el => el.classList.contains('show')), false);
       console.log('  ✓ a new day cancels a strip that was still waiting');
     } finally { await context.close(); }
-  }
+  });
+  await Promise.all(Array.from({ length:4 }, async () => { while (jobs.length) await jobs.shift()(); }));
   console.log(`\nNudge delivery integration passed (56 existing + ${motionCases} late-fade lifecycle cases; mocked AI, no live data).`);
 } finally {
   if (browser) await browser.close();

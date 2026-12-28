@@ -97,7 +97,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
   const edgeSrc  = await readFile(join(ROOT, 'netlify/edge-functions/poem.js'), 'utf8');
   const corpus   = await readFile(join(ROOT, 'assets/poems.js'), 'utf8');
   const poemHtml = await readFile(join(ROOT, 'poem.html'), 'utf8');
-  const poems    = new Function(`${corpus}\nreturn POEMS;`)();
+  const shipped  = new Function(`${corpus}\nreturn POEMS;`)();
+  const sources  = JSON.parse(await readFile(join(ROOT, 'docs/poem-sources.json'), 'utf8'));
+  // Same order, one source per poem; the app itself downloads no source notes.
+  if (sources.length !== shipped.length || shipped.some((poem, i) => 'source' in poem || sources[i].author !== poem.author || sources[i].poem !== poem.text.split('\n')[0])) {
+    console.error('✗ FAIL — every poem needs its source at the same place in docs/poem-sources.json, and none in assets/poems.js');
+    process.exit(1);
+  }
+  const poems    = shipped.map((poem, i) => ({ ...poem, source: sources[i].source }));
   const edgeUrl  = 'data:text/javascript;base64,' + Buffer.from(edgeSrc).toString('base64');
   const edge     = (await import(edgeUrl)).default;
   const realFetch = globalThis.fetch;
@@ -341,12 +348,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
     return counts;
   }, {});
   const seasonCountDrift = seasonCounts.winter !== 18 || seasonCounts.spring !== 17 ||
-    seasonCounts.summer !== 15 || seasonCounts.autumn !== 17 || seasonCounts['year-round'] !== 90;
-  if (poems.length !== 157 || malformed.length || !hasAllApprovedVoices || !hasForeverNows || !hasBecauseRose || !hasNietzscheStory || !hasThoreauLifePoem || !hasNietzscheLove || !hasNietzscheStar || !hasAiyarSneeze || newLineLimitDrift || hasSkippedVoice || seasonTagDrift || seasonCountDrift) {
+    seasonCounts.summer !== 18 || seasonCounts.autumn !== 17 || seasonCounts['year-round'] !== 90;
+  if (poems.length !== 160 || malformed.length || !hasAllApprovedVoices || !hasForeverNows || !hasBecauseRose || !hasNietzscheStory || !hasThoreauLifePoem || !hasNietzscheLove || !hasNietzscheStar || !hasAiyarSneeze || newLineLimitDrift || hasSkippedVoice || seasonTagDrift || seasonCountDrift) {
     console.error('✗ FAIL — reviewed poem corpus count, schema, line limit, or season tags drifted.');
     process.exit(1);
   }
-  console.log('  ✓ 157-poem reviewed corpus shape, approved selections, and audited seasons');
+  console.log('  ✓ 160-poem reviewed corpus shape, approved selections, and audited seasons');
 
   try {
     globalThis.fetch = async request => {
