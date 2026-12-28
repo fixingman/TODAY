@@ -2,6 +2,19 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Buddie no longer makes up stories about itself (app v3.36.1)
+
+A real morning line turned a returning habit into Buddie's own invented history, which hid the fact
+and read as a comparison. The friend's character text now rules out an invented past and setting
+itself beside the person. Butler and Wizard keep their openly fictional selves. Checked on six
+fictional facts, four drafts each, old against new: the old text still invented a life, the new one
+did not in 24 lines. `nudge-test` keeps the rule in the prompt.
+
+## Version 4 is a reliable morning note, not a dot that runs errands (app v3.36.1)
+
+Records the owner's decision against a full errand-running dot, what v4 is instead, and the undecided
+idea of a small opt-in list file that an assistant can read.
+
 ## Tap the task, not the star, to see what TODAY found (app v3.36.0)
 
 **Why:** the owner found a tappable star inconsistent; what TODAY finds used to open in Focus.
