@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog after the owner's review (engineering, app v3.39.0 unchanged)
+
+Memory gets a cleanup and rethink; post-add suggestions get a new purpose to test; Granola import is parked;
+assistants reading and changing tasks is a new item (16) with its open server decision; season poems are the
+first place to look for the missing summer poem; status lines for the morning note and ready card are current.
+
 ## Web suggestions look in your country and name one real thing (app v3.39.0)
 
 The lookup never said where the person is, so shopping tasks got US shops, dollars and category-page blurbs. The client sends the device time zone; `task-enrich.js` turns it into a country for the search tool's `user_location` and the prompt, and retries once without it if the provider rejects the country. The prompt asks for one particular product, place, price, number or time and otherwise no card, and caps searches at two. The answer is now read from every text block after the last search, so a remark before the search or cited text split into blocks no longer loses the card. The writer moves from Haiku 4.5 to Haiku 5.5: on fictional tasks it answered in 9 to 15 seconds where 4.5 often passed the 24-second limit, kept the task's language, and costs a tenth per token. Token and search counts are logged without content. Cache v4 drops the old cards. Tests: `task-enrich-test` (country mapping, invalid zones, provider fallback, split answers, time zone on the request).
