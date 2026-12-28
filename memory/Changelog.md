@@ -2,6 +2,29 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The style comparison no longer reports two screens that did not change (app v3.37.0)
+
+`css-compare` waited for a Connections button that Explore does not draw when nothing is connected, and
+added its Memory sample rows before Memory's last redraw could wipe them. It now accepts Explore opening on
+Connections by itself and waits for Memory to settle. `--only view,view` repeats single views.
+
+`ci-plan-test` read only tracked files, so 144 new pictures without a classification passed every local run
+and failed after the commit. It now reads new files too, and season pictures belong to the `seasons` group.
+
+## Every five days, a new season picture (app v3.37.0)
+
+Backlog 2a and 2b. `assets/seasons.js`, `season-data.js` and `seasons.css` load after the main script and
+hold the splash picture, the opened Season note and the week line. 63 seasons bring their own poem on
+their first day; `_seasonPoem()` and the shared page's edge function read the same data. The frog poem and
+Dickinson's "The morns are meeker" moved from `poems.js` (159 → 157) so nothing repeats.
+
+The service worker serves `/assets/seasons/` from the `today-seasons` cache, which holds two pictures and
+survives version changes. Without the picture the splash keeps the season's colour; without the files it is
+the plain splash. Picture sources and licences: `docs/season-pictures.md`.
+
+New suite `seasons-test`: data, 366 days of agreement between the app and the shared page, splash on
+desktop and phone, every fallback, the note, the week line and the offline store.
+
 ## Morning jokes make sense the first time you read them (app v3.36.2)
 
 Takes back v3.36.1's ban on the friend talking about itself: it misread the owner's report and made
