@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A phone looks again for older tasks, and price cards last 3 days (app v3.40.0)
+
+A phone has no Focus, so a task without a stored answer never got another lookup. `enrichment-feedback.js` `lookAgain` asks quietly for at most 3 open tasks a day, one at a time, and leaves a row that is being dragged alone. Shown cards with a price expire after 3 days instead of 30; hidden cards keep 30 so they stay hidden. Comments in `platform.js` and `index.html` were shortened to stay inside the startup size limit. Tests: `ready-card-test` (3 a day, no overlap, dragged row untouched, nothing opens, computer unchanged), `task-enrich-test` (price life).
+
+## Voice notes, meetings and the Gemini option move to Gemini 3.5 Flash-Lite (app v3.40.0)
+
+Google retired Gemini 2.5 Flash on 2026-12-01 and redirects its calls. `transcribe.js`, `meeting-extract.js` and `ai-assist.js` now name the replacement, ask for its minimum thinking level, send no sampling settings, allow some tokens for thinking, and read every text part except thoughts. Tests: `ai-assist-unit-test`, `meeting-extract-unit-test`. Not yet tried against the live model: that needs a Gemini key. The email judge was also compared on fictional mail: Haiku 5.5 missed clear matches and once picked a paid invoice, so the judge stays on Sonnet 5; `gmail-judge-eval` gained five cases.
+
 ## Backlog after the owner's review (engineering, app v3.39.0 unchanged)
 
 Memory gets a cleanup and rethink; post-add suggestions get a new purpose to test; Granola import is parked;
