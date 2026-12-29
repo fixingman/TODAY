@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The season test tells its browser it has a mouse (engineering, app v3.44.1 unchanged)
+
+CI machines report no mouse, so the shared poem page used its touch path in the desktop check of `seasons-test`. The suite now sets the same desktop input flags as the other suites. Reproduced locally with a browser that reports no hover.
+
 ## A computer saves a shared poem as a wide image (app v3.44.1)
 
 `poem.html` draws the saved image in the screen's shape, dims the web address, and on a computer downloads the file instead of opening the system share sheet, where copying pasted two pictures. "Open TODAY" is a small dim logo there and lights up on hover. Test: `seasons-test`.
