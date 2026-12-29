@@ -314,9 +314,13 @@ Dropbox folder: `/Assistant` in production, `/Assistant-dev` on the dev site. It
 | `Done/`, `Not understood/` | TODAY moves notes here | Kept, never deleted by TODAY |
 
 - **When:** after a sync tick, at most every 30 seconds, only while TODAY is open, this device has read the newest backup and has nothing waiting to save. The list is written only when its content changed.
-- **A note** is exactly one line: `add: <task>`. Anything else goes to `Not understood/`. At most 20 a day per device; the rest waits. A failed read is tried again.
+- **A note** is exactly one line: `add: <task>`, `done: <task>`, `rename: <task> -> <new name>`, `soon: <task>` or `today: <task>`. Anything else goes to `Not understood/`. At most 20 a day per device; the rest waits. A failed read is tried again.
+- **Which task:** exactly one with that name in Today or Soon (case, spaces and curly quotes ignored; an open one before a finished twin). None or several: nothing changes and the note goes to `Not understood/`. `done` on a Soon task brings it to Today, checked. Habits cannot be changed; a habit's daily task can be done, not renamed or moved. A name another open task has is refused. Nothing deletes.
+- **Newer choice wins:** every change carries the note's Dropbox time (`checked_ids`, `zoneChangedAt`, `textAt`), so devices agree, and an uncheck, move or rename made after the note stays.
+- **Names:** TODAY itself has no rename. `textAt` marks a renamed task; `sync-merge.keepNewestNames` gives the newest name to every copy before the merge.
+- **Waits** during Focus, a drag, a hidden window, or while another message is on screen.
 - **Once, on every device:** the task ID comes from the file's Dropbox time and revision, so two devices make the same task. An ID that exists or was deleted, or a task already open with the same words, is skipped. Tasks are saved before the note moves.
-- **Shown:** `from: 'assistant'` gives the muted star; one message with Undo. No AI follow-up, and not counted as the person's own late addition.
+- **Shown:** `from: 'assistant'` gives the muted star; one message with one Undo for everything in it (`applyFromAssistant` in `task-actions.js`). No sound, celebration or AI follow-up; additions are not counted as the person's own, completions are.
 - **Switch:** `today_assistant_list` `{on, at}` syncs as `assistant_list`, newest wins. Turning it off, or Forget, removes the list; `today_assistant_sent` keeps retrying after a failure. Reconnecting leaves it off.
 
 ## Separate exploration document — local v3.1.0

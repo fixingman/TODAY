@@ -135,3 +135,13 @@ console.log('✓ SYNC MERGE UNIT TEST PASSED');
   normalizeObservationChoices(memory);
   assert.equal(memory.spokenLines[0].observationChoice,undefined);
 }
+{
+  // Renamed tasks: the newest name reaches every copy; copies without a rename keep theirs.
+  const { keepNewestNames } = context.api, json = value => JSON.parse(JSON.stringify(value));
+  const stale = { id:'t1', text:'Old', url:'https://example.com' }, named = { id:'t1', text:'New', textAt:'2026-12-29T08:00:02.000Z' };
+  const older = { id:'t1', text:'Middle', textAt:'2026-12-29T08:00:01.000Z' }, other = { id:'t2', text:'Other', url:'https://example.com' };
+  assert.equal(keepNewestNames([stale, named, older, other]), true);
+  for (const copy of [stale, named, older]) assert.deepEqual(json(copy), { id:'t1', text:'New', textAt:'2026-12-29T08:00:02.000Z' });
+  assert.deepEqual(json(other), { id:'t2', text:'Other', url:'https://example.com' });
+  assert.equal(keepNewestNames([stale, named, older, other]), false);
+}

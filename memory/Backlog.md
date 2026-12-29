@@ -300,8 +300,9 @@ skips what it does not understand or cannot match, shows what changed with undo,
 TODAY can only use its own Dropbox folder, so the list and inbox sit there, beside the backup.
 
 **Step 1 built (2026-12-29), off by default:** the switch in Connections, the list file and "add" notes. Contract:
-`architecture/Sync.md` § Assistant folder. **Next:** a real try on the dev site, then done, rename and move.
-Later, not needed now: limit what the assistant can reach.
+`architecture/Sync.md` § Assistant folder. Tried with the real list the same day: two tasks added, once each, the second
+from a request in the owner's own words, about a minute later. **Step 2 built:** done, rename, and moves between Today and
+Soon; deleting stays with the owner. **Next:** a real try of step 2, then use it for some weeks before adding more. Later, not needed now: limit what the assistant can reach.
 
 **How a task is written matters more here (owner, 2026-12-28).** A clear request got useful work back; a
 bare noun got a question. Of 81 recent tasks, 9 were too vague to act on. TODAY stays a place for quick

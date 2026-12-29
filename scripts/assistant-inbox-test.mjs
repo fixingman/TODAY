@@ -92,6 +92,7 @@ async function device(box, seed = {}, view = { width: 1200, height: 900 }) {
   return { page, errors, scripts, close: () => context.close(),
     // One full round: read the newest backup, save anything waiting, then the assistant's turn.
     async round() {
+      await page.evaluate(() => document.getElementById('undoToast').classList.remove('show')); // its five seconds passed
       await page.evaluate(async () => { window._dbxSyncNow(); await new Promise(r => setTimeout(r, 150)); });
       await page.evaluate(() => window.dropboxBackup(true));
       await page.evaluate(() => window._assistantTick(true));
@@ -101,6 +102,8 @@ async function device(box, seed = {}, view = { width: 1200, height: 900 }) {
       await page.evaluate(() => { if (!$.configPanel.classList.contains('open')) Today.use('connections').toggleConfig(); });
       await page.waitForSelector('#configPanel.open #connectionsContainer > *');
     },
+    state: () => page.evaluate(() => { const names = list => list.map(t => t.text).sort();
+      return { today: names(manualTasks), soon: names(soonTasks), done: names(manualTasks.filter(t => doneIds.has(t.id))), links: manualTasks.filter(t => t.url).length }; }),
     tasks: () => page.evaluate(() => manualTasks.map(({ id, text, from }) => ({ id, text, from }))),
     stored: key => page.evaluate(key => localStorage.getItem(key), key),
   };
@@ -126,11 +129,12 @@ const cases = {
     const got = await a.page.evaluate(() => {
       const { parseNote, stampOf } = Today.use('assistant-inbox');
       const at = { rev: 'r1', server_modified: '2026-12-29T08:00:00Z' };
-      return { good: ['add: Buy stamps', '\uFEFFAdd:  Buy   stamps \r\n\n'].map(parseNote),
-        bad: ['', 'Buy stamps', 'add:', 'add: One\nadd: Two', 'done: Fix the tap', 'delete: Fix the tap', 'Please add: tea'].map(parseNote),
+      return { good: ['add: Buy stamps', '\uFEFFAdd:  Buy   stamps \r\n\n', 'done: Fix the tap', 'rename: A -> B', 'soon: A', 'today: A'].map(parseNote),
+        bad: ['', 'Buy stamps', 'add:', 'add: One\nadd: Two', 'done:', 'delete: Fix the tap', 'Please add: tea'].map(parseNote),
         same: stampOf(at) === stampOf({ ...at }), other: stampOf(at) !== stampOf({ ...at, rev: 'r2' }), digits: String(stampOf(at)).length };
     });
-    assert.deepEqual(got, { good: [{ add: 'Buy stamps' }, { add: 'Buy stamps' }], bad: Array(7).fill(null), same: true, other: true, digits: 13 });
+    assert.deepEqual(got, { good: [{ kind: 'add', text: 'Buy stamps' }, { kind: 'add', text: 'Buy stamps' }, { kind: 'done', text: 'Fix the tap' },
+      { kind: 'rename', text: 'A -> B' }, { kind: 'soon', text: 'A' }, { kind: 'today', text: 'A' }], bad: Array(7).fill(null), same: true, other: true, digits: 13 });
     await a.close();
   },
 
@@ -188,6 +192,67 @@ const cases = {
       assert.deepEqual(d.errors, []);
     }
     await a.close(); await b.close();
+  },
+
+  async 'done, rename and move: both devices agree, and undo puts all of it back'() {
+    const box = makeDropbox(), seed = { today_assistant_list: ON,
+      today_manual: [...TASKS, { id: 'manual_3', text: 'Read https://example.com/a' }],
+      today_soon: [{ id: 'manual_4', text: 'Plan a picnic', zone: 'soon', zoneChangedAt: '2026-12-20T08:00:00.000Z' }, { id: 'manual_5', text: 'Sort the photos', zone: 'soon', zoneChangedAt: '2026-12-20T08:00:00.000Z' }] };
+    const a = await device(box, seed), b = await device(box, seed);
+    await a.round(); await b.round();
+    const start = await a.state();
+    const inbox = `/${DIR(box)}/Inbox`;
+    ['done: water the  fern', 'rename: Fix the tap → Fix the kitchen tap', 'rename: Read https://example.com/a -> Read the short story',
+      'soon: Fix the kitchen tap', 'today: Plan a picnic', 'done: Sort the photos'].forEach((text, i) => box.put(`${inbox}/${i}.txt`, text));
+    box.failing = endpoint => endpoint === 'move_v2'; // both devices see every note
+    await a.round();
+    assert.equal(await a.page.evaluate(() => document.getElementById('undoMsg').textContent), 'Your assistant made 6 changes');
+    await b.page.evaluate(() => window._assistantTick(true));
+    box.failing = null;
+    const after = await a.state();
+    assert.deepEqual(after, { today: ['Plan a picnic', 'Read the short story', 'Sort the photos', 'Water the fern'], soon: ['Fix the kitchen tap'],
+      done: ['Sort the photos', 'Water the fern'], links: 0 });
+    assert.deepEqual(await b.state(), after);
+    await a.round(); await b.round(); await a.round();
+    assert.deepEqual(await a.state(), after); assert.deepEqual(await b.state(), after);
+    assert.equal([...box.files.keys()].filter(path => path.includes('/Done/')).length, 6);
+    assert.ok(await b.page.evaluate(() => [...document.querySelectorAll('#manualList .task')].some(el => el.textContent.includes('Read the short story'))));
+    assert.ok(list(box).includes('Soon\n- Fix the kitchen tap\n'));
+    await a.page.evaluate(() => Today.use('task-actions')._undoLast());
+    assert.deepEqual(await a.state(), start);
+    await a.round(); await b.round(); await a.round();
+    assert.deepEqual(await a.state(), start); assert.deepEqual(await b.state(), start, 'undo reaches the other device');
+    for (const d of [a, b]) assert.deepEqual(d.errors, []);
+    await a.close(); await b.close();
+  },
+
+  async 'a newer choice wins, unclear names change nothing, and Focus is left alone'() {
+    const box = makeDropbox();
+    const a = await device(box, { today_assistant_list: ON, today_done: ['manual_7'],
+      today_manual: [...TASKS, { id: 'manual_3', text: 'Call home' }, { id: 'manual_4', text: 'call home' }, { id: 'manual_6', text: 'Post the letter' }, { id: 'manual_7', text: 'Post the letter' },
+        { id: 'manual_8', text: 'Stretch for a minute', habitTask: { habitId: 'h1', day: '2026-12-29' } }],
+      today_habits: [{ id: 'h1', name: 'Stretch' }],
+      today_unchecked_ids: [{ id: 'manual_1', at: '2030-01-01T00:00:00.000Z' }] });
+    await a.round();
+    const start = await a.state(), inbox = `/${DIR(box)}/Inbox`;
+    const notes = { uncheckedLater: 'done: Water the fern', twins: 'done: Call home', unknown: 'done: Paint the shed', taken: 'rename: Fix the tap -> Water the fern',
+      noArrow: 'rename: Fix the tap', empty: 'rename: Fix the tap -> ', habit: 'done: Stretch', habitRename: 'rename: Stretch for a minute -> Rest', habitSoon: 'soon: Stretch for a minute', wasToday: 'today: Fix the tap' };
+    for (const [name, text] of Object.entries(notes)) box.put(`${inbox}/${name}.txt`, text);
+    await a.page.evaluate(() => document.body.classList.add('focus-locked'));
+    await a.round();
+    assert.equal([...box.files.keys()].filter(path => path.startsWith(inbox + '/')).length, 10, 'notes wait for Focus to end');
+    await a.page.evaluate(() => document.body.classList.remove('focus-locked'));
+    await a.round();
+    assert.deepEqual(await a.state(), start, 'nothing changed');
+    const aside = [...box.files.keys()].filter(path => path.includes('/Not understood/')).map(path => path.split(' ').pop().replace('.txt', '')).sort();
+    assert.deepEqual(aside, ['empty', 'habit', 'habitRename', 'habitSoon', 'noArrow', 'taken', 'twins', 'unknown']);
+    box.put(`${inbox}/x.txt`, 'done: Post the letter');
+    await a.round();
+    assert.deepEqual((await a.page.evaluate(() => [...doneIds])).sort(), ['manual_6', 'manual_7'], 'the open twin is the one meant');
+    assert.equal(await a.page.evaluate(() => document.getElementById('undoMsg').textContent), 'Your assistant marked "Post the letter" done');
+    if (SHOTS) await a.page.screenshot({ path: join(SHOTS, 'done.png') });
+    assert.deepEqual(a.errors, []);
+    await a.close();
   },
 
   async 'unclear, repeated and unreadable notes'() {

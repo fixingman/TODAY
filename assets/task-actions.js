@@ -274,47 +274,134 @@ window._startTaskActions = (function() {
       if (window._a11yAnnounce) _a11yAnnounce(`${task.text} added.`);
     }
 
-    // Tasks the person's assistant left (assistant-inbox.js). Not counted as the person's own
-    // additions, and no AI follow-up. A task that was here before, or is already open, stays as it is.
-    let _assistantAdded = [];
-    function addFromAssistant(notes) {
-      const known = new Set([...manualTasks, ...soonTasks, ...pastTasks, ..._getDeletedIds()].map(item => item.id));
-      const plain = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
-      const open = new Set([...manualTasks.filter(t => !doneIds.has(t.id)), ...soonTasks].map(t => plain(t.text)));
-      const added = [];
-      for (const { text, stamp } of notes) {
-        const task = _buildTask(text);
-        if (!task) continue;
-        task.id = 'manual_' + stamp;
-        if (known.has(task.id) || open.has(plain(task.text))) continue;
-        task.from = 'assistant';
-        known.add(task.id); open.add(plain(task.text)); added.push(task);
-      }
-      if (!added.length) return;
-      manualTasks.push(...added);
-      _saveManual();
-      _setLastLocalChange();
-      dropboxAutoSave();
-      added.forEach(_insertRow);
-      // The star on the row stays; the message steps aside for one already on screen.
-      if (document.getElementById('undoToast')?.classList.contains('show')) return;
-      _assistantAdded = added.map(task => task.id);
-      _showUndoToast(added[0].text, added.length, 'assistant');
+    // Changes the person's assistant asked for (assistant-inbox.js), oldest first. Returns which ones
+    // were used. Every change carries the note's own time (`at`): each device reaches the same result,
+    // and whatever the person did after the note wins. No sound, celebration or AI follow-up.
+    let _assistantUndo = [];
+    const _plain = text => String(text).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase().replace(/\s+/g, ' ').trim();
+    const _findTask = id => manualTasks.find(t => t.id === id) || soonTasks.find(t => t.id === id);
+    const _isSoon = task => soonTasks.includes(task);
+    const _opAt = (key, id) => safeJSON(key, []).find(row => row.id === id)?.at || '';
+
+    function _setZone(task, zone, at) {
+      if (zone === 'soon' && Today.has('habit-tasks')) Today.use('habit-tasks').detach(task);
+      manualTasks = manualTasks.filter(t => t !== task);
+      soonTasks = soonTasks.filter(t => t !== task);
+      task.zone = zone; task.zoneChangedAt = at;
+      (zone === 'soon' ? soonTasks : manualTasks).unshift(task);
     }
-    function _undoAssistant() {
-      const gone = new Set(_assistantAdded);
-      _assistantAdded = [];
-      _hideUndoToast();
-      gone.forEach(_addDeletedId);
-      manualTasks = manualTasks.filter(task => !gone.has(task.id));
-      gone.forEach(id => doneIds.delete(id));
-      _saveManual();
-      _saveDone();
+    function _setText(task, built, at) {
+      task.text = built.text; task.textAt = at;
+      if (built.url) task.url = built.url; else delete task.url;
+    }
+    function _setDone(task, done, at) {
+      doneIds[done ? 'add' : 'delete'](task.id);
+      if (done) { _addCheckedId(task.id, at); _removeUncheckedId(task.id); }
+      else { _addUncheckedId(task.id); _removeCheckedId(task.id); }
+      if (Today.has('habit-tasks')) Today.use('habit-tasks').fromTask(task, done);
+    }
+    // One task with exactly that name; open ones first, so an old finished twin does not get in the way.
+    function _named(name) {
+      const all = [...manualTasks, ...soonTasks].filter(t => _plain(t.text) === _plain(name));
+      const open = all.filter(t => !doneIds.has(t.id)), found = open.length ? open : all;
+      return found.length === 1 ? found[0] : null;
+    }
+    const _now = () => new Date().toISOString();
+
+    // Each returns null (does not fit), or { say, undo } — without `say` when nothing had to change.
+    const _assistantDoes = {
+      add({ text, stamp }) {
+        const task = _buildTask(text);
+        if (!task) return null;
+        task.id = 'manual_' + stamp;
+        const known = [...manualTasks, ...soonTasks, ...pastTasks, ..._getDeletedIds()].some(item => item.id === task.id);
+        if (known || [...manualTasks, ...soonTasks].some(t => !doneIds.has(t.id) && _plain(t.text) === _plain(task.text))) return {};
+        task.from = 'assistant';
+        manualTasks.push(task);
+        return { say: name => `added "${name(task.text)}"`, undo() {
+          _addDeletedId(task.id);
+          manualTasks = manualTasks.filter(t => t.id !== task.id);
+          soonTasks = soonTasks.filter(t => t.id !== task.id);
+          doneIds.delete(task.id);
+        } };
+      },
+      done({ text, at }) {
+        const task = _named(text);
+        if (!task) return null;
+        if (doneIds.has(task.id) || _opAt('today_unchecked_ids', task.id) >= at) return {};
+        const wasSoon = _isSoon(task);
+        if (wasSoon) _setZone(task, 'today', at);
+        _setDone(task, true, at);
+        if (_localISO(new Date(at)) === _localISO()) _memoryOnTaskComplete(task.text, task.id);
+        Today.use('ready-card').close(task.id);
+        return { say: name => `marked "${name(task.text)}" done`, undo() {
+          const now = _findTask(task.id);
+          if (!now || !doneIds.has(now.id)) return;
+          _setDone(now, false);
+          if (wasSoon) _setZone(now, 'soon', _now());
+        } };
+      },
+      rename({ text, at }) {
+        for (const arrow of text.matchAll(/\s*(?:->|→)\s*/g)) {
+          const next = _buildTask(text.slice(arrow.index + arrow[0].length));
+          if (!next) continue;
+          const task = _named(text.slice(0, arrow.index));
+          // Another device already did it: that task carries this note's time.
+          if (!task && [...manualTasks, ...soonTasks].some(t => t.textAt === at && t.text === next.text)) return {};
+          if (!task || task.habitTask) continue;
+          if ((task.textAt || '') >= at || task.text === next.text) return {};
+          if ([...manualTasks, ...soonTasks].some(t => t !== task && !doneIds.has(t.id) && _plain(t.text) === _plain(next.text))) return null;
+          const old = { text: task.text, url: task.url };
+          _setText(task, next, at);
+          return { say: name => `renamed a task to "${name(next.text)}"`, undo() {
+            const now = _findTask(task.id);
+            if (now?.textAt === at) _setText(now, old, _now());
+          } };
+        }
+        return null;
+      },
+      soon: note => _assistantMoves(note, 'soon'),
+      today: note => _assistantMoves(note, 'today'),
+    };
+    function _assistantMoves({ text, at }, zone) {
+      const task = _named(text), from = zone === 'soon' ? 'today' : 'soon';
+      if (!task || (zone === 'soon' && (task.habitTask || doneIds.has(task.id)))) return null;
+      if (_isSoon(task) === (zone === 'soon') || (task.zoneChangedAt || '') >= at) return {};
+      _setZone(task, zone, at);
+      return { say: name => `moved "${name(task.text)}" to ${zone === 'soon' ? 'Soon' : 'Today'}`, undo() {
+        const now = _findTask(task.id);
+        if (now?.zoneChangedAt === at) _setZone(now, from, _now());
+      } };
+    }
+
+    function _afterAssistant() {
+      _saveManual(); _saveSoon(); _saveDone();
       _setLastLocalChange();
       dropboxAutoSave();
       Today.use('connections').renderManual();
+      renderSoon();
       updateStats();
-      if (window._a11yAnnounce) _a11yAnnounce('Removed.');
+    }
+    function applyFromAssistant(notes) {
+      const results = notes.map(note => note ? _assistantDoes[note.kind](note) : null);
+      const made = results.filter(result => result?.say);
+      if (made.length) {
+        _afterAssistant();
+        _assistantUndo = made.map(result => result.undo).reverse();
+        const say = made.length > 1 ? `made ${made.length} changes`
+          : made[0].say(text => text.length > 40 ? text.slice(0, 40).trimEnd() + '…' : text);
+        _showUndoToast(`Your assistant ${say}`, 1, 'assistant');
+        if (window._a11yAnnounce) _a11yAnnounce(`Your assistant ${say}.`);
+      }
+      return results.map(Boolean);
+    }
+    function _undoAssistant() {
+      const undo = _assistantUndo;
+      _assistantUndo = [];
+      _hideUndoToast();
+      undo.forEach(step => step());
+      _afterAssistant();
+      if (window._a11yAnnounce) _a11yAnnounce('Undone.');
     }
 
     function addManual() {
@@ -440,7 +527,7 @@ window._startTaskActions = (function() {
       const countText = stackSize > 1 ? ` (+${stackSize - 1} more)` : '';
       msg.textContent = type === 'habit'
         ? `"${displayText}" archived${countText}`
-        : type === 'assistant' ? `Your assistant added "${displayText}"${countText}`
+        : type === 'assistant' ? text
         : `"${displayText}" removed${countText}`;
       const reasonRow = document.getElementById('undoReasonRow');
       if (type === 'task' && reasonRow) {
@@ -735,7 +822,7 @@ window._startTaskActions = (function() {
         _recordDeleteReason,
         _editFromToast,
         addTaskFromText,
-        addFromAssistant,
+        applyFromAssistant,
       });
       Today.ui.register('input', 'tasks.input-change', toggleClearBtn);
       Today.ui.register('click', 'tasks.clear-input', clearTaskInput);

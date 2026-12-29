@@ -12,6 +12,24 @@
     return merged;
   }
 
+  // A renamed task carries `textAt`: the newest name goes to every copy, whichever list it is in.
+  // Returns true when a copy had an older name.
+  function keepNewestNames(copies) {
+    const newest = new Map();
+    for (const task of copies) {
+      if (task.textAt && task.textAt > (newest.get(task.id)?.textAt || '')) newest.set(task.id, task);
+    }
+    let changed = false;
+    for (const task of copies) {
+      const named = newest.get(task.id);
+      if (!named || task.textAt === named.textAt) continue;
+      task.text = named.text; task.textAt = named.textAt;
+      if (named.url) task.url = named.url; else delete task.url;
+      changed = true;
+    }
+    return changed;
+  }
+
   function mergeDailyHistory(localArr, remoteArr, sanitizeTasksAdded = value => value || 0) {
     const cleanEntry = entry => ({
       ...entry,
@@ -241,7 +259,7 @@
     }
     return memory;
   }
-  const api = { keepYear, mergeTaskProgress, mergeDailyHistory, mergeSuggestionOutcomes, mergeMailMatches, mergeCompareVotes, mergeDreamIndex, mergeDreamDismissed,
+  const api = { keepYear, mergeTaskProgress, keepNewestNames, mergeDailyHistory, mergeSuggestionOutcomes, mergeMailMatches, mergeCompareVotes, mergeDreamIndex, mergeDreamDismissed,
     poolWriters, poolReadingKey, poolReadingTag, poolWordingTime, poolWordingEvent, mergePoolWording, normalizePoolWording, mergeObservationChoice, normalizeObservationChoices };
   if (global.Today) global.Today.define('sync-merge', api);
 })(window);

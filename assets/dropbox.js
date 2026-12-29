@@ -114,9 +114,9 @@
 
     // Checked IDs: {id, at} — check timestamps so uncheck can be compared
     const _getCheckedIds = () => safeJSON('today_checked_ids', []);
-    const _addCheckedId  = (id) => {
+    const _addCheckedId  = (id, at = new Date().toISOString()) => {
       const existing = _getCheckedIds().filter(c => c.id !== id);
-      existing.push({ id, at: new Date().toISOString() });
+      existing.push({ id, at });
       localStorage.setItem('today_checked_ids', JSON.stringify(existing));
     };
     const _removeCheckedId = (id) => {
@@ -1133,6 +1133,7 @@
       const remoteSoon = Array.isArray(data.soon_tasks) ? data.soon_tasks : [];
       const remotePast = Array.isArray(data.past_tasks) ? data.past_tasks : [];
       const progressCopies = [...manualTasks, ...soonTasks, ...pastTasks, ...remoteTasks, ...remoteSoon, ...remotePast];
+      if (Today.use('sync-merge').keepNewestNames(progressCopies)) _changed = true;
       const mergeProgress = Today.use('sync-merge').mergeTaskProgress;
       const taskProgress = new Map();
       for (const task of progressCopies) taskProgress.set(task.id, mergeProgress(task, taskProgress.get(task.id)));
