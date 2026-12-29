@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Daily habit tasks may be a full sentence (BUG-216) (app v3.42.2)
+
+`habit-tasks.js` asks for at most 100 characters instead of 70 and accepts up to 160. A longer answer is refused instead of being cut, for fresh tasks and for prepared sets. Tests: `habit-tasks-test`.
+
 ## ChatGPT access is a switch among the other assistants, with shorter text (app v3.42.1)
 
 Moved from under Dropbox to under the AI providers, in its own container so a redraw never clears a half-typed key. The row says "Reads your list, adds tasks" in both states, and uses the shared switch instead of a button.

@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 216 | Good suggestions over 70 characters were thrown away; habit tasks may now be a full sentence. | ✅ Verified by its test, 2026-12-29 (v3.42.2) |
 | 214 | The header control in Memory hid the whole sidebar after About's *see more*. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
 | 213 | In Focus, copy touched the 🍅 count and sat 3px too high. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
 | 212 | On a phone, checking a task while its ready card was open marked it done but left the card under it. | ✅ Verified by its test, 2026-12-27 (v3.36.0) |
@@ -252,6 +253,14 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-216 — A habit gets its default task because the AI's suggestions were a few characters too long
+
+The owner saw a workout habit land with its default task while two other habits got their own. The saved record showed three failed tries within about 4 seconds, and 5 more defaults across the other habits in the previous 14 days. The refused replies are not saved, so today's cause is inferred. On made-up habits with the same prompt, 16 of 40 answers were 72 to 77 characters long and were refused by the 70-character check; nothing else failed.
+
+The 70 limit existed only for these tasks: a person may type 120 for a habit and 500 for a normal task. The owner preferred longer tasks to shortened ones. The prompt now asks for at most 100 characters and the app accepts up to 160. Regression test in `habit-tasks-test`.
 
 ---
 
