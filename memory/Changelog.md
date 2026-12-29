@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Memory is three clear sections instead of a long list (app v3.45.0)
+
+Owner: "Memory is hard to read, scan". `memory-view.js` now draws Your patterns (three About tiles as tabs, each with a small chart and sentences), What TODAY noticed (AI readings with "not me") and Dreams and days (folded). Headings are 16px with content in a box. Pace uses the middle task instead of the average; best time is the peak hour with its busier neighbour.
+
+Off the screen, data kept: returning tasks, open have-tos and Soon waits (still in `records()` for Explore), coverage totals, longest streak, and the Explore question with the document read it caused on every visit (`exploration-entry` preview removed). The morning snapshots switch and its export and clear moved to Connections, state unchanged. Memory's icon is a clock, since the star is Explore's and the AI mark. `.info-stat-val` uses Syne's full-height digits, in About too.
+
+Tests: memory-panel (tiles, arrow keys, empty state, same line open or closed, records without a place on screen, snapshots row at both widths), exploration, visual, design-lint ceilings (id rules 170 to 144).
+
 ## Build hours count again, including the time that was skipped (BUG-217) (app v3.44.3)
 
 `release:cut` reads session logs of any length, and time it can't read is left for the next cut. Tests: `release-cut-test`.
