@@ -139,7 +139,9 @@ async function openPage({ extraSeed, hourOverride = 9, skipDismiss = false, cont
           Today.use('nudge').memoryReady() && Today.has('about-panel'),
     { timeout: 15000 }
   );
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    // The first morning request loads these; scenarios time the request, not the download.
+    await Promise.all(['nudge-evidence', 'nudge-voices', 'morning-subjects'].map(name => import('/assets/' + name + '.js')));
     // State waits survive a busy/background renderer; fake Date.now must not move their deadline.
     const timeout = window.setTimeout.bind(window);
     window.__nudgeTestWait = async (predicate, label, ms = 5000) => {
@@ -1058,13 +1060,15 @@ try {
           return new Promise(resolve => { release = () => resolve({ ok: true, json: async () => ({ content:
             outcome === 'still-long' ? long : outcome === 'unsafe' ? "You're the kind of person who avoids obligations." : good }) }); });
         };
+        const ended = () => /^(accepted|rejected)/.test(Today.use('nudge').generationAudit().status);
         checkDayNudge._setMemoryReady(); checkDayNudge();
-        await new Promise(r => setTimeout(r, 60));
+        await window.__nudgeTestWait(() => release || ended(), 'first reply handled');
         const noEarlyCache = !localStorage.getItem('day_nudge_ai_' + _localISO());
         // Force the existing display race to show a fallback while shortening is pending.
         await new Promise(r => setTimeout(r, outcome === 'accepted' ? 5100 : 0));
         const before = document.getElementById('dayNudge').textContent;
         if (release) release();
+        await window.__nudgeTestWait(ended, 'shortened reply handled');
         await new Promise(r => setTimeout(r, 60));
         const audit = Today.use('nudge').generationAudit();
         if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');else Today.use('about').renderInfoStats();
@@ -1126,14 +1130,15 @@ try {
         const reply = content => ({ok:true,json:async()=>({content})});
         const long=Array(31).fill('word').join(' ');
         window.fetch=()=>new Promise(resolve=>pending.push(resolve));
-        checkDayNudge._setMemoryReady();checkDayNudge();await new Promise(r=>setTimeout(r,30));
-        if(duringRepair){pending[0](reply(long));await new Promise(r=>setTimeout(r,30));}
-        now.setDate(now.getDate()+1);instant=now.getTime();_nudgeOnNewDay();checkDayNudge();await new Promise(r=>setTimeout(r,30));
+        const asked=count=>window.__nudgeTestWait(()=>pending.length===count,'request '+count);
+        checkDayNudge._setMemoryReady();checkDayNudge();await asked(1);
+        if(duringRepair){pending[0](reply(long));await asked(2);}
+        now.setDate(now.getDate()+1);instant=now.getTime();_nudgeOnNewDay();checkDayNudge();await asked(duringRepair?3:2);
         pending[duringRepair?1:0](reply(duringRepair?'The old repaired line must be ignored.':long));
         await new Promise(r=>setTimeout(r,30));
         const fenced=pending.length===(duringRepair?3:2)&&!localStorage.getItem('day_nudge_ai_'+oldDay)
           &&!(appMemory.spokenLines||[]).some(l=>l.text==='The old repaired line must be ignored.');
-        pending.at(-1)(reply('Today has its own grounded line.'));await new Promise(r=>setTimeout(r,30));
+        pending.at(-1)(reply('Today has its own grounded line.'));await window.__nudgeTestWait(()=>localStorage.getItem('day_nudge_ai_'+_localISO()),'new day saved');
         return {fenced,todaySaved:localStorage.getItem('day_nudge_ai_'+_localISO())==='Today has its own grounded line.',
           separateBudget:Today.use('nudge').generationAudit().attempts===1};
       },duringRepair);
