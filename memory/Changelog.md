@@ -2,6 +2,20 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog after the assistant and Dropbox experiment (app v3.42.0)
+
+Item 16 records the results of 2026-12-29: a scheduled pick and a scheduled note both worked, with the limits found.
+
+## ChatGPT can read the open list and add tasks through Dropbox, off by default (app v3.42.0)
+
+First step of the assistant over Dropbox (Backlog 16). `assets/assistant-inbox.js` writes `today-list.txt` in TODAY's own Dropbox folder and turns each one-line `add:` note in `Inbox/` into a task, once across devices, with the muted star and Undo. Unclear notes are set aside; nothing is deleted or edited from a note. Loaded only while the switch is on, so startup is unchanged. The switch syncs; turning it off or Forget removes the list, also when another device wrote it. Contract: `architecture/Sync.md` § Assistant folder.
+
+**Checks:** new `assistant-inbox-test` (two devices sharing one pretend Dropbox: off by default, list content, one task per note, undo on both, unclear and failed notes, daily limit, switch and Forget, 320–1200 px).
+
+## The season test's blocked pictures stay blocked (app v3.42.0)
+
+`seasons-test` failed now and then on a busy machine: the service worker, whose requests pass by the page's blocking, took over in time and fetched the blocked picture, which TODAY then rightly showed. Pages without a worker case now bypass it. The failing step passed 96 of 96 repeats under load.
+
 ## The nudge test loads the lazy writer files before it starts timing (engineering, app v3.41.0 unchanged)
 
 `nudge-test` waited a fixed 30–60 ms for the first morning request, which now loads `nudge-evidence.js`, `nudge-voices.js` and `morning-subjects.js` first. On a slow CI machine they arrived later and v3.41.0 failed twice in two different cases. The fixture loads the three files before any scenario, and the length-repair and rollover cases wait for the request or result itself. With the files delayed by 120 ms the old test fails and this one passes. No app code changed.
