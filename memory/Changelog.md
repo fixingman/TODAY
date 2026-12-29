@@ -2,6 +2,18 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The season lives in the Read me card, and a shared poem carries its picture (app v3.44.0)
+
+The day's poem and season share one card in About, every day. It replaces the separate Season block (first days only) and the season line under This week. The share button is always visible and takes one tap; the poem is no longer a click target. `seasons.js` also stores the tall pictures on wide screens for the card.
+
+`poem.html` follows the splash. `scripts/share-cards.mjs` draws 96 JPEG chat previews into `assets/share/`, and the edge function picks one by date. The three pictures that need a credit show it in the note, on the page and in the saved image.
+
+Tests: `seasons-test` (card, note, term day, missing picture, shared page on phone and desktop and without season files, preview for all 366 days), `about-test`, `smoke-test`.
+
+## The new-version card has a breathing green dot (app v3.44.0)
+
+The card lost its star in v3.31.0, when ✦ came to mean AI only, and nothing replaced it. It now carries a 7px accent dot that breathes with `_breathe()` and stays still with reduced motion. The options line up under the sentence. Test: `service-worker-test`.
+
 ## ChatGPT can mark tasks done, rename them, and move them between Today and Soon (app v3.43.0)
 
 Second step of the assistant over Dropbox (Backlog 16). New one-line notes: `done:`, `rename: old -> new`, `soon:`, `today:`. A note must match exactly one task by name, otherwise nothing changes and it is set aside. Changes carry the note's own time, so two devices agree and anything the person did later wins. One message with Undo for the whole batch; notes wait during Focus, a drag, a hidden window or another message. TODAY had no rename, so `textAt` and `sync-merge.keepNewestNames` carry a new name across devices, also against a device that still has the old one. Contract: `architecture/Sync.md` § Assistant folder.
