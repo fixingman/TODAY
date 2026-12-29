@@ -637,7 +637,7 @@
             provider: Today.use('connections')._aiGetProvider(),
             apiKey: key,
             messages: [{ role: 'user', content: userContent }],
-            systemPrompt: 'One or two short sentences. No quotes. Under 24 words total. Second person — address the user as "you". Clear everyday language. Express the supported insight, not totals, ratios, percentages, sample sizes, or time windows. Preserve literal app actions such as "let go". Warmth, rhythm, dry wit, or one light metaphor are welcome only when they make the insight clearer. Confident voice, conservative claim. Never infer identity or personality and never claim causation beyond the supplied insight. If the insight cannot be made immediately understandable, reply exactly: none.',
+            systemPrompt: 'One or two short sentences. No quotes. Under 24 words total. Second person — address the user as "you". Clear everyday language. Express the supported insight, not totals, ratios, percentages, sample sizes, or time windows. Preserve literal app actions such as "let go". Warmth, rhythm, dry wit, or one light metaphor are welcome only when they make the insight clearer. Confident voice, conservative claim. Never infer identity or personality and never claim causation beyond the supplied insight. If the insight cannot be made immediately understandable, reply exactly: none. Say only what is given: a task that is still open may well have been worked on, so never call it untouched, ignored or avoided.',
           }),
         });
         if (!current()) return null;
@@ -789,11 +789,11 @@
               'Behavioral data (all stats are independent daily averages — timing patterns are not same-day pairs):\n' + behavioralLines.join('\n') +
               taskCtx + '\n\n' +
               'Name one genuine observation about your week — your rhythm, timing, or what\'s actually been in flight. ' +
-              'You may reference a specific aging task if it illuminates a real pattern (e.g. something kept vs. avoided). ' +
+              'You may reference a specific aging task if it illuminates a real pattern (e.g. something still open while much else got finished). ' +
               'Do NOT combine two timing stats into a same-day cause-effect claim — each is an independent aggregate. ' +
               'Ground it only in the data above, never invent. ' +
               'If nothing genuine stands out, reply with exactly: none.' }],
-            systemPrompt: 'One sentence only, under 22 words. No quotes. Second person — address the user as "you". Use numerals for all numbers (3 not three). Plain, observational — rhythm, timing, or a concrete task that reveals something real.',
+            systemPrompt: 'One sentence only, under 22 words. No quotes. Second person — address the user as "you". Use numerals for all numbers (3 not three). Plain, observational — rhythm, timing, or a concrete task that reveals something real. Say only what is given: a task that is still open may well have been worked on, so never call it untouched, ignored or avoided.',
           }),
         });
         if (!res.ok) return null;

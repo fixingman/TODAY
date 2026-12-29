@@ -59,10 +59,13 @@ try {
 
   // The stronger writer refused: the same request goes once to Sonnet, for the morning line only.
   for (const [surface, status, expected] of [['daily-nudge', 404, 'claude-opus-5-6,claude-sonnet-5'], ['daily-nudge', 400, 'claude-opus-5-6,claude-sonnet-5'],
-    ['daily-nudge', 429, 'claude-opus-5-6'], ['daily-nudge', 401, 'claude-opus-5-6'], ['focus', 404, 'claude-sonnet-5']]) {
+    ['daily-nudge', 429, 'claude-opus-5-6'], ['daily-nudge', 401, 'claude-opus-5-6'], ['focus', 404, 'claude-sonnet-5'],
+    ['exploration', 404, 'claude-sonnet-5-6,claude-sonnet-5'], ['exploration', 429, 'claude-sonnet-5-6']]) {
     const models = [], realFetch = globalThis.fetch;
     globalThis.fetch = async (_url, options) => {
-      const { model } = JSON.parse(options.body); models.push(model);
+      const sent = JSON.parse(options.body), { model } = sent; models.push(model);
+      if (surface === 'exploration') assert.deepEqual([sent.thinking.type, sent.max_tokens, sent.output_config?.effort],
+        model === 'claude-sonnet-5' ? ['disabled', 2048, undefined] : ['adaptive', 4096, 'low'], 'each Explore writer gets settings it accepts');
       const refused = models.length === 1;
       return { ok: !refused, status: refused ? status : 200, text: async () => JSON.stringify(refused ? { error: { message: 'refused' } }
         : { content: [{ type: 'text', text: 'A line all the same.' }], stop_reason: 'end_turn' }) };
@@ -71,7 +74,7 @@ try {
     assert.equal(models.join(), expected);
     assert.equal(r.status, models.length === 2 ? 200 : status);
   }
-  ok('a refused morning writer falls back to Sonnet once; limits, bad keys and other surfaces do not');
+  ok('a refused morning or Explore writer falls back to Sonnet 5 once; limits, bad keys and other surfaces do not');
 
   for (const surface of ['focus', 'sunday', 'DAILY-NUDGE', 'EXPLORATION', null, { type: 'daily-nudge' }, { type: 'exploration' }]) {
     await run('claude', surface);
@@ -127,8 +130,8 @@ try {
       assert.equal(r.status,capped?502:200,provider+' Explore completion fence');
       if(capped)assert.deepEqual(r.body,{error:'Exploration response incomplete',code:'exploration-incomplete'},'Do not return partial/private model text');
       else assert.equal(r.body.reply,'Fictional reply');
-      assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?2048:2560,'Explore reserves bounded room for reply, cumulative summary, evidence IDs and six experiment fields');
-      assert.deepEqual(provider==='claude'?lastRequest.body.thinking:lastRequest.body.generationConfig.thinkingConfig,provider==='claude'?{type:'disabled'}:{thinkingLevel:'MINIMAL'});
+      assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?4096:2560,'Explore reserves bounded room for reply, cumulative summary, evidence IDs and six experiment fields');
+      assert.deepEqual(provider==='claude'?lastRequest.body.thinking:lastRequest.body.generationConfig.thinkingConfig,provider==='claude'?{type:'adaptive'}:{thinkingLevel:'MINIMAL'});
       if(capped){
         const unmarked=await run(provider);
         assert.equal(unmarked.status,200,'Other callers keep their existing behavior');
@@ -149,13 +152,13 @@ try {
     };
     r=await run(provider,'exploration');
     assert.equal(r.status,200);assert.deepEqual(r.body,complete);assert.equal(calls,1);
-    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?2048:2560);
-    if(provider==='claude')assert.equal(lastRequest.body.model,'claude-sonnet-5');
+    assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?4096:2560);
+    if(provider==='claude'){assert.equal(lastRequest.body.model,'claude-sonnet-5-6');assert.deepEqual(lastRequest.body.output_config,{effort:'low'});}
     else assert.ok(lastRequest.url.includes('/gemini-3.5-flash-lite:generateContent'));
     await run(provider,'EXPLORATION');
     assert.equal(provider==='claude'?lastRequest.body.max_tokens:lastRequest.body.generationConfig.maxOutputTokens,provider==='claude'?512:1024,'Only the exact Explore marker gets the larger allowance');
   }
-  ok('Explore reserves a fixed 2048-token ceiling, passes complete six-bound results in one call, and still rejects capped results');
+  ok('Explore reserves a fixed ceiling with room for thinking, passes complete six-bound results in one call, and still rejects capped results');
   for(const provider of ['claude','gemini']){
     for(const failure of [
       {status:400,error:{type:'invalid_request_error',message:'Your credit balance is too low to access this API.'},code:'ai-credits'},

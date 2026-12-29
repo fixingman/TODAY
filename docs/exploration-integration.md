@@ -2,6 +2,8 @@
 
 ## Output allowance — v3.7.11
 
+**Update 2026-12-29:** on Claude, Explore now uses Sonnet 5.6 at low effort with a 4096-token ceiling that includes its thinking, and falls back once to Sonnet 5 (2048, no thinking) when the request is refused. Gemini, the 25-second deadline and every validation rule are unchanged.
+
 Explore's single structured result now has a fixed2048-token output ceiling on both existing providers, replacing the512-token short-helper allowance. A reply, cumulative summary, next question, evidence IDs and six experiment fields compete for that one output; the owner reported the explicit provider-cutoff error during Suggest something. This changes the maximum available output, not a minimum length. Keep one call per explicit turn/tap, no automatic retry, the25-second client deadline, existing thinking/model/routing, input and field bounds, completion/validation/source fences and acknowledged writes. Other surfaces keep their previous allowances. The historical unchanged-ceiling statements below describe their releases; this section supersedes only that ceiling. Offline handler fixtures verify the outgoing allowance and complete results, not live tokenization, latency or writing usefulness.
 
 ## Requested-step reliability — local v3.5.1

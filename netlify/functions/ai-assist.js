@@ -160,6 +160,7 @@ exports.handler = async function(event) {
     // ── Claude ─────────────────────────────────────────────────────────
     else if (provider === 'claude') {
       const dailyNudge = surface === 'daily-nudge';
+      const exploring = surface === 'exploration';
       const apiKey = process.env.ANTHROPIC_API_KEY || clientKey;
       if (!apiKey) {
         return { 
@@ -169,6 +170,8 @@ exports.handler = async function(event) {
         };
       }
 
+      // The writers that always think need an effort level and room for the thinking.
+      const thinks = model => dailyNudge || model === 'claude-sonnet-5-6';
       const ask = model => fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -180,18 +183,19 @@ exports.handler = async function(event) {
           // The morning line is one short request a day and lives on its wording, so it
           // gets the stronger writer (thinking cannot be off there; low effort keeps it
           // quick). Surface fixes model, effort and allowance; callers cannot override.
+          // Explore has its own writer too, picked by the owner from blind samples.
           model,
-          ...(dailyNudge ? { output_config: { effort: 'low' } } : {}),
-          max_tokens: dailyNudge ? 2048 : outputTokens,
-          thinking: { type: dailyNudge ? 'adaptive' : 'disabled' },
+          ...(thinks(model) ? { output_config: { effort: 'low' } } : {}),
+          max_tokens: dailyNudge ? 2048 : thinks(model) ? 4096 : outputTokens,
+          thinking: { type: thinks(model) ? 'adaptive' : 'disabled' },
           system: systemPrompt || '',
           messages: messages.map(m => ({ role: m.role, content: m.content })),
         }),
       });
-      let res = await ask(dailyNudge ? 'claude-opus-5-6' : 'claude-sonnet-5');
-      // An account without access to the stronger writer still gets its line. Limits,
+      let res = await ask(dailyNudge ? 'claude-opus-5-6' : exploring ? 'claude-sonnet-5-6' : 'claude-sonnet-5');
+      // An account without access to the newer writer still gets its answer. Limits,
       // outages and bad keys keep their own status: another model would not help there.
-      if (dailyNudge && [400, 403, 404].includes(res.status)) res = await ask('claude-sonnet-5');
+      if ((dailyNudge || exploring) && [400, 403, 404].includes(res.status)) res = await ask('claude-sonnet-5');
 
       const rawText = await res.text();
 
