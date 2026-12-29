@@ -308,7 +308,9 @@ async function sharedPage(label, viewport, date, { block, check }) {
   const state = await page.evaluate(async () => {
     const box = selector => document.querySelector(selector).getBoundingClientRect(), art = document.getElementById('art');
     const saved = await new Promise(resolve => {
-      Object.defineProperty(navigator, 'canShare', { value: undefined });
+      window.shares = 0;
+      Object.defineProperty(navigator, 'canShare', { value: () => true });
+      Object.defineProperty(navigator, 'share', { value: async () => { window.shares++; resolve('shared'); } });
       HTMLAnchorElement.prototype.click = function() { resolve(this.download); };
       const toBlob = HTMLCanvasElement.prototype.toBlob;
       HTMLCanvasElement.prototype.toBlob = function(...args) { window.savedSize = [this.width, this.height]; return toBlob.apply(this, args); };
@@ -317,12 +319,17 @@ async function sharedPage(label, viewport, date, { block, check }) {
     return { picture: art.hidden ? '' : art.style.backgroundImage, artBottom: box('.art').bottom, logoTop: box('.logo').top,
       lefts: ['.logo', '.poem-card', '.cta-link'].map(selector => Math.round(box(selector).left)), links: ['.cta-link', '.share-img-btn'].map(selector => getComputedStyle(document.querySelector(selector)).fontSize),
       poem: document.querySelector('.poem-text').textContent, date: document.getElementById('poemDate').textContent,
-      credit: document.getElementById('credit').textContent, wide: document.documentElement.scrollWidth - innerWidth, saved, size: window.savedSize };
+      credit: document.getElementById('credit').textContent, wide: document.documentElement.scrollWidth - innerWidth, saved, size: window.savedSize,
+      link: [...document.querySelectorAll('.cta-link > span')].filter(el => el.offsetWidth).map(el => el.textContent).join(), named: document.querySelector('.cta-link').getAttribute('aria-label') };
   });
   assert.equal(new Set(state.lefts).size, 1, label + ': logo, poem and link share one left edge');
   assert.deepEqual(state.links, ['16px', '16px'], label + ': links are easy to read');
   assert.ok(state.wide <= 0, label + ': nothing sticks out sideways');
-  assert.equal(state.saved, 'poem.png'); assert.equal(state.size[0], 1080);
+  // Touch goes to the share sheet with a phone-shaped image; a computer saves one wide file.
+  const phone = viewport === PHONE;
+  assert.equal(state.saved, phone ? 'shared' : 'poem.png', label + ': how the image leaves');
+  assert.equal(state.size[0], phone ? 1080 : 1800); if (state.picture) assert.equal(state.size[0] > state.size[1], !phone, label + ': image has the shape of the screen');
+  assert.equal(state.link, phone ? 'Open TODAY ↗' : 'TODAY'); assert.equal(state.named, 'Open TODAY');
   check(state);
   assert.deepEqual(errors, []);
   await context.close();

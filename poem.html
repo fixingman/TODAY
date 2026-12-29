@@ -87,6 +87,14 @@
     .share-img-btn { padding: 0 14px; margin-right: -14px; border: 0; border-radius: 8px; background: rgb(var(--deep) / .7); color: #e8e8ec; cursor: pointer; }
     .cta-link, .share-img-btn { transition: color 0.15s; }
     .cta-link:hover { color: #e8e8ec; }
+    /* With a mouse on a wide screen: a small dim logo that lights up. */
+    .cta-logo { display: none; font: 800 16px/1 'Syne', sans-serif; letter-spacing: -0.02em; color: #e8e8ec; opacity: 0.6; transition: opacity 0.2s, text-shadow 0.2s; }
+    .cta-logo em { font-style: normal; color: #c8f060; }
+    @media (hover: hover) and (orientation: landscape) {
+      .cta-words { display: none; }
+      .cta-logo { display: inline; }
+      .cta-link:is(:hover, :focus-visible) .cta-logo { opacity: 1; text-shadow: 0 0 14px rgb(200 240 96 / .55); }
+    }
     .share-img-btn:hover { color: #c8f060; }
     .credit { flex-basis: 100%; font-size: 11px; line-height: 1.6; text-shadow: 0 0 6px rgb(var(--deep)); }
     .credit a { color: inherit; text-underline-offset: 3px; }
@@ -126,7 +134,7 @@
   </main>
 
   <footer class="page-footer">
-    <a href="https://today-here.netlify.app" class="cta-link" target="_blank" rel="noopener">Open TODAY ↗</a>
+    <a href="https://today-here.netlify.app" class="cta-link" target="_blank" rel="noopener" aria-label="Open TODAY"><span class="cta-words">Open TODAY ↗</span><span class="cta-logo">TO<em>DAY</em></span></a>
     <button type="button" class="share-img-btn" id="shareImgBtn" onclick="_shareAsImage()" style="display:none">save as image</button>
     <p class="credit" id="credit" hidden></p>
   </footer>
@@ -157,10 +165,12 @@
     });
     const css = stops => stops.map(([at, colour]) => colour + ' ' + (at * 100).toFixed(1) + '%').join();
 
+    const wideFade = () => today.shown.fade || (today.shown.soft ? [68, 0.86, 22, 66] : [68, 0.97, 30, 76]);
+
     const art = document.getElementById('art');
     function placeArt() {
       const tall = matchMedia('(orientation: portrait)').matches;
-      const [angle, strong, from, to] = today.shown.fade || (today.shown.soft ? [68, 0.86, 22, 66] : [68, 0.97, 30, 76]);
+      const [angle, strong, from, to] = wideFade();
       art.style.backgroundImage = (tall ? 'linear-gradient(to top,' + css(fade(4, 46, 1)) : 'linear-gradient(' + angle + 'deg,' + css(fade(from, to, strong)))
         + '), url("' + pictureUrl(tall ? 'tall' : 'wide') + '")';
       // Tall: down to 52px below the logo's top, like the splash.
@@ -208,8 +218,8 @@
       for (const part of ['.poem-wrap', '.room']) placed.observe(document.querySelector(part));
     }
 
-    // Saved image: the phone page at 1080 wide. Height follows the poem.
-    const IMG  = { text: '#e8e8ec', accent: '#c8f060' };
+    // Saved image: the page in the screen's shape, 1800 or 1080 wide. A long poem makes it taller.
+    const IMG  = { text: '#e8e8ec', dim: 'rgb(232 232 236 / .55)', accent: '#c8f060' };
     const MONO = '"DM Mono","Courier New",monospace';
 
     // Fewest segments that fit, balanced so the longest is as short as possible.
@@ -295,40 +305,49 @@
       _sharingInProgress = true;
       // fonts.ready only covers faces the page already used; load the image's faces explicitly.
       const picture = new Image();
-      if (today) picture.src = pictureUrl('tall');
+      const wide = matchMedia('(orientation: landscape)').matches;
+      if (today) picture.src = pictureUrl(wide ? 'wide' : 'tall');
       const [, , drawn] = await Promise.all([
         document.fonts.load('400 32px "DM Mono"').catch(() => {}),
         document.fonts.load('800 40px Syne').catch(() => {}),
         today ? picture.decode().then(() => true, () => false) : false, // offline: colour and words
       ]);
-      const W = 1080, M = 66, LOGO = 134, credit = drawn && today.shown.credit;
+      const W = wide ? 1800 : 1080, M = wide ? 120 : 66, LOGO = wide ? 144 : 134, column = wide ? 900 : W - M * 2;
+      const credit = drawn && today.shown.credit;
       const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
       canvas.width = W;
-      const { size, rows } = _layoutPoem(ctx, poem.text, W - M * 2, 42, 30);
+      const { size, rows } = _layoutPoem(ctx, poem.text, column, wide ? 34 : 42, wide ? 26 : 30);
       const lead = Math.round(size * 1.75), step = r => r.gap ? lead * 0.7 : r.cont ? Math.round(size * 1.35) : lead;
-      const logoTop = drawn ? 960 : 150, poemTop = logoTop + LOGO + 140;
-      const authorY = poemTop + rows.reduce((h, r) => h + step(r), 0) + 52;
+      const poemHigh = rows.reduce((h, r) => h + step(r), 0);
       ctx.font = '400 20px ' + MONO;
-      const creditRows = credit ? _wrapBalanced(ctx, 'Picture: ' + credit[0] + '. ' + credit[1], W - M * 2) : [];
-      canvas.height = authorY + 150 + creditRows.length * 32; // also clears the context
+      const creditRows = credit ? _wrapBalanced(ctx, 'Picture: ' + credit[0] + '. ' + credit[1], column) : [];
+      // From the logo's top to the author, then the foot: the address and any credit.
+      const textHigh = LOGO + 140 + poemHigh + 72, foot = 130 + creditRows.length * 32;
+      const H = wide ? Math.max(1050, textHigh + foot + 120) : (drawn ? 960 : 150) + textHigh + foot;
+      const logoTop = wide ? Math.round((H - foot - textHigh + 60) / 2) : drawn ? 960 : 150;
+      const poemTop = logoTop + LOGO + 140, authorY = poemTop + poemHigh + 52, footY = H - foot + 74;
+      canvas.height = H; // also clears the context
       ctx.fillStyle = 'rgb(' + deep + ')';
-      ctx.fillRect(0, 0, W, canvas.height);
+      ctx.fillRect(0, 0, W, H);
       if (drawn) {
-        const high = logoTop + 144, scale = Math.max(W / picture.width, high / picture.height);
+        const high = wide ? H : logoTop + 144, scale = Math.max(W / picture.width, high / picture.height);
         const w = W / scale, h = high / scale;
-        ctx.drawImage(picture, (picture.width - w) / 2, (picture.height - h) / 2, w, h, 0, 0, W, high);
-        const shade = ctx.createLinearGradient(0, high, 0, 0);
-        shade.addColorStop(0, 'rgb(' + deep + ')');
-        fade(4, 46, 1).forEach(([at, colour]) => shade.addColorStop(at, colour));
+        ctx.drawImage(picture, (picture.width - w) / (wide ? 1 : 2), (picture.height - h) / 2, w, h, 0, 0, W, high);
+        // The same line a CSS gradient runs along at this angle, through the middle.
+        const [angle, strong, from, to] = wide ? wideFade() : [0, 1, 4, 46];
+        const turn = angle * Math.PI / 180, x = Math.sin(turn), up = Math.cos(turn), half = (W * Math.abs(x) + high * Math.abs(up)) / 2;
+        const shade = ctx.createLinearGradient(W / 2 - x * half, high / 2 + up * half, W / 2 + x * half, high / 2 - up * half);
+        fade(from, to, strong).forEach(([at, colour]) => shade.addColorStop(at, colour));
         ctx.fillStyle = shade;
-        ctx.fillRect(0, 0, W, high + 1);
+        ctx.fillRect(0, 0, W, high);
+        if (!wide) { ctx.fillStyle = 'rgb(' + deep + ')'; ctx.fillRect(0, high - 2, W, 4); }
       }
       const end = _drawWordmark(ctx, M, logoTop + LOGO * 0.82, LOGO);
       _drawStar(ctx, end + LOGO * 0.16, logoTop + LOGO * 0.02, LOGO * 0.24);
-      const write = (text, px, x, y, spacing = 0) => {
+      const write = (text, px, x, y, spacing = 0, colour = IMG.text) => {
         ctx.font = '400 ' + px + 'px ' + MONO;
         if ('letterSpacing' in ctx) ctx.letterSpacing = spacing + 'px';
-        ctx.fillStyle = IMG.text;
+        ctx.fillStyle = colour;
         ctx.fillText(text, x, y);
       };
       ctx.textAlign = 'left';
@@ -336,13 +355,15 @@
       let y = poemTop;
       rows.forEach(r => { y += step(r); if (r.text) write(r.text, size, M + (r.cont ? r.indent : 0), y); });
       write(poem.author.toUpperCase(), 26, M, authorY + 20, 3);
-      write('today-here.netlify.app', 26, M, authorY + 94);
-      creditRows.forEach((row, i) => write(row, 20, M, authorY + 138 + i * 32));
+      write('today-here.netlify.app', 26, M, footY, 0, IMG.dim);
+      creditRows.forEach((row, i) => write(row, 20, M, footY + 44 + i * 32, 0, IMG.dim));
 
       canvas.toBlob(async blob => {
         const file = new File([blob], 'poem.png', { type: 'image/png' });
         try {
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          // Touch: the share sheet, the way to Photos. A computer saves the one file; its share
+          // sheet copied the picture twice.
+          if (!matchMedia('(hover: hover) and (pointer: fine)').matches && navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file], title: poem.author + ' · TODAY' });
             document.getElementById('shareStatus').textContent = 'Share sheet closed.';
           } else {
