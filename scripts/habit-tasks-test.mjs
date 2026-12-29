@@ -646,8 +646,22 @@ try {
   }
   ok('setup/owner/archive/disable/day changes, completion, historical uncheck, AI-key changes and detachment discard late responses without retries');
 
+  // A good task may take a full sentence: up to 160 characters lands whole, on the first try.
+  {
+    const { seed }=progressionSeed(), long=('Read '+'one more quiet page '.repeat(8)).slice(0,159)+'.'; let calls=0;
+    const { page }=await openPage({htSeed:seed,extraSeed:{today_ai_provider:'claude',today_ai_key_claude:'test-key'},
+      ai:body=>{
+        if (!body.systemPrompt?.startsWith("Write today's single task for one habit.")) return {};
+        calls++; return {text:long};
+      }});
+    await page.waitForFunction((id,text) => manualTasks.find(t => t.id === id)?.text === text, { timeout: 8000 }, TASK_ID, long);
+    if(long.length!==160||calls!==1)await fail('a long task is accepted at once',{length:long.length,calls});
+    await page.close();
+    ok('a full-sentence suggestion of 160 characters lands whole on the first try');
+  }
+
   // Invalid/overlong prose exhausts the retry budget before the fallback appears.
-  for (const reply of [{text:'x'.repeat(71)}, {text:42}, {content:'not JSON'}, null]) {
+  for (const reply of [{text:'x'.repeat(161)}, {text:42}, {content:'not JSON'}, null]) {
     const { seed }=progressionSeed(); let calls=0;
     const { page }=await openPage({htSeed:seed,extraSeed:{today_ai_provider:'claude',today_ai_key_claude:'test-key'},
       ai:body=>{
