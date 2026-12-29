@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The shared poem page has no big logo on a computer, and saved images carry a shorter credit (app v3.44.2)
+
+The small TODAY at the foot of `poem.html` stays and links to the app. Phones, chat previews and saved images keep the big logo. Three pictures require a credit: the saved image now has one short, fainter line instead of the full one. Test: `seasons-test`.
+
 ## The season test tells its browser it has a mouse (engineering, app v3.44.1 unchanged)
 
 CI machines report no mouse, so the shared poem page used its touch path in the desktop check of `seasons-test`. The suite now sets the same desktop input flags as the other suites. Reproduced locally with a browser that reports no hover.
