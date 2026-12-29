@@ -302,6 +302,23 @@ The app is fully functional offline; mutations persist to localStorage and `last
 
 **15C pool wording (v2.105.0):** merge optional exact-reading wording events independently of whole-result reactedAt; absent legacy metadata is neutral, null wins same-time clear ties, source replacement never carries a choice to different wording. Merge poolWordingClearedAt by max canonical timestamp and apply both full Memory and wording clear with exact event times, including same-day rows. Old backups cannot revive a cleared choice. Existing surface/day row ownership and selection/retirement meanings remain. See Data.md and docs/pool-wording-plan.md; the owner approved these optional fields, bounded backup growth and fixed-concern use on October 28.
 
+## Assistant folder
+
+`assets/assistant-inbox.js`, off by default, loaded only while on (or once more to remove the list). It lives in TODAY's own
+Dropbox folder: `/Assistant` in production, `/Assistant-dev` on the dev site. It is never part of the backup and never touches it.
+
+| Path | Who writes | What |
+|---|---|---|
+| `today-list.txt` | TODAY | Open tasks in Today and Soon, active habits with done or not today, and how to leave a note. No finished or past tasks, Trello, dreams, notes or memory |
+| `Inbox/` | the assistant | One new text file per change |
+| `Done/`, `Not understood/` | TODAY moves notes here | Kept, never deleted by TODAY |
+
+- **When:** after a sync tick, at most every 30 seconds, only while TODAY is open, this device has read the newest backup and has nothing waiting to save. The list is written only when its content changed.
+- **A note** is exactly one line: `add: <task>`. Anything else goes to `Not understood/`. At most 20 a day per device; the rest waits. A failed read is tried again.
+- **Once, on every device:** the task ID comes from the file's Dropbox time and revision, so two devices make the same task. An ID that exists or was deleted, or a task already open with the same words, is skipped. Tasks are saved before the note moves.
+- **Shown:** `from: 'assistant'` gives the muted star; one message with Undo. No AI follow-up, and not counted as the person's own late addition.
+- **Switch:** `today_assistant_list` `{on, at}` syncs as `assistant_list`, newest wins. Turning it off, or Forget, removes the list; `today_assistant_sent` keeps retrying after a failure. Reconnecting leaves it off.
+
 ## Separate exploration document — local v3.1.0
 
 Exploration does not extend schema 5.5 or its merge/Restore algorithm. Its lazy transport uses the existing Dropbox grant and environment separation, strict add/revision-update and revision-conditional delete on one canonical Markdown file. Conflicts preserve the draft for a fresh read; a lost acknowledgement is reconciled by exact readback. No durable device-local journal or automatic semantic merge is added. See [the file/sync contract](../../docs/exploration-integration.md).

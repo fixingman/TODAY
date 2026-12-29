@@ -406,6 +406,7 @@
           </div>`;
       }
 
+      if (dropboxConnected) html += _assistantRowHTML();
       html += _gmailRowHTML(gmailConnected);
       html += _calendarRowHTML();
       container.innerHTML = html;
@@ -467,8 +468,42 @@
         </div>`;
     }
 
+    // The person's own assistant reads a list file and leaves notes (assistant-inbox.js).
+    function _assistantRowHTML() {
+      const on = safeJSON('today_assistant_list', null)?.on === true;
+      return `
+        <div class="connection-row assistant-row${on ? ' connected' : ''}">
+          <div class="connection-row-info">
+            <span class="connection-row-title${on ? ' connected' : ''}">ChatGPT</span>
+            <span class="connection-row-status">${on ? 'Can read your open tasks and habits, and add tasks'
+              : 'Let it read your open tasks and habits, and add tasks'}</span>
+          </div>
+          ${on ? '<span class="conn-check" aria-hidden="true">✓</span>' : ''}
+          <div class="connection-row-actions">
+            <button class="btn-sm${on ? ' btn-forget' : ' primary'}" id="assistantSwitch" data-today-click="connections.assistant" aria-label="Turn ${on ? 'off' : 'on'} ChatGPT access">Turn ${on ? 'off' : 'on'}</button>
+          </div>
+        </div>`;
+    }
+    function toggleAssistant() {
+      const on = safeJSON('today_assistant_list', null)?.on !== true;
+      localStorage.setItem('today_assistant_list', JSON.stringify({ on, at: Date.now() }));
+      // Another device may have written the list: whoever turns it off removes it.
+      if (!on) localStorage.setItem('today_assistant_sent', 'remove');
+      dropboxAutoSave();
+      renderConnections();
+      document.getElementById('assistantSwitch')?.focus({ preventScroll: true });
+      if (!on) window._assistantTick?.(true).catch(() => {}); // take the list away now; sync retries
+    }
+
     // Dropbox disconnect helper
-    function dropboxDisconnect() {
+    async function dropboxDisconnect() {
+      if (localStorage.getItem('today_assistant_sent') || safeJSON('today_assistant_list', null)?.on) { // without a sign-in the list could not be removed
+        const removed = import('./assistant-inbox.js').then(() => Today.use('assistant-inbox').removeList()).catch(() => {});
+        await Promise.race([removed, new Promise(done => setTimeout(done, 3000))]); // never hold Forget back
+      }
+      // Off, not forgotten: connecting again must not bring an older "on" back.
+      if (localStorage.getItem('today_assistant_list'))
+        localStorage.setItem('today_assistant_list', JSON.stringify({ on: false, at: Date.now() }));
       localStorage.removeItem('dropbox_token');
       localStorage.removeItem('dropbox_refresh_token');
       localStorage.removeItem('dropbox_token_expiry');
@@ -637,6 +672,8 @@
         }
       }
 
+      if (task.from === 'assistant') taskTextHTML = taskTextHTML.replace(/[^\s<>]*$/, word =>
+        `<span class="task-end">${word}<span class="ai-written" role="img" aria-label="Added by your assistant" title="Added by your assistant">${_AI_STAR}</span></span>`);
       // The AI wrote this daily task (not your own set line, not other words).
       const wrote = task.habitTask && safeJSON('today_habit_tasks_v1', {})?.occurrences?.[task.habitTask.habitId + '::' + task.habitTask.day];
       if (wrote?.text === task.text && /^(ai$|set_)/.test(wrote.actionId)) taskTextHTML = taskTextHTML.replace(/[^\s<>]*$/, word =>
@@ -1025,6 +1062,7 @@
       Today.ui.register('click', 'connections.trello-clear', clearTrello);
       Today.ui.register('change', 'connections.board-change', onBoardChange);
       Today.ui.register('click', 'connections.trello-save-load', saveAndLoad);
+      Today.ui.register('click', 'connections.assistant', toggleAssistant);
       Today.ui.register('click', 'connections.dropbox-auth', dropboxAuth);
       Today.ui.register('click', 'connections.dropbox-restore', dropboxRestore);
       Today.ui.register('click', 'connections.dropbox-disconnect', dropboxDisconnect);

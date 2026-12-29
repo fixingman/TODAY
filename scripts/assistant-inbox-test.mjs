@@ -1,0 +1,287 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { waitForAppReady } from './browser-fixture.mjs';
+import { chromePath, launchBrowser } from './test-browser.mjs';
+// TODAY — the assistant's list file and inbox, on two devices sharing one pretend Dropbox.
+// Run: node scripts/assistant-inbox-test.mjs [--shots <folder>]
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SHOTS = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
+  '.png':'image/png', '.woff2':'font/woff2', '.css':'text/css' };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path === '/') path = '/index.html';
+  try {
+    const body = await readFile(join(ROOT, path));
+    res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise(resolve => server.listen(0, resolve));
+const URL_BASE = `http://localhost:${server.address().port}`;
+
+// A pretend Dropbox: only what TODAY calls.
+function makeDropbox() {
+  const files = new Map(), folders = new Set(), calls = [];
+  let count = 0, clock = Date.parse('2026-12-29T08:00:00Z');
+  const missing = { status: 409, body: '{"error_summary":"path/not_found/."}' };
+  const find = path => path.startsWith('id:') ? [...files].find(([, f]) => f.id === path)?.[0] : files.has(path) ? path : null;
+  const put = (path, text, id) => {
+    const file = { id: id || 'id:f' + ++count, rev: 'rev' + ++count, text, server_modified: new Date(clock += 1000).toISOString().replace('.000', '') };
+    files.set(path, file);
+    folders.add(path.slice(0, path.lastIndexOf('/')));
+    return file;
+  };
+  const box = { files, folders, calls, put, failing: null, call(endpoint, args, body) {
+    calls.push({ endpoint, ...args });
+    if (box.failing?.(endpoint, args)) return { status: 503, body: '' };
+    if (endpoint === 'upload') return { status: 200, body: JSON.stringify({ rev: put(args.path, body, files.get(args.path)?.id).rev }) };
+    if (endpoint === 'list_folder') return !folders.has(args.path) ? missing : { status: 200, body: JSON.stringify({ has_more: false,
+      entries: [...files].filter(([path]) => path.slice(0, path.lastIndexOf('/')) === args.path)
+        .map(([path, f]) => ({ '.tag': 'file', name: path.split('/').pop(), id: f.id, rev: f.rev, size: f.text.length, server_modified: f.server_modified })) }) };
+    if (endpoint === 'create_folder_v2') { folders.add(args.path); return { status: 200, body: '{}' }; }
+    const path = find(args.path || args.from_path);
+    if (!path) return missing;
+    const file = files.get(path);
+    if (endpoint === 'get_metadata') return { status: 200, body: JSON.stringify({ rev: file.rev }) };
+    if (endpoint === 'download') return { status: 200, body: file.text, result: JSON.stringify({ rev: file.rev }) };
+    if (endpoint === 'delete_v2') { files.delete(path); return { status: 200, body: '{}' }; }
+    if (endpoint === 'move_v2') {
+      if (files.has(args.to_path)) return { status: 409, body: '{"error_summary":"to/conflict/file/."}' };
+      files.delete(path); files.set(args.to_path, file); return { status: 200, body: '{}' };
+    }
+    return { status: 400, body: '' };
+  } };
+  return box;
+}
+
+const browser = await launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
+const TASKS = [{ id: 'manual_1', text: 'Water the fern' }, { id: 'manual_2', text: 'Fix the tap' }];
+
+async function device(box, seed = {}, view = { width: 1200, height: 900 }) {
+  const context = await browser.createBrowserContext(), page = await context.newPage(), errors = [], scripts = [];
+  await page.setViewport(view);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => scripts.push(request.url()));
+  await page.exposeFunction('__dropbox', (...args) => box.call(...args));
+  await page.evaluateOnNewDocument(seed => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.clear();
+      Object.entries({ splash_shown_at: String(Date.now()), dropbox_token: 'fictional-token', ...seed })
+        .forEach(([key, value]) => localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)));
+    }
+    const other = window.fetch;
+    window.fetch = async (input, options = {}) => {
+      const match = /dropboxapi\.com\/2\/files\/(\w+)/.exec(String(input));
+      if (!match) return String(input).startsWith('http') && !String(input).startsWith(location.origin)
+        ? new Response('', { status: 503 }) : other(input, options);
+      const arg = new Headers(options.headers).get('Dropbox-API-Arg');
+      const out = await window.__dropbox(match[1], JSON.parse(arg || options.body), arg ? String(options.body ?? '') : '');
+      return new Response(out.body, { status: out.status, headers: out.result ? { 'dropbox-api-result': out.result } : {} });
+    };
+  }, seed);
+  await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await waitForAppReady(page, { label: 'Assistant fixture' });
+  const synced = () => page.waitForFunction(() => Today.use('dropbox-files') && !!window._assistantTick, { timeout: 15000 });
+  await synced();
+  return { page, errors, scripts, close: () => context.close(),
+    // One full round: read the newest backup, save anything waiting, then the assistant's turn.
+    async round() {
+      await page.evaluate(async () => { window._dbxSyncNow(); await new Promise(r => setTimeout(r, 150)); });
+      await page.evaluate(() => window.dropboxBackup(true));
+      await page.evaluate(() => window._assistantTick(true));
+      await new Promise(resolve => setTimeout(resolve, 1000)); // TODAY saves 0.8 s after a change
+    },
+    async openConnections() {
+      await page.evaluate(() => { if (!$.configPanel.classList.contains('open')) Today.use('connections').toggleConfig(); });
+      await page.waitForSelector('#configPanel.open #connectionsContainer > *');
+    },
+    tasks: () => page.evaluate(() => manualTasks.map(({ id, text, from }) => ({ id, text, from }))),
+    stored: key => page.evaluate(key => localStorage.getItem(key), key),
+  };
+}
+const ON = { on: true, at: 1000 };
+const LIST = box => [...box.files.keys()].find(path => path.endsWith('/today-list.txt'));
+const list = box => box.files.get(LIST(box))?.text;
+const DIR = box => box.calls.find(call => call.path?.startsWith('/Assistant'))?.path.split('/')[1];
+
+const cases = {
+  async 'off by default: no file, no folder, no download'() {
+    const box = makeDropbox(), a = await device(box, { today_manual: TASKS });
+    await a.round();
+    assert.equal(DIR(box), undefined);
+    assert.ok(!a.scripts.some(url => url.includes('assistant-inbox')), 'the module is not downloaded');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  },
+
+  async 'reading a note, and one ID per note'() {
+    const box = makeDropbox(), a = await device(box, { today_assistant_list: ON });
+    await a.round();
+    const got = await a.page.evaluate(() => {
+      const { parseNote, stampOf } = Today.use('assistant-inbox');
+      const at = { rev: 'r1', server_modified: '2026-12-29T08:00:00Z' };
+      return { good: ['add: Buy stamps', '\uFEFFAdd:  Buy   stamps \r\n\n'].map(parseNote),
+        bad: ['', 'Buy stamps', 'add:', 'add: One\nadd: Two', 'done: Fix the tap', 'delete: Fix the tap', 'Please add: tea'].map(parseNote),
+        same: stampOf(at) === stampOf({ ...at }), other: stampOf(at) !== stampOf({ ...at, rev: 'r2' }), digits: String(stampOf(at)).length };
+    });
+    assert.deepEqual(got, { good: [{ add: 'Buy stamps' }, { add: 'Buy stamps' }], bad: Array(7).fill(null), same: true, other: true, digits: 13 });
+    await a.close();
+  },
+
+  async 'the list holds open tasks, Soon and habits, and nothing else'() {
+    const box = makeDropbox();
+    const a = await device(box, { today_assistant_list: ON,
+      today_manual: [...TASKS, { id: 'manual_3', text: 'Finished thing' }], today_done: ['manual_3'],
+      today_soon: [{ id: 'manual_4', text: 'Plan a picnic' }], today_past: [{ id: 'manual_5', text: 'Old thing' }],
+      today_habits: [{ id: 'h1', name: 'Stretch' }, { id: 'h2', name: 'Read' }] });
+    await a.page.evaluate(() => { habitCompletions.h1 = [_habitTodayISO()]; });
+    await a.round();
+    const text = list(box);
+    for (const part of ['Today\n- Water the fern\n- Fix the tap\n', 'Soon\n- Plan a picnic\n', '- Stretch: done today', '- Read: not yet today', 'add: Buy stamps'])
+      assert.ok(text.includes(part), part + '\n---\n' + text);
+    for (const part of ['Finished thing', 'Old thing', 'manual_', 'fictional-token']) assert.ok(!text.includes(part), part);
+    const writes = () => box.calls.filter(call => call.endpoint === 'upload' && call.path === LIST(box)).length;
+    assert.equal(writes(), 1);
+    await a.round();
+    assert.equal(writes(), 1, 'an unchanged list is not written again');
+    await a.page.evaluate(() => { manualTasks[0].text = 'Water both ferns'; _saveManual(); });
+    await a.round();
+    assert.ok(list(box).includes('Water both ferns') && writes() === 2);
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  },
+
+  async 'two devices add one note once, and undo holds on both'() {
+    const box = makeDropbox(), seed = { today_assistant_list: ON, today_manual: TASKS };
+    const a = await device(box, seed), b = await device(box, seed);
+    await a.round(); await b.round();
+    const inbox = `/${DIR(box)}/Inbox`;
+    assert.ok(box.folders.has(inbox), 'the inbox folder is made');
+    box.put(`${inbox}/note-1.txt`, 'add: Buy stamps');
+    // Both read the note before either can move it away.
+    box.failing = endpoint => endpoint === 'move_v2';
+    await a.round();
+    await b.page.evaluate(() => window._assistantTick(true));
+    box.failing = null;
+    const added = (await a.tasks()).filter(task => task.text === 'Buy stamps');
+    assert.equal(added.length, 1);
+    assert.equal(added[0].from, 'assistant');
+    assert.deepEqual((await b.tasks()).filter(task => task.text === 'Buy stamps'), added);
+    const row = await a.page.evaluate(() => ({ star: document.querySelectorAll('#manualList .ai-written[aria-label="Added by your assistant"]').length,
+      toast: document.getElementById('undoMsg').textContent, reasons: document.getElementById('undoReasonRow').style.display,
+      counted: appMemory?.patterns?.tasksAddedToday || 0 }));
+    assert.deepEqual(row, { star: 1, toast: 'Your assistant added "Buy stamps"', reasons: 'none', counted: 0 });
+    await a.round(); await b.round(); await a.round();
+    for (const d of [a, b]) assert.equal((await d.tasks()).filter(task => task.text === 'Buy stamps').length, 1);
+    assert.ok([...box.files.keys()].some(path => /\/Done\/\d{13} note-1\.txt$/.test(path)), 'the note is kept in Done');
+    assert.ok(![...box.files.keys()].some(path => path.startsWith(inbox + '/')));
+    await a.page.evaluate(() => Today.use('task-actions')._undoLast());
+    await a.round(); await b.round(); await a.round();
+    for (const d of [a, b]) {
+      assert.ok(!(await d.tasks()).some(task => task.text === 'Buy stamps'), 'undo reaches both devices');
+      assert.deepEqual(d.errors, []);
+    }
+    await a.close(); await b.close();
+  },
+
+  async 'unclear, repeated and unreadable notes'() {
+    const box = makeDropbox(), a = await device(box, { today_assistant_list: ON, today_manual: TASKS });
+    await a.round();
+    const inbox = `/${DIR(box)}/Inbox`;
+    box.put(`${inbox}/a.txt`, 'delete: Fix the tap');
+    box.put(`${inbox}/b.txt`, 'add: fix the  TAP');
+    box.put(`${inbox}/c.txt`, 'add: ' + 'x'.repeat(3000));
+    box.put(`${inbox}/d.txt`, 'add: <img src=x onerror=alert(1)> tea');
+    const waiting = box.put(`${inbox}/e.txt`, 'add: Call the library');
+    box.failing = (endpoint, args) => endpoint === 'download' && args.path === waiting.id;
+    await a.round();
+    let texts = (await a.tasks()).map(task => task.text);
+    assert.deepEqual(texts, ['Water the fern', 'Fix the tap', '<img src=x onerror=alert(1)> tea']);
+    assert.equal(await a.page.evaluate(() => document.querySelectorAll('#manualList img').length), 0, 'shown as plain text');
+    const where = () => [...box.files.keys()].filter(path => path.startsWith(`/${DIR(box)}/`)).map(path => path.split('/').slice(2).join('/').replace(/\d{13} /, '')).sort();
+    assert.deepEqual(where(), ['Done/b.txt', 'Done/d.txt', 'Inbox/e.txt', 'Not understood/a.txt', 'Not understood/c.txt', 'today-list.txt']);
+    box.failing = null;
+    await a.round();
+    assert.ok((await a.tasks()).some(task => task.text === 'Call the library'), 'a failed read is tried again');
+    for (let i = 0; i < 30; i++) box.put(`${inbox}/many-${i}.txt`, `add: Thing ${i}`);
+    await a.round();
+    assert.ok((await a.tasks()).filter(task => task.from).length <= 20, 'no more than twenty a day');
+    assert.ok(where().some(path => path.startsWith('Inbox/many-')), 'the rest stays in the inbox');
+    assert.deepEqual(a.errors, []);
+    await a.close();
+  },
+
+  async 'the switch: on, off everywhere, and Forget'() {
+    const box = makeDropbox(), a = await device(box, { today_manual: TASKS }), b = await device(box);
+    await a.round(); await b.round();
+    const press = async d => { await d.openConnections(); await d.page.evaluate(() => document.getElementById('assistantSwitch').click());
+      await new Promise(resolve => setTimeout(resolve, 1000)); };
+    await press(a);
+    assert.equal(await a.page.evaluate(() => document.getElementById('assistantSwitch').textContent), 'Turn off');
+    await a.round(); await b.round();
+    assert.equal(JSON.parse(await b.stored('today_assistant_list')).on, true, 'on reaches the other device');
+    assert.ok(LIST(box));
+    box.failing = endpoint => endpoint === 'delete_v2';
+    await press(a);
+    await a.page.evaluate(() => window._assistantTick(true));
+    assert.ok(LIST(box) && await a.stored('today_assistant_sent'), 'a failed removal is remembered');
+    box.failing = null;
+    await a.round();
+    assert.equal(LIST(box), undefined, 'the list is gone');
+    await b.round(); await a.round();
+    assert.equal(LIST(box), undefined, 'the other device does not bring it back');
+    assert.equal(await b.stored('today_assistant_sent'), null);
+    await press(a); await a.round();
+    assert.ok(LIST(box));
+    await a.page.evaluate(() => document.querySelector('[data-today-click="connections.dropbox-disconnect"]').click());
+    await a.page.waitForFunction(() => !localStorage.getItem('dropbox_token'));
+    assert.equal(LIST(box), undefined, 'Forget removes the list first');
+    assert.equal(JSON.parse(await a.stored('today_assistant_list')).on, false);
+    assert.equal(await a.page.evaluate(() => !!document.getElementById('assistantSwitch')), false);
+    const touched = box.calls.filter(call => ['delete_v2', 'move_v2'].includes(call.endpoint)).map(call => call.path || call.to_path);
+    assert.ok(touched.every(path => path.startsWith(`/${DIR(box)}/`)), 'only the assistant folder is ever changed');
+    for (const d of [a, b]) assert.deepEqual(d.errors, []);
+    await a.close(); await b.close();
+  },
+
+  async 'the row fits small screens'() {
+    for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1200, 'dark']]) for (const on of [false, true]) {
+      const box = makeDropbox(), a = await device(box, { today_theme: theme, theme, today_manual: TASKS, ...(on ? { today_assistant_list: ON } : {}) },
+        { width, height: 844, isMobile: width < 500, hasTouch: width < 500 });
+      if (on) { await a.round(); box.put(`/${DIR(box)}/Inbox/n.txt`, 'add: Buy stamps for the holiday cards'); await a.round();
+        if (SHOTS) await a.page.screenshot({ path: join(SHOTS, `list-${width}.png`) }); }
+      await a.openConnections();
+      await a.page.evaluate(() => { document.querySelector('.assistant-row').scrollIntoView({ block: 'center' }); });
+      await new Promise(resolve => setTimeout(resolve, SHOTS ? 900 : 100));
+      const fits = await a.page.evaluate(() => [...document.querySelectorAll('.assistant-row, .assistant-row *')].filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth).map(el => el.className));
+      if (SHOTS) await a.page.screenshot({ path: join(SHOTS, `row-${width}-${on ? 'on' : 'off'}.png`) });
+      assert.deepEqual(fits, [], `${width}px`);
+      await a.close();
+    }
+  },
+
+  async 'loaded only when needed, and available offline'() {
+    const [index, sw, dropbox] = await Promise.all(['index.html', 'sw.js', 'assets/dropbox.js'].map(file => readFile(join(ROOT, file), 'utf8')));
+    assert.ok(!index.includes('assistant-inbox.js') && dropbox.includes("import('./assistant-inbox.js')"));
+    assert.ok(sw.includes("'/assets/assistant-inbox.js'"));
+  },
+};
+
+let failed = 0;
+const queue = Object.entries(cases);
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let next; (next = queue.shift());) {
+    try { await next[1](); console.log('  ✓ ' + next[0]); }
+    catch (error) { failed++; console.error('✗ FAIL — ' + next[0] + '\n' + error.stack); }
+  }
+}));
+await browser.close();
+server.close();
+if (failed) process.exit(1);
+console.log('assistant-inbox test passed');

@@ -622,6 +622,7 @@
         // Fill-if-empty on merge: first device to compute wins for the day.
         day_review:   safeJSON('today_day_review', null),
         nudge_voice:  Today.use('connections')._nudgeVoiceBackup(),
+        assistant_list: safeJSON('today_assistant_list', null) || undefined,
         // AI-generated text fields — driven by _AI_SURFACES (util.js). Remote-always-wins
         // so one device's generated line becomes the canonical text everywhere (BUG-057).
         // week_reflection_policy is a meta/validation field, not AI-generated — stays manual.
@@ -1084,8 +1085,19 @@
       _saveMemory();
     }
 
+    // The assistant switch: newest wins on every device. True = this device holds the newer one.
+    function _mergeAssistantList(remote) {
+      const local = safeJSON('today_assistant_list', null);
+      if (typeof remote?.on !== 'boolean' || !Number.isSafeInteger(remote.at) || remote.at < 0) return !!local;
+      if (local && local.at >= remote.at) return local.at > remote.at;
+      localStorage.setItem('today_assistant_list', JSON.stringify({ on: remote.on, at: remote.at }));
+      if (document.getElementById('assistantSwitch')) Today.use('connections').renderConnections();
+      return false;
+    }
+
     function mergeRemoteData(data) {
       let _changed = Today.use('connections')._mergeNudgeVoice(data.nudge_voice);
+      if (_mergeAssistantList(data.assistant_list)) _changed = true;
       const remoteTasks     = Array.isArray(data.manual_tasks)  ? data.manual_tasks  : [];
       const remoteDone      = Array.isArray(data.done_ids)      ? data.done_ids      : [];
       const remoteDeleted   = Array.isArray(data.deleted_ids)   ? data.deleted_ids   : [];
@@ -1856,6 +1868,7 @@
         } else {
           // Manual restore — full overwrite, exactly what the user expects
           Today.use('connections')._mergeNudgeVoice(data.nudge_voice);
+          _mergeAssistantList(data.assistant_list);
           manualTasks = Array.isArray(data.manual_tasks) ? data.manual_tasks : [];
           doneIds     = new Set(Array.isArray(data.done_ids) ? data.done_ids : []);
           localStorage.setItem('today_manual',        JSON.stringify(manualTasks));
@@ -2119,11 +2132,21 @@
         _refreshSyncCache();
         checkNewDay();
         syncTrello();
-        syncDropbox();
+        syncDropbox().then(() => assistantTick()).catch(e => console.warn('[assistant]', e?.message));
         // DreamBank rides the sync tick (eng review D3): no listeners of its own, and
         // an empty queue costs one read. try/catch: tests may boot without the module.
         try { Today.use('dreambank').flush(); } catch (_) {}
       }
+
+      // The person's assistant (assistant-inbox.js): loaded only while it is on, or to clean up after.
+      async function assistantTick(now) {
+        if (!safeJSON('today_assistant_list', null)?.on && !localStorage.getItem('today_assistant_sent')) return;
+        const settled = () => navigator.onLine && !!lastDropboxRev && !_pendingBackup;
+        if (!now && !settled()) return;
+        await import('./assistant-inbox.js');
+        await Today.use('assistant-inbox').tick(settled, now);
+      }
+      window._assistantTick = assistantTick;
 
       function startTicker() {
         if (ticker) return;
@@ -2360,6 +2383,8 @@
       explorationPath: `/Life Exploration${_env}/living.md`, ensureToken: _dropboxEnsureToken,
       dreamsDir: DREAMS_DIR, snapshotsDir: `/Morning Snapshots${_env}`, upload: _dbxDreamUpload, move: _dbxDreamMove,
       remove: _dbxDreamDelete, download: _dbxDreamDownload,
+      assistantDir: `/Assistant${_env}`, list: path => _dbxDreamCall(_dbxRpc('list_folder', { path }), true),
+      makeFolder: path => _dbxDreamCall(_dbxRpc('create_folder_v2', { path, autorename: false })),
     });
 
     window.dropboxBackup = dropboxBackup;

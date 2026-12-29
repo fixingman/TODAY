@@ -134,6 +134,11 @@ Shows: `Saved Xm ago` (most recent of last backup write or sync read) | Save + R
 **Restore** → `dropboxRestore()`: downloads the backup and **overwrites** local tasks, done ids and check/delete maps (manual restore is a full replace; only the background sync path, `fromSync`, union-merges via `mergeRemoteData()`). Local-only work not yet backed up is lost — see `Sync.md`.
 **Forget** → `dropboxDisconnect()`: removes all `dropbox_*` keys from localStorage. Does NOT delete the remote backup file.
 
+### ChatGPT row
+
+Shown only while Dropbox is connected. **Turn on** shares the open list and accepts "add" notes; **Turn off** removes the
+list. It explains itself in the row, because it shares tasks outside TODAY. Contract: `Sync.md` § Assistant folder.
+
 ### Expired State
 
 If `dropbox_token_expired = '1'`, shows "Session expired" in danger color with Reconnect button. `dropboxAuth()` flow repeats.

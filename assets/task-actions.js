@@ -249,7 +249,14 @@ window._startTaskActions = (function() {
         _saveMemory();
       }
       Today.use('assistant')._aiDismissSuggestion();
-      // Insert new element directly — no full re-render
+      _insertRow(task);
+      Today.use('assistant')._aiAnalyzeTask(task.id, task.text);
+      if (window._gmailEnrichTask) _gmailEnrichTask(task.id, task.text);
+      if (window._agentEnrichTask) _agentEnrichTask(task.id, task.text);
+    }
+
+    // Insert new element directly — no full re-render
+    function _insertRow(task) {
       const list  = $.manualList;
       const empty = $.manualEmpty;
       const div   = document.createElement('div');
@@ -265,9 +272,49 @@ window._startTaskActions = (function() {
       $.manualCount.textContent = manualTasks.length;
       updateStats();
       if (window._a11yAnnounce) _a11yAnnounce(`${task.text} added.`);
-      Today.use('assistant')._aiAnalyzeTask(task.id, task.text);
-      if (window._gmailEnrichTask) _gmailEnrichTask(task.id, task.text);
-      if (window._agentEnrichTask) _agentEnrichTask(task.id, task.text);
+    }
+
+    // Tasks the person's assistant left (assistant-inbox.js). Not counted as the person's own
+    // additions, and no AI follow-up. A task that was here before, or is already open, stays as it is.
+    let _assistantAdded = [];
+    function addFromAssistant(notes) {
+      const known = new Set([...manualTasks, ...soonTasks, ...pastTasks, ..._getDeletedIds()].map(item => item.id));
+      const plain = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
+      const open = new Set([...manualTasks.filter(t => !doneIds.has(t.id)), ...soonTasks].map(t => plain(t.text)));
+      const added = [];
+      for (const { text, stamp } of notes) {
+        const task = _buildTask(text);
+        if (!task) continue;
+        task.id = 'manual_' + stamp;
+        if (known.has(task.id) || open.has(plain(task.text))) continue;
+        task.from = 'assistant';
+        known.add(task.id); open.add(plain(task.text)); added.push(task);
+      }
+      if (!added.length) return;
+      manualTasks.push(...added);
+      _saveManual();
+      _setLastLocalChange();
+      dropboxAutoSave();
+      added.forEach(_insertRow);
+      // The star on the row stays; the message steps aside for one already on screen.
+      if (document.getElementById('undoToast')?.classList.contains('show')) return;
+      _assistantAdded = added.map(task => task.id);
+      _showUndoToast(added[0].text, added.length, 'assistant');
+    }
+    function _undoAssistant() {
+      const gone = new Set(_assistantAdded);
+      _assistantAdded = [];
+      _hideUndoToast();
+      gone.forEach(_addDeletedId);
+      manualTasks = manualTasks.filter(task => !gone.has(task.id));
+      gone.forEach(id => doneIds.delete(id));
+      _saveManual();
+      _saveDone();
+      _setLastLocalChange();
+      dropboxAutoSave();
+      Today.use('connections').renderManual();
+      updateStats();
+      if (window._a11yAnnounce) _a11yAnnounce('Removed.');
     }
 
     function addManual() {
@@ -393,6 +440,7 @@ window._startTaskActions = (function() {
       const countText = stackSize > 1 ? ` (+${stackSize - 1} more)` : '';
       msg.textContent = type === 'habit'
         ? `"${displayText}" archived${countText}`
+        : type === 'assistant' ? `Your assistant added "${displayText}"${countText}`
         : `"${displayText}" removed${countText}`;
       const reasonRow = document.getElementById('undoReasonRow');
       if (type === 'task' && reasonRow) {
@@ -513,6 +561,7 @@ window._startTaskActions = (function() {
 
     function _undoLast() {
       if (_lastUndoType === 'habit') _undoArchiveHabit();
+      else if (_lastUndoType === 'assistant') _undoAssistant();
       else _undoDelete();
     }
 
@@ -686,6 +735,7 @@ window._startTaskActions = (function() {
         _recordDeleteReason,
         _editFromToast,
         addTaskFromText,
+        addFromAssistant,
       });
       Today.ui.register('input', 'tasks.input-change', toggleClearBtn);
       Today.ui.register('click', 'tasks.clear-input', clearTaskInput);

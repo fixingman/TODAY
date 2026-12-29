@@ -24,6 +24,7 @@ export const SUITE = [
   "calendar-nudge-policy-unit-test",
   "task-enrich-test",
   "dropbox-test",
+  "assistant-inbox-test",
   "sync-merge-unit-test",
   "dreambank-unit-test",
   "meeting-extract-unit-test",
@@ -187,10 +188,12 @@ export const GROUPS = {
   "sync": {
     "files": [
       "assets/dropbox.js",
+      "assets/assistant-inbox.js",
       "assets/sync-merge.js"
     ],
     "suites": [
       "dropbox-test",
+      "assistant-inbox-test",
       "sync-merge-unit-test"
     ],
     "full": true
