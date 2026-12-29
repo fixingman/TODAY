@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Draws the chat previews of shared poems: assets/share/NN.jpg, one per season picture, 1200x630.
-// Each is the shared page (poem.html) without its date, poem and links. Run it after changing a
+// Each is the shared page (poem.html) without its date, poem and links, and with the big logo. Run it after changing a
 // picture in assets/seasons, a colour or fade in season-data.js, or the look of poem.html.
 import { createServer } from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -43,7 +43,7 @@ try {
   await Promise.all([first, await open(), await open(), await open()].map(async page => {
     for (let next; (next = days.pop());) {
       await page.goto(base + '?date=' + next[1], { waitUntil: 'load' });
-      await page.addStyleTag({ content: '.poem-date, .poem-card, .page-footer { display: none !important } .poem-wrap { padding: 0 var(--edge) !important }' });
+      await page.addStyleTag({ content: '.poem-date, .poem-card, .page-footer { display: none !important } .logo { display: flex !important } .poem-wrap { padding: 0 var(--edge) !important }' });
       await page.evaluate(async () => {
         await document.fonts.load('800 96px Syne');
         const picture = new Image();

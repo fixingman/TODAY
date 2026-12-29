@@ -310,7 +310,9 @@ async function sharedPage(label, viewport, date, { block, check }) {
   const state = await page.evaluate(async () => {
     const box = selector => document.querySelector(selector).getBoundingClientRect(), art = document.getElementById('art');
     const saved = await new Promise(resolve => {
-      window.shares = 0;
+      window.shares = 0; window.written = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(text, ...at) { window.written.push(text); return fillText.call(this, text, ...at); };
       Object.defineProperty(navigator, 'canShare', { value: () => true });
       Object.defineProperty(navigator, 'share', { value: async () => { window.shares++; resolve('shared'); } });
       HTMLAnchorElement.prototype.click = function() { resolve(this.download); };
@@ -319,16 +321,17 @@ async function sharedPage(label, viewport, date, { block, check }) {
       _shareAsImage();
     });
     return { picture: art.hidden ? '' : art.style.backgroundImage, artBottom: box('.art').bottom, logoTop: box('.logo').top,
-      lefts: ['.logo', '.poem-card', '.cta-link'].map(selector => Math.round(box(selector).left)), links: ['.cta-link', '.share-img-btn'].map(selector => getComputedStyle(document.querySelector(selector)).fontSize),
+      logo: document.querySelector('.logo').offsetWidth > 0, lefts: ['.poem-date', '.poem-card', '.cta-link'].map(selector => Math.round(box(selector).left)), links: ['.cta-link', '.share-img-btn'].map(selector => getComputedStyle(document.querySelector(selector)).fontSize),
       poem: document.querySelector('.poem-text').textContent, date: document.getElementById('poemDate').textContent,
-      credit: document.getElementById('credit').textContent, wide: document.documentElement.scrollWidth - innerWidth, saved, size: window.savedSize,
+      credit: document.getElementById('credit').textContent, wide: document.documentElement.scrollWidth - innerWidth, saved, size: window.savedSize, written: window.written,
       link: [...document.querySelectorAll('.cta-link > span')].filter(el => el.offsetWidth).map(el => el.textContent).join(), named: document.querySelector('.cta-link').getAttribute('aria-label') };
   });
-  assert.equal(new Set(state.lefts).size, 1, label + ': logo, poem and link share one left edge');
+  assert.equal(new Set(state.lefts).size, 1, label + ': date, poem and link share one left edge');
   assert.deepEqual(state.links, ['16px', '16px'], label + ': links are easy to read');
   assert.ok(state.wide <= 0, label + ': nothing sticks out sideways');
   // Touch goes to the share sheet with a phone-shaped image; a computer saves one wide file.
   const phone = viewport === PHONE;
+  assert.equal(state.logo, phone, label + ': the big logo is for phones');
   assert.equal(state.saved, phone ? 'shared' : 'poem.png', label + ': how the image leaves');
   assert.equal(state.size[0], phone ? 1080 : 1800); if (state.picture) assert.equal(state.size[0] > state.size[1], !phone, label + ': image has the shape of the screen');
   assert.equal(state.link, phone ? 'Open TODAY ↗' : 'TODAY'); assert.equal(state.named, 'Open TODAY');
@@ -385,6 +388,7 @@ try {
     } }),
     () => sharedPage('desktop, with a credit', DESK, '2027-06-21', { check: state => {
       assert.match(state.picture, /t12-wide/); assert.match(state.credit, /Monet.*CC BY-SA 4\.0/);
+      assert.equal(state.written.at(-1), 'Photo: Dudva, CC BY-SA 4.0, cropped', 'the saved image has the short credit');
     } }),
     () => sharedPage('without the season files', PHONE, '2026-12-27', { block: /^\/assets\/season/, check: state => {
       assert.equal(state.picture, ''); assert.ok(state.poem.length > 10 && !/ruddy deer/.test(state.poem));

@@ -334,11 +334,11 @@ Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Tr
 
 ## Shared poem page (`poem.html`)
 
-The splash, kept still: picture, logo, date and poem on the season's deep colour, with "Open TODAY" and "save as image" (16px, no underline) on the logo's left edge. With a mouse on a wide screen, "Open TODAY" is a 16px TODAY logo at 60% that lights up on hover and focus (owner, 2026-12-29).
+The splash, kept still: picture, logo, date and poem on the season's deep colour, with "Open TODAY" and "save as image" (16px, no underline) on the poem's left edge. With a mouse on a wide screen, "Open TODAY" is a 16px TODAY logo at 60% that lights up on hover and focus (owner, 2026-12-29).
 
-- **Phone:** the picture takes the room above the logo (at least 34% of the screen) and runs 52px down behind it. **Wide:** full screen, with each season's own fade.
+- **Phone:** the picture takes the room above the logo (at least 34% of the screen) and runs 52px down behind it. **Wide:** full screen, with each season's own fade, and no big logo (owner, 2026-12-29): the small one at the foot is enough. The chat preview and the saved image keep it.
 - **Chat preview:** `assets/share/NN.jpg`, the same page without date, poem and links, because the date and poem are unreadable at that size. JPEG, since not every chat app shows WebP. The edge function `poem.js` picks it by date (northern hemisphere; the server has no viewer timezone). Redraw with `node scripts/share-cards.mjs` after changing a picture, a fade or the page's look.
-- **Saved image:** the page in the screen's shape, 1080px wide on a phone and 1800px on a wide screen, with a dim web address and the credit where needed. Touch opens the share sheet; a computer downloads the file, because its share sheet pasted the picture twice.
+- **Saved image:** the page in the screen's shape, 1080px wide on a phone and 1800px on a wide screen, with a dim web address and, where a credit is required (3 pictures), one short fainter line; the full credit is on the page and in About. Touch opens the share sheet; a computer downloads the file, because its share sheet pasted the picture twice.
 - `embed=1` stays plain. Without the season files: plain background, and the generic preview.
 
 ---

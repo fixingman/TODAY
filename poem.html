@@ -96,9 +96,12 @@
       .cta-link:is(:hover, :focus-visible) .cta-logo { opacity: 1; text-shadow: 0 0 14px rgb(200 240 96 / .55); }
     }
     .share-img-btn:hover { color: #c8f060; }
-    .credit { flex-basis: 100%; font-size: 11px; line-height: 1.6; text-shadow: 0 0 6px rgb(var(--deep)); }
+    .credit { flex-basis: 100%; color: rgb(232 232 236 / .6); font-size: 11px; line-height: 1.6; text-shadow: 0 0 6px rgb(var(--deep)); }
     .credit a { color: inherit; text-underline-offset: 3px; }
     :where(a, button):focus-visible { outline: 2px solid #c8f060; outline-offset: 3px; }
+
+    /* Wide: the small logo at the foot is enough. */
+    @media (orientation: landscape) { .logo { display: none; } .poem-date { margin-top: 0; } }
 
     /* Phone: the picture takes the room above the logo and runs down behind it. */
     .room { display: none; }
@@ -219,7 +222,7 @@
     }
 
     // Saved image: the page in the screen's shape, 1800 or 1080 wide. A long poem makes it taller.
-    const IMG  = { text: '#e8e8ec', dim: 'rgb(232 232 236 / .55)', accent: '#c8f060' };
+    const IMG  = { text: '#e8e8ec', dim: 'rgb(232 232 236 / .55)', faint: 'rgb(232 232 236 / .4)', accent: '#c8f060' };
     const MONO = '"DM Mono","Courier New",monospace';
 
     // Fewest segments that fit, balanced so the longest is as short as possible.
@@ -319,10 +322,8 @@
       const { size, rows } = _layoutPoem(ctx, poem.text, column, wide ? 34 : 42, wide ? 26 : 30);
       const lead = Math.round(size * 1.75), step = r => r.gap ? lead * 0.7 : r.cont ? Math.round(size * 1.35) : lead;
       const poemHigh = rows.reduce((h, r) => h + step(r), 0);
-      ctx.font = '400 20px ' + MONO;
-      const creditRows = credit ? _wrapBalanced(ctx, 'Picture: ' + credit[0] + '. ' + credit[1], column) : [];
       // From the logo's top to the author, then the foot: the address and any credit.
-      const textHigh = LOGO + 140 + poemHigh + 72, foot = 130 + creditRows.length * 32;
+      const textHigh = LOGO + 140 + poemHigh + 72, foot = 130 + (credit ? 32 : 0);
       const H = wide ? Math.max(1050, textHigh + foot + 120) : (drawn ? 960 : 150) + textHigh + foot;
       const logoTop = wide ? Math.round((H - foot - textHigh + 60) / 2) : drawn ? 960 : 150;
       const poemTop = logoTop + LOGO + 140, authorY = poemTop + poemHigh + 52, footY = H - foot + 74;
@@ -356,7 +357,7 @@
       rows.forEach(r => { y += step(r); if (r.text) write(r.text, size, M + (r.cont ? r.indent : 0), y); });
       write(poem.author.toUpperCase(), 26, M, authorY + 20, 3);
       write('today-here.netlify.app', 26, M, footY, 0, IMG.dim);
-      creditRows.forEach((row, i) => write(row, 20, M, footY + 44 + i * 32, 0, IMG.dim));
+      if (credit) write(credit[3], 18, M, footY + 42, 0, IMG.faint);
 
       canvas.toBlob(async blob => {
         const file = new File([blob], 'poem.png', { type: 'image/png' });

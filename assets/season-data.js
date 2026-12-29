@@ -9,6 +9,7 @@
 //   deep   the picture's deep colour (r g b) behind the words; soft = the lighter fade
 //   poem   shown only on the first day, never in the daily rotation (poems.js). Chosen by
 //          hand, human-written; paired with the season by the editor, not by the poet.
+//   credit [full line, licence, its link, short line for the saved image]; only where one is required
 //   term   the solar term starting on the same day, with its own { deep, fade?, credit?, note, poem }.
 //          It has that day to itself; the season follows from the next morning.
 
@@ -46,7 +47,7 @@ const SEASONS = [
     note: "The male gives one harsh cry, then beats his wings hard. It also tells hunters where he is. Hence the Japanese saying: if the pheasant hadn’t cried, it wouldn’t have been shot.",
     poem: { text: "The willows droop,\nThe alders stoop,\nThe pheasants group\nBeneath the snow.",
       author: "Henry David Thoreau", source: "from a winter poem (Gutenberg #59988)" } },
-  { day: "01-20", page: "fuki-no-hana-saku", deep: "59 28 27", credit: ["Watercolour of butterbur, Wellcome Collection, cropped", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+  { day: "01-20", page: "fuki-no-hana-saku", deep: "59 28 27", credit: ["Watercolour of butterbur, Wellcome Collection, cropped", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "Wellcome Collection, CC BY 4.0, cropped"],
     term: { deep: "38 34 34", fade: [68, 0.99, 21, 63],
       note: "This is the last of the 24 terms. The year that began with the start of spring ends here, in the cold. Then the count begins again.",
       poem: { text: "We shall walk in velvet shoes:\nWherever we go\nSilence will fall like dews\nOn white silence below.\nWe shall walk in the snow.",
@@ -78,7 +79,7 @@ const SEASONS = [
     note: "All winter, carp rest near the bottom and hardly eat. As the water warms, they come up. An old story says that a carp that climbs the waterfall turns into a dragon.",
     poem: { text: "Plum blossoms, white as snow!\nAnd all is still, save when the carp\nSplash in the stream below.",
       author: "Uritsu (trans. William N. Porter)", source: "A Year of Japanese Epigrams, 1911, Feb. 13" } },
-  { day: "02-19", page: "tsuchi-no-sho-uruoi-okoru", deep: "19 40 62", credit: ["Utagawa Hiroshige, Kutsukake Station, Tokyo National Museum, cropped", "ColBase", "https://colbase.nich.go.jp/collection_items/tnm/A-12499-85"],
+  { day: "02-19", page: "tsuchi-no-sho-uruoi-okoru", deep: "19 40 62", credit: ["Utagawa Hiroshige, Kutsukake Station, Tokyo National Museum, cropped", "ColBase", "https://colbase.nich.go.jp/collection_items/tnm/A-12499-85", "Tokyo National Museum, ColBase, cropped"],
     term: { deep: "58 36 26", fade: [68, 0.97, 17, 84],
       note: "A Chinese saying has it that spring rain is as precious as oil. The north gets little of it, and the winter wheat will soon wake up thirsty.",
       poem: { text: "In the cold water the collected snow\nMelts, and the frozen stream begins to flow.\nThe laughing girls slip homeward through the dark,\nWhile sand-birds wheel around the fisher’s barque.",
@@ -207,7 +208,7 @@ const SEASONS = [
     poem: { text: "’Tis the festival of Yellow Plums!\nthe rain unceasing pours,\nAnd croaking bullfrogs hoarsely wake\nthe echoes out of doors.",
       author: "Ssŭ-ma Kuang (trans. Herbert A. Giles)", source: "Chinese Poetry in English Verse, 1898; “Waiting”, tr. Herbert Giles" } },
   { day: "06-21", page: "natsukarekusa-karuru", deep: "13 25 17",
-    term: { deep: "46 40 52", credit: ["Claude Monet, Sailing Boat, Evening Effect, photo by Dudva, cropped", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
+    term: { deep: "46 40 52", credit: ["Claude Monet, Sailing Boat, Evening Effect, photo by Dudva, cropped", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "Photo: Dudva, CC BY-SA 4.0, cropped"],
       note: "Long ago in China, people stood a pole in the ground and measured its shadow at noon. On this day the shadow was shortest. The oldest such pole found there was painted, and is more than 4,000 years old.",
       poem: { text: "But most of all I love midsummer dawn,\nWhen far-off planes of light ascend and tremble together\nLike distant purple waves, the sound of whose dim breaking\nIs lost in the wild babel of awaking birds.",
         author: "John Gould Fletcher", source: "Goblins and Pagodas, 1916 (Gutenberg #38856)" } },
