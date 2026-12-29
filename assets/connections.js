@@ -269,6 +269,9 @@
       const dropboxToken = localStorage.getItem('dropbox_token');
       const dropboxExpired = localStorage.getItem('dropbox_token_expired') === '1';
       const dropboxConnected = dropboxToken && !dropboxExpired;
+      // Under the AI providers, in its own box: redrawing it never clears a half-typed key.
+      const access = document.getElementById('assistantAccess');
+      if (access) access.innerHTML = dropboxConnected ? _assistantRowHTML() : '';
 
       const lastBackup = localStorage.getItem('last_successful_backup');
       const lastSyncRead = localStorage.getItem('last_sync_read');
@@ -406,7 +409,6 @@
           </div>`;
       }
 
-      if (dropboxConnected) html += _assistantRowHTML();
       html += _gmailRowHTML(gmailConnected);
       html += _calendarRowHTML();
       container.innerHTML = html;
@@ -472,26 +474,23 @@
     function _assistantRowHTML() {
       const on = safeJSON('today_assistant_list', null)?.on === true;
       return `
-        <div class="connection-row assistant-row${on ? ' connected' : ''}">
+        <div class="connection-row assistant-row">
           <div class="connection-row-info">
-            <span class="connection-row-title${on ? ' connected' : ''}">ChatGPT</span>
-            <span class="connection-row-status">${on ? 'Can read your open tasks and habits, and add tasks'
-              : 'Let it read your open tasks and habits, and add tasks'}</span>
+            <span class="connection-row-title" id="assistantLabel">ChatGPT</span>
+            <span class="connection-row-status" id="assistantHint">Reads your list, adds tasks</span>
           </div>
-          ${on ? '<span class="conn-check" aria-hidden="true">✓</span>' : ''}
           <div class="connection-row-actions">
-            <button class="btn-sm${on ? ' btn-forget' : ' primary'}" id="assistantSwitch" data-today-click="connections.assistant" aria-label="Turn ${on ? 'off' : 'on'} ChatGPT access">Turn ${on ? 'off' : 'on'}</button>
+            <button type="button" class="switch" role="switch" aria-checked="${on}" id="assistantSwitch" data-today-click="connections.assistant" aria-labelledby="assistantLabel" aria-describedby="assistantHint"></button>
           </div>
         </div>`;
     }
-    function toggleAssistant() {
+    function toggleAssistant(event, button) {
       const on = safeJSON('today_assistant_list', null)?.on !== true;
       localStorage.setItem('today_assistant_list', JSON.stringify({ on, at: Date.now() }));
       // Another device may have written the list: whoever turns it off removes it.
       if (!on) localStorage.setItem('today_assistant_sent', 'remove');
       dropboxAutoSave();
-      renderConnections();
-      document.getElementById('assistantSwitch')?.focus({ preventScroll: true });
+      button.setAttribute('aria-checked', String(on));
       if (!on) window._assistantTick?.(true).catch(() => {}); // take the list away now; sync retries
     }
 

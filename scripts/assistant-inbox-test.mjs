@@ -223,7 +223,7 @@ const cases = {
     const press = async d => { await d.openConnections(); await d.page.evaluate(() => document.getElementById('assistantSwitch').click());
       await new Promise(resolve => setTimeout(resolve, 1000)); };
     await press(a);
-    assert.equal(await a.page.evaluate(() => document.getElementById('assistantSwitch').textContent), 'Turn off');
+    assert.equal(await a.page.evaluate(() => document.getElementById('assistantSwitch').getAttribute('aria-checked')), 'true');
     await a.round(); await b.round();
     assert.equal(JSON.parse(await b.stored('today_assistant_list')).on, true, 'on reaches the other device');
     assert.ok(LIST(box));
@@ -259,7 +259,11 @@ const cases = {
       await a.openConnections();
       await a.page.evaluate(() => { document.querySelector('.assistant-row').scrollIntoView({ block: 'center' }); });
       await new Promise(resolve => setTimeout(resolve, SHOTS ? 900 : 100));
-      const fits = await a.page.evaluate(() => [...document.querySelectorAll('.assistant-row, .assistant-row *')].filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth).map(el => el.className));
+      assert.ok(await a.page.evaluate(() => !!document.querySelector('#aiConfigSection .assistant-row') && !document.querySelector('#connectionsContainer .assistant-row')), 'in the AI section');
+      const gaps = await a.page.evaluate(() => { const rows = [...document.querySelectorAll('#aiProviderRows .connection-row, .assistant-row')].map(el => el.getBoundingClientRect());
+        return rows.slice(1).map((row, i) => Math.round(row.top - rows[i].bottom)); });
+      assert.equal(new Set(gaps).size, 1, 'even gaps: ' + gaps);
+      const fits = await a.page.evaluate(() => [...document.querySelectorAll('.assistant-row, .assistant-row :not(.switch)')].filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth).map(el => el.className));
       if (SHOTS) await a.page.screenshot({ path: join(SHOTS, `row-${width}-${on ? 'on' : 'off'}.png`) });
       assert.deepEqual(fits, [], `${width}px`);
       await a.close();

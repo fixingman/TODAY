@@ -1091,7 +1091,7 @@
       if (typeof remote?.on !== 'boolean' || !Number.isSafeInteger(remote.at) || remote.at < 0) return !!local;
       if (local && local.at >= remote.at) return local.at > remote.at;
       localStorage.setItem('today_assistant_list', JSON.stringify({ on: remote.on, at: remote.at }));
-      if (document.getElementById('assistantSwitch')) Today.use('connections').renderConnections();
+      document.getElementById('assistantSwitch')?.setAttribute('aria-checked', String(remote.on));
       return false;
     }
 

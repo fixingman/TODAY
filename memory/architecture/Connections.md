@@ -136,8 +136,8 @@ Shows: `Saved Xm ago` (most recent of last backup write or sync read) | Save + R
 
 ### ChatGPT row
 
-Shown only while Dropbox is connected. **Turn on** shares the open list and accepts "add" notes; **Turn off** removes the
-list. It explains itself in the row, because it shares tasks outside TODAY. Contract: `Sync.md` § Assistant folder.
+In the AI Assistant section, under the providers; shown only while Dropbox is connected. Its switch: on shares the open list and accepts "add" notes, off removes the
+list. The row says what it does, because it shares tasks outside TODAY. Contract: `Sync.md` § Assistant folder.
 
 ### Expired State
 
