@@ -5,7 +5,7 @@
 // own testing and thinking outside a session is not counted.
 // release:cut adds the time since `through` in memory/dev-hours.json and updates
 // DEV_HOURS in index.html. Logs never leave the machine and are never committed.
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, existsSync, openSync, readSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
@@ -13,14 +13,32 @@ export const LEDGER = 'memory/dev-hours.json';
 export const GAP_MINUTES = 15;
 const DEV_HOURS_LINE = /^const DEV_HOURS\s*=\s*'([\d.]+)h';$/m;
 
-function logFiles(home) {
+// A log is read in pieces: a long session outgrows the largest string Node can hold (512 MB).
+export function* lines(path, chunkBytes = 16 * 1024 * 1024) {
+  const fd = openSync(path, 'r'), chunk = Buffer.allocUnsafe(chunkBytes);
+  try {
+    let rest = []; // pieces of a line that runs on into the next chunk
+    for (let size; (size = readSync(fd, chunk, 0, chunkBytes, null)) > 0;) {
+      let from = 0;
+      for (let end; (end = chunk.subarray(0, size).indexOf(10, from)) !== -1; from = end + 1) {
+        yield Buffer.concat([...rest, chunk.subarray(from, end)]).toString('utf8');
+        rest = [];
+      }
+      if (from < size) rest.push(Buffer.from(chunk.subarray(from, size)));
+    }
+    if (rest.length) yield Buffer.concat(rest).toString('utf8');
+  } finally { closeSync(fd); }
+}
+
+// Logs only grow, so one last written before `since` holds nothing new.
+function logFiles(home, since) {
   const files = [];
   const walk = dir => {
     let entries; try { entries = readdirSync(dir); } catch { return; }
     for (const name of entries) {
       const path = join(dir, name);
       let s; try { s = statSync(path); } catch { continue; }
-      if (s.isDirectory()) walk(path); else if (path.endsWith('.jsonl')) files.push(path);
+      if (s.isDirectory()) walk(path); else if (path.endsWith('.jsonl') && s.mtimeMs >= since) files.push(path);
     }
   };
   const projects = join(home, '.claude/projects');
@@ -32,10 +50,10 @@ function logFiles(home) {
 // Timestamps of activity on TODAY within [since, until).
 export function timestamps({ since, until, home = homedir() }) {
   const out = [];
-  for (const file of logFiles(home)) {
+  for (const file of logFiles(home, since)) {
     const codex = file.includes('/.codex/');
     let today = !codex; const found = [];
-    for (const line of readFileSync(file, 'utf8').split('\n')) {
+    for (const line of lines(file)) {
       if (!line) continue;
       let row; try { row = JSON.parse(line); } catch { continue; }
       if (codex && /today/i.test(row.payload?.cwd || row.cwd || '')) today = true;

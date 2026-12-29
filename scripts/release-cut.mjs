@@ -205,12 +205,13 @@ export function main(args, root = ROOT, { log = console.log, now = () => Date.no
   const out = cut({ index: read('index.html'), sw: read('sw.js'), changelog: read('memory/Changelog.md'), bugs: read(BUGS), archive: read(ARCHIVE),
     notes, maxBug, date: new Date(now()).toISOString().slice(0, 10) });
   // Dev hours: every cut adds the agent-active time since the last cut (memory/dev-hours.json).
+  // Logs that can't be read leave `through` where it was, so the next cut still counts that time.
   let hoursLine = '';
   if (existsSync(join(root, LEDGER))) {
-    const ledger = JSON.parse(read(LEDGER)), through = new Date(now()).toISOString();
-    let measured = 0;
-    try { measured = measure({ since: Date.parse(ledger.through), until: Date.parse(through) }); }
-    catch (error) { log('Dev hours: could not read local session logs (' + error.message + '); adding 0h.'); }
+    const ledger = JSON.parse(read(LEDGER)), until = new Date(now()).toISOString();
+    let measured = 0, through = ledger.through;
+    try { measured = measure({ since: Date.parse(ledger.through), until: Date.parse(until) }); through = until; }
+    catch (error) { log('Dev hours: could not read local session logs (' + error.message + '); the next cut will count this time.'); }
     const hours = bumpDevHours({ index: out.index, ledger, measured, through });
     out.index = hours.index; out.devHours = hours.ledger;
     hoursLine = `Dev hours: +${measured.toFixed(1)}h agent-active → ${Math.round(hours.hours)}h`;

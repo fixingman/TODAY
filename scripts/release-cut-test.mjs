@@ -2,10 +2,11 @@
 // bug numbers). Pure checks plus real Git in disposable repositories with a local bare origin.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseNote, nextVersion, highestBug, currentVersion, cut, main, NOTES } from './release-cut.mjs';
+import { lines, measure as measureHours } from './dev-hours.mjs';
 
 const index = (entries = [["3.10.3", "Newest."], ["3.10.2", "Middle."], ["3.10.1", "Oldest."]]) =>
   `<script>\nconst DEV_HOURS     = '501h';\nconst CHANGELOG = {\n${entries.map(([k, v]) => `  "${k}": "${v}",`).join('\n')}\n};\n</script>\n`;
@@ -196,10 +197,23 @@ try {
     assert.match(readFileSync(join(h, 'index.html'), 'utf8'), /DEV_HOURS     = '536h'/);
     assert.equal(asked.at(-1).since, Date.parse('2026-11-29T10:00:00.000Z'), 'counts from the last cut');
     assert.match(run(h, 'show', '--stat', '--format=', 'HEAD'), /memory\/dev-hours\.json/);
-    // Unreadable logs add nothing and never block a release.
-    const k = session('k'); work(k, 'k-docs', 'bump: none\ntitle: Docs k');
-    assert.equal(main([], k, { ...quiet, measure: () => { throw new Error('no logs'); }, now: at }), 0);
-    console.log('  ✓ dev hours: every cut adds measured agent time since the last cut; dry run writes nothing; missing logs add 0h');
+    // Unreadable logs never block a release, and their time is counted by the next cut.
+    work(h, 'hours-unread', 'bump: none\ntitle: Docs while logs are unreadable');
+    const later = () => Date.parse('2026-11-29T18:00:00.000Z');
+    assert.equal(main([], h, { ...quiet, measure: () => { throw new Error('no logs'); }, now: later }), 0);
+    const kept = JSON.parse(readFileSync(join(h, 'memory/dev-hours.json'), 'utf8'));
+    assert.deepEqual([kept.hours, kept.through], [535.6, '2026-11-29T15:00:00.000Z'], 'an unread stretch is not skipped');
+    // Logs are read in pieces, so their size doesn't matter: lines and letters may be split anywhere.
+    const home = join(h, '.context/hours-home'), logs1 = join(home, '.claude/projects/-x-today'), log = join(logs1, 'a.jsonl');
+    mkdirSync(logs1, { recursive: true });
+    const rows = ['10:00', '10:10', '10:20', '11:00', '11:05'].map(t => JSON.stringify({ timestamp: `2026-11-29T${t}:00.000Z`, text: 'ş✦ '.repeat(9) }));
+    writeFileSync(log, rows.join('\n'));
+    for (const size of [1, 7, 64, 1 << 20]) assert.deepEqual([...lines(log, size)], rows, `read ${size} bytes at a time`);
+    const since = Date.parse('2026-11-29T10:00:00.000Z');
+    assert.equal(Math.round(measureHours({ since, until: later(), home }) * 60), 25, 'two stretches: 20 and 5 minutes');
+    utimesSync(log, new Date(since - 1000), new Date(since - 1000));
+    assert.equal(measureHours({ since, until: later(), home }), 0, 'a log untouched since then is not read');
+    console.log('  ✓ dev hours: every cut adds measured agent time since the last cut; dry run writes nothing; unread logs are counted by the next one; long logs are read in pieces');
   }
 
   // The cut lints its own output; a failing lint leaves the worktree untouched.
