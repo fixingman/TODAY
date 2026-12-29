@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Explore writes with Sonnet 5.6, in shorter replies with one clear question (app v3.41.0)
+
+The owner compared blind samples from Sonnet 5 and Sonnet 5.6. Explore moves to `claude-sonnet-5-6` at low effort with a 4096-token ceiling that includes its thinking; a refused request goes once to Sonnet 5 with its old settings. The Explore prompt limits a reply to 2 plain sentences under 35 words and the question to a single thing. Sunday and the weekly note stay on Sonnet 5, but may no longer call an open task untouched, ignored or avoided: the app only knows it is open. Tests: `ai-assist-unit-test` (model, settings, fallback). Not yet timed with a real key against Explore's 25-second limit.
+
 ## Tests wait for About's panel (engineering, app v3.40.1 unchanged)
 
 Dev CI for v3.40.1 failed in `nudge-delivery-test` and `nudge-test`. About's panel now loads just after startup, but tests
