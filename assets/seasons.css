@@ -36,12 +36,12 @@
 }
 .season-toggle {
   display: flex; align-items: center; gap: var(--space-3);
-  width: 100%; min-height: 44px; padding: 0;
+  width: 100%; min-height: 44px; padding: var(--space-2) 0;
   border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
   background: none; color: var(--text);
   font: inherit; text-align: left; cursor: pointer;
 }
-.season-toggle span { flex: 1; }
+.season-toggle span { flex: 1; font-size: var(--text-md); font-weight: 500; line-height: 1.5; } /* the note's heading, as .ht-title */
 .season-toggle::after {
   content: ''; flex: none; width: 7px; height: 7px; margin-right: var(--space-1);
   border: solid currentColor; border-width: 0 1px 1px 0;
@@ -53,6 +53,7 @@
 @keyframes season-open { from { opacity: 0; } }
 .season-more p { margin: 0 0 var(--space-2); }
 .season-more .season-when, .season-more .season-credit { font-size: var(--text-sm); }
+.season-more .season-when { color: color-mix(in srgb, var(--text) 75%, transparent); }
 .season-more a { color: inherit; text-underline-offset: 3px; }
 .season-read { display: inline-block; padding: var(--space-1) 0; font-size: var(--text-sm); }
 .season-more .season-credit { margin: var(--space-2) 0 0; }

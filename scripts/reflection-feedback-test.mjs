@@ -72,7 +72,15 @@ async function settleMemoryAnimations(page) {
 }
 const waitReading=p=>p.waitForSelector('.reflection-reading',{visible:true});
 // Dreams and days starts folded: open it, as a reader would.
-async function open(p){await p.evaluate(()=>{Today.use('memory').toggle();const fold=document.getElementById('memoryDreams');if(fold)fold.open=true;});await settleMemoryAnimations(p);}
+// Memory's view loads after startup, so the section may not exist yet on a slow machine; and a
+// reading inside a closed section still counts as visible to waitForSelector.
+async function open(p){
+  if(await p.evaluate(()=>{Today.use('memory').toggle();return Today.use('sidebar').isOpen('memory');})){
+    await p.waitForSelector('#memoryDreams');
+    await p.$eval('#memoryDreams',fold=>{fold.open=true;});
+  }
+  await settleMemoryAnimations(p);
+}
 async function vote(p,choice){
   await p.focus('.reflection-reading');await p.keyboard.press('Enter');
   await p.waitForSelector(`#reflectionReaction [data-reaction="${choice}"]`,{visible:true});
