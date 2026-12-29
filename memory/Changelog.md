@@ -2,6 +2,18 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Due and checklist chips line up with the task name when they wrap (BUG-219) (app v3.45.2)
+
+The gap before the chips was a left margin on the chips, which stayed when they wrapped. It now belongs to the link or star before them. Fixes BUG-219. Test: trello-test measures the gap, the wrapped position, and the same with a star.
+
+## Panels on a phone close with motion instead of vanishing; every number uses full-height digits (BUG-221, BUG-220) (app v3.45.2)
+
+Phone panels: only the contents faded while the opaque sheet stayed, then went in one frame. The sheet now leaves whole over the page it returns to; inline Habits folds up. Fixes BUG-221.
+
+Digits: `font-variant-numeric: lining-nums` on the page, so Syne's low default digits are gone from the done count, versions and the focus timer. Fixes BUG-220.
+
+Feelings in Memory: opening Dreams and days no longer redraws the block (`readingShown`), which could swallow a tap; the feedback test waits for the late wording controls. That race failed dev CI once for v3.45.1. Tests: sidebar-test pauses each panel halfway out at 390px.
+
 ## Connections opens in the side panel from Memory, as it does in Explore (BUG-218) (app v3.45.1)
 
 Memory's header carries Explore's plug instead of a footer link; "Memory" leads back to it. Connections is now a sidebar panel of its own (`register('connections')`) and shares `placePanel`/`releasePanel` with Explore, so the old version in the main column is gone. A manual Trello load that fails opens it there too, and closes it only when it is that panel. The side-panel styles moved from `exploration.css` to `connections.css`; the header's button row is shared shell CSS. The attention dot shows on both plugs. Fixes BUG-218.
