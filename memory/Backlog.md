@@ -30,12 +30,12 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Voices and off-screen facts are on master; since v3.38.1 (2026-12-28) also the rule that a joke makes sense on the first read | The owner votes on real mornings; read the votes around 2026-12-30, counts only. Leave wording and choice alone during the test unless a named defect appears. Then: Calendar event names, fact check, old against new. |
 | 1b | 15C / 15D / 15E / 15F | [AI quality and feedback acceptance](#15-sub-items) | Observe / iterate | Pool/Sunday readings feel good; Focus Ask is retired. Enrichment and post-add verdicts wait for natural exposure. |
 | 2 | 15G | [Release and installed verification](#release-verification) | Verify | [Current hosted proof](../docs/ci-release-evidence.md#recorded-full-release-proof) is recorded separately from installed acceptance. Future master promotion needs its own exact-SHA proof and explicit approval. Preserve BUG-118/139 installed checks and BUG-135 deployed-performance follow-up. |
-| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Redesign shipped to dev 2026-12-29** | Three sections instead of a long list. Around January 26: does the owner open it now, and is anything missed? |
+| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Redesign shipped to dev 2026-12-29** | Three sections instead of a long list; on master since v3.45.0. Around January 26: does the owner open it now, and is anything missed? |
 | 4 | 15B | [HOW DAYS FELT personal style](#15-sub-items) | First post-v3 design; waiting on exposure | Explicitly deferred November 1. Resume design after a second qualifying insight and sufficient reaction signal; bring clarity, data density, style dimensions. No additional collection is approved. |
 | 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | No new Memory surface until the rethink decides what Memory is for. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
-| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | Dropbox chosen 2026-12-29; MCP stopped | Check the assistant can write in TODAY's own Dropbox folder, then build the list file and "add" notes. |
+| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | **Built and in real use (2026-12-29), on master** | Use it for some weeks, then decide on the two later ideas below. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 160; every season meets its target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
@@ -89,8 +89,8 @@ email, errands on autopilot, any server-side runner. Data stays on the device an
 2. **Calendar event names in the note**, once the current note test ends (decided 2026-12-25).
 3. **The ready card keeps its two-week test on master**, and goes if it isn't used.
 
-**Open: how an assistant reaches the lists** ([16](#16-assistants-read-and-change-tasks-mcp)). Never
-through the full backup, which also holds memory, reflections and votes.
+**How an assistant reaches the lists** ([16](#16-assistants-read-and-change-tasks-mcp)): a small list file and
+inbox in Dropbox, live since 2026-12-29. Never through the full backup, which also holds memory, reflections and votes.
 
 ### Ready card (the part of the dot that was built)
 
@@ -294,7 +294,7 @@ assistant leaves one small note per change in an inbox folder (add, rename, move
 TODAY applies them the next time it is open. Off by default. Limits seen:
 its pick was work it had already done, so ask for something new or one line saying there is nothing new; its
 access could not be limited to one folder, so it may reach the TODAY backup; and a sensitive action may be
-refused without asking, so TODAY must not count on a note arriving. Not built or tested: TODAY applying notes.
+refused without asking, so TODAY must not count on a note arriving.
 
 **Decided 2026-12-29: Dropbox.** The MCP connector is stopped, unpushed; it needed the owner's Mac running.
 Rules: the assistant creates one new file per change and never edits a shared one; TODAY applies each once,
@@ -304,7 +304,13 @@ TODAY can only use its own Dropbox folder, so the list and inbox sit there, besi
 **Step 1 built (2026-12-29), off by default:** the switch in Connections, the list file and "add" notes. Contract:
 `architecture/Sync.md` § Assistant folder. Tried with the real list the same day: two tasks added, once each, the second
 from a request in the owner's own words, about a minute later. **Step 2 built:** done, rename, and moves between Today and
-Soon; deleting stays with the owner. **Next:** a real try of step 2, then use it for some weeks before adding more. Later, not needed now: limit what the assistant can reach.
+Soon; deleting stays with the owner. Four real notes so far, all understood: three adds and one
+move to Soon; the assistant also noticed by itself that a task it was asked to finish was already gone. Not yet tried
+for real: done, rename, and moving back to Today.
+
+**Next:** use it for some weeks, look again around January 26. Then, only if missed: (1) help making a task clear just
+before it is handed over (15F's new purpose, below); (2) limit what the assistant can reach, since its Dropbox access is
+wider than the Assistant folder.
 
 **How a task is written matters more here (owner, 2026-12-28).** A clear request got useful work back; a
 bare noun got a question. Of 81 recent tasks, 9 were too vague to act on. TODAY stays a place for quick
