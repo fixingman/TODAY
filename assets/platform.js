@@ -86,11 +86,12 @@ async function _offerUpdate(reg) {
   anchor.insertAdjacentHTML('afterend',
     '<div class="morning-nudge update-nudge show visible" id="updateNudge" data-today-click="platform.update-toggle">' +
       '<button type="button" class="update-nudge-line" aria-expanded="false" aria-controls="updateNudgeReact">' +
-        '<span>A new version of TODAY is ready.</span></button>' +
+        '<span class="update-dot" aria-hidden="true"></span><span>A new version of TODAY is ready.</span></button>' +
       '<div class="nudge-react" id="updateNudgeReact">' +
         '<button type="button" class="nudge-react-btn on" data-today-click="platform.update-restart" tabindex="-1">restart</button>' +
         '<button type="button" class="nudge-react-btn" data-today-click="platform.update-later" tabindex="-1">later</button>' +
       '</div></div>');
+  _breathe(_updateCard().querySelector('.update-dot'), _KF_BREATHE_SMALL, 2400);
 }
 function _toggleUpdate() {
   const card = _updateCard();

@@ -6,7 +6,7 @@
 //   the app and the shared-poem edge function agree on every day of a year.
 // Splash: picture on a wide and a tall screen, subject room above the logo, no movement after
 //   the reveal; slow files or pictures never hold the logo; a missing picture leaves the colour, missing files leave the plain splash.
-// About: week line every day, note opens by keyboard, survives a refresh, offline fallback.
+// About: Read me card, note opens by keyboard, survives a refresh, offline fallback.
 // Offline: only the picture in view and the next are stored, and they are served offline.
 //
 // Run from repo root:  node scripts/seasons-test.mjs
@@ -82,9 +82,11 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
     globalThis.fetch = async url => String(url).endsWith('season-data.js')
       ? new Response(missing ? '' : seasonSource, { status: missing ? 404 : 200 }) : new Response(poemSource);
     const shared = async date => (await (await edge(new Request('https://today.test/poem.html?date=' + date),
-      { next: async () => new Response('<meta property="og:description" content="">', { headers: { 'content-type': 'text/html' } }) })).text());
+      { next: async () => new Response('<meta property="og:image" content="generic"><meta property="og:description" content="">', { headers: { 'content-type': 'text/html' } }) })).text());
     const attr = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const dates = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10));
+    const previews = new Set(await readdir(join(ROOT, 'assets/share')));
+    assert.equal(previews.size, 96, 'one chat preview per picture');
     for (const date of dates) {
       const before = new Date(Date.parse(date) - 864e5).toISOString().slice(5, 10);
       const today = SEASONS.find(s => s.day === date.slice(5)), own = (today ? today.term || today : TERMS.find(s => s.day === before))?.poem;
@@ -92,7 +94,10 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
       if (own) assert.equal(poem.text, own.text, date + ' shows its term or season poem');
       else assert.ok(POEMS.some(p => p.text === poem.text), date + ' shows a daily poem');
       const start = attr(poem.text.replace(/\n/g, ' ')).slice(0, 60);
-      assert.ok((await shared(date)).includes(start), date + ' shared page agrees');
+      const html = await shared(date);
+      assert.ok(html.includes(start), date + ' shared page agrees');
+      const picture = vm.runInNewContext(`${seasonSource};seasonOn(${JSON.stringify(date)}, false).picture`) + '.jpg';
+      assert.ok(previews.has(picture) && html.includes('content="https://today.test/assets/share/' + picture + '"'), date + ' preview shows the picture of the day');
     }
     assert.equal(JSON.parse(pick('2028-01-10', 'south')).text, SEASONS[37].poem.text, 'Southern Hemisphere is half a year on');
     assert.equal(JSON.parse(pick('2028-01-06', 'south')).text, SEASONS[36].term.poem.text, 'and so is its term');
@@ -100,7 +105,8 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
     assert.equal(pick('nonsense'), undefined, 'a broken date finds no poem');
     assert.ok(await shared('nonsense'), 'and the shared page still answers');
     missing = true;
-    assert.match(await shared('2026-12-27'), /content="[^"]{20,}/, 'without the season file the shared page keeps the daily poem');
+    assert.match(await shared('2026-12-27'), /content="generic"/, 'without the season file the preview stays generic');
+    assert.match(await shared('2026-12-27'), /description" content="[^"]{20,}/, 'without the season file the shared page keeps the daily poem');
   } finally { globalThis.fetch = realFetch; }
   ok('term poem on its day, season poem the day after or on its first day; app and shared page agree on all 366 days');
 }
@@ -222,33 +228,39 @@ async function aboutNote() {
   await waitForAppReady(page);
   await page.evaluate(() => Today.use('about').toggleInfo());
   await page.waitForSelector('.season-toggle', { visible: true, timeout: 5000 });
-  assert.equal(await page.$eval('.week-season', el => el.textContent), '款冬華 · Butterbur buds', 'week line under This week');
-  assert.equal(await page.$('.season-more'), null, 'the note waits for a tap');
+  const closed = await page.evaluate(() => { const card = document.getElementById('readCard');
+    return { name: card.querySelector('.season-toggle').textContent, note: document.getElementById('seasonMore').offsetHeight,
+      picture: card.querySelector('.season-view').style.backgroundImage, colour: getComputedStyle(card).backgroundColor,
+      poem: card.querySelector('#dailyPoem').textContent, week: document.querySelector('#weekSection').textContent }; });
+  assert.equal(closed.name, '款冬華 · Butterbur buds'); assert.equal(closed.note, 0, 'the note waits for a tap');
+  assert.match(closed.picture, /04-tall\.webp/); assert.equal(closed.colour, 'rgb(59, 28, 27)');
+  assert.match(closed.poem, /winter-plum/); assert.doesNotMatch(closed.week, /Butterbur/, 'the season lives in Read me only');
   await page.focus('.season-toggle');
   await page.keyboard.press('Enter');
   const note = await page.evaluate(() => ({
     expanded: document.querySelector('.season-toggle').getAttribute('aria-expanded'),
     controls: document.getElementById(document.querySelector('.season-toggle').getAttribute('aria-controls')) !== null,
-    text: document.querySelector('.season-more p').textContent, link: document.querySelector('.season-read').href,
-    credit: document.querySelector('.season-credit').textContent, votes: document.querySelectorAll('#seasonBlock .nudge-react').length,
+    when: document.querySelector('.season-when').textContent, shown: document.getElementById('seasonMore').offsetHeight > 0,
+    text: document.querySelector('.season-when + p').textContent, link: document.querySelector('.season-read').href,
+    credit: document.querySelector('.season-credit').textContent,
   }));
   assert.equal(note.expanded, 'true'); assert.ok(note.controls);
   assert.match(note.text, /^Butterbur flowers before its leaves/);
   assert.equal(note.link, 'https://72seasons.maikojapan.com/en/fuki-no-hana-saku/');
   assert.match(note.credit, /Wellcome Collection.*CC BY 4\.0/);
-  assert.equal(note.votes, 0, 'no votes on a note');
+  assert.ok(note.shown); assert.equal(note.when, 'One of Japan’s 72 seasons, 21 to 24 January');
   const kept = await page.evaluate(async () => {
     Today.use('about').renderInfoStats();
     await Today.use('season-files').load();
     await new Promise(resolve => setTimeout(resolve, 50));
-    return { open: !!document.querySelector('.season-more'), focus: document.activeElement.className, lines: document.querySelectorAll('.week-season').length };
+    return { open: !document.getElementById('seasonMore').hidden, focus: document.activeElement.className, lines: document.querySelectorAll('.season-toggle').length };
   });
   assert.deepEqual(kept, { open: true, focus: 'season-toggle', lines: 1 }, 'a refresh keeps the open note and focus');
   await page.keyboard.press('Enter');
-  assert.equal(await page.$('.season-more'), null, 'the same key closes it');
+  assert.equal(await page.$eval('#seasonMore', el => el.hidden), true, 'the same key closes it');
   assert.deepEqual(errors, []);
   await close();
-  ok('About: week line, note by keyboard, link, credit, kept through a refresh');
+  ok('About: Read me card with picture and poem; note by keyboard, dates, link, credit, kept through a refresh');
 }
 // A solar term has its day to itself: its name, line, note and credit, and no Japanese link.
 async function aboutTerm() {
@@ -257,13 +269,13 @@ async function aboutTerm() {
   await page.evaluate(() => Today.use('about').toggleInfo());
   await page.waitForSelector('.season-toggle', { visible: true, timeout: 5000 });
   await page.evaluate(() => document.querySelector('.season-toggle').click());
-  const term = await page.evaluate(() => ({ week: document.querySelector('.week-season').textContent,
-    label: document.querySelector('#seasonBlock .week-label').textContent, line: document.querySelector('#seasonBlock .week-summary').textContent,
-    note: document.querySelector('.season-more p').textContent, link: !!document.querySelector('.season-read'),
-    credit: document.querySelector('.season-credit').textContent, picture: document.querySelector('.season-print').style.backgroundImage }));
-  assert.equal(term.week, '夏至 · Summer Solstice'); assert.equal(term.label, '夏至 · Summer Solstice');
-  assert.match(term.line, /longest day/); assert.match(term.note, /shadow at noon/);
-  assert.equal(term.link, false); assert.match(term.credit, /Monet.*CC BY-SA 4\.0/); assert.match(term.picture, /t12-wide/);
+  const term = await page.evaluate(() => ({ name: document.querySelector('.season-toggle').textContent,
+    when: document.querySelector('.season-when').textContent, note: document.querySelector('.season-when + p').textContent,
+    link: !!document.querySelector('.season-read'), credit: document.querySelector('.season-credit').textContent,
+    picture: document.querySelector('.season-view').style.backgroundImage }));
+  assert.equal(term.name, '夏至 · Summer Solstice'); assert.equal(term.when, 'One of China’s 24 solar terms, 21 June');
+  assert.match(term.note, /longest day/); assert.match(term.note, /shadow at noon/);
+  assert.equal(term.link, false); assert.match(term.credit, /Monet.*CC BY-SA 4\.0/); assert.match(term.picture, /t12-tall/);
   assert.deepEqual(errors, []);
   await close();
   ok('About on a term day: the term, its note and its credit');
@@ -274,11 +286,47 @@ async function aboutOffline() {
   await page.evaluate(() => Today.use('about').toggleInfo());
   await page.waitForSelector('.season-toggle', { visible: true, timeout: 5000 });
   await page.evaluate(() => document.querySelector('.season-toggle').click());
-  await page.waitForFunction(() => document.querySelector('.season-more') && !document.querySelector('.season-print'), { timeout: 5000 });
-  assert.match(await page.$eval('.season-more p', el => el.textContent), /milu/);
+  await page.waitForFunction(() => !document.querySelector('.season-view'), { timeout: 5000 });
+  assert.match(await page.$eval('.season-when + p', el => el.textContent), /milu/);
+  assert.equal(await page.$eval('#dailyPoem', el => getComputedStyle(el).paddingTop), '0px', 'no empty room for a missing picture');
   assert.deepEqual(errors, []);
   await close();
   ok('About: without its picture the note is colour and words');
+}
+// The shared page wears the splash: picture, logo, date and poem; without season files, the plain page.
+async function sharedPage(label, viewport, date, { block, check }) {
+  const context = await (block ? without : browser).createBrowserContext(), page = await context.newPage(), errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.emulateTimezone('Europe/Istanbul');
+  await page.setViewport(viewport);
+  if (block) {
+    await page.setRequestInterception(true);
+    page.on('request', request => block.test(new URL(request.url()).pathname) ? request.respond({ status: 404, body: '' }) : request.continue());
+  }
+  await page.goto(BASE + '/poem.html?date=' + date, { waitUntil: 'load', timeout: 15000 });
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  const state = await page.evaluate(async () => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect(), art = document.getElementById('art');
+    const saved = await new Promise(resolve => {
+      Object.defineProperty(navigator, 'canShare', { value: undefined });
+      HTMLAnchorElement.prototype.click = function() { resolve(this.download); };
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function(...args) { window.savedSize = [this.width, this.height]; return toBlob.apply(this, args); };
+      _shareAsImage();
+    });
+    return { picture: art.hidden ? '' : art.style.backgroundImage, artBottom: box('.art').bottom, logoTop: box('.logo').top,
+      lefts: ['.logo', '.poem-card', '.cta-link'].map(selector => Math.round(box(selector).left)), links: ['.cta-link', '.share-img-btn'].map(selector => getComputedStyle(document.querySelector(selector)).fontSize),
+      poem: document.querySelector('.poem-text').textContent, date: document.getElementById('poemDate').textContent,
+      credit: document.getElementById('credit').textContent, wide: document.documentElement.scrollWidth - innerWidth, saved, size: window.savedSize };
+  });
+  assert.equal(new Set(state.lefts).size, 1, label + ': logo, poem and link share one left edge');
+  assert.deepEqual(state.links, ['16px', '16px'], label + ': links are easy to read');
+  assert.ok(state.wide <= 0, label + ': nothing sticks out sideways');
+  assert.equal(state.saved, 'poem.png'); assert.equal(state.size[0], 1080);
+  check(state);
+  assert.deepEqual(errors, []);
+  await context.close();
+  ok('shared page: ' + label);
 }
 async function storedPictures() {
   const { page, errors, close } = await open('2027-01-06', PHONE, { splash: false, worker: true });
@@ -322,6 +370,16 @@ try {
       assert.ok(state.poem.length > 10 && !/ruddy deer/.test(state.poem));
     }),
     aboutNote, aboutTerm, aboutOffline,
+    () => sharedPage('phone', PHONE, '2026-12-27', { check: state => {
+      assert.match(state.picture, /71-tall/); assert.match(state.poem, /ruddy deer/); assert.equal(state.date, 'Sunday, December 27');
+      assert.ok(state.logoTop >= PHONE.height * 0.34, 'the picture has room above the logo'); assert.ok(Math.abs(state.artBottom - state.logoTop - 52) <= 2);
+    } }),
+    () => sharedPage('desktop, with a credit', DESK, '2027-06-21', { check: state => {
+      assert.match(state.picture, /t12-wide/); assert.match(state.credit, /Monet.*CC BY-SA 4\.0/);
+    } }),
+    () => sharedPage('without the season files', PHONE, '2026-12-27', { block: /^\/assets\/season/, check: state => {
+      assert.equal(state.picture, ''); assert.ok(state.poem.length > 10 && !/ruddy deer/.test(state.poem));
+    } }),
   ];
   await Promise.all(Array.from({ length: 4 }, async () => { while (pages.length) await pages.shift()(); }));
   await storedPictures(); // last: it takes the server down

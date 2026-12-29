@@ -21,7 +21,7 @@
     }
 
     function mount(container) {
-      container.innerHTML = `${head}<div class="ex-sheet-scroll" id="infoContent"><div id="sundayBlock" style="display:none"></div><div id="todayNudgeBlock" style="display:none"></div><div id="seasonBlock" style="display:none"></div><div id="noticedBlock" style="display:none"></div><div id="infoStats"></div><div class="panel-section" id="weekSection" style="display:none"><div class="config-label">This week</div><button id="weekMoreBtn" class="copy-cta" data-today-click="memory.toggle" aria-label="Open memory">see more</button><div id="weekGrid"></div></div><div class="panel-section"><div class="config-label">Read me</div><div class="panel-haiku"><button type="button" class="poem-block" id="poemBlock" aria-label="Share today's poem" data-today-click="about.poem"><div id="dailyPoem">Only today shows<br>Done rests, quietly proud<br>Morning clears the slate</div><span id="poemShareBtn" class="btn-poem-share copy-cta" aria-hidden="true">share</span></button><button id="installBtn" class="btn-install" style="display:none;margin-top:var(--space-3)" data-today-click="platform.install"><span class="install-icon">⬇&#xFE0E;</span> Install app</button></div></div><div class="panel-section"><div class="config-label">Changelog</div><div id="changelogPanel"></div></div><div class="panel-section panel-section--flush"><a id="coffeeBtn" href="https://buymeacoffee.com/today.here" target="_blank" rel="noopener" class="btn-coffee">☕ Buy me a coffee</a><div id="devHours" class="dev-hours" title="Hours spent building this with Claude"><span class="dev-hours-val"></span></div></div></div><div class="ex-sheet-foot"></div>`;
+      container.innerHTML = `${head}<div class="ex-sheet-scroll" id="infoContent"><div id="sundayBlock" style="display:none"></div><div id="todayNudgeBlock" style="display:none"></div><div id="noticedBlock" style="display:none"></div><div id="infoStats"></div><div class="panel-section" id="weekSection" style="display:none"><div class="config-label">This week</div><button id="weekMoreBtn" class="copy-cta" data-today-click="memory.toggle" aria-label="Open memory">see more</button><div id="weekGrid"></div></div><div class="read-section"><div class="read-card" id="readCard"><div class="config-label">Read me</div><button type="button" id="poemShareBtn" class="copy-cta read-share" aria-label="Share today’s poem" data-today-click="about.poem">share</button><div id="dailyPoem">Only today shows<br>Done rests, quietly proud<br>Morning clears the slate</div></div><button id="installBtn" class="btn-install" style="display:none;margin-top:var(--space-3)" data-today-click="platform.install"><span class="install-icon">⬇&#xFE0E;</span> Install app</button></div><div class="panel-section"><div class="config-label">Changelog</div><div id="changelogPanel"></div></div><div class="panel-section panel-section--flush"><a id="coffeeBtn" href="https://buymeacoffee.com/today.here" target="_blank" rel="noopener" class="btn-coffee">☕ Buy me a coffee</a><div id="devHours" class="dev-hours" title="Hours spent building this with Claude"><span class="dev-hours-val"></span></div></div></div><div class="ex-sheet-foot"></div>`;
       Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
       $.configPanel.classList.remove('open');
       Today.use('connections')._endConnectionsPrivacyVisit();
@@ -52,17 +52,6 @@
       if (!el || !poem) return; // corpus missing — static haiku in the markup stays
       el.innerHTML = _poemHTML(poem.text)
         + `<div class="poem-author">${esc(poem.author)}</div>`;
-    }
-
-
-    function _onPoemTap(event) {
-      if (event?.detail === 0 || window.matchMedia('(hover: hover)').matches) { _shareDailyPoem(); return; }
-      const block = document.getElementById('poemBlock');
-      if (block && !block.classList.contains('revealed')) {
-        block.classList.add('revealed');
-        return;
-      }
-      _shareDailyPoem();
     }
 
 
@@ -439,9 +428,8 @@
       }
 
 
-      // Season line, its note and the week line: seasons.js, loaded beside the app.
-      const _seasonDelay = _nudgeStagger++ * 60;
-      Today.use('season-files').load().then(seasons => seasons?.about(el => _nudgeBlockShow(el, _seasonDelay)));
+      // The day's season dresses the Read me card: seasons.js, loaded beside the app.
+      Today.use('season-files').load().then(seasons => seasons?.about());
 
       const _noticedEl = document.getElementById('noticedBlock');
       if (_noticedEl && typeof _noticedLines === 'function') {
@@ -807,13 +795,6 @@
     }
 
 
-    document.addEventListener('click', function(e) {
-      const block = document.getElementById('poemBlock');
-      if (block && block.classList.contains('revealed') && !block.contains(e.target)) {
-        block.classList.remove('revealed');
-      }
-    });
-
     function _renderChangelog() {
       if (typeof CHANGELOG === 'undefined' || typeof HISTORY_SHOWN === 'undefined') return;
       const _clPanel  = document.getElementById('changelogPanel');
@@ -840,8 +821,8 @@
       }).join('');
     }
 
-    Today.ui.register('click', 'about.poem', _onPoemTap);
-    return { mount, renderDailyPoem, renderInfoStats, _onPoemTap, _shareDailyPoem,
+    Today.ui.register('click', 'about.poem', _shareDailyPoem);
+    return { mount, renderDailyPoem, renderInfoStats, _shareDailyPoem,
       _fetchWeekReflection, _pickSundayInsight, _debugSundayAudit, _reactionHTML };
   }
   Today.define('about-panel', { create });

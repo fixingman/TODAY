@@ -478,7 +478,8 @@ export const GROUPS = {
     ],
     "suites": [],
     "dependents": [
-      "startup"
+      "startup",
+      "seasons"
     ]
   },
   "errors": {

@@ -255,7 +255,7 @@ To replace one, search from that season's own image. The [#2](#2-poem-corpus) ri
 
 ### 2b: Season pictures and notes
 
-**Built (2026-12-28).** Splash picture, opened note and week line: [Components → Season Block and Splash Screen](design/Components.md). All 96 pictures were chosen by the owner; sources and licences are in [season-pictures.md](../docs/season-pictures.md). The 96 notes are written ahead, never generated on the day. Five were corrected in a fact-check; a few details (rainy-season wind names, vernalization, cotton) rest on general knowledge because their source pages could not be fetched.
+**Built (2026-12-28).** Splash, About's Read me card and the shared poem page: [Components → Read me card and Splash Screen](design/Components.md). All 96 pictures were chosen by the owner; sources and licences are in [season-pictures.md](../docs/season-pictures.md). The 96 notes are written ahead, never generated on the day. Five were corrected in a fact-check; a few details (rainy-season wind names, vernalization, cotton) rest on general knowledge because their source pages could not be fetched.
 
 **Chinese paintings (2026-12-28):** the owner compared 20 with the current term pictures and swapped in one, Chen Mei's blossom courtyard for Clear and Bright. Scholars' ink landscapes were rejected as sepia and sketchy; do not offer them again.
 

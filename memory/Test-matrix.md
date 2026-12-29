@@ -276,7 +276,7 @@ A surface that fails W3 gets iterated or removed — removal is a valid outcome 
 ### Shared Poem Permalink
 
 - [ ] `/poem.html?date=2026-08-12` returns HTTP 200 and renders the dated poem.
-- [ ] Initial response HTML contains non-placeholder `og:title`, `og:description`, `twitter:title`, and `twitter:description` values.
+- [ ] Initial response HTML contains non-placeholder `og:title`, `og:description`, `twitter:title`, and `twitter:description` values, and an `og:image` under `/assets/share/`.
 - [ ] Missing or malformed poem corpus falls through to the static page instead of returning an edge-function 500.
 
 ### 1. Manual Tasks (18 tests)
@@ -480,7 +480,7 @@ OAuth headers, card filtering, render/cache state, errors, reconciliation, and d
 | 11.8 | Open About on a solar-term date in Northern and Southern Hemisphere time zones | Noticed keeps the same transition-day cadence but rotates the term and observation by half a year (for example, June 21 is Summer Solstice in the north and Winter Solstice in the south) |
 | 11.9 | Splash with a season picture, desktop and phone | The logo shows at once and never moves; the picture fades in when it arrives, even with slow files; without the picture its colour stays; without the season files the splash is plain (`seasons-test`) |
 | 11.10 | A solar term's day, the day after, and the first day of any other season | Splash, About, empty state and shared page show the same poem: the term's on its day, the season's the day after or on its first day, for all 366 days checked; other days use the daily rotation (`seasons-test`) |
-| 11.11 | Open the Season note, then refresh About | Picture, note, link and any credit appear; the note stays open and keeps focus; week line names the season; on a term's day all of it is the term's and there is no link (`seasons-test`) |
+| 11.11 | Open the season's note in the Read me card, then refresh About | Picture, note, link and any credit appear; the note stays open and keeps focus; on a term's day all of it is the term's and there is no link (`seasons-test`) |
 
 ### 12. PAST Revive (3 tests)
 

@@ -691,6 +691,7 @@ try {
     for (const target of targets) {
       const style = getComputedStyle(target);
       for (const prop of props) {
+        if (prop === 'backgroundColor' && target.id === 'poemShareBtn') continue; // it lies on a picture
         if (style[prop] !== refStyle[prop]) mismatches.push(`${target.id}.${prop}: ${style[prop]} != ${refStyle[prop]}`);
       }
     }
@@ -698,14 +699,13 @@ try {
     const revealRuleMissing = !([...document.styleSheets].some(sheet => {
       try {
         return [...sheet.cssRules].some(rule =>
-          rule.selectorText === '#weekSection.touched #weekMoreBtn' ||
-          rule.selectorText?.includes('poem-block.revealed .btn-poem-share')
+          rule.selectorText === '#weekSection.touched #weekMoreBtn'
         );
       } catch (e) { return false; }
     }));
     // Verify the elements are inside their expected parent containers.
     const ws = document.getElementById('weekSection');
-    const pb = document.getElementById('poemBlock');
+    const pb = document.getElementById('readCard');
     const structureOk = ws?.contains(targets[0]) && pb?.contains(targets[1]);
     return {
       missing: false,

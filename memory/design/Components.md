@@ -320,19 +320,26 @@ Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Tr
 - **Day cache:** `noticed_lines_<date>` (`_pruneLS`-cleaned) keeps the day's lines visible on re-open so they don't vanish between morning and evening.
 - **Wallpaper Test:** W1 by construction (a line exists only when something changed); W2 escapes 1+2+3. W3 due 2026-08-02: does a line land as "it knows me" or as noise?
 
-## Season Block (About panel, v3.24.0)
+## Read me card (About panel)
 
-`#seasonBlock`, between the Today and Noticed blocks, appears on the day of each of the 24 Chinese solar terms and once for each of the 72 Japanese micro-seasons (七十二候), about every five days. `seasonOn()` in `season-data.js` decides what a day shows, hemisphere-shifted by half a year; names and lines are in `noticed-model.js`. Same quiet shell as Noticed.
+`#readCard`, between This week and the Changelog, holds the day's poem and the season every day: one of the 72 Japanese micro-seasons (七十二候), or one of the 24 Chinese solar terms on its own day. The nudge card's border, no dividers above or below. It replaced the separate Season block and the week line (owner's choice, 2026-12-29).
 
-- **Label = the current solar term** (`冬至 · Winter Solstice`, `.week-label`, muted). There is no "Noticed" header, because the calendar is not something TODAY learned about the person.
-- **Term day:** the term has the day to itself: its line (`.week-summary`), picture, note, splash and poem. No link.
-- **The day after:** the micro-season that starts with the term, with its own picture, note and poem. Its picture stays until the next season.
-- **The term's other two micro-seasons** show on their first day. The micro-season itself is the line.
+- **Files:** the card and poem are in `index.html` and `about-panel.js`; `seasons.js` (`about()`) adds the picture, name row and note, with `seasons.css`. Without the season files it is a plain card with the poem.
+- **Picture (`.season-view`):** always the tall one, 300px high, placed 26% down, fading into the season's deep colour, which fills the card. The poem starts 140px down. The fade is strong enough for the brightest of the 96 pictures: check a contact sheet of all of them before weakening it. Missing picture: colour and words, no empty room.
+- **Name row (`.season-toggle`):** opens the note in place (`aria-expanded`, `#seasonMore`): which calendar and dates, two or three sentences, "Read more" (micro-seasons only; a link, not a source) and the picture credit where the licence asks for one. A term's note starts with its line. No background on hover. A same-day refresh keeps the note open and focus in place.
+- **Poem and picture** are matched only on a season's own day; on other days the poem is the ordinary daily one.
+- **Dates:** `seasonOn()` in `season-data.js` decides what a day shows, hemisphere-shifted by half a year. A term has its day to itself; the micro-season starting with it follows the next morning. Names and lines are in `noticed-model.js`.
 - **Sources:** names and meanings follow the 1874 almanac (略本暦; Japanese Wikipedia 七十二候). English labels are plain renderings of those meanings, with Nippon.com's "The 72 Seasons of Japan" (2015) as reference; credited in the `noticed-model.js` header. Start dates are typical and can drift a day between years.
-- **Owner decision 2026-12-21:** all 72, not only term days. The Wallpaper Test risk of showing it every five days was accepted, and each line still differs.
-- **Opened note (`assets/seasons.js`):** the block is a button (`.season-toggle`, `aria-expanded`). Opening it fills the block with the season's deep colour and adds `.season-more`: the picture with a long fade into that colour, two or three sentences, a "Read more" link (micro-seasons only) to that season on 72 Seasons with Ukiyo-e (a link, not a source), and the picture credit where the licence asks for one. A same-day refresh keeps the note open and focus in place. No picture: colour and words.
-- **Week line:** `.week-season` under "This week" names the current micro-season every day, or the term on its day, 11px, never mixed with the stats.
-- Deterministic and stateless: it shows on every About open that day, with no show-once bookkeeping. Day caches from before v3.24.0 may hold a season object; Noticed drops it.
+- Day caches from before v3.24.0 may hold a season object; Noticed drops it.
+
+## Shared poem page (`poem.html`)
+
+The splash, kept still: picture, logo, date and poem on the season's deep colour, with "Open TODAY" and "save as image" (16px, no underline) on the logo's left edge.
+
+- **Phone:** the picture takes the room above the logo (at least 34% of the screen) and runs 52px down behind it. **Wide:** full screen, with each season's own fade.
+- **Chat preview:** `assets/share/NN.jpg`, the same page without date, poem and links, because the date and poem are unreadable at that size. JPEG, since not every chat app shows WebP. The edge function `poem.js` picks it by date (northern hemisphere; the server has no viewer timezone). Redraw with `node scripts/share-cards.mjs` after changing a picture, a fade or the page's look.
+- **Saved image:** the phone page at 1080px wide, height by poem, with the credit where needed.
+- `embed=1` stays plain. Without the season files: plain background, and the generic preview.
 
 ---
 
@@ -387,12 +394,11 @@ Active requests are session-bound to the canonical evidence snapshot: local date
 `Focus → copy`, About → `see more`, and About → poem `share` use the shared `.copy-cta` visual component. The component owns the one-pixel transparent border, `--radius-md`, mono type, letter spacing, compact padding, line height, and muted/bordered/accent states. Each surface owns only its positioning, reveal trigger, and pointer behavior. Memory opened from About's `see more` shows a back arrow that returns to About; opened any other way, the control hides the sidebar.
 
 - Desktop: focusing a task or hovering the relevant About block reveals its CTA at `--opacity-copy`; hovering the CTA sharpens it and shows `--border`.
-- Touch: the About block's existing reveal state shows the CTA at full opacity with `--border`, because there is no hover step. Poem sharing remains two taps: reveal, then share.
-- The poem keeps a permanent 64px right gutter so the absolute CTA never overlaps text and does not create a reveal-time layout shift.
+- Touch: the About block's existing reveal state shows the CTA at full opacity with `--border`, because there is no hover step.
 
 ### Poem Share
 
-`#poemShareBtn` (a `<span>`, not a `<button>`) — quiet contextual CTA attached to the poem block. Settled design (v2.64.10): poem text brightens on hover (`--muted` → `--text`), share label at `position: absolute; top: var(--space-2); right: var(--space-2)` inside `.poem-block`, which carries a permanent `padding-right: 44px` gutter so no layout shift on reveal. Whole block is the click target; label is a plain `<span>` (no nested button, no double-fire). Both About controls use the actual `.copy-cta` component including bordered hover/click affordance. Touch: first tap reveals, second tap shares. Native share-sheet popover position is fully OS-controlled — do not attempt to influence it via DOM focus.
+`#poemShareBtn` (`.copy-cta.read-share`) — a button in the top right corner of the Read me card, always visible with `--control-border` on a translucent surface, because it lies on a picture. One click or tap shares; the poem itself is plain text (owner approved the visible button 2026-12-29; it replaced the hover reveal and the two-tap touch share). Native share-sheet popover position is fully OS-controlled — do not attempt to influence it via DOM focus.
 
 **Key lesson from eight rounds of iteration (v2.40.2–v2.64.10):** "do exactly this, refer to X but simplified in these specific ways" is a literal spec — implement precisely what's described, verify each stated requirement individually, and confirm with real testing. "Same component" means diffing every property and state against the reference. Porting a pattern safely means identifying which of its *mechanics* the new content can actually support. When verifying a multi-branch function, make sure test setup exercises *every* branch a real user hits — stubbing out an API to reach a testable fallback can silently hide a gap in the primary path. Full version history in `archive/Design.md` → Poem Share history.
 
@@ -588,6 +594,8 @@ This 30-minute window replaced an earlier date-key approach (`splash_shown_date`
 **Desktop window integration (v3.5.2):** the manifest opts into `window-controls-overlay`, retaining `standalone` as fallback. Only the native overlay display mode exposes an aria-hidden, non-focusable transparent drag region in the browser-reported free title-bar rectangle. Both native left/right controls remain browser-owned. Explore paints its soft `--surface` to the top edge; only header content clears the native control height. Do not reserve a dark strip above it. In overlay mode the native theme colour follows `--surface` while Explore is open/closing, restoring the original theme on close or when the Chromium overlay is toggled off. Browser-owned controls remain native; matching theme colour blends their background rather than making it transparent. Today header (including Focus lock), sticky section headings and diagnostics retain native control clearance. Ordinary tabs and phones reserve no strip. Toggling/resizing uses live CSS geometry without a second JS layout loop. Overlay mode counts as installed for install-promotion suppression. Ordinary tabs and unsupported PWAs retain their original shell. Installed window dragging/control paint needs a real-PWA acceptance pass.
 
 `assets/platform.js` owns the browser-facing shell integrations behind one idempotent `window._startPlatform()` call at the end of the main script: service-worker registration/update activation, coarse-pointer `visualViewport` keyboard positioning, PWA install events and browser-specific promotion, and persisted `pageshow` wake recovery. `installPWA`, `_pwaShowSteps`, and `_pwaCopyLink` remain explicit `window` functions because static/generated buttons call them by name.
+
+**New-version card (desktop):** `#updateNudge` in `platform.js`, on the morning-note surface. A 7px green dot (`.update-dot`) breathes before the sentence; clicking the card shows restart and later. No ✦: that star means AI. The dot replaced it after the star was removed in v3.31.0 and left the card looking empty (owner's choice, 2026-12-29).
 
 **PWA updates (v3.7.5, BUG-156):** registration and background update checks never reload or force replacement of an open page. Complete workers wait until every controlled app window/tab closes, then activate and retire older caches through the normal lifecycle. Old clients’ `SKIP_WAITING` messages are ignored. First installation still claims the page without a reload; from local v3.8.11, fresh windows and manual refreshes use the complete active version from Cache Storage. Browser worker checks fetch new versions in the background; replacing that shell still requires closing every controlled app window. Known shell cache misses use the network without rewriting the installed version. API/private and unknown resource requests are never cached. There is no update modal, storage key or change to splash/sync readiness.
 

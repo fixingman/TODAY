@@ -279,6 +279,8 @@ try {
     afterNote:node.previousElementSibling?.id,text:node.querySelector('.update-nudge-line').textContent,
     open:node.querySelector('.nudge-react').classList.contains('open'),expanded:node.querySelector('.update-nudge-line').getAttribute('aria-expanded')};});
   assert.deepEqual(await card(),{afterNote:'dayNudgeReact',text:'A new version of TODAY is ready.',open:false,expanded:'false'});
+  assert.deepEqual(await page.evaluate(()=>{const dot=document.querySelector('#updateNudge .update-dot');
+    return [dot.offsetWidth,document.querySelectorAll('#updateNudge .nudge-star,#updateNudge .ai-star').length];}),[7,0],'the card carries a dot; the star is only for AI');
   await page.click('#updateNudge .update-nudge-line');
   assert.deepEqual(await card().then(c=>[c.open,c.expanded]),[true,'true'],'clicking the card shows restart and later');
   await page.click('#updateNudge');

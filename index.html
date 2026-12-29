@@ -1808,46 +1808,22 @@
   .btn-install:active { opacity: 1; transform: translateY(0); }
   .install-icon { font-size: 1.1em; }
 
-  /* Whole poem remains the click target; the action itself uses the same
-     bordered copy CTA as focus mode. Permanent gutter prevents overlap. */
-  .poem-block {
-    position: relative; padding-right: 64px; width: 100%;
-    display: block; text-align: left; background: none; border: 0;
-    color: inherit; font: inherit;
+  /* About's Read me: the poem in a card. seasons.js adds the day's picture and note (seasons.css). */
+  .read-section { margin-top: var(--space-4); }
+  .read-section + .panel-section { border-top: 0; margin-top: 0; }
+  .read-card {
+    position: relative; isolation: isolate; overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-3) 0;
+    font-size: var(--text-sm2); color: var(--text);
   }
-  .poem-block #dailyPoem,
-  .poem-block .poem-author { transition: color var(--dur-fast); }
-  .btn-poem-share {
-    display: block;
-    position: absolute;
-    top: 0;
-    right: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .btn-poem-share.copied,
-  .btn-poem-share.clicked { pointer-events: none; }
-
-  /* Touch poem taps reveal first, act second; .revealed is managed by _onPoemTap. */
-  .poem-block.revealed #dailyPoem,
-  .poem-block.revealed .poem-author { color: var(--text); }
-  .poem-block.revealed .btn-poem-share {
-    opacity: 1;
-    pointer-events: all;
-    color: var(--text);
-    border-color: var(--border);
-  }
-
-  @media (hover: hover) {
-    .poem-block { cursor: pointer; }
-    .poem-block:hover #dailyPoem,
-    .poem-block:hover .poem-author { color: var(--text); }
-    .poem-block:hover .btn-poem-share { opacity: var(--opacity-copy); pointer-events: all; }
-    .poem-block:hover .btn-poem-share:hover {
-      opacity: 1;
-      color: var(--text);
-      border-color: var(--border);
-    }
+  .read-card .config-label, .read-card .poem-author { color: var(--text); }
+  .read-card :focus-visible { outline-offset: -2px; }
+  .read-share { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; }
+  .read-share::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)); } /* finger room */
+  .read-share:not(.copied, .clicked) {
+    color: var(--text); border-color: var(--control-border);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
   }
 
   /* ── Drag-to-reorder — row-level cue, no extra element ── */
@@ -1964,6 +1940,12 @@
     background: none; border: 0; padding: 0; margin: 0; width: 100%;
     font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer;
   }
+  /* A dot, not the ✦: that star means AI. Breathes via _breathe(); centred on the first line. */
+  .update-dot {
+    flex: none; width: 7px; height: 7px; margin-top: calc((1.55em - 7px) / 2);
+    border-radius: var(--radius-full); background: var(--accent);
+  }
+  .update-nudge .nudge-react { padding-left: calc(7px + var(--space-3)); }
   /* Opens its own space by WAAPI (nudge.js): the wake repaint restarts CSS animations. */
   .morning-nudge.show.visible { opacity: 1; pointer-events: auto; }
   .morning-nudge:hover { border-color: var(--border); }
@@ -2475,7 +2457,6 @@
   /* Sibling of #sundayBlock — same shell, quieter: the day's nudge line resurfaced.
      Plain border, no tint, muted label — reference, not announcement. */
   #todayNudgeBlock,
-  #seasonBlock,
   #noticedBlock {
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
@@ -2890,14 +2871,9 @@
   }
   .task.done  .session-count.has-sessions { opacity: var(--opacity-dim); }
 
-  .panel-haiku {
-    font-size: var(--text-sm);
-    color: var(--muted);
-    line-height: 1.7;
-  }
-  #dailyPoem { margin-bottom: 0; }
+  #dailyPoem { padding-bottom: var(--space-3); line-height: 1.8; }
   /* No orphan words when a poem line wraps; the _poemHTML nbsp guard covers older engines. */
-  .splash-poem-text, .panel-haiku, .empty-poem { text-wrap: pretty; }
+  .splash-poem-text, #dailyPoem, .empty-poem { text-wrap: pretty; }
   .poem-author {
     margin-top: var(--space-2);
     font-size: var(--text-micro);

@@ -127,7 +127,6 @@
       // Nothing is on screen to refresh until the panel has been drawn once.
       renderDailyPoem: () => panel?.renderDailyPoem(),
       renderInfoStats: () => panel?.renderInfoStats(),
-      _onPoemTap: whenLoaded('_onPoemTap'),
       _shareDailyPoem: whenLoaded('_shareDailyPoem'),
       _fetchWeekReflection: whenLoaded('_fetchWeekReflection'),
       _pickSundayInsight: whenLoaded('_pickSundayInsight'),

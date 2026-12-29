@@ -1,9 +1,9 @@
-// TODAY — season pictures, note and week line (Backlog 2b)
+// TODAY — season pictures and note (Backlog 2b)
 //
 // Loaded after the app by splash.js together with season-data.js and seasons.css, so none
 // of it counts toward startup. Without these files the app keeps its plain splash.
 //   paint()  splash: the season's deep colour, then its picture if it arrives in time
-//   about()  About: the week line, and the Season line opening its note
+//   about()  About: the Read me card's picture, season name and note
 //   keep()   stores only the picture in view and the next one for offline use
 (function() {
   'use strict';
@@ -66,72 +66,61 @@
     if (await loadPicture(url) && splash.isConnected && !splash.style.opacity) splash.prepend(art);
   }
 
-  let _open = '';
+  const dayAfter = (iso, days) => new Date(Date.parse(iso) + days * 864e5).toISOString().slice(0, 10);
+
+  // "27 to 31 December": the days in a row that show the same season, in the viewer's hemisphere.
+  function datesOf(iso) {
+    const { picture } = on(iso);
+    const edge = step => { let at = iso; while (on(dayAfter(at, step)).picture === picture) at = dayAfter(at, step); return new Date(at); };
+    const from = edge(-1), to = edge(1);
+    const text = (date, month) => date.toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
+    if (+from === +to) return text(to, 'long');
+    return text(from, from.getUTCMonth() === to.getUTCMonth() ? undefined : 'long') + ' to ' + text(to, 'long');
+  }
 
   function toggleNote(event, button) {
-    _open = button.getAttribute('aria-expanded') === 'true' ? '' : _localISO();
-    renderNote(button.closest('#seasonBlock'));
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    document.getElementById('seasonMore').hidden = !open;
   }
 
-  function renderNote(block) {
-    const open = _open === _localISO();
-    block.querySelector('.season-toggle').setAttribute('aria-expanded', String(open));
-    block.classList.toggle('season-open', open);
-    block.querySelector('.season-more')?.remove();
-    const today = on(_localISO()), season = today.shown;
-    block.style.backgroundColor = open ? `rgb(${season.deep})` : '';
-    if (!open) return;
-    const more = document.createElement('div');
-    more.className = 'season-more';
-    more.id = 'seasonMore';
-    more.innerHTML = '<div class="season-print" aria-hidden="true"></div><p>' + esc(season.note) + '</p>' +
-      (today.term ? '' : '<a class="season-read" href="https://72seasons.maikojapan.com/en/' + season.page + '/" target="_blank" rel="noopener noreferrer"' +
-      ' aria-label="Read more about this season on 72 Seasons with Ukiyo-e, opens a new tab">Read more</a>') +
-      (season.credit ? '<div class="season-credit">Picture: ' + esc(season.credit[0]) + '. <a href="' + esc(season.credit[2]) +
-        '" target="_blank" rel="noopener noreferrer">' + esc(season.credit[1]) + '</a></div>' : '');
-    const url = pictureUrl(today), print = more.firstChild;
-    print.style.backgroundImage = blend(season.deep, 'to top', 0, 58, t => 1 - t) + `, url("${url}")`;
-    block.append(more);
-    loadPicture(url).then(ok => { if (!ok) print.remove(); }); // offline or slow: colour and words
-  }
-
-  // `show` is About's own entrance, so the block keeps its place in the stagger.
-  function about(show) {
-    const iso = _localISO(), today = on(iso);
-    const grid = document.getElementById('weekGrid');
-    if (grid) {
-      let line = grid.parentNode.querySelector('.week-season');
-      if (!line) {
-        line = Object.assign(document.createElement('div'), { className: 'week-season' });
-        grid.before(line);
-      }
-      line.textContent = nameOf(today);
-    }
-    // A term on its day, a micro-season on its first: its own block, not Noticed (Components.md).
-    const block = document.getElementById('seasonBlock');
-    if (!block) return;
-    if (!today.first) { block.style.display = 'none'; return; }
+  // Dresses About's Read me card: picture behind the poem, then the season's name, which opens its note.
+  function about() {
+    const card = document.getElementById('readCard');
+    const iso = _localISO();
     // Same day: leave it alone, so an open note and keyboard focus survive a refresh.
-    if (block.dataset.day !== iso || !block.firstChild) {
-      block.dataset.day = iso;
-      block.innerHTML = '<button type="button" class="season-toggle" aria-controls="seasonMore" data-today-click="season.note">' +
-        '<div class="week-label">' + esc(termOf(today).term) + '</div>' +
-        '<div class="week-summary">' + esc(today.term ? termOf(today).line : nameOf(today)) + '</div></button>';
-      renderNote(block);
-    }
-    show(block);
+    if (!card || card.dataset.day === iso) return;
+    card.dataset.day = iso;
+    card.querySelectorAll('.season-view, .season-toggle, .season-more').forEach(el => el.remove());
+    const today = on(iso), season = today.shown, url = `/assets/seasons/${today.picture}-tall.webp`;
+    card.style.setProperty('--season-deep', `rgb(${season.deep})`);
+    card.classList.add('season-card', 'season-room');
+    const view = Object.assign(document.createElement('div'), { className: 'season-view' });
+    view.style.backgroundImage = blend(season.deep, 'to top', 26, 68, t => 1 - t) + `, url("${url}")`;
+    card.prepend(view);
+    card.insertAdjacentHTML('beforeend',
+      '<button type="button" class="season-toggle" aria-expanded="false" aria-controls="seasonMore" data-today-click="season.note">' +
+        '<span>' + esc(nameOf(today)) + '</span></button>' +
+      '<div class="season-more" id="seasonMore" hidden>' +
+        '<p class="season-when">' + (today.term ? 'One of China’s 24 solar terms, ' : 'One of Japan’s 72 seasons, ') + datesOf(iso) + '</p>' +
+        '<p>' + (today.term ? esc(termOf(today).line) + ' ' : '') + esc(season.note) + '</p>' +
+        (today.term ? '' : '<a class="season-read" href="https://72seasons.maikojapan.com/en/' + season.page + '/" target="_blank" rel="noopener noreferrer"' +
+          ' aria-label="Read more about this season on 72 Seasons with Ukiyo-e, opens a new tab">Read more</a>') +
+        (season.credit ? '<p class="season-credit">Picture: ' + esc(season.credit[0]) + '. <a href="' + esc(season.credit[2]) +
+          '" target="_blank" rel="noopener noreferrer">' + esc(season.credit[1]) + '</a></p>' : '') + '</div>');
+    // Offline or slow: the season's colour and the words, without an empty space for the picture.
+    loadPicture(url).then(ok => { if (!ok && view.isConnected) { view.remove(); card.classList.remove('season-room'); } });
   }
 
   async function keep() {
     if (!window.caches || !navigator.serviceWorker?.controller) return;
-    const now = Date.parse(_localISO()), wanted = [];
-    for (let day = 0; wanted.length < 2; day++) {
-      const url = pictureUrl(on(new Date(now + day * 864e5).toISOString().slice(0, 10)));
-      if (!wanted.includes(url)) wanted.push(url);
-    }
+    const now = Date.parse(_localISO()), pictures = new Set();
+    for (let day = 0; pictures.size < 2; day++) pictures.add(on(new Date(now + day * 864e5).toISOString().slice(0, 10)).picture);
+    // The splash follows the screen's shape; About's card is always tall.
+    const wanted = [...new Set([...pictures].flatMap(name => [shape(), 'tall'].map(form => `/assets/seasons/${name}-${form}.webp`)))];
     const cache = await caches.open(CACHE);
     for (const url of wanted) if (!await cache.match(url)) await cache.add(url);
-    // Only once both are safely stored may the older ones go.
+    // Only once all are safely stored may the older ones go.
     for (const request of await cache.keys())
       if (!wanted.includes(new URL(request.url).pathname)) await cache.delete(request);
   }

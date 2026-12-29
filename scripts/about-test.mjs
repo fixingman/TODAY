@@ -3,7 +3,7 @@ import { chromePath, launchBrowser } from './test-browser.mjs';
 // TODAY — About/Info panel regression test
 //
 // Flow: toggleInfo opens panel, _poemOfTheDay, renderDailyPoem via toggleInfo,
-// _onPoemTap reveal + outside-click collapse, _copyToClipboard callback,
+// _copyToClipboard callback,
 // _shareDailyPoem clipboard path, renderInfoStats week grid, Noticed block,
 // Sunday earned-insight gate/prompt/cache, Monday intention silence (day=1),
 // _fetchWeekThemeAI contract and retired Monday cache behavior, module wiring.
@@ -165,40 +165,6 @@ try {
     await page.close();
   }
 
-  // 4. _onPoemTap: adds "revealed" on first tap; document click outside collapses it.
-  //    Headless Chrome reports (hover: hover) = true, so we mock matchMedia to force
-  //    the touch path where the first tap reveals rather than immediately shares.
-  {
-    const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
-      // Force touch/no-hover mode
-      const origMM = window.matchMedia.bind(window);
-      window.matchMedia = (q) => {
-        if (q === '(hover: hover)') return { matches: false, media: q,
-          addEventListener: () => {}, removeEventListener: () => {} };
-        return origMM(q);
-      };
-      // Null share so second tap (share path) uses clipboard, not native sheet
-      Object.defineProperty(navigator, 'share', { value: null, configurable: true, writable: true });
-
-      const block = document.getElementById('poemBlock');
-      const beforeTap     = !(block && block.classList.contains('revealed'));
-      Today.use('about')._onPoemTap(); // first tap → adds 'revealed'
-      const afterFirstTap = !!(block && block.classList.contains('revealed'));
-      // Simulate outside click — dispatch from body so e.target is an Element
-      // (other click listeners call e.target.closest(), which Document lacks).
-      // Event bubbles: body → document, hitting the collapse listener.
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      const afterOutside  = !(block && block.classList.contains('revealed'));
-
-      window.matchMedia = origMM;
-      return { beforeTap, afterFirstTap, afterOutside };
-    });
-    await expectAll('_onPoemTap reveal + collapse', { ...result, noErrors: errors.length === 0 });
-    ok('_onPoemTap: adds "revealed" on tap; outside document click collapses it');
-    await page.close();
-  }
-
   // 5. _copyToClipboard: onCopied callback is called after writeText resolves.
   {
     const { page, errors } = await openPage();
@@ -227,7 +193,7 @@ try {
         configurable: true, writable: true,
       });
       Object.defineProperty(navigator, 'share', { value: null, configurable: true, writable: true });
-      Today.use('about')._shareDailyPoem();
+      document.getElementById('poemShareBtn').click();
       await new Promise(r => setTimeout(r, 50));
       return {
         clipboardInvoked: clipboardText.length > 0,
@@ -235,7 +201,7 @@ try {
       };
     });
     await expectAll('_shareDailyPoem clipboard path', { ...result, noErrors: errors.length === 0 });
-    ok('_shareDailyPoem: clipboard receives poem.html URL when navigator.share is null');
+    ok('share button: one click copies the poem.html URL when navigator.share is null');
     await page.close();
   }
 
@@ -365,77 +331,33 @@ try {
     await page.close();
   }
 
-  // 8b. Season block: a solar-term day gets its own block (term label, first
-  // micro-season, line); Noticed keeps its own lines instead of being replaced.
-  {
-    const { page, errors } = await openPage();
-    const result = await page.evaluate(async () => {
-      const realLocalISO = _localISO;
-      const today = '2026-12-21';
-      window._localISO = d => d ? realLocalISO(d) : today;
-      // A day cache written before the Season block existed held the season object.
-      localStorage.setItem('noticed_lines_' + today, JSON.stringify([
-        { _season: true, term: 'old', line: 'old season entry' }, 'noticed something interesting',
-      ]));
-      const south = _isSouthernTimezone();
-      Today.use('about').renderInfoStats();
-      await Today.use('season-files').load();
-      const season = document.getElementById('seasonBlock');
-      const noticed = document.getElementById('noticedBlock');
-      const label = season?.querySelector('.week-label')?.textContent || '';
-      const line = season?.querySelector('.week-summary')?.textContent || '';
-      window._localISO = realLocalISO;
-      return {
-        seasonVisible: !!(season && season.style.display !== 'none'),
-        termIsLabel: label.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
-        termHasTheDay: line.includes(south ? 'longest day' : 'shortest day') && !season.textContent.includes('Self-heal'),
-        noNoticedLabelOnSeason: !season.textContent.includes('Noticed'),
-        noticedKeepsItsLine: noticed.style.display !== 'none' && noticed.textContent.includes('noticed something interesting'),
-        oldSeasonEntryDropped: !noticed.textContent.includes('old season entry'),
-        seasonBeforeNoticed: !!(season.compareDocumentPosition(noticed) & Node.DOCUMENT_POSITION_FOLLOWING),
-      };
-    });
-    await expectAll('renderInfoStats Season block', { ...result, noErrors: errors.length === 0 });
-    ok('renderInfoStats: solar-term day shows its own Season block and Noticed keeps its lines');
-    await page.close();
-  }
-
-  // 8b2. A micro-season day, also the day after a term: term label, micro-season as the line.
-  for (const [day, north, southern] of [['2026-12-22', 'Self-heal sprouts', 'Self-heal withers'], ['2026-12-27', 'Deer shed', 'Irises bloom']]) {
+  // 8b. The season lives in the Read me card every day, a term on its own day; Noticed keeps its lines.
+  for (const [day, north, southern] of [['2026-12-21', 'Winter Solstice', 'Summer Solstice'], ['2026-12-22', 'Self-heal sprouts', 'Self-heal withers'], ['2026-12-29', 'Deer shed', 'Irises bloom']]) {
     const { page, errors } = await openPage();
     const result = await page.evaluate(async (day, north, southern) => {
       const realLocalISO = _localISO;
       window._localISO = d => d ? realLocalISO(d) : day;
-      const south = _isSouthernTimezone();
+      // A day cache written before v3.24.0 held the season object.
+      localStorage.setItem('noticed_lines_' + day, JSON.stringify([
+        { _season: true, term: 'old', line: 'old season entry' }, 'noticed something interesting',
+      ]));
+      const card = document.getElementById('readCard');
+      delete card.dataset.day; // drawn for the real day when About opened
       Today.use('about').renderInfoStats();
       await Today.use('season-files').load();
+      await new Promise(r => setTimeout(r, 0));
       window._localISO = realLocalISO;
-      const season = document.getElementById('seasonBlock');
+      const noticed = document.getElementById('noticedBlock');
       return {
-        visible: season.style.display !== 'none',
-        termLabel: season.querySelector('.week-label').textContent.includes(south ? 'Summer Solstice' : 'Winter Solstice'),
-        microSeasonIsLine: season.querySelector('.week-summary').textContent.includes(south ? southern : north),
+        named: card.querySelector('.season-toggle').textContent.includes(_isSouthernTimezone() ? southern : north),
+        once: document.querySelectorAll('.season-toggle').length === 1,
+        poemStays: card.querySelector('#dailyPoem').textContent.length > 10,
+        noticedKeepsItsLine: noticed.style.display !== 'none' && noticed.textContent.includes('noticed something interesting'),
+        oldSeasonEntryDropped: !noticed.textContent.includes('old season entry'),
       };
     }, day, north, southern);
-    await expectAll('renderInfoStats micro-season ' + day, { ...result, noErrors: errors.length === 0 });
-    ok('renderInfoStats: ' + day + ' shows the term label and the micro-season as its line');
-    await page.close();
-  }
-
-  // 8c. Ordinary day: Season block stays hidden.
-  {
-    const { page, errors } = await openPage();
-    const result = await page.evaluate(async () => {
-      const realLocalISO = _localISO;
-      window._localISO = d => d ? realLocalISO(d) : '2026-12-23';
-      Today.use('about').renderInfoStats();
-      await Today.use('season-files').load();
-      window._localISO = realLocalISO;
-      const season = document.getElementById('seasonBlock');
-      return { hidden: !!season && season.style.display === 'none' };
-    });
-    await expectAll('renderInfoStats Season block hidden', { ...result, noErrors: errors.length === 0 });
-    ok('renderInfoStats: Season block hidden on an ordinary day');
+    await expectAll('Read me season ' + day, { ...result, noErrors: errors.length === 0 });
+    ok('Read me card names the season of ' + day + '; Noticed keeps its lines');
     await page.close();
   }
 

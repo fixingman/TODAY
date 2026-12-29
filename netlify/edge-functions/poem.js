@@ -27,12 +27,20 @@ export default async function handler(request, context) {
   const title = poem.author + ' · TODAY';
   const desc  = truncate(poem.text.replace(/\n/g, ' ') + ' — ' + poem.author, 200);
 
+  // The day's splash without its poem (scripts/share-cards.mjs); without the season file, the generic picture.
+  const picture = seasonPicture(SEASONS, dateParam);
+  const image = picture && ea(url.origin + '/assets/share/' + picture + '.jpg');
+
   // Replace the placeholder OG tags written in poem.html <head>
-  const injected = html
+  let injected = html
     .replace(/(<meta property="og:title" content=")[^"]*(")/,        `$1${ea(title)}$2`)
     .replace(/(<meta property="og:description" content=")[^"]*(")/,  `$1${ea(desc)}$2`)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/,       `$1${ea(title)}$2`)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/,  `$1${ea(desc)}$2`);
+
+  if (image) injected = injected
+    .replace(/(<meta property="og:image" content=")[^"]*(")/,  `$1${image}$2`)
+    .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${image}$2`);
 
   const headers = new Headers(response.headers);
   // Body changed, so origin byte-length/encoding headers are no longer valid.
@@ -66,6 +74,17 @@ function seasonPoem(SEASONS, dateParam) {
   };
   const today = on(0), yesterday = on(1);
   return (today ? (today.term || today).poem : yesterday?.term && yesterday.poem) || null;
+}
+
+// Mirror seasonOn().picture in season-data.js, northern hemisphere (the server has no viewer timezone).
+function seasonPicture(SEASONS, dateParam) {
+  const date = dateParam ? new Date(dateParam + 'T12:00:00Z') : new Date();
+  if (isNaN(date) || !SEASONS.length) return null;
+  const day = date.toISOString().slice(5, 10);
+  let at = 0;
+  SEASONS.forEach((season, i) => { if (season.day <= day && (SEASONS[at].day > day || season.day > SEASONS[at].day)) at = i; });
+  const term = SEASONS[at].term && SEASONS[at].day === day;
+  return (term ? 't' : '') + String(term ? at / 3 + 1 : at + 1).padStart(2, '0');
 }
 
 // Mirror _poemOfTheDay() — no southern-hemisphere flip (server has no viewer TZ)

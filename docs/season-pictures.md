@@ -5,7 +5,7 @@ and `NN-tall.webp`, where NN is the position in `assets/season-data.js` (01 = Pa
 The terms are `tNN-wide.webp` and `tNN-tall.webp`, t01 = Minor Cold. Each is a crop of the work below: frames, margins and paper edges are trimmed.
 
 The licence column is what the source page stated when it was checked in December 2026. Works that need a
-credit (4, 10 and t12) show it in the app, in the opened Season note; the text lives in `season-data.js`.
+credit (4, 10 and t12) show it in the note of About's Read me card, on the shared poem page and in the saved image; the text lives in `season-data.js`.
 
 When a picture is replaced, update its row here.
 

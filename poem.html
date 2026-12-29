@@ -10,7 +10,9 @@
   <meta property="og:title" content="Daily poem · TODAY">
   <meta property="og:description" content="">
   <meta property="og:image" content="https://today-here.netlify.app/assets/today-og.png">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Daily poem · TODAY">
   <meta name="twitter:description" content="">
   <meta name="twitter:image" content="https://today-here.netlify.app/assets/today-og.png">
@@ -55,91 +57,57 @@
     }
 
 
-    /* poem area */
-    .poem-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 48px 32px 36px;
-      width: 100%;
+    /* The splash screen, kept still: the season's picture fades into its own dark colour (--deep),
+       with the logo, date and poem on it. Without the season files: the plain background. */
+    :root { --deep: 14 14 16; --edge: clamp(24px, 6vw, 80px); }
+    body { position: relative; background: rgb(var(--deep)); }
+    .art { position: absolute; background: right center / cover no-repeat; }
+    .poem-wrap { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; padding: 40px var(--edge) 24px; }
+    .logo {
+      position: relative; align-self: flex-start; display: flex;
+      font: 800 clamp(48px, 9vw, 96px)/1 'Syne', sans-serif; letter-spacing: -0.03em; white-space: nowrap;
     }
-    .poem-card {
-      max-width: 440px;
-      width: 100%;
-    }
-    .poem-text {
-      font-size: 18px;
-      font-weight: 300;
-      line-height: 1.9;
-      color: #e8e8ec;
-      letter-spacing: 0.01em;
-      margin-bottom: 24px;
-      text-wrap: pretty;
-    }
+    .logo em { font-style: normal; color: #c8f060; }
+    .logo svg { position: absolute; right: -0.28em; top: -0.2em; width: 0.24em; height: 0.24em; }
+    .poem-date { margin-top: 10px; font-size: clamp(10px, 1.4vw, 13px); font-weight: 300; letter-spacing: 0.2em; text-transform: uppercase; }
+    .poem-card { margin-top: clamp(24px, 5vh, 48px); max-width: 560px; text-shadow: 0 0 10px rgb(var(--deep)), 0 1px 3px rgb(var(--deep)); }
+    .poem-text { font-size: 17px; font-weight: 300; line-height: 1.75; text-wrap: pretty; }
     /* <cite> defaults to italic, but only upright DM Mono ships — keep it upright. */
-    .poem-author {
-      font-size: 12px;
-      font-style: normal;
-      color: #80808d;
-      letter-spacing: 0.07em;
-    }
-    .poem-author::before { content: '— '; }
+    .poem-author { display: block; margin-top: 12px; font-size: 12px; font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; }
 
-    /* footer */
     .page-footer {
-      width: 100%;
-      padding: 0 32px 32px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
+      position: relative; flex-shrink: 0; width: 100%; padding: 0 var(--edge) 28px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px;
     }
-    @keyframes ctaShimmer {
-      from { background-position: 0% center; }
-      to   { background-position: 100% center; }
+    .cta-link, .share-img-btn {
+      display: inline-flex; align-items: center; min-height: 44px;
+      font: 400 16px/1.4 'DM Mono', 'Courier New', monospace; text-decoration: none;
     }
-    /* Gradient encodes the full hover sequence in one left→right pass:
-       pos 0%  → bright lime  (default)
-       pos 25% → dark dip
-       pos 50% → white peak   (shimmer)
-       pos 75% → dark dip
-       pos 100%→ bright lime  (settled while hovering) */
-    .cta-link {
-      font-size: 12px;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-      letter-spacing: 0.07em;
-      color: #c8f060;
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-    }
-    .cta-link._shimmer {
-      animation: ctaShimmer 700ms ease-out 1 normal forwards;
-    }
-
-    /* share-as-image button */
-    .share-img-btn {
-      font-family: 'DM Mono', 'Courier New', monospace;
-      font-size: 11px;
-      color: #80808d;
-      background: none;
-      border: none;
-      cursor: pointer;
-      letter-spacing: 0.07em;
-      padding: 10px 4px;
-      min-height: 44px;
-      transition: color 0.15s;
-    }
+    .cta-link { color: #c8f060; }
+    .share-img-btn { padding: 0 14px; margin-right: -14px; border: 0; border-radius: 8px; background: rgb(var(--deep) / .7); color: #e8e8ec; cursor: pointer; }
+    .cta-link, .share-img-btn { transition: color 0.15s; }
+    .cta-link:hover { color: #e8e8ec; }
     .share-img-btn:hover { color: #c8f060; }
+    .credit { flex-basis: 100%; font-size: 11px; line-height: 1.6; text-shadow: 0 0 6px rgb(var(--deep)); }
+    .credit a { color: inherit; text-underline-offset: 3px; }
     :where(a, button):focus-visible { outline: 2px solid #c8f060; outline-offset: 3px; }
-    @media (prefers-reduced-motion: reduce) { .cta-link._shimmer { animation: none; } }
+
+    /* Phone: the picture takes the room above the logo and runs down behind it. */
+    .room { display: none; }
+    @media (orientation: portrait) {
+      .art { box-shadow: inset 0 -2px rgb(var(--deep)); } /* no hairline on part pixels */
+      .poem-wrap { padding-top: 0; justify-content: flex-start; }
+      .with-art .room { display: block; flex: 1 0 34dvh; }
+      body:not(.with-art) .poem-wrap { justify-content: center; }
+      .poem-text { font-size: 15px; }
+      .poem-author { font-size: 10px; }
+    }
 
     /* embed mode */
-    body.embed-mode .poem-wrap      { padding: 28px 20px 20px; }
-    body.embed-mode .page-footer    { padding: 0 20px 18px; }
-    body.embed-mode .share-img-btn  { display: none; }
+    body.embed-mode .poem-wrap   { padding: 28px 20px 20px; }
+    body.embed-mode .page-footer { padding: 0 20px 18px; }
+    body.embed-mode :is(.share-img-btn, .logo, .poem-date) { display: none; }
+    body.embed-mode .poem-card   { margin-top: 0; }
 
     /* error */
     .error-msg { color: #80808d; font-size: 14px; line-height: 1.6; }
@@ -147,7 +115,11 @@
 </head>
 <body>
   <h1 class="visually-hidden" id="poemHeading">Daily poem from TODAY</h1>
+  <div class="art" id="art" hidden></div>
   <main class="poem-wrap" aria-labelledby="poemHeading">
+    <div class="room"></div>
+    <div class="logo" id="logo" aria-hidden="true">TO<em>DAY</em><svg viewBox="0 0 40 40"><path d="M20 2 L22.4 17.6 L38 20 L22.4 22.4 L20 38 L17.6 22.4 L2 20 L17.6 17.6 Z" fill="#c8f060"/></svg></div>
+    <p class="poem-date" id="poemDate"></p>
     <article class="poem-card" id="poemCard" aria-live="polite">
       <p class="error-msg" role="status">Loading…</p>
     </article>
@@ -155,7 +127,8 @@
 
   <footer class="page-footer">
     <a href="https://today-here.netlify.app" class="cta-link" target="_blank" rel="noopener">Open TODAY ↗</a>
-    <button class="share-img-btn" id="shareImgBtn" onclick="_shareAsImage()" style="display:none">save as image</button>
+    <button type="button" class="share-img-btn" id="shareImgBtn" onclick="_shareAsImage()" style="display:none">save as image</button>
+    <p class="credit" id="credit" hidden></p>
   </footer>
   <div class="visually-hidden" id="shareStatus" role="status" aria-live="polite"></div>
 
@@ -168,9 +141,44 @@
     const isEmbed   = params.get('embed') === '1';
     if (isEmbed) document.body.classList.add('embed-mode');
 
-    function fmtDate(dateStr) {
-      const d = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
-      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const pageDate = dateParam ? new Date(dateParam + 'T12:00:00') : new Date();
+    const dateText = isNaN(pageDate) ? '' : pageDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    document.getElementById('poemDate').textContent = dateText;
+
+    // The day's season, as on the splash (seasons.js). null: no season file or a broken date.
+    const today = typeof seasonOn === 'undefined' || isNaN(pageDate) || isEmbed ? null
+      : seasonOn(new Date(Date.UTC(pageDate.getFullYear(), pageDate.getMonth(), pageDate.getDate())).toISOString().slice(0, 10), _isSouthernTimezone());
+    const deep = today ? today.shown.deep : '14 14 16';
+    const pictureUrl = shape => '/assets/seasons/' + today.picture + '-' + shape + '.webp';
+    // Many small steps: a two-stop fade shows a visible edge on dark colours. alpha runs from `strong` to 0.
+    const fade = (from, to, strong) => Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      return [(from + (to - from) * t) / 100, 'rgb(' + deep + ' / ' + (strong * (1 - t * t * (3 - 2 * t))).toFixed(3) + ')'];
+    });
+    const css = stops => stops.map(([at, colour]) => colour + ' ' + (at * 100).toFixed(1) + '%').join();
+
+    const art = document.getElementById('art');
+    function placeArt() {
+      const tall = matchMedia('(orientation: portrait)').matches;
+      const [angle, strong, from, to] = today.shown.fade || (today.shown.soft ? [68, 0.86, 22, 66] : [68, 0.97, 30, 76]);
+      art.style.backgroundImage = (tall ? 'linear-gradient(to top,' + css(fade(4, 46, 1)) : 'linear-gradient(' + angle + 'deg,' + css(fade(from, to, strong)))
+        + '), url("' + pictureUrl(tall ? 'tall' : 'wide') + '")';
+      // Tall: down to 52px below the logo's top, like the splash.
+      art.style.inset = tall ? '0 0 auto' : '0';
+      art.style.height = tall ? Math.round(document.getElementById('logo').getBoundingClientRect().top + scrollY + 52) + 'px' : '';
+      art.style.backgroundPosition = tall ? 'center' : '';
+    }
+    if (today) {
+      document.documentElement.style.setProperty('--deep', deep);
+      document.documentElement.style.background = 'rgb(' + deep + ')';
+      document.body.classList.add('with-art');
+      art.hidden = false;
+      const credit = today.shown.credit;
+      if (credit) {
+        const line = document.getElementById('credit');
+        line.innerHTML = 'Picture: ' + _escPoem(credit[0]) + '. <a href="' + _escPoem(credit[2]) + '" target="_blank" rel="noopener noreferrer">' + _escPoem(credit[1]) + '</a>';
+        line.hidden = false;
+      }
     }
 
     const poem = _poemForDate(dateParam);
@@ -194,12 +202,14 @@
 
       document.getElementById('shareImgBtn').style.display = '';
     }
+    // Follows the logo when the fonts arrive, the window turns or the text grows.
+    if (today) {
+      const placed = new ResizeObserver(placeArt);
+      for (const part of ['.poem-wrap', '.room']) placed.observe(document.querySelector(part));
+    }
 
-    // Share image — card-proportional. Canvas width = rendered poem card width × DPR,
-    // so mobile and desktop each produce a crisp image that matches their reading
-    // experience. Height is derived from content; nothing is hardcoded upfront.
-    // Up to three rendered lines: centred poster; longer poems: left axis.
-    const IMG  = { bg: '#0e0e10', text: '#e8e8ec', muted: '#80808d', accent: '#c8f060' };
+    // Saved image: the phone page at 1080 wide. Height follows the poem.
+    const IMG  = { text: '#e8e8ec', accent: '#c8f060' };
     const MONO = '"DM Mono","Courier New",monospace';
 
     // Fewest segments that fit, balanced so the longest is as short as possible.
@@ -266,19 +276,17 @@
       ctx.restore();
     }
 
-    // Syne 800 wordmark, TO in text and DAY in accent, tracked like the app header.
-    function _drawWordmark(ctx, x, baseline, size, centre) {
-      const track = -size * 0.04;
+    // Syne 800 wordmark, TO in text and DAY in accent, tracked like the splash. Returns its right edge.
+    function _drawWordmark(ctx, x, baseline, size) {
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
       ctx.font = '800 ' + size + 'px Syne, sans-serif';
       ctx.textAlign = 'left';
-      const letters = [...'TODAY'];
-      const width = letters.reduce((w, ch) => w + ctx.measureText(ch).width + track, 0) - track;
-      let cx = centre ? x - width / 2 : x;
-      letters.forEach((ch, i) => {
+      [...'TODAY'].forEach((letter, i) => {
         ctx.fillStyle = i < 2 ? IMG.text : IMG.accent;
-        ctx.fillText(ch, cx, baseline);
-        cx += ctx.measureText(ch).width + track;
+        ctx.fillText(letter, x, baseline);
+        x += ctx.measureText(letter).width - size * 0.03;
       });
+      return x;
     }
 
     let _sharingInProgress = false;
@@ -286,74 +294,50 @@
       if (!poem || _sharingInProgress) return;
       _sharingInProgress = true;
       // fonts.ready only covers faces the page already used; load the image's faces explicitly.
-      await Promise.all([
-        document.fonts.load('400 32px "DM Mono"'),
-        document.fonts.load('800 40px Syne'),
-      ]).catch(() => {});
-
-      // Canvas width = rendered poem card width × DPR (capped at 3× to keep files sane).
-      // This makes mobile and desktop each export an image that matches their screen.
-      // Height is derived from content so the image is never padded with empty space.
-      const dpr    = Math.min(window.devicePixelRatio || 1, 3);
-      const cardEl = document.getElementById('poemCard');
-      const cssW   = cardEl ? Math.round(cardEl.getBoundingClientRect().width) : 400;
-      const W      = Math.max(600, Math.round(cssW * dpr));
-      const scale  = W / 1080;
-      const M      = Math.round(120 * scale);
-
-      // Probe canvas: measure text layout at this width with proportionally scaled fonts.
-      const probe = document.createElement('canvas');
-      probe.width = W; probe.height = 10;
-      const pctx  = probe.getContext('2d');
-      const { size, rows } = _layoutPoem(pctx, poem.text, W - M * 2, Math.round(52 * scale), Math.round(32 * scale));
-      const centred  = rows.length <= 3;
-      const lead     = Math.round(size * (centred ? 1.6 : 1.55));
-      const contLead = Math.round(size * 1.35);
-      const step     = (r, i) => (i === 0 ? 0 : r.gap ? lead * 1.8 : r.cont ? contLead : lead);
-      const AUTHOR_GAP = Math.round(64 * scale);
-      const contentH   = size * 0.72 + rows.reduce((h, r, i) => h + step(r, i), 0) + AUTHOR_GAP;
-      const TOP_PAD    = Math.round(160 * scale);
-      const BOTTOM_PAD = Math.round(180 * scale);
-      const H = Math.round(contentH + TOP_PAD + BOTTOM_PAD);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = IMG.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      const x   = centred ? W / 2 : M;
-      const top = TOP_PAD;
-      ctx.textAlign = centred ? 'center' : 'left';
-
-      _drawStar(ctx, centred ? W / 2 : M + Math.round(11 * scale), top - Math.round(46 * scale), Math.round(22 * scale));
-
-      let y = top + Math.round(size * 0.72);
-      ctx.font = '400 ' + size + 'px ' + MONO;
-      ctx.fillStyle = IMG.text;
-      rows.forEach((r, i) => {
-        y += step(r, i);
-        if (r.text) ctx.fillText(r.text, x + (!centred && r.cont ? r.indent : 0), y);
-      });
-      ctx.font = '400 ' + Math.round(26 * scale) + 'px ' + MONO;
-      ctx.fillStyle = IMG.muted;
-      ctx.fillText('— ' + poem.author, x, y + AUTHOR_GAP);
-
-      // Signature follows the layout: centred under a centred poem, split under a left one.
-      if (centred) {
-        _drawWordmark(ctx, W / 2, H - Math.round(118 * scale), Math.round(36 * scale), true);
-        ctx.font = '400 ' + Math.round(20 * scale) + 'px ' + MONO;
-        ctx.fillStyle = IMG.muted;
-        ctx.textAlign = 'center';
-        ctx.fillText(fmtDate(dateParam) + '  ·  today-here.netlify.app', W / 2, H - Math.round(72 * scale));
-      } else {
-        _drawWordmark(ctx, M, H - Math.round(108 * scale), Math.round(40 * scale), false);
-        ctx.font = '400 ' + Math.round(22 * scale) + 'px ' + MONO;
-        ctx.fillStyle = IMG.muted;
-        ctx.textAlign = 'right';
-        ctx.fillText(fmtDate(dateParam), W - M, H - Math.round(140 * scale));
-        ctx.fillText('today-here.netlify.app', W - M, H - Math.round(108 * scale));
+      const picture = new Image();
+      if (today) picture.src = pictureUrl('tall');
+      const [, , drawn] = await Promise.all([
+        document.fonts.load('400 32px "DM Mono"').catch(() => {}),
+        document.fonts.load('800 40px Syne').catch(() => {}),
+        today ? picture.decode().then(() => true, () => false) : false, // offline: colour and words
+      ]);
+      const W = 1080, M = 66, LOGO = 134, credit = drawn && today.shown.credit;
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      canvas.width = W;
+      const { size, rows } = _layoutPoem(ctx, poem.text, W - M * 2, 42, 30);
+      const lead = Math.round(size * 1.75), step = r => r.gap ? lead * 0.7 : r.cont ? Math.round(size * 1.35) : lead;
+      const logoTop = drawn ? 960 : 150, poemTop = logoTop + LOGO + 140;
+      const authorY = poemTop + rows.reduce((h, r) => h + step(r), 0) + 52;
+      ctx.font = '400 20px ' + MONO;
+      const creditRows = credit ? _wrapBalanced(ctx, 'Picture: ' + credit[0] + '. ' + credit[1], W - M * 2) : [];
+      canvas.height = authorY + 150 + creditRows.length * 32; // also clears the context
+      ctx.fillStyle = 'rgb(' + deep + ')';
+      ctx.fillRect(0, 0, W, canvas.height);
+      if (drawn) {
+        const high = logoTop + 144, scale = Math.max(W / picture.width, high / picture.height);
+        const w = W / scale, h = high / scale;
+        ctx.drawImage(picture, (picture.width - w) / 2, (picture.height - h) / 2, w, h, 0, 0, W, high);
+        const shade = ctx.createLinearGradient(0, high, 0, 0);
+        shade.addColorStop(0, 'rgb(' + deep + ')');
+        fade(4, 46, 1).forEach(([at, colour]) => shade.addColorStop(at, colour));
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, W, high + 1);
       }
+      const end = _drawWordmark(ctx, M, logoTop + LOGO * 0.82, LOGO);
+      _drawStar(ctx, end + LOGO * 0.16, logoTop + LOGO * 0.02, LOGO * 0.24);
+      const write = (text, px, x, y, spacing = 0) => {
+        ctx.font = '400 ' + px + 'px ' + MONO;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = spacing + 'px';
+        ctx.fillStyle = IMG.text;
+        ctx.fillText(text, x, y);
+      };
+      ctx.textAlign = 'left';
+      write(dateText.toUpperCase(), 26, M, logoTop + LOGO + 34, 5);
+      let y = poemTop;
+      rows.forEach(r => { y += step(r); if (r.text) write(r.text, size, M + (r.cont ? r.indent : 0), y); });
+      write(poem.author.toUpperCase(), 26, M, authorY + 20, 3);
+      write('today-here.netlify.app', 26, M, authorY + 94);
+      creditRows.forEach((row, i) => write(row, 20, M, authorY + 138 + i * 32));
 
       canvas.toBlob(async blob => {
         const file = new File([blob], 'poem.png', { type: 'image/png' });
@@ -379,17 +363,6 @@
         }
       }, 'image/png');
     }
-  </script>
-  <script>
-    (function() {
-      const el = document.querySelector('.cta-link');
-      if (!el) return;
-      el.addEventListener('mouseenter', function() {
-        if (this.classList.contains('_shimmer')) return;
-        this.classList.add('_shimmer');
-        this.addEventListener('animationend', () => this.classList.remove('_shimmer'), { once: true });
-      });
-    })();
   </script>
 </body>
 </html>
