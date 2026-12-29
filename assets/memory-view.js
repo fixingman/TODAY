@@ -1,11 +1,11 @@
 // Native Memory presentation, loaded ahead of use. All rows come from the existing records.
 (function(){
 'use strict';
-let hooks, previewEpoch=0, visit=0, preparedVisit=-1,freshVisit=true;
+let hooks, freshVisit=true, chosen=null, keptWatch=null;
 const h=value=>esc(String(value??''));
 function model(retained = new Set()) {
  const m=appMemory;
- if(!m)return {known:[],waiting:[],patterns:[],lately:[],coverage:[]};
+ if(!m)return {known:[],waiting:[],patterns:[],readings:[]};
       const _dowNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
       const _parseDowLocal = iso => { const [y,mo,d] = iso.split('-').map(Number); return new Date(y, mo-1, d).getDay(); };
       const allDailyHistory = safeJSON('today_daily_history', []);
@@ -29,10 +29,6 @@ function model(retained = new Set()) {
         if (_dirty) localStorage.setItem('today_daily_history', JSON.stringify(allDailyHistory));
         localStorage.setItem('today_tasksAdded_v2', '1');
       }
-      const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
-      const weekAgoISO = _localISO(weekAgo);
-      const weekHistory = allDailyHistory.filter(e => e.date >= weekAgoISO);
-
       const semanticItems = [];
       const peakHour = m.preferences?.peakHour;
       if (peakHour !== null && peakHour !== undefined) {
@@ -83,67 +79,19 @@ function model(retained = new Set()) {
           const [bestDow, bestAvg] = dowAvgs.sort(([, a], [, b]) => b - a)[0];
           const secondAvg = dowAvgs[1][1];
           if (bestAvg >= 2 && bestAvg > secondAvg * 1.2) {
-            semanticItems.push({ record_id:'fact:weekday',semantic_basis:allDailyHistory.map(e=>[e.date,e.tasksDone]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),text: `most done on ${_dowNames[bestDow]}s` });
+            semanticItems.push({ record_id:'fact:weekday',semantic_basis:allDailyHistory.map(e=>[e.date,e.tasksDone]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),text: `most done on ${_dowNames[bestDow]}s`, best:{day:_dowNames[bestDow],avg:bestAvg,days:allDailyHistory.length} });
           }
         }
       }
 
-      const episodicItems = [];
-      const recent = (m.recentCompletedTasks || []);
-      const thisWeek = recent.filter(e => e.date >= weekAgoISO);
-      if (thisWeek.length > 0) {
-        episodicItems.push({ text: `${thisWeek.length} task${thisWeek.length === 1 ? '' : 's'} done in the last 7 days` });
-      }
-
-      if (weekHistory.length >= 2) {
-        const bestDay = weekHistory.reduce((a, b) => b.tasksDone > a.tasksDone ? b : a);
-        if (bestDay.tasksDone >= 3) {
-          const dayName = _dowNames[_parseDowLocal(bestDay.date)];
-          episodicItems.push({ text: `best day this week: ${dayName} (${bestDay.tasksDone} tasks)` });
-        }
-      }
-      const activeDays = weekHistory.filter(e => e.tasksDone > 0);
-      if (activeDays.length >= 3) {
-        const avg = activeDays.reduce((s, e) => s + e.tasksDone, 0) / activeDays.length;
-        episodicItems.push({ text: `averaging ${avg.toFixed(1)} tasks on active days this week` });
-      }
-      const _startedStillOpen = Object.values(m.returningTasks || {})
-        .filter(t => t && (parseInt(t.focusSessions) || 0) > 0);
-      if (_startedStillOpen.length >= 2) {
-        const _sn = _startedStillOpen.length;
-        episodicItems.push({ text: `${_sn} task${_sn === 1 ? '' : 's'} started — still open` });
-      }
-      (m.memory?.episodic || []).filter(i => hooks.live(i)).forEach(i => {
-        episodicItems.push({ text: i.text, isNew: i.isNew, rejectKey: `episodic:${i.id}`, basis: [i.lastSeen,i.seenWeeks], semantic_basis:meaning(i), source: 'TODAY’s reading · this week only' });
-      });
-
+      const readings = [];
       semanticItems.push(...hooks.outcomes(m).map(row=>({...row,semantic_basis:row.text.startsWith('most common')?m.patterns?.letgoReasons:(m.taskOutcomes||[]).slice(-300).map(e=>[e.key||e.id,e.date,e.outcome,e.obligation]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),record_id:row.text.startsWith('most common')?'fact:letgo-reason':row.text.startsWith('obligation')?'fact:obligation-outcomes':'fact:returns'})));
       hooks.computed(semanticItems.map(i => i.text));
       for (const i of hooks.inferences()) {
-        semanticItems.push({ text: i.text, isNew: i.isNew, rejectKey: `${i.type}:${i.id}`, basis: [i.lastSeen,i.seenWeeks], semantic_basis:meaning(i), source: `TODAY’s reading · recurred in ${i.seenWeeks.length} weeks · unconfirmed by you` });
+        const row = { text: i.text, seen: `Seen in ${i.seenWeeks.length} week${i.seenWeeks.length === 1 ? '' : 's'}`, rejectKey: `${i.type}:${i.id}`, basis: [i.lastSeen,i.seenWeeks], semantic_basis:meaning(i), source: `TODAY’s reading · recurred in ${i.seenWeeks.length} weeks · unconfirmed by you` };
+        semanticItems.push(row); readings.push(row);
       }
-
-      const metaItems = [];
-      if (m.firstSeen) {
-        const _calDays = Math.round((Date.now() - new Date(m.firstSeen + 'T12:00:00').getTime()) / 86400000);
-        const _activeDays = Math.min(m.totalDaysActive || 0, _calDays);
-        const _dayStr = _activeDays > 0 && _calDays > 0
-          ? `active on ${_activeDays} of ${_calDays} day${_calDays === 1 ? '' : 's'}`
-          : `${_calDays} day${_calDays === 1 ? '' : 's'} so far`;
-        let _sinceStr = m.firstSeen;
-        try {
-          const _d = new Date(m.firstSeen + 'T12:00:00');
-          _sinceStr = _d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        } catch (_) {}
-        metaItems.push({ text: `noticing since ${_sinceStr} — ${_dayStr}` });
-      }
-      if (m.totalTasksCompleted > 0) {
-        metaItems.push({ text: `${m.totalTasksCompleted} tasks done in all` });
-      }
-      if ((m.patterns?.focusMinutesTotal || 0) > 0) {
-        const hrs = (m.patterns.focusMinutesTotal / 60).toFixed(1);
-        metaItems.push({ text: `${hrs} hours of focus so far` });
-      }
+      (m.memory?.episodic || []).filter(i => hooks.live(i)).forEach(i => readings.push({ text: i.text, seen: 'This week', rejectKey: `episodic:${i.id}` }));
 
       const _fmtDay = iso => {
         const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
@@ -185,15 +133,7 @@ function model(retained = new Set()) {
           revokeKey: 'oh:' + e.date + '|' + (e.text || '').slice(0, 40), supportOnly: index >= 5 });
       }
 
-      const _floor = new Date(); _floor.setDate(_floor.getDate() - 30);
-      const _win = (m.taskOutcomes || []).filter(e => e && e.date && new Date(e.date) >= _floor);
-      if (_win.length) {
-        const c = k => _win.filter(e => e.outcome === k).length;
-        metaItems.push({ text: `30 days · ${c('done')} done · ${c('letgo')} let go · ${c('soon_pull')} to Soon · ${c('revive')} brought back` });
-      }
-
-
- return {known:knownItems,waiting:waitingItems,patterns:semanticItems,lately:episodicItems,coverage:metaItems};
+ return {known:knownItems,waiting:waitingItems,patterns:semanticItems,readings};
 }
 function records(supportIds = []) {
  const m=model(new Set(supportIds.slice(0,96)));
@@ -210,58 +150,131 @@ function records(supportIds = []) {
 // Re-observation and display flags are housekeeping. Retain all other stored
 // provenance, including actual supporting weeks, status and supplied evidence.
 function meaning(item){const {lastSeen,isNew,...rest}=item;return {...rest,seenWeeks:[...(rest.seenWeeks||[])].sort()};}
-      function itemRow(item, extraClass = '') {
-        return `<div class="memory-item${extraClass ? ' ' + extraClass : ''}">` +
-                (item.isNew ? `<span class="memory-item-new"></span>` : '') +
-                `<span class="memory-item-text"><span class="memory-item-body">${esc(item.text)}</span>${item.rejectKey ? `<span class="memory-source">${esc(item.source ? item.source.includes("unconfirmed") ? item.source : item.source + " · unconfirmed by you" : "TODAY’s reading · unconfirmed by you")}</span>` : ''}</span>` +
-                (item.action ? `<button type="button" class="memory-item-btn" data-today-click="memory.kind-restore" data-kind="${esc(item.action.kind)}">${esc(item.action.label)}</button>` : '') +
-                (item.revokeKey ? `<button type="button" class="memory-item-btn" data-today-click="memory.item-revoke" data-revoke-key="${esc(item.revokeKey)}">dismiss</button>` : '') +
-                (item.rejectKey ? `<button type="button" class="memory-item-btn" data-today-click="memory.hypothesis-reject" data-hypothesis="${esc(item.rejectKey)}" aria-label="Not true about me: ${esc(item.text)}">not me</button>` : '') +
-                `</div>`;
-      }
 
-function block(id,name,rows,extra='') {
- return `<section class="memory-type-block" id="${id}"><div class="memory-type-header"><h3 class="memory-type-name" id="${id}Title" tabindex="-1">${name}</h3>${extra}</div>${rows}</section>`;
+// ── The screen: three patterns, what TODAY noticed, dreams and days ─
+const clock=n=>`${(n+11)%12+1}${n%24<12?'am':'pm'}`;
+const span=(a,b)=>(a<12)===(b%24<12)?`${(a+11)%12+1}–${clock(b)}`:`${clock(a)}–${clock(b)}`;
+const between=(a,b)=>`between ${span(a,b).replace('–',' and ')}`;
+const SHARES=[[.2,'a fifth'],[.25,'a quarter'],[1/3,'a third'],[.5,'half'],[2/3,'two thirds'],[.75,'three quarters'],[.9,'nine in ten']];
+const share=x=>x>.95?'Nearly all':'About '+SHARES.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a)[1];
+const say=(text,meta)=>`<div class="memory-say"><p>${h(text)}</p>${meta?`<p class="memory-meta">${h(meta)}</p>`:''}</div>`;
+const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
+
+// Bars: [label, count]. hot marks what the sentence is about; axis thins the labels of a long scale.
+function chart(rows,hot,label,axis=1) {
+ const top=Math.max(1,...rows.map(row=>row[1]));
+ return `<div class="memory-chart${axis>1?' memory-chart--scale':''}" role="img" aria-label="${h(label)}">${rows.map(([name,count],index)=>
+  `<span class="memory-bar${hot.includes(index)?' hot':''}" data-tip="${h(name)}: ${count}"><span class="memory-bar-count">${axis>1?'':count}</span><span class="memory-bar-track"><i style="height:${count?Math.max(4,Math.round(count/top*100)):0}%"></i></span><span class="memory-bar-name">${index%axis?'':h(name)}</span></span>`).join('')}</div>`;
 }
-async function thread() {
- const target=document.getElementById('memoryThread');if(!target||!Today.use('sidebar').isOpen('memory'))return;
- const token=++previewEpoch,read=preparedVisit!==visit;preparedVisit=visit;
- try {
-  await import('/assets/exploration-entry.js');
-  const preview=await Today.use('exploration-entry').preview(read);
-  if(token!==previewEpoch||!target.isConnected)return;
-  const button=`<button type="button" class="memory-item-btn" id="memoryContinue" data-today-click="exploration.open">${preview.doc?'continue →':preview.unavailable?'retry exploration →':'explore a question →'}</button>`;
-  const focused=target.contains(document.activeElement);
-  const anchor=Today.use('sidebar').getRoot().contains(document.activeElement)&&!focused?document.activeElement:null;
-  const top=anchor?.getBoundingClientRect().top;
-  target.innerHTML=preview.doc?`<span class="memory-item-text"><span class="memory-thread-question" id="memoryThreadQuestion">${h(preview.doc.question)}</span><span class="memory-thread-recap">${h(preview.summary)}</span>${preview.reading?'<span class="memory-source">TODAY · unconfirmed by you</span>':''}</span>${button}`:`<span class="memory-item-text memory-empty">${h(preview.message || 'A question you can return to, with your notes in Dropbox.')}</span>${button}`;
-  if(anchor?.isConnected)window.scrollBy(0,anchor.getBoundingClientRect().top-top);
-  if(focused)target.querySelector('button')?.focus({preventScroll:true});
-  target.querySelector('button')?.setAttribute('aria-describedby',preview.doc?'memoryThreadQuestion':'memoryOpenTitle');
- } catch(_) { if(token===previewEpoch&&target.isConnected)target.innerHTML='<span class="memory-item-text memory-empty">Your exploration could not be opened.</span><button type="button" class="memory-item-btn" data-today-click="exploration.open">try exploration →</button>'; }
+
+function whenPattern(m,rows) {
+ const counts=typeof _memoryHourCounts==='function'?_memoryHourCounts():(m.patterns?.completionsByHour||{});
+ const at=n=>parseInt(counts[n])||0,hours=Array.from({length:24},(_,n)=>n),total=hours.reduce((sum,n)=>sum+at(n),0);
+ if(total<5)return null;
+ // The peak hour, as in About, with its busier neighbour: two hours, never "9am to 6pm".
+ const peak=hours.reduce((best,n)=>at(n)>at(best)?n:best,0),start=peak===23||(peak>0&&at(peak-1)>at(peak+1))?peak-1:peak;
+ const used=hours.filter(n=>at(n)),first=Math.min(6,used[0]),last=Math.max(21,used.at(-1));
+ const shown=hours.slice(first,last+1),both=at(start)+at(start+1),name=span(start,start+2),best=rows.find(row=>row.best)?.best;
+ return {id:'when',value:name,label:'best time',
+  body:chart(shown.map(n=>[clock(n),at(n)]),[start-first,start+1-first],`Tasks done by hour. Most ${between(start,start+2)}.`,3)+
+   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`,counts===m.patterns?.completionsByHour?'Since you started':'Last 90 days')+
+   (best?say(`${best.day} is your fullest day, about ${plural(Math.round(best.avg),'task')}.`,`Last ${best.days} days`):'')};
+}
+function speedPattern(m) {
+ const days=(m.patterns?.taskLifespanSamples||[]).filter(n=>n>=0).sort((a,b)=>a-b),n=days.length;
+ if(n<5)return null;
+ // The middle task, not the average: a few old ones would make every task look slow.
+ const middle=Math.round((days[(n-1)>>1]+days[n>>1])/2),count=(from,to)=>days.filter(d=>d>=from&&d<to).length;
+ const rows=[['Same day',count(0,1)],['1–2 days',count(1,3)],['3–6 days',count(3,7)],['A week +',count(7,Infinity)]];
+ const top=rows.reduce((best,row,index)=>row[1]>rows[best][1]?index:best,0),late=rows[3][1];
+ return {id:'speed',value:middle<1?'<1d':`${middle}d`,label:'to finish',
+  body:chart(rows,[top],'Tasks by days to finish. '+rows.map(row=>row.join(': ')).join(', ')+'.')+
+   say([`${share(rows[0][1]/n)} are done the same day.`,'Most take a day or two.','Most take three to six days.','Most take a week or more.'][top],`Last ${n} tasks you finished`)+
+   (top<3&&late>rows[2][1]?say(`The rest often wait: ${late} took a week or more.`):'')};
+}
+const REASONS={not_relevant:'it stopped being relevant',no_energy:'you had no energy for it',lost_interest:'you lost interest',replaced:'something else replaced it'};
+function letgoPattern(m,rows) {
+ const floor=new Date();floor.setDate(floor.getDate()-30);
+ const log=(m.taskOutcomes||[]).filter(e=>e&&e.date&&new Date(e.date)>=floor),count=k=>log.filter(e=>e.outcome===k).length;
+ const done=count('done'),letgo=count('letgo');
+ if(done+letgo<5)return null;
+ const bars=[['Done',done],['Let go',letgo],['To Soon',count('soon_pull')],['Brought back',count('revive')]];
+ const {reasons}=rows.find(row=>row.reasons)||{},{returns}=rows.find(row=>row.returns)||{},{duty}=rows.find(row=>row.duty)||{};
+ return {id:'letgo',value:String(letgo),label:'let go',
+  body:chart(bars,[1],'What happened to tasks in the last 30 days. '+bars.map(row=>row.join(': ')).join(', ')+'.')+
+   say(letgo?`You finished ${done} and let ${letgo} go.`:`You finished ${done} and let none go.`,'Last 30 days')+
+   (reasons?say(`When you let go, it is most often because ${reasons.map(k=>REASONS[k]||k).join(' or ')}.`):'')+
+   (returns?say(returns>1?`1 in ${returns} tasks you let go comes back within a month.`:'Most tasks you let go come back within a month.'):'')+
+   (duty?say(`Things you have to do get done ${duty[0]<duty[1]?'less':'more'} often: ${duty[0]}%, against ${duty[1]}% for the rest.`):'')};
+}
+function patternsHTML(m,rows) {
+ const tiles=m?[whenPattern(m,rows),speedPattern(m),letgoPattern(m,rows)].filter(Boolean):[];
+ if(!tiles.length)return '<p class="memory-empty">Your best time, your pace and what you let go show up here after a few days of tasks.</p>';
+ const open=tiles.find(tile=>tile.id===chosen)||tiles[0];
+ return `<div class="memory-tiles" role="tablist" aria-label="Your patterns">${tiles.map(tile=>`<button type="button" class="info-stat" role="tab" id="memoryTab-${tile.id}" aria-controls="memoryPattern" aria-selected="${tile===open}" tabindex="${tile===open?0:-1}" data-today-click="memory.pattern" data-today-keydown="memory.pattern-key" data-pattern="${tile.id}"><span class="info-stat-val">${h(tile.value)}</span><span class="info-stat-label">${tile.label}</span></button>`).join('')}</div>`+
+  `<div class="memory-box" role="tabpanel" id="memoryPattern" aria-labelledby="memoryTab-${open.id}">${open.body}</div>`;
+}
+
+// The model writes lower case without a full stop; on screen a reading is a sentence.
+const sentence=text=>{const t=String(text||'').trim();return t.charAt(0).toUpperCase()+t.slice(1)+(/[.!?…]$/.test(t)?'':'.');};
+function readingRow(item) {
+ const text=sentence(item.text),cut=text.lastIndexOf(' ')+1; // the star never wraps alone
+ return `<div class="memory-item"><span class="memory-item-text"><span class="memory-item-body">${h(text.slice(0,cut))}<span class="memory-last-word">${h(text.slice(cut))} ${_AI_STAR}</span></span><span class="memory-source">${h(item.seen)}</span></span>`+
+  `<button type="button" class="memory-item-btn" data-today-click="memory.hypothesis-reject" data-hypothesis="${h(item.rejectKey)}" aria-label="Not true about me: ${h(text)}">not me</button></div>`;
+}
+const CHEVRON='<svg class="memory-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// The line under a heading is the same open or closed.
+function fold(id,name,line,body,open) {
+ return `<details class="memory-section memory-fold" id="${id}"${open?' open':''}><summary id="${id}Title"><span class="memory-fold-name"><h3 class="memory-heading">${name}</h3><span class="memory-meta" id="${id}Line">${h(line)}</span></span>${CHEVRON}</summary><div class="memory-box">${body}</div></details>`;
+}
+// Dreams and feelings draw themselves, some of it late: read the line from what is on screen.
+function keptLine(kept) {
+ const feeling=kept.querySelector('.reflection-reading')?.textContent.trim();
+ const image=kept.querySelector('.dream-recurrence-label [aria-hidden]')?.textContent.replace(/ \(\d+\)$/,'');
+ const dreams=kept.querySelector('#dreamMemoryBlock .memory-item-text')?.textContent.match(/^\d+ dreams?/)?.[0];
+ const text=image?`Keeps coming back: ${image}`:feeling?'How your days felt':dreams?dreams+' kept':'Nothing kept yet';
+ const line=document.getElementById('memoryDreamsLine');if(line&&line.textContent!==text)line.textContent=text;
+}
+function learnedFrom(m) {
+ if(!m?.firstSeen)return '';
+ const since=new Date(m.firstSeen+'T12:00:00');if(isNaN(since))return '';
+ const days=Math.min(m.totalDaysActive||0,Math.max(1,Math.round((Date.now()-since)/86400000)));
+ const year=since.getFullYear()===new Date().getFullYear()?{}:{year:'numeric'};
+ return days>0?`<p class="memory-meta memory-learned">Learned from ${plural(days,'active day')} since ${since.toLocaleDateString('en-US',{month:'short',day:'numeric',...year})}.</p>`:'';
 }
 function render(options) {
  hooks=options;
  const el=document.getElementById('memoryContent');if(!el)return;
- const data=model();const coverageOpen=!freshVisit&&!!document.getElementById('memoryCoverage')?.open;freshVisit=false;
- const reveal=hooks.patternsOpen&&el.querySelector('[data-today-click="memory.patterns-more"]')?.getAttribute('aria-expanded')!=='true';
- const waiting=data.waiting.length?`<button type="button" class="memory-item-btn" data-today-click="memory.known-waiting" aria-expanded="${hooks.waitingOpen}">${hooks.waitingOpen?'less':`show waiting (${data.waiting.length})`}</button>`:'';
- const more=data.patterns.length>6?`<button type="button" class="memory-item-btn" data-today-click="memory.patterns-more" aria-expanded="${hooks.patternsOpen}">${hooks.patternsOpen?'less':`show all (${data.patterns.length})`}</button>`:'';
- const patterns=[...data.patterns.slice(0,hooks.patternsOpen?undefined:6),...data.lately.filter(row=>row.rejectKey)];
- el.innerHTML=block('memoryOpen','STILL OPEN',
-  '<div class="memory-item memory-thread" id="memoryThread"><span class="memory-item-text memory-empty">A question you can return to.</span><button type="button" class="memory-item-btn" id="memoryContinue" data-today-click="exploration.open">open exploration →</button></div>'+(data.known.map(row=>itemRow(row)).join('')||'<p class="memory-pending">nothing on record yet</p>')+(hooks.waitingOpen?data.waiting.map(row=>itemRow(row,'memory-item--extra')).join(''):''),waiting)+
- block('memoryHolds','WHAT HOLDS',patterns.map((row,index)=>itemRow(row,index>=6&&reveal?'memory-item--extra':'')).join('')||'<p class="memory-pending">patterns appear as more evidence builds</p>',more)+
- block('memoryKept','KEPT APART','<p class="memory-landing-note">Feelings and dreams stay in their own reading spaces. They are not added to exploration automatically.</p>')+
- `<details id="memoryCoverage"${coverageOpen?' open':''}><summary>what it has to go on</summary><p class="memory-landing-note">How much TODAY has seen. Not a measure of you.</p>${[...data.coverage,...data.lately.filter(row=>!row.rejectKey)].map(row=>itemRow({...row,source:'coverage · on record'})).join('')||'<p class="memory-empty">nothing on record yet</p>'}</details>`;
+ if(freshVisit)chosen=null;
+ const was=id=>document.getElementById(id)?.open,noticedOpen=freshVisit||was('memoryNoticed')!==false,dreamsOpen=!freshVisit&&!!was('memoryDreams');
+ freshVisit=false;
+ const {patterns,readings}=model(),n=readings.length;
+ el.innerHTML=`<section class="memory-section" aria-labelledby="memoryPatternsTitle"><h3 class="memory-heading" id="memoryPatternsTitle">Your patterns</h3>${patternsHTML(appMemory,patterns)}</section>`+
+  fold('memoryNoticed','What TODAY noticed',n?`${n} guess${n===1?'':'es'} so far`:'Nothing yet',n?readings.map(readingRow).join(''):'<p class="memory-empty">A guess shows up here once it holds for three weeks.</p>',noticedOpen)+
+  fold('memoryDreams','Dreams and days','','<div id="memoryKept"></div>',dreamsOpen);
  const kept=document.getElementById('memoryKept');
  Today.use('reflections')._reflectionRenderMemory(kept);Today.use('dreambank').renderMemory(kept);
- import('./morning-snapshot.js').then(()=>kept.isConnected&&Today.use('morning-snapshot').renderMemory(kept)).catch(()=>{});
+ const dreams=document.getElementById('memoryDreams');let opened=dreams.open;
+ dreams.addEventListener('toggle',()=>{const now=dreams.open&&!opened;opened=dreams.open;if(now&&kept.querySelector('.reflection-reading'))Today.use('reflections').refreshMemory();});
+ keptWatch?.disconnect();keptWatch=new MutationObserver(()=>keptLine(kept));keptWatch.observe(kept,{childList:true,subtree:true,characterData:true});keptLine(kept);
  const footer=document.getElementById('memoryFooter');
- if(footer)footer.innerHTML=hooks.clearPending?'<div class="memory-footer"><span class="memory-confirm-msg">erase app records? Dropbox files stay.</span><span class="memory-confirm-actions"><button class="memory-clear-btn memory-clear-confirm" data-today-click="memory.clear-confirm">yes, clear</button><button class="btn-ghost memory-conn-link" data-today-click="memory.clear-cancel">cancel</button></span></div><p class="memory-empty">Dependent exploration readings are withheld. Their history stays in Dropbox until you forget the exploration.</p>':'<div class="memory-footer"><button class="memory-clear-btn" data-today-click="memory.clear-request">clear all memory</button><button type="button" class="memory-conn-link" data-today-click="memory.connections">Connections →</button></div>';
- Today.use('reflections').renderFeedbackFooter();thread();
+ if(footer)footer.innerHTML=hooks.clearPending?'<div class="memory-footer"><span class="memory-confirm-msg">erase app records? Dropbox files stay.</span><span class="memory-confirm-actions"><button class="memory-clear-btn memory-clear-confirm" data-today-click="memory.clear-confirm">yes, clear</button><button class="btn-ghost memory-conn-link" data-today-click="memory.clear-cancel">cancel</button></span></div><p class="memory-empty">Dependent exploration readings are withheld. Their history stays in Dropbox until you forget the exploration.</p>':learnedFrom(appMemory)+'<div class="memory-footer"><button class="memory-clear-btn" data-today-click="memory.clear-request">clear all memory</button><button type="button" class="memory-conn-link" data-today-click="memory.connections">Connections →</button></div>';
+ Today.use('reflections').renderFeedbackFooter();
+}
+function choose(id,focus) {
+ chosen=id;
+ const section=document.querySelector('#memoryContent > .memory-section');if(!section||!appMemory)return;
+ const heading=section.querySelector('.memory-heading').outerHTML;
+ section.innerHTML=heading+patternsHTML(appMemory,model().patterns);
+ if(focus)document.getElementById('memoryTab-'+id)?.focus({preventScroll:true});
+}
+function patternKey(event,tab) {
+ const step={ArrowRight:1,ArrowLeft:-1}[event.key];
+ if(!step)return;
+ const tabs=[...tab.parentElement.children];event.preventDefault();
+ choose(tabs[(tabs.indexOf(tab)+step+tabs.length)%tabs.length].dataset.pattern,true);
 }
 function configure(options){hooks=options;}
-function begin(){visit++;previewEpoch++;freshVisit=true;}
-function clearPreview(){previewEpoch++;preparedVisit=-1;const row=document.getElementById('memoryThread');if(row)row.replaceChildren();}
-Today.define('memory-view',{render,records,configure,begin,clearPreview});
+function begin(){freshVisit=true;}
+Today.define('memory-view',{render,records,configure,begin,choose,patternKey});
 })();

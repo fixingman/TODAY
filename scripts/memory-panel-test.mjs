@@ -169,9 +169,9 @@ try {
         if (path.startsWith('/Morning Snapshots')) sent.push({ path, body: JSON.parse(opts.body) });
         return new Response('{}', { status: 200 });
       };
-      Today.use('memory').toggle();
+      Today.use('connections').toggleConfig();
     });
-    const toggle = '#snapshotMemoryBlock [role="switch"]';
+    const toggle = '#snapshotRow [role="switch"]';
     await page.waitForSelector(toggle, { timeout: 15000 });
     const before = await page.evaluate(async toggle => {
       Today.use('morning-snapshot').shown({ text: 'Must not be kept', isAI: true });
@@ -183,19 +183,19 @@ try {
       const el = document.querySelector(toggle), snapshots = Today.use('morning-snapshot');
       await snapshots.shown({ text: 'A fictional morning', isAI: true });
       const uploaded = await snapshots.upload(), sent = window.__snapshotUploads;
-      const block = document.getElementById('snapshotMemoryBlock'), box = document.querySelector(toggle).getBoundingClientRect(), row = block.getBoundingClientRect();
+      const block = document.getElementById('snapshotRow'), box = document.querySelector(toggle).getBoundingClientRect(), row = block.getBoundingClientRect();
       const saysBoth = block.textContent.includes('1 morning kept here and in your Dropbox');
-      const inside = box.right <= row.right + 1 && box.left > row.left + row.width / 2 && block.scrollWidth <= block.clientWidth + 1;
+      const inside = box.right <= row.right + 1 && box.left >= row.left && block.scrollWidth <= block.clientWidth + 1;
       document.querySelector('[data-today-click="snapshot.clear-request"]').click();
       document.querySelector('[data-today-click="snapshot.clear-confirm"]').click();
       const cleared = await snapshots.upload();
-      return { on: el.getAttribute('aria-checked') === 'true', focusKept: document.activeElement?.closest('#snapshotMemoryBlock') !== null,
+      return { on: el.getAttribute('aria-checked') === 'true', focusKept: document.activeElement?.closest('#snapshotRow') !== null,
         uploaded, saysBoth, inside, ownFile: /^\/Morning Snapshots.*\/[a-z0-9]{8}\.json$/.test(sent[0]?.path || ''),
         line: sent[0]?.body.entries[0]?.line.text === 'A fictional morning',
         cleared, emptied: sent[1]?.path === sent[0]?.path && sent[1]?.body.entries.length === 0 };
     }, toggle);
     if (process.env.SNAPSHOT_SHOT) {
-      await page.evaluate(() => { const b = document.getElementById('snapshotMemoryBlock'); b.scrollIntoView({ block: 'center' }); });
+      await page.evaluate(() => { const b = document.getElementById('snapshotRow'); b.scrollIntoView({ block: 'center' }); });
       await page.screenshot({ path: `${process.env.SNAPSHOT_SHOT}-${width}.png` });
     }
     await expectAll('morning snapshots switch ' + width, { ...before, ...after, noErrors: errors.length === 0 });
@@ -207,20 +207,23 @@ try {
   {
     const { page, errors } = await openPage();
     await page.emulateMediaFeatures([{ name:'prefers-reduced-motion', value:'reduce' }]);
-    await page.evaluate(() => Today.use('memory').toggle());
-    const selector = '#memoryContent [data-today-click="memory.item-revoke"]';
+    await page.evaluate(() => {
+      appMemory.memory.semantic = [{ id: 'K1', text: 'short errands get done first', type: 'semantic', status: 'confirmed', lastSeen: _localISO(), seenWeeks: ['a', 'b', 'c'] }];
+      Today.use('memory').toggle();
+    });
+    const selector = '#memoryContent [data-today-click="memory.hypothesis-reject"]';
     await page.waitForSelector(selector);
     await page.focus(selector);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).opacity === '1', {}, selector);
-    const key = await page.$eval(selector, el => el.dataset.revokeKey);
     await page.keyboard.press('Enter');
-    const result = await page.evaluate(key => ({
-      revoked: !!appMemory.revokedKnownItems[key],
-      removed: !document.querySelector(`[data-revoke-key="${CSS.escape(key)}"]`),
-    }), key);
+    const result = await page.evaluate(selector => ({
+      rejected: appMemory.memory.semantic.length === 0 && appMemory.rejectedHypotheses.length === 1,
+      removed: !document.querySelector(selector),
+      focusKept: document.activeElement?.id === 'memoryNoticedTitle',
+    }), selector);
     await expectAll('keyboard Memory dismiss', { ...result, noErrors:errors.length === 0 });
     await page.close();
-    ok('quiet Memory actions reveal on keyboard focus and Enter dismisses the intended record');
+    ok('quiet Memory actions reveal on keyboard focus and Enter rejects the intended reading');
   }
 
   // Panel toggle: open and close via toggleMemory().
@@ -439,9 +442,9 @@ try {
       const btn = [...panel.querySelectorAll('[data-today-click="memory.hypothesis-reject"]')]
         .find(b => b.dataset.hypothesis === 'semantic:A');
       const shown = {
-        confirmedShown: text.includes('chosen work closes fast'),
-        newEpisodicShown: text.includes('health errands wait'),
-        pendingStableHidden: !text.includes('releases obligation tasks at triage'),
+        confirmedShown: text.includes('Chosen work closes fast'),
+        newEpisodicShown: text.includes('Health errands wait'),
+        pendingStableHidden: !/releases obligation tasks at triage/i.test(text),
       };
       btn?.click();
       return {
@@ -458,7 +461,7 @@ try {
         rejectRemoves: !appMemory.memory.semantic.some(i => i.id === 'A'),
         rejectTombstones: appMemory.clearedHypothesisIds.includes('A'),
         rejectRecorded: appMemory.rejectedHypotheses.some(r => r.text.startsWith('chosen work closes fast')),
-        rerendered: !document.getElementById('memoryContent').textContent.includes('chosen work closes fast'),
+        rerendered: !/chosen work closes fast/i.test(document.getElementById('memoryContent').textContent),
       };
     });
     await expectAll('hypothesis lifecycle', { ...result, noErrors: errors.length === 0 });
@@ -486,9 +489,9 @@ try {
       return {
         completionRateRemoved: !text.includes('completes 50% of tasks added')
           && !text.includes('5 done of 10 added'),
-        peakEvidenceKept: text.includes('most tasks done between 9am–10am'),
+        peakEvidenceKept: text.includes('tasks get done between 9 and 11am.') && document.querySelector('.memory-tiles .info-stat-val').textContent === '9–11am',
         identityClaimRemoved: !text.includes('a morning person'),
-        semanticFramingUpdated: text.includes('WHAT HOLDS') && !text.includes('counted from your tasks') && !text.includes('SEMANTIC'),
+        semanticFramingUpdated: text.includes('Your patterns') && !text.includes('counted from your tasks') && !text.includes('SEMANTIC'),
       };
     });
     await expectAll('Memory output-stat cleanup', { ...result, noErrors: errors.length === 0 });
@@ -496,12 +499,11 @@ try {
     await page.close();
   }
 
-  // 12d Phase A: the KNOWN block shows the companion record as plain
-  // facts. Waiting Soon items stay inspectable without crowding returning tasks;
-  // outcome totals describe coverage, and Dreams closes the panel.
+  // 12d Phase A: task records left the screen (2026-12-29) and still
+  // reach Explore as plain facts. Dreams closes the panel.
   {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const D = 86400000, now = Date.now();
       const iso = d => new Date(d).toISOString().slice(0, 10);
       appMemory.returningTasks = {
@@ -529,66 +531,26 @@ try {
       ];
       appMemory.revokedKnownItems = { 'sn:manual_s3': new Date().toISOString() };
       Today.use('memory').toggle();
-      let content = document.getElementById('memoryContent');
-      const text = content?.textContent || '';
-      const knownFirst = text.indexOf('STILL OPEN') >= 0 && text.indexOf('STILL OPEN') < text.indexOf('WHAT HOLDS');
-      const blocks = [...content.querySelectorAll(':scope > .memory-type-block')];
-      const block = name => blocks.find(el => el.querySelector('.memory-type-name')?.textContent === name);
-      const known = block('STILL OPEN').textContent;
-      const coverage = document.getElementById('memoryCoverage').textContent;
-      const counts = '30 days · 2 done · 1 let go · 1 to Soon · 1 brought back';
-      const tasksBefore = JSON.stringify(soonTasks);
-      const waitingButton = () => content.querySelector('[data-today-click="memory.known-waiting"]');
-      const waitingCollapsed = waitingButton()?.getAttribute('aria-expanded') === 'false'
-        && waitingButton()?.textContent === 'show waiting (1)' && !text.includes('book blood test');
-      waitingButton().click();
-      const expandedText = content.textContent;
-      const waitingExpanded = waitingButton()?.getAttribute('aria-expanded') === 'true'
-        && expandedText.includes('"book blood test" — kept here 12 days');
-      const focusPreserved = document.activeElement === waitingButton();
-      content.querySelector('[data-revoke-key="sn:manual_s1"]').click();
-      const dismissedFromRecordOnly = !content.textContent.includes('book blood test')
-        && !!appMemory.revokedKnownItems['sn:manual_s1'] && JSON.stringify(soonTasks) === tasksBefore;
-      delete appMemory.revokedKnownItems['sn:manual_s1'];
-      if(!Today.use('sidebar').isOpen('memory'))Today.use('sidebar').open('memory');
-      Today.use('memory').render();
-      Today.use('memory').toggle();
-      Today.use('memory').toggle();
-      content=document.getElementById('memoryContent');
-      const waitingResetsOnReopen = waitingButton()?.getAttribute('aria-expanded') === 'false'
-        && !content.textContent.includes('book blood test');
-      Today.use('dreambank').renderMemory(document.getElementById('memoryKept'));
+      const screen = document.getElementById('memoryContent').textContent;
+      const rows = (await Today.use('memory').records()).filter(row => row.id.startsWith('known:')).map(row => row.text), text = rows.join('\n');
       const dreamsLast = document.getElementById('memoryKept').lastElementChild?.id === 'dreamMemoryBlock';
-
-      // empty state
-      appMemory.returningTasks = {}; appMemory.obligationHistory = []; appMemory.taskOutcomes = [];
-      soonTasks = [];
-      if(!Today.use('sidebar').isOpen('memory'))Today.use('sidebar').open('memory');
-      Today.use('memory').render();
-      const empty = document.getElementById('memoryContent')?.textContent || '';
-
       return {
-        knownBlockFirst: knownFirst,
-        saidBlockAbsent: !text.includes('SAID'),
+        notOnScreen: !/call insurance|call the bank|book blood test/.test(screen),
         returningNamedWithDays: text.includes('"call insurance" — on the list 9 days, no focus sessions recorded'),
-        focusBackedReturningFirst: known.indexOf('finish the deck') < known.indexOf('call insurance'),
-        missingFocusDoesNotMeanUnstarted: !known.includes('not started'),
+        focusBackedReturningFirst: text.indexOf('finish the deck') < text.indexOf('call insurance'),
+        missingFocusDoesNotMeanUnstarted: !text.includes('not started'),
         tagStrippedFromReturning: !text.includes('work: call insurance'),
         returningWithSessions: text.includes('"finish the deck" — on the list 6 days, 2 focus sessions'),
-        waitingCollapsed, waitingExpanded, focusPreserved, dismissedFromRecordOnly, waitingResetsOnReopen, dreamsLast,
+        waitingListed: text.includes('"book blood test" — kept here 12 days'), dreamsLast,
         freshSoonNotListed: !text.includes('fresh soon item'),
         revokedSoonNotListed: !text.includes('dismissed soon item'),
         openObligationListed: text.includes('"should call the bank"') && text.includes('still open'),
         doneObligationNotListed: !text.includes('file the receipts'),
         letgoObligationNotListed: !text.includes('renew permit'),
-        countsInCoverageOnly: coverage.includes(counts) && !known.includes('30 days ·'),
-        outOfWindowExcluded: text.includes('2 done'),
-        noReconstructionCaveat: !text.includes('reconstructed from older history'),
-        emptyKnownNote: empty.includes('nothing on record yet'),
       };
     });
     await expectAll('12d KNOWN block', { ...result, noErrors: errors.length === 0 });
-    ok('Memory: returning tasks lead, waiting stays inspectable, counts describe coverage, Dreams is last');
+    ok('Memory: task records feed Explore without a place on the screen, Dreams is last');
     await page.close();
   }
 
@@ -616,8 +578,8 @@ try {
     await page.close();
   }
 
-  // PATTERNS absorbs HOW YOU WORK: like-for-like outcome contrasts, both confirmed AI
-  // types, restatements of computed lines suppressed, six rows then "show all".
+  // PATTERNS absorbs HOW YOU WORK: like-for-like outcome contrasts open from the
+  // pattern tiles; both confirmed AI types sit in What TODAY noticed, without restatements.
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(async () => {
@@ -652,29 +614,33 @@ try {
       };
       Today.use('memory').toggle();
       const content = () => document.getElementById('memoryContent');
-      const block = () => [...content().querySelectorAll('.memory-type-block')].find(b => b.querySelector('.memory-type-name')?.textContent==='WHAT HOLDS');
-      const lines = () => [...block().querySelectorAll('.memory-item-body')].map(el => el.textContent);
-      const text = content().textContent;
-      const collapsed = lines();
-      const more = block().querySelector('[data-today-click="memory.patterns-more"]');
-      const moreLabel = more?.textContent;
-      more?.click();
-      const all = lines();
-      const procBtn = block().querySelector('[data-hypothesis="procedural:P1"]');
+      const all = (await Today.use('memory').records()).map(row => row.text);
+      const tab = id => content().querySelector(`[data-pattern="${id}"]`);
+      const pane = () => document.getElementById('memoryPattern').textContent;
+      const text = content().textContent, first = pane();
+      const starts = tab('when').getAttribute('aria-selected') === 'true' && first.includes('between 9 and 11am');
+      tab('letgo').click();
+      const letgo = pane(), tile = tab('letgo').querySelector('.info-stat-val').textContent;
+      const focusKept = document.activeElement === tab('letgo');
+      tab('letgo').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const arrowWraps = tab('when').getAttribute('aria-selected') === 'true' && document.activeElement === tab('when');
+      Today.use('memory').render();
+      const noticed = document.getElementById('memoryNoticed'), line = document.getElementById('memoryNoticedLine');
+      const openLine = line.textContent; noticed.open = false; const shutLine = line.textContent; noticed.open = true;
+      const procBtn = content().querySelector('[data-hypothesis="procedural:P1"]');
       const out = {
         noHowYouWork: !text.includes('HOW YOU WORK') && !text.includes('habits in how you plan'),
         droppedLines: !/often works on|tends to defer|adds most tasks|sets most tasks/.test(text),
-        reasonTie: all.includes('most common let-go reason: not relevant and no energy (40% each)'),
-        obligationLikeForLike: all.includes('obligation tasks: 90% done vs 50% of other tasks'),
-        returnLinked: all.includes('1 in 4 let-go tasks comes back within a month'),
-        timingFirst: all[0].startsWith('most tasks done'),
-        orderReasonOblReturn: all.findIndex(t => t.startsWith('most common let-go')) < all.findIndex(t => t.startsWith('obligation tasks')) &&
-          all.findIndex(t => t.startsWith('obligation tasks')) < all.findIndex(t => t.startsWith('1 in')),
-        bothAiTypes: all.includes('chosen work closes fast while errands for others linger') && all.includes('brings back released work only after a long pause'),
-        restatementSuppressed: !all.includes('obligation tasks done more often than other tasks'),
-        capped: collapsed.length === 6 && all.length > 6 && moreLabel === `show all (${all.length})`,
-        lessAfterOpen: block().querySelector('[data-today-click="memory.patterns-more"]')?.textContent === 'less',
-        focusKept: document.activeElement?.dataset.todayClick === 'memory.patterns-more',
+        reasonTie: all.includes('most common let-go reason: not relevant and no energy (40% each)')
+          && letgo.includes('because it stopped being relevant or you had no energy for it.'),
+        obligationLikeForLike: all.includes('obligation tasks: 90% done vs 50% of other tasks')
+          && letgo.includes('Things you have to do get done more often: 90%, against 50% for the rest.'),
+        returnLinked: all.includes('1 in 4 let-go tasks comes back within a month') && letgo.includes('1 in 4 tasks you let go comes back within a month.'),
+        starts, focusKept, arrowWraps,
+        tileMatchesSentence: letgo.includes(`let ${tile} go.`),
+        lineSameOpenOrClosed: openLine === shutLine && openLine === '2 guesses so far',
+        bothAiTypes: text.includes('Chosen work closes fast while errands for others linger.') && text.includes('Brings back released work only after a long pause.'),
+        restatementSuppressed: !/obligation tasks done more often than other tasks/i.test(text),
         procRejectButton: !!procBtn,
       };
       procBtn?.click();
@@ -692,7 +658,26 @@ try {
       return out;
     });
     await expectAll('merged PATTERNS', { ...result, noErrors: errors.length === 0 });
-    ok('PATTERNS absorbs HOW YOU WORK: like-for-like contrasts, linked returns, both AI types, restatements suppressed, six rows then show all');
+    ok('PATTERNS absorbs HOW YOU WORK: like-for-like contrasts, linked returns, tiles open by click and arrow keys, both AI types, restatements suppressed');
+    await page.close();
+  }
+
+  // Pace uses the middle task, and too little data shows a plain line instead of empty tiles.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      appMemory.patterns.taskLifespanSamples = [0, 0, 0, 0, 0, 0, 1, 2, 30, 40];
+      Today.use('memory').toggle();
+      document.querySelector('[data-pattern="speed"]').click();
+      const tile = document.querySelector('[data-pattern="speed"] .info-stat-val').textContent, pane = document.getElementById('memoryPattern').textContent;
+      appMemory.patterns.taskLifespanSamples = []; appMemory.patterns.completionsByHour = {}; appMemory.patterns.completionHourDays = {}; appMemory.taskOutcomes = [];
+      Today.use('memory').render();
+      const text = document.getElementById('memoryContent').textContent;
+      return { middleNotAverage: tile === '<1d', share: pane.includes('done the same day.'), wait: pane.includes('The rest often wait: 2 took a week or more.'),
+        noTiles: !document.querySelector('.memory-tiles'), plainLine: text.includes('show up here after a few days of tasks'), nothingNoticed: text.includes('Nothing yet') };
+    });
+    await expectAll('pace and empty state', { ...result, noErrors: errors.length === 0 });
+    ok('pace is the middle task, and Memory says so plainly when there is too little to show');
     await page.close();
   }
 
@@ -716,9 +701,9 @@ try {
       return {
         capAtThree: shown.length === 3,
         newestFirst: shown[0].startsWith('admin waits') && shown[1].startsWith('reopens released') && shown[2].startsWith('starts long sessions'),
-        oldestOmitted: !shown.some(t => t.startsWith('chosen work')) && !text.includes('chosen work closes fast'),
+        oldestOmitted: !shown.some(t => t.startsWith('chosen work')) && !/chosen work closes fast/i.test(text),
         pendingOmitted: !shown.some(t => t.startsWith('pending')),
-        panelMatches: shown.every(t => text.includes(t)),
+        panelMatches: shown.every(t => text.toLowerCase().includes(t)),
       };
     });
     await expectAll('capped inferences', { ...result, noErrors: errors.length === 0 });

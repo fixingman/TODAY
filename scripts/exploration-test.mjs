@@ -560,7 +560,7 @@ try{
  assert.equal(await page.$('#memoryContent'),null,'Only the active panel is mounted');
  await click('#todayLogo');await wait(()=>Today.use('sidebar').isOpen('memory'));
  assert.ok(await page.$eval('#memoryContent',node=>node.getClientRects().length>0),'Memory is visible after returning');assert.ok(await page.$eval('#addTaskBar',node=>getComputedStyle(node).display!=='none'),'Memory follows the normal sheet capture-bar behavior');
- await wait(()=>document.getElementById('memoryContinue'));await click('#memoryContinue');await wait(()=>document.getElementById('exThought')&&!document.getElementById('exThought').readOnly);
+ await click('#trelloBtn');await wait(()=>document.getElementById('exThought')&&!document.getElementById('exThought').readOnly);
  assert.equal(await page.evaluate(()=>Today.use('exploration').document().today_context.enabled),false,'Returning preserves saved opt-out rather than enabling context');
  assert.equal(await page.$('.ex-nav [data-ex-action="history"]'),null,'No Earlier tab');assert.ok(await page.$('.ex-body .ex-you'),'Your earlier words stay in Chat');assert.ok(await page.$('.ex-earlier .ex-day'),'Earlier visits sit above a date divider in Chat');
  await page.evaluate(()=>{__explorationTest.conflict=true;});await page.type('#exThought','UNSENT_CONFLICT');await send();await wait(()=>document.querySelector('.ex-status').textContent.includes('changed'));
@@ -699,24 +699,22 @@ try{
  // Explore opened from Memory leaves Memory open behind it; start a fresh Memory visit.
  if(await page.evaluate(()=>Today.use('sidebar').isOpen('memory')))await click('#todayLogo');
  await click('#todayLogo');
- await page.evaluate(()=>{Today.use('memory').render();Today.use('memory').render();});await wait(()=>document.querySelector('#memoryThreadQuestion'));
- assert.equal((await page.evaluate(()=>__explorationTest.downloads))-downloadsBefore,1,'One canonical read per Memory visit, including concurrent redraws');
- assert.equal(await page.$eval('#memoryThreadQuestion',node=>node.textContent),'Fictional project');
- assert.equal(await page.$('#memoryContent .memory-type-desc'),null,'Memory removes repeated section subtitles');
- assert.ok(await page.$$eval('#memoryContent .memory-source',rows=>rows.every(node=>!node.textContent.includes('counted from')&&!node.textContent.includes('on record'))),'Routine rows omit repetitive provenance while AI labels stay');
- assert.deepEqual(await page.$$eval('#memoryContent > section > .memory-type-header > h3',rows=>rows.map(row=>row.textContent)),['STILL OPEN','WHAT HOLDS','KEPT APART']);
- await page.$eval('#memoryCoverage',node=>{node.open=true;});await page.evaluate(()=>Today.use('memory').render());assert.equal(await page.$eval('#memoryCoverage',node=>node.open),true,'Coverage stays open within a visit');
- await click('#todayLogo');await click('#todayLogo');await wait(()=>document.querySelector('#memoryThreadQuestion'));assert.equal(await page.$eval('#memoryCoverage',node=>node.open),false,'Coverage resets after leaving Memory');
+ await wait(()=>document.getElementById('memoryNoticed'));await page.evaluate(()=>{Today.use('memory').render();Today.use('memory').render();});
+ assert.equal((await page.evaluate(()=>__explorationTest.downloads))-downloadsBefore,0,'Memory reads no exploration document');
+ assert.deepEqual(await page.$$eval('#memoryContent .memory-heading',rows=>rows.map(row=>row.textContent)),['Your patterns','What TODAY noticed','Dreams and days']);
+ assert.deepEqual(await page.$$eval('#memoryContent > details',rows=>rows.map(row=>row.open)),[true,false],'What TODAY noticed starts open, Dreams and days folded');
+ await page.$eval('#memoryDreams',node=>{node.open=true;});await page.evaluate(()=>Today.use('memory').render());assert.equal(await page.$eval('#memoryDreams',node=>node.open),true,'A section stays open within a visit');
  for(const width of [320,390,736,1024]){
   await page.setViewport({width,height:900});
   assert.equal(await page.$eval('#sidebarRoot',root=>[...root.querySelectorAll('*')].filter(node=>{const rect=node.getBoundingClientRect();return rect.width&&rect.right>innerWidth+1;}).length),0,width+'px real Memory containment');
   const accessibility=await page.evaluate(()=>axe.run(document.getElementById('sidebarRoot'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));assert.deepEqual(accessibility.violations.map(row=>row.id),[],width+'px actual Memory axe');
   if([390,1024].includes(width)){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:join(ROOT,'.context/memory-clarity/after-memory-'+width+'.png'),fullPage:true});}
  }
+ await click('#todayLogo');await click('#todayLogo');await wait(()=>document.getElementById('memoryDreams'));assert.equal(await page.$eval('#memoryDreams',node=>node.open),false,'Sections reset after leaving Memory');
  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
  await page.evaluate(()=>{__explorationTest.holdDownload=true;__explorationTest.releaseDownload=null;});
  await page.evaluate(()=>{window.__bodyFades=0;const animate=Element.prototype.animate;Element.prototype.animate=function(...args){if(this.classList?.contains('ex-body'))window.__bodyFades++;return animate.apply(this,args);};});
- await click('#memoryContinue');await wait(()=>typeof __explorationTest.releaseDownload==='function');
+ await click('#trelloBtn');await wait(()=>typeof __explorationTest.releaseDownload==='function');
  assert.equal(await page.evaluate(()=>Today.use('sidebar').isOpen('explore')),true);
  assert.ok(await page.$('[role="status"]'),'Remote content has an honest loading state');
  await page.evaluate(()=>{__explorationTest.holdDownload=false;__explorationTest.releaseDownload();});
@@ -725,8 +723,8 @@ try{
  assert.equal(await page.evaluate(()=>Today.use('sidebar').isOpen('memory')),false,'The shared sidebar switches from Memory to Explore');
  await page.screenshot({path:join(ROOT,'.context/memory-clarity/desktop-loaded.png'),fullPage:true});
  await back();await wait(()=>document.activeElement?.id==='todayLogo');
- await click('#todayLogo');await wait(()=>document.getElementById('memoryContinue'));
- await click('#memoryContinue');await wait(()=>document.getElementById('exThought')&&!document.getElementById('exThought').readOnly);
+ await click('#todayLogo');await wait(()=>document.getElementById('memoryNoticed'));
+ await click('#trelloBtn');await wait(()=>document.getElementById('exThought')&&!document.getElementById('exThought').readOnly);
  const sheetAI=await page.evaluate(()=>__explorationTest.ai.length);
  await page.type('#exThought','UNSENT_SHEET_SWITCH_FICTION');
  assert.equal(await page.evaluate(()=>!document.getElementById('main-app').inert&&document.getElementById('addTaskBar').inert),true,'Desktop keeps tasks interactive while the chat composer is active');

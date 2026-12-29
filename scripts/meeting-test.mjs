@@ -652,6 +652,7 @@ try {
         images: ['company', 'extraordinarilylongrecurrencewordthatmustwrapatphonewidth'], people: [],
       })));
       Today.use('memory').render();
+      document.getElementById('memoryDreams').open = true;
       document.querySelector('[data-today-click="dream.memory-manage"]').focus();
     });
     await page.keyboard.press('Enter');

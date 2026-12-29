@@ -227,33 +227,34 @@ function exportLocal() {
 }
 const escape = text => String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
-// Memory row, inside KEPT APART.
+// The Connections row: a switch, and what is kept once there is something.
 let clearPending = false;
-function renderMemory(container) {
-  if (!container || typeof document === 'undefined') return;
+function renderRow() {
+  const container = root.document?.getElementById('snapshotAccess');
+  if (!container) return;
   const on = enabled(), entries = list(), count = entries.length;
-  const old = document.getElementById('snapshotMemoryBlock');
+  const old = document.getElementById('snapshotRow');
   const focused = old?.contains(document.activeElement) ? document.activeElement.dataset.todayClick : null;
   const waiting = !!localStorage.getItem(PENDING_KEY);
   const text = count
     ? `${count} morning${count === 1 ? '' : 's'} kept here${waiting ? ', not in your Dropbox yet' : ' and in your Dropbox'}`
-    : on ? 'the next morning note starts it' : 'nothing kept';
+    : 'Starts with your next morning note.';
   const actions = !count ? '' : clearPending
     ? '<button type="button" class="memory-item-btn" data-today-click="snapshot.clear-confirm">yes, clear</button><button type="button" class="memory-item-btn" data-today-click="snapshot.clear-cancel">cancel</button>'
     : '<button type="button" class="memory-item-btn" data-today-click="snapshot.export">export</button><button type="button" class="memory-item-btn" data-today-click="snapshot.clear-request">clear</button>';
   const open = new Set([...old?.querySelectorAll('details[open]') || []].map(el => el.dataset.snapshotDate));
   const records = entries.slice().reverse().map(e => `<details data-snapshot-date="${e.date}"${open.has(e.date) ? ' open' : ''}><summary>${e.date}</summary><pre>${escape(JSON.stringify(e, null, 2))}</pre></details>`).join('');
-  const html = '<div class="memory-type-block" id="snapshotMemoryBlock"><div class="memory-type-header"><span class="memory-type-name" id="snapshotLabel">MORNING SNAPSHOTS</span>' +
-    `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="snapshotLabel" aria-describedby="snapshotHint" data-today-click="snapshot.toggle"></button></div>` +
-    '<p class="memory-landing-note" id="snapshotHint">Keeps your list and the morning note for 30 days, on this device and in your own Dropbox, to test future notes on.</p>' +
-    `<div class="memory-item"><span class="memory-item-text">${text}</span>${actions}</div>${records}</div>`;
-  if (old) old.outerHTML = html; else container.insertAdjacentHTML('beforeend', html);
+  const html = '<div id="snapshotRow"><div class="connection-row snapshot-row"><div class="connection-row-info"><span class="connection-row-title" id="snapshotLabel">Morning snapshots</span>' +
+    '<span class="connection-row-status" id="snapshotHint">Your list and morning note, kept 30 days here and in your Dropbox</span></div><div class="connection-row-actions">' +
+    `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="snapshotLabel" aria-describedby="snapshotHint" data-today-click="snapshot.toggle"></button></div></div>` +
+    (on || count ? `<div class="snapshot-kept"><div class="memory-item"><span class="memory-item-text">${text}</span>${actions}</div>${records}</div>` : '') + '</div>';
+  container.innerHTML = html;
   if (focused) {
-    const buttons = [...document.querySelectorAll('#snapshotMemoryBlock button')];
+    const buttons = [...document.querySelectorAll('#snapshotRow button')];
     (buttons.find(b => b.dataset.todayClick === focused) || buttons[0])?.focus({ preventScroll: true });
   }
 }
-function rerender() { const kept = root.document?.getElementById('memoryKept'); if (kept) renderMemory(kept); }
+const rerender = renderRow;
 if (root.Today?.ui?.register) {
   root.Today.ui.register('click', 'snapshot.toggle', () => {
     localStorage.setItem(ON_KEY, enabled() ? '0' : '1');
@@ -277,7 +278,7 @@ root.document?.addEventListener('today:spoken-reaction-change', e => {
   if (e.detail?.surface === 'morning nudge') refresh();
 });
 
-const api = Object.freeze({ KEY, call, shown, list, clear, upload, renderMemory });
+const api = Object.freeze({ KEY, call, shown, list, clear, upload, renderRow });
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (root.Today) root.Today.define('morning-snapshot', api);
 })(globalThis);

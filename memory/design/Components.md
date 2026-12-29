@@ -343,17 +343,22 @@ The splash, kept still: picture, logo, date and poem on the season's deep colour
 
 ---
 
-## Memory Panel — shared styling (Oct 2026 pass)
+## Memory Panel (redesigned 2026-12-29)
 
-Historical shared base (native Memory overrides below): block names (`.memory-type-name`) use the shared panel section-label treatment — `--text-xs`, 0.12em tracking, uppercase, `--muted` — so content, not headings, carries the weight. Every action is a `.memory-item-btn` text button on its row (HOW DAYS FELT's **remember** included; no borrowed pill). Quiet states (`.memory-empty`, `.memory-pending`) are muted upright DM Mono — only the upright face ships, so no synthetic italic. Footer: **clear all memory** and **Connections →** share `--text-xs`, sit flush with the content edge, and both have hover/`:focus-visible` colour (danger / text). Order: KNOWN, PATTERNS, LATELY, HOW DAYS FELT, WHAT TODAY HAS SEEN, then DREAMS. Coverage holds the 30-day outcome tally alongside tenure, lifetime completions and focus totals; Dreams closes the content list.
+The owner found the old list hard to read and scan. Three sections, each a 16px DM Mono heading (`.memory-heading`, `--text-lg`, 500) with its content in a bordered box (`.memory-box`, as "Noticed" in About), so a heading never reads as another row. Title icon ◷; ✦ stays the mark for AI and Explore.
 
-## Memory Panel — KNOWN (revised v2.97.4)
+1. **Your patterns** — up to three `.info-stat` tiles that work as tabs (click, arrow keys); the chosen one opens a small bar chart and one to four sentences. A tile appears only with enough data; none at all shows one plain line.
+   - **Best time:** the peak hour (the same one About uses) with its busier neighbour, so always two hours. Last 90 days once they hold 20 completions, lifetime until then. The fullest weekday is a sentence, only when it is clearly ahead (20%).
+   - **To finish:** the middle of the last 20 tasks, not the average, which a few old tasks distort; `<1d` for the same day.
+   - **Let go:** the last 30 days (5 outcomes or more), then why, how many come back, and have-tos against the rest.
+2. **What TODAY noticed** — open at first. At most three confirmed AI readings plus this week's, as sentences with a muted ✦ and "Seen in N weeks". **not me** appears on hover, tap or focus. The line under the heading counts the guesses and is the same open or closed (owner, 2026-12-29).
+3. **Dreams and days** — folded at first; HOW DAYS FELT, then DREAMS, drawn by their own modules into `#memoryKept`. The line under the heading is read from what they drew.
 
-Returning tasks with recorded focus lead, followed by other returning tasks (age breaks ties within each group); at most five returning rows. A missing focus record says “no focus sessions recorded”, never “not started”. Open obligation-language records remain plain facts. Soon items kept at least seven days remain inspectable under **show waiting (N)** / **less**, collapsed on each visit; age reads “kept here N days”. Expanding preserves keyboard focus, and dismissing a record keeps its task in Soon. Existing five-row cap and revocation keys remain. No readiness or actionability is inferred from task age, wording or absence of focus.
+At the bottom: "Learned from N active days since …", **clear all memory**, **Connections →**. Sections keep their state within a visit and reset on the next.
 
-## Memory Panel — PATTERNS (merged v2.95.5)
+**Off the screen, data kept:** returning tasks, open have-tos and Soon waits (`records()` still gives them to Explore), the question from Explore, coverage totals, the longest streak (About has it). Morning snapshots are switched in Connections.
 
-One **PATTERNS** block — *what holds over time* — replaces PATTERNS + HOW YOU WORK (the two read as the same thing at different resolutions). `renderMemoryPanel()` order: timing/pace facts (peak hours — last 90 days once they hold 20 completions, lifetime until then; task lifespan, best weekday, longest streak), then outcome contrasts from `_memoryOutcomePatterns()` (let-go reason → obligation comparison → returns), then at most **3** confirmed AI inferences of both stable types, newest support first (`_memoryShownInferences()`; task focus excludes person-wide inferences as of v2.97.10) (`semantic`, `procedural`; storage types unchanged, `rejectKey` keeps the original type so **not me** still removes, tombstones and teaches the prompt). First **6** rows; `show all (N)` / `less` (`memory.patterns-more`, focus stays on the button, resets on each open). Empty state: "patterns appear as more evidence builds".
+## Memory records — how patterns are counted
 
 Outcome contrasts compare like with like:
 - **Let-go reason** — share among let-gos where a reason was picked (≥ 8, top ≥ 35%); ties name every top reason ("not relevant and no energy (40% each)").

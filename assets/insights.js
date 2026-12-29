@@ -423,19 +423,9 @@ function _memoryTallyReaction(kind, prev, next) {
   const v = _memoryKindVerdict(kind);
   if (prev) v[prev] = Math.max(0, (v[prev] || 0) - 1);
   if (next) v[next] = (v[next] || 0) + 1;
-  // Retirement follows the count: revising a "not really" on the line itself lifts
-  // it; "bring back" covers the case where the reacted lines have aged out.
+  // Retirement follows the count: revising a "not really" on the line itself lifts it.
   v.retired = v.missed >= 2 ? (v.retired || _localISO()) : null;
   v.updated = new Date().toISOString();
-}
-function _memoryRestoreKind(kind) {
-  const v = appMemory.kindVerdicts && appMemory.kindVerdicts[kind];
-  if (!v) return false;
-  v.retired = null;
-  v.missed = 0;
-  v.updated = new Date().toISOString();
-  _saveMemory();
-  return true;
 }
 
 

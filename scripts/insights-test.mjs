@@ -592,8 +592,7 @@ try {
   }
 
   // 6f. 12e kindVerdicts: the permanent tally behind the reactions. Two misses on
-  //     one kind retire it; switching a reaction moves the count; _memoryRestoreKind
-  //     un-retires and zeroes the misses.
+  //     one kind retire it; switching a reaction moves the count.
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(() => {
@@ -612,13 +611,11 @@ try {
       const switched = v().missed === 1 && v().landed === 1 && v().retired === null;
       _memoryReactToLine('Sunday reflection', today, 'missed');
       const retiredAgain = v().retired === today;
-      const restored = _memoryRestoreKind('letgo-reason') === true && v().retired === null && v().missed === 0;
-      const unknown = _memoryRestoreKind('no-such-kind') === false;
-      const persisted = JSON.parse(localStorage.getItem('today_memory')).kindVerdicts['letgo-reason'].missed === 0;
-      return { oneMiss, retired, switched, retiredAgain, restored, unknown, persisted };
+      const persisted = JSON.parse(localStorage.getItem('today_memory')).kindVerdicts['letgo-reason'].missed === 2;
+      return { oneMiss, retired, switched, retiredAgain, persisted };
     });
     await expectAll('kindVerdicts tally', { ...result, noErrors: errors.length === 0 });
-    ok('_memoryTallyReaction / _memoryRestoreKind: two misses retire, switching moves the count, bring back zeroes and persists');
+    ok('_memoryTallyReaction: two misses retire, switching moves the count, the tally persists');
     await page.close();
   }
 

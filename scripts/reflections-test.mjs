@@ -941,7 +941,7 @@ try {
       const outcomes = kind => list.map((r, i) => ({ id: 'fresh_' + i, date: r.date, outcome: i < 4 ? kind : 'done', obligation: null, focusSessions: 0 }));
       localStorage.setItem('today_reflections', JSON.stringify(list));
       appMemory.taskOutcomes = outcomes('revive');
-      Today.use('memory').toggle();
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
       await waitFor(readingReady);
       const text = () => document.getElementById('reflectionMemoryBlock')?.textContent || '';
       const initial = text().includes('brought a task back from Past') &&
@@ -1042,7 +1042,7 @@ try {
           ? `In your evening reflections, you marked ${r.feeling} more often ${r.less_context} than ${r.more_context}.`
           : `In your evening reflections, you marked ${r.feeling} more often ${r.more_context} than ${r.less_context}.`})};
       };
-      Today.use('memory').toggle();
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
       for(const kind of ['obligation','release','focus','revive'])for(const reverse of [false,true]){
         const list=Array.from({length:8},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return{date:_localISO(d),updatedAt:new Date().toISOString(),feeling:(i<4)!==reverse?'calm':['alive','present','tense','drained'][i%4]};});
         localStorage.setItem('today_reflections',JSON.stringify(list));
@@ -1091,7 +1091,7 @@ try {
         return { ok: true, json: async () => (r ? { message: `In your evening reflections, you marked ${r.feeling} more often ${r.more_context} than ${r.less_context}.` } : { content: 'none' }) };
       };
       appMemory.taskOutcomes = [];
-      Today.use('memory').toggle(); api._reflectionMergeRemote({});
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true; api._reflectionMergeRemote({});
       const out = {};
       // A yes to remembering means a year, whenever it was given, and nothing asks again.
       const consentDate = policy().updatedAt;
@@ -1164,7 +1164,7 @@ try {
       const evening = (n, feeling, usual) => ({ date: iso(n), feeling, updatedAt: new Date(Date.now() - n * 60000).toISOString(), day: {}, ...(usual ? { usual } : {}) });
       const show = async list => { localStorage.setItem('today_reflections', JSON.stringify(list)); requests.length = 0; api._reflectionMergeRemote({}); await waitFor(reading); return requests.at(-1); };
       const out = {};
-      Today.use('memory').toggle();
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
       const first = await show(Array.from({ length: 60 }, (_, i) => evening(i, weekend(iso(i)) ? 'calm' : others[i % 5])));
       out.weekend = first?.kind === 'feeling-vs-weekend' && reading().includes('more often on weekends than on weekdays');
       for (const [fact, kind, more, less] of [['done', 'feeling-vs-finished', 'on days you finished many tasks', 'on days you finished few tasks'],
@@ -1173,6 +1173,13 @@ try {
         out[fact] = asked?.kind === kind && reading().includes(`more often ${more} than ${less}`);
         out[fact + 'Aggregate'] = !/"usual"|\d{4}-\d\d-\d\d/.test(JSON.stringify(asked));
       }
+      // Folded away in Memory, a reading is not counted as shown; opening the section counts it.
+      const fold = document.getElementById('memoryDreams');
+      fold.open = false; localStorage.removeItem('today_reflection_seen'); api._reflectionMergeRemote({}); api.refreshMemory();
+      await new Promise(r => setTimeout(r, 40));
+      out.foldedNotSeen = !!document.querySelector('.reflection-reading') && !localStorage.getItem('today_reflection_seen');
+      fold.open = true; await waitFor(() => localStorage.getItem('today_reflection_seen'));
+      out.openedSeen = !!localStorage.getItem('today_reflection_seen');
       // Two findings hold at once: the stronger is shown today, the other tomorrow, then silence until new evenings.
       localStorage.removeItem('today_reflection_seen');
       const both = extra => Array.from({ length: 80 + extra }, (_, i) => { const n = i - extra; return evening(n, i % 2 ? 'joyful' : (i >> 1) % 2 ? 'calm' : others[(i >> 2) % 5], { done: i % 2 === 1, focus: (i >> 1) % 2 === 1 }); });

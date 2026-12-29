@@ -71,7 +71,8 @@ async function settleMemoryAnimations(page) {
   });
 }
 const waitReading=p=>p.waitForSelector('.reflection-reading',{visible:true});
-async function open(p){await p.evaluate(()=>Today.use('memory').toggle());await settleMemoryAnimations(p);}
+// Dreams and days starts folded: open it, as a reader would.
+async function open(p){await p.evaluate(()=>{Today.use('memory').toggle();const fold=document.getElementById('memoryDreams');if(fold)fold.open=true;});await settleMemoryAnimations(p);}
 async function vote(p,choice){
   await p.focus('.reflection-reading');await p.keyboard.press('Enter');
   await p.waitForSelector(`#reflectionReaction [data-reaction="${choice}"]`,{visible:true});

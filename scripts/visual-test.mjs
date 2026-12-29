@@ -369,7 +369,7 @@ const SCENES = {
         () => Today.use('sidebar').isOpen('memory')
           && !document.getElementById('sidebarRoot').hasAttribute('aria-busy')
           && document.getElementById('memoryViewStyles')?.sheet
-          && document.querySelector('#memoryCoverage summary')?.textContent,
+          && document.querySelector('#memoryNoticed summary')?.textContent,
         { timeout: 5000 },
       );
       await waitForFonts(page);

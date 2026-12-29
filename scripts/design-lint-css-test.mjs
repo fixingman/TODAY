@@ -43,8 +43,8 @@ try {
   result = lint(fixture);
   assert.match(result.stderr, /CSS ceiling: idRules \d+ > \d+/, 'a new #id rule breaks the ceiling');
   cpSync(join(ROOT, 'assets/capture.css'), join(fixture, 'assets/capture.css'));
-  const css = readFileSync(join(ROOT, 'assets/memory-view.css'), 'utf8');
-  writeFileSync(join(fixture, 'assets/memory-view.css'), css.replace(/#memoryCoverage > summary\s*\{[^}]*\}/, ''));
+  const css = readFileSync(join(ROOT, 'assets/connections.css'), 'utf8');
+  writeFileSync(join(fixture, 'assets/connections.css'), css.replace(/#pwaInstallSection\s*\{[^}]*\}/, ''));
   result = lint(fixture);
   assert.match(result.stderr, /CSS ceiling: idRules fell to \d+ — lower CEILINGS\.idRules/, 'a fall asks for the ceiling to be lowered');
   console.log('  ✓ ownership: an owned selector outside its file fails; ceilings fail on a rise and ask to ratchet on a fall');

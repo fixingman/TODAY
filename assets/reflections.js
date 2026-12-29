@@ -364,11 +364,13 @@
       } else {
         if (_reflectResult && _currentReading) {
           const r = _currentReading;
-          if (candidate && Today.use('sidebar').isOpen('memory')) _markSeen(candidate);
+          // Folded away in Memory is not seen: opening the section draws it again.
+          const onScreen = Today.use('sidebar').isOpen('memory') && document.getElementById('memoryDreams')?.open !== false;
+          if (candidate && onScreen) _markSeen(candidate);
           // Persist only a reading actually rendered after explicit feedback consent.
           const store = evidence.feedback;
           if (store.consentAt && !store.records.some(row => row.id === r.id)
-              && Today.use('sidebar').isOpen('memory')) {
+              && onScreen) {
             const records = _feedbackPolicy.mergeRecords([...store.records,r],[],evidence.options);
             if (records.some(row => row.id === r.id) && _saveFeedback({ ...store, records })) _feedbackSaveRemote();
           }
@@ -618,8 +620,7 @@
         if (!container) return;
         const tmp = document.createElement('div');
         _reflectionRenderMemory(tmp);
-        const coverage = [...container.children].find(el => el.querySelector('.memory-type-name')?.textContent === 'WHAT TODAY HAS SEEN');
-        if (tmp.firstChild) container.insertBefore(tmp.firstChild, coverage || document.getElementById('dreamMemoryBlock'));
+        if (tmp.firstChild) container.insertBefore(tmp.firstChild, document.getElementById('dreamMemoryBlock'));
       }
       renderFeedbackFooter(reviewOpen);
       restoreWording?.();
@@ -916,6 +917,7 @@
         _reflectionMergeRemote,
         _reflectionClearFromAllMemory,
         renderFeedbackFooter,
+        refreshMemory: _refreshMemoryBlock,
         endFeedbackVisit,
       });
       Today.ui.register('click', 'reflections.remember', reflectionRemember);

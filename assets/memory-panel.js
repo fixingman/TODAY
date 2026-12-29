@@ -7,9 +7,6 @@
 
     let _memoryClearPending = false;
     let _memoryAbstractRunning = false;
-    const PATTERNS_SHOWN = 6;
-    let _patternsOpen = false;
-    let _knownWaitingOpen = false;
     let _computedPatterns = [];
     let explorationLoading = null, explorationUI = null, explorationOpening = 0, explorationPlace = null;
     async function beginExploration(event,button,entering=false){
@@ -44,7 +41,7 @@
       Today.use('sidebar').open('memory', null, trigger?.id === 'weekMoreBtn' ? { id: 'about', label: 'About', focus: 'weekMoreBtn' } : null);
     }
     function _mountMemory(container) {
-      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1">${_AI_STAR} Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
+      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1"><span class="memory-title-icon" aria-hidden="true">◷&#xFE0E;</span> Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
       Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
       $.configPanel.classList.remove('open');
       Today.use('connections')._endConnectionsPrivacyVisit();
@@ -58,8 +55,6 @@
       }
       if (_anyNew) _saveMemory();
       memoryView?.begin();
-      _patternsOpen = false;
-      _knownWaitingOpen = false;
       renderMemoryPanel();
       document.getElementById('memoryTitle')?.focus({ preventScroll: true });
       Today.use('connections').syncActiveButtons();
@@ -76,7 +71,7 @@
       trigger.addEventListener('focusin',warmMemory,{once:true});
       trigger.addEventListener('touchstart',warmMemory,{once:true,passive:true});
     });
-    function viewOptions(){return {patternsOpen:_patternsOpen,waitingOpen:_knownWaitingOpen,clearPending:_memoryClearPending,
+    function viewOptions(){return {clearPending:_memoryClearPending,
       outcomes:_memoryOutcomePatterns,inferences:_memoryShownInferences,live:_hypoLive,computed:rows=>{_computedPatterns=rows;}};}
     async function prepareMemory(){
       if(!viewLoading)viewLoading=import('/assets/memory-view.js').then(async()=>{
@@ -183,7 +178,8 @@
         const pct = Math.round(topCount / total * 100);
         if (pct >= 35) {
           const top = counts.filter(([, c]) => c === topCount).map(([k]) => _LR_LABELS[k] || k);
-          items.push({ text: `most common let-go reason: ${top.join(' and ')} (${pct}%${top.length > 1 ? ' each' : ''})` });
+          items.push({ text: `most common let-go reason: ${top.join(' and ')} (${pct}%${top.length > 1 ? ' each' : ''})`,
+            reasons: counts.filter(([, c]) => c === topCount).map(([k]) => k) });
         }
       }
       // Rows with unknown framing (obligation null) stay out of both sides.
@@ -203,7 +199,7 @@
       const obl = side(true), other = side(false);
       if (obl.n >= 8 && other.n >= 8) {
         const a = Math.round(obl.done / obl.n * 100), b = Math.round(other.done / other.n * 100);
-        if (Math.abs(a - b) >= 15) items.push({ text: `obligation tasks: ${a}% done vs ${b}% of other tasks` });
+        if (Math.abs(a - b) >= 15) items.push({ text: `obligation tasks: ${a}% done vs ${b}% of other tasks`, duty: [a, b] });
       }
       const DAY = 86400000, now = Date.now();
       const firstLetgo = new Map();
@@ -224,7 +220,7 @@
         const rate = back / cohort.length;
         if (rate >= 0.15) {
           const n = Math.round(1 / rate);
-          items.push({ text: n >= 2 ? `1 in ${n} let-go tasks comes back within a month` : 'most let-go tasks come back within a month' });
+          items.push({ text: n >= 2 ? `1 in ${n} let-go tasks comes back within a month` : 'most let-go tasks come back within a month', returns: n });
         }
       }
       return items;
@@ -471,7 +467,7 @@
       appMemory.rejectedHypotheses = appMemory.rejectedHypotheses.slice(-60);
       _saveMemory();
       renderMemoryPanel();
-      document.getElementById('memoryHoldsTitle')?.focus();
+      document.getElementById('memoryNoticedTitle')?.focus();
     }
 
     function _versionBadgeBreathe() {
@@ -490,21 +486,6 @@
     }
 
     if (window.Today) {
-      function _memoryKindRestore(kind) {
-        if (typeof _memoryRestoreKind !== 'function' || !kind) return;
-        _memoryRestoreKind(kind);
-        renderMemoryPanel();
-      }
-
-      function _memoryItemRevoke(revokeKey) {
-        if (!revokeKey || !appMemory) return;
-        if (!appMemory.revokedKnownItems) appMemory.revokedKnownItems = {};
-        appMemory.revokedKnownItems[revokeKey] = new Date().toISOString();
-        _saveMemory();
-        renderMemoryPanel();
-        document.getElementById('memoryOpenTitle')?.focus();
-      }
-
       Today.define('memory', {
         toggle: toggleMemory,
         render: renderMemoryPanel,
@@ -516,26 +497,15 @@
         confirmClear: _memoryClearConfirm,
         abstract: _memoryAbstract,
         breatheVersionBadge: _versionBadgeBreathe,
-        restoreKind: _memoryKindRestore,
         shownInferences: () => _memoryShownInferences().map(i => i.text),
       });
-      Today.ui.register('click', 'memory.kind-restore', (e, el) => _memoryKindRestore(el && el.dataset.kind));
-      Today.ui.register('click', 'memory.known-waiting', () => {
-        _knownWaitingOpen = !_knownWaitingOpen;
-        renderMemoryPanel();
-        document.querySelector('#memoryContent [data-today-click="memory.known-waiting"]')?.focus();
-      });
-      Today.ui.register('click', 'memory.patterns-more', () => {
-        _patternsOpen = !_patternsOpen;
-        renderMemoryPanel();
-        document.querySelector('#memoryContent [data-today-click="memory.patterns-more"]')?.focus();
-      });
+      Today.ui.register('click', 'memory.pattern', (_e, tab) => memoryView?.choose(tab.dataset.pattern, true));
+      Today.ui.register('keydown', 'memory.pattern-key', (e, tab) => memoryView?.patternKey(e, tab));
       Today.ui.register('click', 'memory.hypothesis-reject', (e, el) => _memoryRejectHypothesis(el && el.dataset.hypothesis));
-      Today.ui.register('click', 'memory.item-revoke', (e, el) => _memoryItemRevoke(el && el.dataset.revokeKey));
       Today.use('sidebar').register('memory', {
         mount: _mountMemory,
         unmount() { Today.use('connections').syncActiveButtons(); },
-        label: 'Memory', icon: '✦︎', order: 2,
+        label: 'Memory', icon: '◷︎', order: 2,
       });
       Today.ui.register('click', 'memory.toggle', toggleMemory);
       Today.ui.register('click', 'memory.connections', _memoryGoToConnections);
@@ -543,7 +513,7 @@
       Today.ui.register('click', 'memory.clear-cancel', _memoryClearCancel);
       Today.ui.register('click', 'memory.clear-confirm', _memoryClearConfirm);
 
-      // Touch-tap to reveal dismiss / not-me buttons on non-hover (mobile) devices.
+      // Touch-tap to reveal not-me buttons on non-hover (mobile) devices.
       // Uses delegation from document since #memoryContent lives inside the sidebar (not present at load).
       document.addEventListener('click', e => {
         if (!window.matchMedia('(hover: none)').matches) return;
@@ -551,7 +521,7 @@
         if (!content || !content.contains(e.target)) return;
         const item = e.target.closest('.memory-item');
         if (!item) return;
-        if (e.target.closest('[data-today-click="memory.item-revoke"],[data-today-click="memory.hypothesis-reject"]')) return;
+        if (e.target.closest('[data-today-click="memory.hypothesis-reject"]')) return;
         const wasActive = item.classList.contains('memory-item--active');
         content.querySelectorAll('.memory-item--active').forEach(el => el.classList.remove('memory-item--active'));
         if (!wasActive) item.classList.add('memory-item--active');

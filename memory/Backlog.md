@@ -30,7 +30,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Voices and off-screen facts are on master; since v3.38.1 (2026-12-28) also the rule that a joke makes sense on the first read | The owner votes on real mornings; read the votes around 2026-12-30, counts only. Leave wording and choice alone during the test unless a named defect appears. Then: Calendar event names, fact check, old against new. |
 | 1b | 15C / 15D / 15E / 15F | [AI quality and feedback acceptance](#15-sub-items) | Observe / iterate | Pool/Sunday readings feel good; Focus Ask is retired. Enrichment and post-add verdicts wait for natural exposure. |
 | 2 | 15G | [Release and installed verification](#release-verification) | Verify | [Current hosted proof](../docs/ci-release-evidence.md#recorded-full-release-proof) is recorded separately from installed acceptance. Future master promotion needs its own exact-SHA proof and explicit approval. Preserve BUG-118/139 installed checks and BUG-135 deployed-performance follow-up. |
-| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Verdict 2026-12-28: not earning its place** | The owner rarely opens Memory. Design session: what to keep, fold away or remove, before anything is added. |
+| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Redesign shipped to dev 2026-12-29** | Three sections instead of a long list. Around January 26: does the owner open it now, and is anything missed? |
 | 4 | 15B | [HOW DAYS FELT personal style](#15-sub-items) | First post-v3 design; waiting on exposure | Explicitly deferred November 1. Resume design after a second qualifying insight and sufficient reaction signal; bring clarity, data density, style dimensions. No additional collection is approved. |
 | 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | No new Memory surface until the rethink decides what Memory is for. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
@@ -210,6 +210,8 @@ Execution order is independent of the letters. Implemented mechanisms are not a 
 **Retired 2026-12-26 (the owner).** Rarely opened, desktop only, and it answered with a question. The found answer, in Focus or the phone's ready card, replaces it.
 
 ### Memory record and patterns
+
+**Redesigned (owner, 2026-12-29):** patterns as three tiles, what TODAY noticed, dreams and days; the rest left the screen with its data kept. See [Components](design/Components.md#memory-panel-redesigned-2026-12-29). The notes below are the background.
 
 **Verdict (owner, 2026-12-28): clean up and rethink.** The owner rarely looks at Memory and doubts it is
 still useful. This closes the overdue KNOWN and PATTERNS checks as **iterate**. The session starts from

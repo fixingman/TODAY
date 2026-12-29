@@ -149,7 +149,7 @@ const VIEWS = [
     const row = (inner, cls = '') => `<div class="memory-item ${cls}">${inner}</div>`;
     root.insertAdjacentHTML('afterbegin',
       `<div class="memory-type-block"><div class="memory-type-header"><span class="memory-type-name">Probe</span><button class="memory-item-btn">show all</button></div>` +
-      row('<span class="memory-item-new"></span><span class="memory-item-text">A kept line</span><button class="memory-item-btn" data-today-click="memory.item-revoke">dismiss</button>') +
+      row('<span class="memory-item-new"></span><span class="memory-item-text">A kept line</span><button class="memory-item-btn" data-today-click="memory.hypothesis-reject">not me</button>') +
       row('<span class="memory-item-text"><span class="dream-recurrence"><span class="dream-recurrence-label">twice this month</span></span></span><button class="memory-item-btn" data-today-click="dream.memory-open">read</button><button class="memory-item-btn" data-today-click="dream.memory-delete">delete</button>', 'memory-item--active') +
       row('<button class="memory-item-text reflection-reading">A reading</button>', 'memory-item--extra') +
       `<div class="nudge-react open reflection-reaction"><button class="nudge-react-btn on">yes</button><button class="nudge-react-btn">no</button></div>` +

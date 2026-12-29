@@ -272,6 +272,7 @@
       // Under the AI providers, in its own box: redrawing it never clears a half-typed key.
       const access = document.getElementById('assistantAccess');
       if (access) access.innerHTML = dropboxConnected ? _assistantRowHTML() : '';
+      import('./morning-snapshot.js').then(() => Today.use('morning-snapshot').renderRow()).catch(() => {});
 
       const lastBackup = localStorage.getItem('last_successful_backup');
       const lastSyncRead = localStorage.getItem('last_sync_read');
