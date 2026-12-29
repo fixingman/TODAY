@@ -142,6 +142,8 @@ async function open(iso, viewport, { splash = true, block, slow, worker = false,
     if (!localStorage.getItem('today_daily_history'))
       localStorage.setItem('today_daily_history', JSON.stringify([{ date: new Date(at).toISOString().slice(0, 10), tasks: 2, focusMins: 25 }]));
   }, !splash, epoch, stored);
+  // The worker's own requests pass by the blocking below: once it takes over, a blocked picture arrives.
+  if (!worker) await page.setBypassServiceWorker(true);
   if (!worker || block || slow) {
     await page.setRequestInterception(true);
     page.on('request', request => {
