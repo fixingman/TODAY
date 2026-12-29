@@ -127,7 +127,9 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, resolve));
 const BASE = `http://localhost:${server.address().port}`;
-const launch = async () => launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
+// CI machines have no mouse, so say there is one; phone pages switch to touch by emulation.
+const MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+const launch = async () => launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions', MOUSE] });
 // Pages that must not get a picture have their own browser: one browser keeps a loaded picture in
 // memory and hands it to its other pages without asking the network.
 const [browser, without] = await Promise.all([launch(), launch()]);
