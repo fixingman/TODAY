@@ -250,7 +250,7 @@ async function aboutNote() {
   assert.match(note.text, /^Butterbur flowers before its leaves/);
   assert.equal(note.link, 'https://72seasons.maikojapan.com/en/fuki-no-hana-saku/');
   assert.match(note.credit, /Wellcome Collection.*CC BY 4\.0/);
-  assert.ok(note.shown); assert.equal(note.when, 'One of Japan’s 72 seasons, 21 to 24 January');
+  assert.ok(note.shown); assert.equal(note.when, '21 to 24 January');
   const kept = await page.evaluate(async () => {
     Today.use('about').renderInfoStats();
     await Today.use('season-files').load();
@@ -275,7 +275,7 @@ async function aboutTerm() {
     when: document.querySelector('.season-when').textContent, note: document.querySelector('.season-when + p').textContent,
     link: !!document.querySelector('.season-read'), credit: document.querySelector('.season-credit').textContent,
     picture: document.querySelector('.season-view').style.backgroundImage }));
-  assert.equal(term.name, '夏至 · Summer Solstice'); assert.equal(term.when, 'One of China’s 24 solar terms, 21 June');
+  assert.equal(term.name, '夏至 · Summer Solstice'); assert.equal(term.when, '21 June');
   assert.match(term.note, /longest day/); assert.match(term.note, /shadow at noon/);
   assert.equal(term.link, false); assert.match(term.credit, /Monet.*CC BY-SA 4\.0/); assert.match(term.picture, /t12-tall/);
   assert.deepEqual(errors, []);

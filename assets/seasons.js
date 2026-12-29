@@ -102,7 +102,7 @@
       '<button type="button" class="season-toggle" aria-expanded="false" aria-controls="seasonMore" data-today-click="season.note">' +
         '<span>' + esc(nameOf(today)) + '</span></button>' +
       '<div class="season-more" id="seasonMore" hidden>' +
-        '<p class="season-when">' + (today.term ? 'One of China’s 24 solar terms, ' : 'One of Japan’s 72 seasons, ') + datesOf(iso) + '</p>' +
+        '<p class="season-when">' + datesOf(iso) + '</p>' +
         '<p>' + (today.term ? esc(termOf(today).line) + ' ' : '') + esc(season.note) + '</p>' +
         (today.term ? '' : '<a class="season-read" href="https://72seasons.maikojapan.com/en/' + season.page + '/" target="_blank" rel="noopener noreferrer"' +
           ' aria-label="Read more about this season on 72 Seasons with Ukiyo-e, opens a new tab">Read more</a>') +
