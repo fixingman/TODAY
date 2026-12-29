@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 217 | Release cuts added 0h once a session log passed 512 MB, and skipped that time for good. | ✅ Verified by its test, 2026-12-29 (v3.44.3) |
 | 216 | Good suggestions over 70 characters were thrown away; habit tasks may now be a full sentence. | ✅ Verified by its test, 2026-12-29 (v3.42.2) |
 | 214 | The header control in Memory hid the whole sidebar after About's *see more*. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
 | 213 | In Focus, copy touched the 🍅 count and sat 3px too high. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
@@ -253,6 +254,18 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-217 — The build hours in About stopped going up
+
+**Report:** v3.44.2 was cut with "could not read local session logs … adding 0h"; About stayed at 613h.
+
+**Cause:** `dev-hours.mjs` read each log into one string, and Node's longest string is 512 MB; one session log had reached 555 MB. The cut then still moved `through` forward, so the unread time was lost.
+
+**Fix:** logs are read in 16 MB pieces, and logs not written since `through` are skipped. A cut that can't read the logs leaves `through` where it was. The ledger's `through` went back to the last good reading (2026-12-29 12:02 UTC), so the lost time is counted.
+
+**Verified:** `release-cut-test` (unread stretch kept; lines and letters split at any point), and a measurement over the real 555 MB log.
 
 ---
 

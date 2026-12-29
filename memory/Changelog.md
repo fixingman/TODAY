@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Build hours count again, including the time that was skipped (BUG-217) (app v3.44.3)
+
+`release:cut` reads session logs of any length, and time it can't read is left for the next cut. Tests: `release-cut-test`.
+
 ## The shared poem page has no big logo on a computer, and saved images carry a shorter credit (app v3.44.2)
 
 The small TODAY at the foot of `poem.html` stays and links to the app. Phones, chat previews and saved images keep the big logo. Three pictures require a credit: the saved image now has one short, fainter line instead of the full one. Test: `seasons-test`.
