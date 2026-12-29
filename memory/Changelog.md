@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog after the assistant's first real use (engineering, app v3.45.4 unchanged)
+
+Item 16 is built and used with the real list; what is left is some weeks of use and two later ideas. Memory's redesign is on master.
+
 ## The season's name in Read me reads as the heading of its note (app v3.45.4)
 
 The name had the poem's own size and weight. It is now 14px medium like panel headings (`.ht-title`), its dates are quieter, and a name on two lines keeps its distance from the divider.
