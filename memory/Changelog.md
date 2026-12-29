@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## ChatGPT access is a switch among the other assistants, with shorter text (app v3.42.1)
+
+Moved from under Dropbox to under the AI providers, in its own container so a redraw never clears a half-typed key. The row says "Reads your list, adds tasks" in both states, and uses the shared switch instead of a button.
+
 ## Backlog after the assistant and Dropbox experiment (app v3.42.0)
 
 Item 16 records the results of 2026-12-29: a scheduled pick and a scheduled note both worked, with the limits found.
