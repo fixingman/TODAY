@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A computer saves a shared poem as a wide image (app v3.44.1)
+
+`poem.html` draws the saved image in the screen's shape, dims the web address, and on a computer downloads the file instead of opening the system share sheet, where copying pasted two pictures. "Open TODAY" is a small dim logo there and lights up on hover. Test: `seasons-test`.
+
 ## The season lives in the Read me card, and a shared poem carries its picture (app v3.44.0)
 
 The day's poem and season share one card in About, every day. It replaces the separate Season block (first days only) and the season line under This week. The share button is always visible and takes one tap; the poem is no longer a click target. `seasons.js` also stores the tall pictures on wide screens for the card.
