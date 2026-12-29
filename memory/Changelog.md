@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The season note shows its dates without naming the calendar (app v3.45.3)
+
+Owner: "One of Japan's 72 seasons" read as redundant under the season's name. Terms drop their line too. "Read more" still explains the calendar.
+
 ## Due and checklist chips line up with the task name when they wrap (BUG-219) (app v3.45.2)
 
 The gap before the chips was a left margin on the chips, which stayed when they wrapped. It now belongs to the link or star before them. Fixes BUG-219. Test: trello-test measures the gap, the wrapped position, and the same with a star.
