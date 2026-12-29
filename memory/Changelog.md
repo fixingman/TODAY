@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The season's name in Read me reads as the heading of its note (app v3.45.4)
+
+The name had the poem's own size and weight. It is now 14px medium like panel headings (`.ht-title`), its dates are quieter, and a name on two lines keeps its distance from the divider.
+
+## Two checks that failed on slow machines are steady (app v3.45.4)
+
+`reflection-feedback-test` opened Memory before its lazily loaded view existed, so Dreams and days stayed folded and a later tap hit nothing (dev CI, v3.45.1 and v3.45.3; reproduced by delaying `memory-view.js`). It now waits for the section. `startup-test` takes the best of three blocking times: 213ms against 200 failed v3.44.1 on a busy runner.
+
 ## The season note shows its dates without naming the calendar (app v3.45.3)
 
 Owner: "One of Japan's 72 seasons" read as redundant under the season's name. Terms drop their line too. "Read more" still explains the calendar.
