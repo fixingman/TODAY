@@ -253,8 +253,10 @@ try{
   assert.equal(await d.evaluate(()=>Today.use('reflections')._reflectionBackupFields().reflection_feedback.records.length),0,'History deletion/consent withdrawal stays authoritative while sources are unready');
   stage='explicit wording feedback next-use loop';
   const e=await page();await open(e);await waitReading(e);
-  await e.click('.reflection-reading');
+  // The wording controls load late and redraw the line once: a press during that redraw is lost.
   await e.waitForSelector('#reflectionReaction .reflection-wording');
+  await e.click('.reflection-reading');
+  await e.waitForSelector('#reflectionReaction .reflection-wording',{visible:true});
   await e.focus('#reflectionReaction .reflection-wording summary');await e.keyboard.press('Enter');
   assert.match(await e.$eval('#reflectionReaction .reflection-wording',el=>el.textContent),/future AI feeling insights/,'First-use copy names the permitted AI input before saving');
   const wordingSelector=(value,scope='#reflectionReaction')=>`${scope} [data-wording="${value}"]`;

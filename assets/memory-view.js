@@ -255,7 +255,7 @@ function render(options) {
  const kept=document.getElementById('memoryKept');
  Today.use('reflections')._reflectionRenderMemory(kept);Today.use('dreambank').renderMemory(kept);
  const dreams=document.getElementById('memoryDreams');let opened=dreams.open;
- dreams.addEventListener('toggle',()=>{const now=dreams.open&&!opened;opened=dreams.open;if(now&&kept.querySelector('.reflection-reading'))Today.use('reflections').refreshMemory();});
+ dreams.addEventListener('toggle',()=>{const now=dreams.open&&!opened;opened=dreams.open;if(now&&kept.querySelector('.reflection-reading'))Today.use('reflections').readingShown();});
  keptWatch?.disconnect();keptWatch=new MutationObserver(()=>keptLine(kept));keptWatch.observe(kept,{childList:true,subtree:true,characterData:true});keptLine(kept);
  const footer=document.getElementById('memoryFooter');
  if(footer)footer.innerHTML=hooks.clearPending?'<div class="memory-footer"><span class="memory-confirm-msg">erase app records? Dropbox files stay.</span><span class="memory-confirm-actions"><button class="memory-clear-btn memory-clear-confirm" data-today-click="memory.clear-confirm">yes, clear</button><button class="btn-ghost memory-conn-link" data-today-click="memory.clear-cancel">cancel</button></span></div><p class="memory-empty">Dependent exploration readings are withheld. Their history stays in Dropbox until you forget the exploration.</p>':learnedFrom(appMemory)+'<div class="memory-footer"><button class="memory-clear-btn" data-today-click="memory.clear-request">clear all memory</button></div>';

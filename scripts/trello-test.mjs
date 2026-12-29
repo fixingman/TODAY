@@ -179,6 +179,31 @@ try {
     await page.close();
   }
 
+  // 2b. Chips after a title keep their gap; chips that wrap start level with the title,
+  //     with or without a star beside the link.
+  {
+    const { page, errors } = await openPage();
+    await page.setViewport({ width: 390, height: 844 });
+    const result = await page.evaluate(() => {
+      const card = (id, text) => ({ id, text, url: 'https://trello.com/c/' + id, due: '2020-12-14T09:00:00.000Z', checklist: { done: 11, total: 31 } });
+      trelloTasks = [card('chip_short', 'Clean'), card('chip_long', 'Write to the fictional clinic about the test result')];
+      renderTrello();
+      const measure = id => {
+        const text = document.querySelector(`.task[data-taskid="${id}"] .task-text`), link = text.querySelector('.task-link').getBoundingClientRect();
+        const chips = [...text.querySelectorAll('.badge')].map(el => el.getBoundingClientRect());
+        return { left: Math.abs(chips[0].left - text.getBoundingClientRect().left), gap: chips[0].left - link.right, wrapped: chips[0].top >= link.bottom - 2, between: chips[1].left - chips[0].right };
+      };
+      const short = measure('chip_short'), long = measure('chip_long');
+      const text = document.querySelector('.task[data-taskid="chip_long"] .task-text'), star = document.createElement('span');
+      star.className = 'gmail-indicator'; star.innerHTML = _AI_STAR; _attachRowIndicator(text, star);
+      const starred = measure('chip_long');
+      return { shortGap: !short.wrapped && Math.abs(short.gap - 12) < 1, wraps: long.wrapped, level: long.left < 1, apart: Math.abs(long.between - 4) < 1, starred: starred.wrapped && starred.left < 1 };
+    });
+    await expectAll('chips after a title', { ...result, noErrors: errors.length === 0 });
+    ok('chips keep their gap beside a title and line up with it when they wrap');
+    await page.close();
+  }
+
   // 3. Manual API failures map to actionable status and reopen Connections.
   {
     const { page, errors } = await openPage();

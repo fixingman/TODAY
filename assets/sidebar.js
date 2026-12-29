@@ -5,6 +5,8 @@ const phone=matchMedia('(max-width: 600px)'), registry=new Map();
 let home=null, root=null, active=null, pending=null, generation=0, closing=false, pane='sidebar', returnFocus=null, pointerX=null, hoverPane=null;
 // Where a panel opened from inside another panel returns to: {id,label,focus,scroll}.
 let back=null;
+// The inline phone panel closing up; ends once the panel is hidden or opened again.
+let folding=null;
 function getRoot(){
   root ||= document.getElementById('sidebarRoot');
   if(!home){home=document.createComment('sidebar home');root.before(home);}
@@ -19,6 +21,7 @@ function placeRoot(open){
   if(host){host.dataset.sidebarHost='';host.hidden=false;host.classList.add('open');if(root.parentNode!==host)host.append(root);root.classList.remove('entering','leaving');Object.assign(root.style,{height:'',top:'',bottom:''});}
   else if(root.parentNode!==home.parentNode)home.before(root);
   root.classList.toggle('sb-inline',!!host);
+  folding?.cancel();folding=null;
 }
 function getContent(){
   let content=getRoot().querySelector('#sbContent');
@@ -93,9 +96,18 @@ function surface(open){
   if(!open)lockPage(false);
   modality(open);fitViewport();
 }
+// An inline panel closes like a list row: it fades while its height goes, and the list glides up.
+function foldAway(){
+  const host=root.closest('[data-sidebar-host]');if(!host)return Promise.resolve();
+  const css=getComputedStyle(host),from={opacity:1,overflow:'hidden'},to={opacity:0,overflow:'hidden'};
+  for(const name of ['height','paddingTop','paddingBottom','marginTop','marginBottom','borderTopWidth','borderBottomWidth']){from[name]=css[name];to[name]='0px';}
+  folding=host.animate([from,to],{duration:_motionDuration('--dur-slow'),easing:_motionEasing('--ease-out'),fill:'forwards'});
+  return folding.finished.catch(()=>{});
+}
 function motion(cls){
   const token=generation;
-  if(!root||inline()||_motionReduced())return Promise.resolve();
+  if(!root||_motionReduced())return Promise.resolve();
+  if(inline())return cls==='leaving'?foldAway():Promise.resolve();
   root.classList.remove('entering','leaving');void root.offsetWidth;root.classList.add(cls);
   return Promise.all(root.getAnimations({subtree:true}).filter(a=>/^(ex|fadeIn)/.test(a.animationName||'')).map(a=>a.finished.catch(()=>{}))).then(()=>{if(token===generation)root.classList.remove(cls);});
 }
@@ -162,7 +174,10 @@ function close(immediate=false){
     root.hidden=true;root.replaceChildren();root.removeAttribute('aria-busy');surface(false);if(scroll!==null)window.scrollTo(0,scroll);sync();
     if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
   };
-  if(immediate||cancel){finish();return Promise.resolve();}return motion('leaving').then(finish);
+  if(immediate||cancel){finish();return Promise.resolve();}
+  // Full-screen phone panels hand the page back first, so the list is ready behind them.
+  if(phone.matches&&!inline()){document.body.classList.remove('ex-open');lockPage(false);}
+  return motion('leaving').then(finish);
 }
 // Hover never pulls focus away from words being written. Daily capture's caret always
 // holds its pane; an empty field inside a panel (Habits name, Explore reply) does not,

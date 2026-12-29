@@ -326,6 +326,18 @@
       if (typeof window._triageResetAutoClose === 'function') window._triageResetAutoClose(3000);
     }
 
+    // Once a reading is on screen: count it as shown and, after feedback consent, keep it.
+    // Folded away in Memory is not on screen; opening the section calls this again.
+    function _readingShown(evidence = _reconcileEvidence()) {
+      const r = _currentReading, store = evidence.feedback;
+      if (!_reflectResult || !r || !Today.use('sidebar').isOpen('memory') || document.getElementById('memoryDreams')?.open === false) return;
+      if (evidence.candidate) _markSeen(evidence.candidate);
+      if (store.consentAt && !store.records.some(row => row.id === r.id)) {
+        const records = _feedbackPolicy.mergeRecords([...store.records,r],[],evidence.options);
+        if (records.some(row => row.id === r.id) && _saveFeedback({ ...store, records })) _feedbackSaveRemote();
+      }
+    }
+
     function _reflectionRenderMemory(container) {
       if (!container) return;
 
@@ -364,16 +376,8 @@
       } else {
         if (_reflectResult && _currentReading) {
           const r = _currentReading;
-          // Folded away in Memory is not seen: opening the section draws it again.
-          const onScreen = Today.use('sidebar').isOpen('memory') && document.getElementById('memoryDreams')?.open !== false;
-          if (candidate && onScreen) _markSeen(candidate);
-          // Persist only a reading actually rendered after explicit feedback consent.
           const store = evidence.feedback;
-          if (store.consentAt && !store.records.some(row => row.id === r.id)
-              && onScreen) {
-            const records = _feedbackPolicy.mergeRecords([...store.records,r],[],evidence.options);
-            if (records.some(row => row.id === r.id) && _saveFeedback({ ...store, records })) _feedbackSaveRemote();
-          }
+          _readingShown(evidence);
           inner += `<div class="memory-item"><button type="button" class="memory-item-text reflection-reading" data-today-click="reflections.feedback-open" aria-expanded="${_feedbackOpen}" aria-controls="reflectionReaction">${esc(_reflectResult)}</button></div>` +
             `<div id="reflectionReaction"${_feedbackOpen ? '' : ' hidden'}>` +
             (!store.consentAt ? `<p class="memory-empty">Your vote keeps this insight for up to 30 days, on this device and in Dropbox if connected.</p>` : '') +
@@ -918,6 +922,7 @@
         _reflectionClearFromAllMemory,
         renderFeedbackFooter,
         refreshMemory: _refreshMemoryBlock,
+        readingShown: () => _readingShown(),
         endFeedbackVisit,
       });
       Today.ui.register('click', 'reflections.remember', reflectionRemember);

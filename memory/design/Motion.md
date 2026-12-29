@@ -67,6 +67,8 @@ Never write the bare keyword `ease-out`: it is the browser's gentle curve, not `
 ### Explore surface (v3.4.0)
 Wide: the panel slides in from the right (`exSlideIn`, `--dur-slow` / `--ease-out`; out `--dur-base` / `--ease-in`) while the list column re-centres over `--dur-slow`. Phone (the owner, November 9): panels appear rather than travel: head and content `fadeIn` (rise `--motion-rise`) over `--dur-fast` / `--ease-out`, the composer `fadeInPlain`; closing fades over `--dur-exit` / `--ease-out`. Switching between open panels does not animate. Reduced motion: none of it moves.
 
+**Closing on a phone (2026-12-29):** a full-screen panel leaves whole (`exSheetOut`: fades and sinks `--space-8`, `--dur-base` / `--ease-in`, desktop's exit turned downward). `close()` gives the page back first, so the list shows through instead of appearing after. Inline Habits folds like a list row (`foldAway`, `--dur-slow` / `--ease-out`). Before, only the contents faded and the opaque sheet vanished in one frame.
+
 Desktop panel changes (v3.7.3) retain the mounted shell without replaying its entrance/exit; only replacement content uses the existing fast transition. An active text caret owns its composer across pointer movement. During task Focus, the peer sidebar recedes through its existing pseudo-surface opacity transition to the shared chrome-recede level; reduced motion reaches the same state immediately.
 
 ### Rows: one entry, one exit (v2.106.14)

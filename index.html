@@ -316,7 +316,7 @@
       font-size: var(--text-base);
       letter-spacing: -0.01em;
       color: var(--accent);
-      font-variant-numeric: tabular-nums;
+      font-variant-numeric: lining-nums tabular-nums;
       opacity: var(--opacity-strong);
       transition: opacity var(--dur-base) var(--ease-std);
       pointer-events: auto;
@@ -999,6 +999,7 @@
 
   /* ── Layout ─ */
   html, body {
+    font-variant-numeric: lining-nums; /* Syne's default digits sit low: a 1 read as a small l */
     height: 100%;
     overscroll-behavior: none; /* prevent pull-to-refresh / rubber-band scroll on iOS */
     touch-action: pan-x pan-y; /* prevent pinch zoom; panning still works */
@@ -1695,8 +1696,12 @@
   /* Atomic inline boxes preserve badge spacing when a narrow row wraps. */
   .task-meta {
     display: inline-block;
-    margin-left: var(--space-2);
+    margin-left: var(--space-3);
   }
+  .task-meta > .badge:first-child { margin-left: 0; }
+  /* The gap belongs to what comes before, so chips that wrap start level with the title. */
+  :is(.task-link, .task-end):has(+ .task-tail > .task-meta) { margin-right: var(--space-3); }
+  :is(.task-link, .task-end) + .task-tail > .task-meta { margin-left: 0; }
 
   /* Keep checklist/due badges and session count together when the title wraps. */
   .task-tail { white-space: nowrap; }
@@ -2331,14 +2336,13 @@
     .ex-scrim { display: none; }
     body.ex-open { overflow: hidden; }
     body.ex-open .add-task-row { display: none; }
-    .ex-sheet.entering, .ex-sheet.leaving { animation: none; }
-    /* Phone panels appear, not travel: a short rise and fade in, a quicker fade out. */
+    .ex-sheet.entering { animation: none; }
+    /* Phone panels rise and fade in, and sink away whole, so the list shows through as they go. */
+    .ex-sheet.leaving { animation-name: exSheetOut; }
     .ex-sheet.entering :is(.ex-sheet-head, .ex-sheet-scroll) { animation: fadeIn var(--dur-fast) var(--ease-out) both; }
-    .ex-sheet.leaving :is(.ex-sheet-head, .ex-sheet-scroll) { animation: exFadeOut var(--dur-exit) var(--ease-out) both; }
     .ex-sheet.entering .ex-sheet-foot { animation: fadeInPlain var(--dur-fast) var(--ease-out) both; }
-    .ex-sheet.leaving .ex-sheet-foot { animation: exFadeOut var(--dur-exit) var(--ease-out) both; }
   }
-  @keyframes exFadeOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes exSheetOut { from { transform: none; opacity: 1; } to { transform: translateY(var(--space-8)); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .ex-sheet.entering, .ex-sheet.leaving, .ex-sheet.entering *, .ex-sheet.leaving * { animation: none !important; }
     body, .add-task-row, .ex-sheet-foot, .ex-sheet::after, .ex-scrim { transition: none !important; }
@@ -2389,7 +2393,7 @@
     font-family: var(--font-display);
     font-size: var(--text-lg);
     font-weight: 700;
-    font-variant-numeric: lining-nums tabular-nums; /* Syne's default digits sit low: 1 read as a small l */
+    font-variant-numeric: lining-nums tabular-nums;
     color: var(--accent);
   }
 

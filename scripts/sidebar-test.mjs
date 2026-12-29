@@ -106,6 +106,24 @@ try{
    await page.screenshot({path:join(root,`.context/ci-test-results/sidebar/${id}-${width}.png`)});
   }
  }
+ // Closing on a phone: a full-screen panel leaves whole, with the list ready behind it; Habits
+ // folds up in the page. Neither may vanish in one frame.
+ await page.setViewport({width:390,height:900});
+ await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+ for(const id of ['memory','about','connections','habits']){
+  await openSidebar(page,id);
+  await page.waitForFunction(()=>!document.getElementById('sidebarRoot').classList.contains('entering'));
+  const leaving=await page.evaluate(async()=>{
+   const sb=Today.use('sidebar'),root=document.getElementById('sidebarRoot'),host=document.getElementById('habitsPanel');
+   const closed=sb.close(),moving=document.getAnimations().find(a=>a.animationName==='exSheetOut'||(a.effect.target===host&&!a.animationName));
+   if(!moving)return {moving:false};
+   moving.pause();moving.currentTime=moving.effect.getTiming().duration/2;
+   const target=moving.effect.target,css=getComputedStyle(target),half={moving:true,visible:!root.hidden,fading:+css.opacity>0&&+css.opacity<1,pageReady:!document.body.classList.contains('ex-open')&&document.body.style.position===''};
+   moving.play();await closed;
+   return {...half,gone:root.hidden&&!host.getAnimations().length&&(target!==host||host.hidden)};
+  });
+  assert.deepEqual(leaving,{moving:true,visible:true,fading:true,pageReady:true,gone:true},id+' leaves with motion on a phone');
+ }
  await page.setViewport({width:1280,height:900});
  await page.evaluate(()=>{const sb=Today.use('sidebar');sb.open('habits');window.__oldClose=sb.close();sb.open('about');});
  await page.evaluate(()=>__oldClose);assert.equal(await page.evaluate(()=>Today.use('sidebar').isOpen('about')),true,'An old close must not unmount a new panel');
