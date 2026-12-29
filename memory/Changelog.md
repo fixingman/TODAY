@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## ChatGPT can mark tasks done, rename them, and move them between Today and Soon (app v3.43.0)
+
+Second step of the assistant over Dropbox (Backlog 16). New one-line notes: `done:`, `rename: old -> new`, `soon:`, `today:`. A note must match exactly one task by name, otherwise nothing changes and it is set aside. Changes carry the note's own time, so two devices agree and anything the person did later wins. One message with Undo for the whole batch; notes wait during Focus, a drag, a hidden window or another message. TODAY had no rename, so `textAt` and `sync-merge.keepNewestNames` carry a new name across devices, also against a device that still has the old one. Contract: `architecture/Sync.md` § Assistant folder.
+
+**Checks:** `assistant-inbox-test` (six changes on two devices that both see every note, undo on both, a later uncheck, twins, unknown names, habits, Focus), `sync-merge-unit-test`.
+
 ## Daily habit tasks may be a full sentence (BUG-216) (app v3.42.2)
 
 `habit-tasks.js` asks for at most 100 characters instead of 70 and accepts up to 160. A longer answer is refused instead of being cut, for fresh tasks and for prepared sets. Tests: `habit-tasks-test`.
