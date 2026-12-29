@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 218 | Memory's link opened the old in-page panel; Explore showed the same settings in the side panel. | ✅ Verified by its test, 2026-12-29 (v3.45.1) |
 | 217 | Release cuts added 0h once a session log passed 512 MB, and skipped that time for good. | ✅ Verified by its test, 2026-12-29 (v3.44.3) |
 | 216 | Good suggestions over 70 characters were thrown away; habit tasks may now be a full sentence. | ✅ Verified by its test, 2026-12-29 (v3.42.2) |
 | 214 | The header control in Memory hid the whole sidebar after About's *see more*. | ✅ Verified by its test, 2026-12-28 (v3.38.2) |
@@ -254,6 +255,12 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-218 — Connections opened from Memory appeared in the main column on a computer
+
+Memory closed the side panel and opened `#configPanel` where it sits in the page. It now opens in the side panel with a way back to Memory. Verified by `memory-panel-test` at 1200 and 390px.
 
 ---
 

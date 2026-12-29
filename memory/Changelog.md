@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Connections opens in the side panel from Memory, as it does in Explore (BUG-218) (app v3.45.1)
+
+Memory's header carries Explore's plug instead of a footer link; "Memory" leads back to it. Connections is now a sidebar panel of its own (`register('connections')`) and shares `placePanel`/`releasePanel` with Explore, so the old version in the main column is gone. A manual Trello load that fails opens it there too, and closes it only when it is that panel. The side-panel styles moved from `exploration.css` to `connections.css`; the header's button row is shared shell CSS. The attention dot shows on both plugs. Fixes BUG-218.
+
 ## Memory is three clear sections instead of a long list (app v3.45.0)
 
 Owner: "Memory is hard to read, scan". `memory-view.js` now draws Your patterns (three About tiles as tabs, each with a small chart and sentences), What TODAY noticed (AI readings with "not me") and Dreams and days (folded). Headings are 16px with content in a box. Pace uses the middle task instead of the average; best time is the peak hour with its busier neighbour.
