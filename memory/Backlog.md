@@ -35,7 +35,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | No new Memory surface until the rethink decides what Memory is for. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
-| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | Exploring; fictional pilot only | Decide where the shared copy of the tasks lives before any build on real lists. |
+| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | Dropbox chosen 2026-12-29; MCP stopped | Check the assistant can write in TODAY's own Dropbox folder, then build the list file and "add" notes. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 160; every season meets its target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
@@ -285,15 +285,22 @@ change some. Two routes:
 | Can do | Read; changes through small notes left in an inbox folder (below) | Read, add, rename, move, check off |
 | Needs | An opt-in file with open tasks and habits | A reachable service holding a copy of the shared tasks and a queue of changes |
 | Fits "no server, data on device and in Dropbox" (v4) | Yes | **No.** Needs the owner's explicit decision |
-| Tried | Made-up list with the owner's assistant: read correctly, noticed changes, prepared useful work, sent nothing, asked about vague tasks. It also created a correct inbox note (`add: …`) and touched no other file. Waiting: does it act unprompted (2026-12-29, 9:00) | Local pilot with fictional tasks passed: changes queued while closed, retries safe, stale edits refused. Not tried with a live assistant or Dropbox sync |
+| Tried | Made-up list with the owner's assistant: read correctly, noticed changes, prepared useful work, sent nothing, asked about vague tasks. It also created a correct inbox note (`add: …`) and changed nothing else in the test folder. **Passed 2026-12-29:** at a set time it sent one sensible pick from the list, and with its app closed it left an exact note (`done: …`) | Local pilot with fictional tasks passed: changes queued while closed, retries safe, stale edits refused. Not tried with a live assistant or Dropbox sync |
 
 **Preferred direction (2026-12-28): Dropbox both ways, no TODAY server.** TODAY keeps a small list file; the
 assistant leaves one small note per change in an inbox folder (add, rename, move, check off; never delete);
-TODAY applies them the next time it is open. Off by default. Open: whether the assistant's Dropbox access can
-be limited to one folder (no such setting found), and whether it can write while the owner is away.
+TODAY applies them the next time it is open. Off by default. Limits seen:
+its pick was work it had already done, so ask for something new or one line saying there is nothing new; its
+access could not be limited to one folder, so it may reach the TODAY backup; and a sensitive action may be
+refused without asking, so TODAY must not count on a note arriving. Not built or tested: TODAY applying notes.
 
-**Settle first:** where the copy lives; which lists and which changes are allowed, with deletion always
-asked in TODAY; whether an assistant connected to Dropbox can see everything in it.
+**Decided 2026-12-29: Dropbox.** The MCP connector is stopped, unpushed; it needed the owner's Mac running.
+Rules: the assistant creates one new file per change and never edits a shared one; TODAY applies each once,
+skips what it does not understand or cannot match, shows what changed with undo, and never deletes from a note.
+TODAY can only use its own Dropbox folder, so the list and inbox sit there, beside the backup.
+
+**Next:** check the assistant can write in that folder. Then, off by default: the list file and "add" notes;
+then done, rename and move. Later, not needed now: limit what the assistant can reach.
 
 **How a task is written matters more here (owner, 2026-12-28).** A clear request got useful work back; a
 bare noun got a question. Of 81 recent tasks, 9 were too vague to act on. TODAY stays a place for quick
