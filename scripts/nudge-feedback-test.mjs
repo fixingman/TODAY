@@ -120,6 +120,7 @@ async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1, feedba
 }
 
 async function state(page) {
+  await page.waitForFunction(()=>Today.has('about-panel'));
   await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
   return page.evaluate(() => {
     const date = _localISO();
@@ -278,6 +279,7 @@ try {
               &&!localStorage.getItem('day_nudge_dismissed_'+date);
           }),'other surfaces, dates and an absent vote do not dismiss today');
         }
+        await page.waitForFunction(()=>Today.has('about-panel'));
         await press(page,mobile,'#infoBtn');
         await page.waitForFunction(()=>Today.use('sidebar').isOpen('about')&&!document.getElementById('sidebarRoot').classList.contains('entering'));
         await page.waitForFunction(()=>!document.getElementById('todayNudgeBlock').getAnimations({subtree:true}).length);
@@ -313,7 +315,7 @@ try {
       await resolve(page);
       await page.waitForFunction(()=>document.getElementById('dayNudge').classList.contains('visible'));
       const root=where==='strip'?'#dayNudgeReact':'#todayNudgeBlock';
-      if(where==='about')await page.evaluate(()=>Today.use('sidebar').open('about'));
+      if(where==='about'){await page.waitForFunction(()=>Today.has('about-panel'));await page.evaluate(()=>Today.use('sidebar').open('about'));}
       await press(page,mobile,where==='strip'?'#dayNudge':'#todayNudgeBlock .week-summary');
       await page.evaluate(()=>__advance(15.5*3600000));
       await press(page,mobile,root+' [data-react="missed"]');

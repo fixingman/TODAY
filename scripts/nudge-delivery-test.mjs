@@ -101,8 +101,12 @@ async function fixture(mobile, { hour = 9, seed = {}, expectRequests = 1, motion
   return { context, page, errors };
 }
 
-async function state(page) {
+async function openAbout(page) {
+  await page.waitForFunction(()=>Today.has('about-panel')); // it loads just after startup
   await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+}
+async function state(page) {
+  await openAbout(page);
   return page.evaluate(() => {
     const date = _localISO();
     const strip = document.getElementById('dayNudge');
@@ -234,7 +238,7 @@ try {
       await page.waitForFunction(() => Today.use('nudge').generationAudit().status !== 'started', { timeout: 5000 });
       assert.equal((await state(page)).cached, QUIET_LINE,
         'the old word-pattern veto must not discard this ordinary reading: ' + JSON.stringify(await page.evaluate(() => Today.use('nudge').generationAudit())));
-      await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+      await openAbout(page);
       const accepted = await state(page);
       assert.equal(accepted.text, QUIET_LINE);
       assert.deepEqual(accepted.spoken, [QUIET_LINE]);
@@ -274,7 +278,7 @@ try {
             assert.equal((await state(page)).cached, null, 'grounding still rejects an unsafe recovery');
             assert.deepEqual((await state(page)).spoken, []);
           } else {
-            await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+            await openAbout(page);
             const accepted = await state(page);
             assert.equal(accepted.cached, QUIET_LINE);
             assert.deepEqual(accepted.spoken, [QUIET_LINE]);
@@ -306,7 +310,7 @@ try {
       await page.waitForFunction(() => window.__dailyRequests.length === 1);
       await page.evaluate(line => window.__reply(line), QUIET_LINE);
       await page.waitForFunction(line => localStorage.getItem('day_nudge_ai_2026-10-19') === line, {}, QUIET_LINE);
-      await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+      await openAbout(page);
       agree(await state(page), 'natural midnight rollover');
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => _appReady && window.__initialSyncSettled);
@@ -343,7 +347,7 @@ try {
           if (scenario === 'dismissed') await page.click('#dayNudge');
           // A press on the strip (without dismissing) means the person may be reading it.
           if (scenario === 'late-touched') await page.$eval('#dayNudge', el => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true })));
-          await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+          await openAbout(page);
           if (scenario === 'noon') await page.evaluate(() => window.__advance(3 * 60 * 60 * 1000));
           if (scenario === 'body-late') {
             await page.evaluate(line => window.__replyBody(line), LINE);
@@ -387,7 +391,7 @@ try {
             assert.equal(upgraded.feedback, true);
             assert.equal(upgraded.calls, scenario === 'repair' ? 2 : 1, 'wake adopts the cache, never regenerates');
             assert.deepEqual(upgraded.spoken, [LINE], 'real wake must not duplicate the spoken record');
-            await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+            await openAbout(page);
             await page.click('#todayNudgeBlock .week-summary');
             await page.waitForFunction(() => document.querySelector('#todayNudgeBlock .nudge-react')?.classList.contains('open'));
             await page.$eval('#todayNudgeBlock .nudge-react', async el => {
@@ -402,7 +406,7 @@ try {
         } else {
           await resolve(page);
           await page.waitForFunction(line => document.querySelector('#dayNudge .nudge-text')?.textContent === line&&document.getElementById('dayNudge').classList.contains('visible'), {}, LINE);
-          await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+          await openAbout(page);
           const accepted = await state(page);
           assert.equal(accepted.visible, true);
           assert.ok(accepted.about.includes(LINE));
@@ -411,7 +415,7 @@ try {
           await page.reload({ waitUntil:'load' });
           await page.waitForFunction(() => _appReady);
           await page.waitForFunction(line => document.querySelector('#dayNudge .nudge-text')?.textContent === line, {}, LINE);
-          await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+          await openAbout(page);
           const reloaded = await state(page);
           assert.equal(reloaded.calls, 0, 'a cached cold open must not make another AI request');
           assert.ok(reloaded.about.includes(LINE));
@@ -445,7 +449,7 @@ try {
           await page.waitForFunction(line => document.querySelector('#dayNudge .nudge-text')?.textContent === line, {}, LINE);
         }
         if (scenario === 'voted-sync-done') {
-          await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+          await openAbout(page);
           await page.click('#todayNudgeBlock .week-summary');
           await page.waitForSelector('#todayNudgeBlock .nudge-react.open');
           await page.$eval('#todayNudgeBlock .nudge-react',async el=>{
@@ -469,7 +473,7 @@ try {
           await wake(page,mobile ? 'visibility' : 'focus');
         }
         await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-        await page.evaluate(()=>{if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');});
+        await openAbout(page);
         const open=await state(page);
         if (scenario==='next-day-cache') {
           assert.equal(open.aboutShown,false,'yesterday’s reading is not presented as today’s');

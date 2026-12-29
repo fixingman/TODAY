@@ -136,7 +136,7 @@ async function openPage({ extraSeed, hourOverride = 9, skipDismiss = false, cont
           typeof checkSundayNudge === 'function' &&
           typeof checkHabitNudge === 'function' &&
           !!document.getElementById('dayNudge') &&
-          Today.use('nudge').memoryReady(),
+          Today.use('nudge').memoryReady() && Today.has('about-panel'),
     { timeout: 15000 }
   );
   await page.evaluate(() => {
@@ -1472,18 +1472,18 @@ try {
         const pending = [];
         window.fetch = () => new Promise(resolve => pending.push(resolve));
         checkDayNudge();
-        await new Promise(r => setTimeout(r, 20));
+        await window.__nudgeTestWait(() => pending.length === 1, 'yesterday asked');
         now.setDate(now.getDate() + 1); instant = now.getTime();
         _nudgeOnNewDay();
         checkDayNudge();
-        await new Promise(r => setTimeout(r, 20));
+        await window.__nudgeTestWait(() => pending.length === 2, 'the new day asked');
         pending[0]({ ok: true, json: async () => ({ content: 'Yesterday response must be ignored.' }) });
         await new Promise(r => setTimeout(r, 50));
         checkDayNudge();
         const isolated = pending.length === 2 && !localStorage.getItem('day_nudge_ai_' + yesterday)
           && !document.getElementById('dayNudge').textContent.includes('Yesterday response');
         pending[1]({ ok: true, json: async () => ({ content: 'Today has its own grounded line.' }) });
-        await new Promise(r => setTimeout(r, 50));
+        await window.__nudgeTestWait(() => localStorage.getItem('day_nudge_ai_' + _localISO()), 'the new day line saved');
         if(!Today.use('sidebar').isOpen('about'))Today.use('sidebar').open('about');else Today.use('about').renderInfoStats();
         return { isolated, newDayBudget: Today.use('nudge').generationAudit().attempts === 1,
           todaySaved: localStorage.getItem('day_nudge_ai_' + _localISO()) === 'Today has its own grounded line.',

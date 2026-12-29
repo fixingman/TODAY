@@ -36,7 +36,7 @@ async function fixture(offset=0,readings=[]){
    return response(next);
   };
  },{initial,offset});
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.checkDayNudge==='function'&&typeof window._memoryReactToLine==='function'&&typeof $!=='undefined'&&!!$.habitsPanel);
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.checkDayNudge==='function'&&typeof window._memoryReactToLine==='function'&&typeof $!=='undefined'&&!!$.habitsPanel&&Today.has('about-panel'));
  await page.evaluate(async()=>{await document.fonts.ready;for(const weight of [300,400,500]){const font=weight+' 12px \"DM Mono\"';await document.fonts.load(font);if(!document.fonts.check(font))throw new Error('Pool fixture did not load DM Mono '+weight);}});
  await page.evaluate(readings=>{localStorage.setItem('today_ai_provider','claude');localStorage.setItem('today_ai_key_claude','fictional-key');appMemory.spokenLines=readings;appMemory.kindVerdicts={};appMemory.taskOutcomes=[];appMemory.clearedAt='';delete appMemory.poolWordingClearedAt;__requests.length=0;},readings);
  return{page,context,errors};
@@ -234,7 +234,7 @@ try{
   assert.equal(body.messages[0].content.includes('Optional wording guidance'),false);assert.equal(JSON.stringify(body).includes('invent a task'),false);ok('malformed instruction-like wording metadata never becomes writer instructions');await f.context.close();
  }
  {
-  const f=await fixture(7*86400000,[sundaySource]);await f.page.setRequestInterception(true);f.page.on('request',request=>{if(request.url().endsWith('/assets/pool-wording.js'))request.abort();else request.continue();});
+  const f=await fixture(7*86400000,[sundaySource]);await f.page.setBypassServiceWorker(true);await f.page.setRequestInterception(true);f.page.on('request',request=>{if(request.url().endsWith('/assets/pool-wording.js'))request.abort();else request.continue();});
   const body=await sunday(f.page);assert.equal(body.messages[0].content.includes('Optional wording guidance'),false);assert.deepEqual(f.errors,[]);ok('an unavailable optional helper retains the valid baseline, without bypassing selection or adding a request');await f.context.close();
  }
 
@@ -301,7 +301,7 @@ try{
  }
  {
   const f=await fixture(7*86400000,[sundaySource]);let released=false;const held=[];
-  await f.page.setRequestInterception(true);f.page.on('request',request=>{if(!released&&request.url().endsWith('/assets/pool-wording.js'))held.push(request);else request.continue();});
+  await f.page.setBypassServiceWorker(true);await f.page.setRequestInterception(true);f.page.on('request',request=>{if(!released&&request.url().endsWith('/assets/pool-wording.js'))held.push(request);else request.continue();});
   const body=await sunday(f.page);assert.ok(held.length);assert.equal(body.messages[0].content.includes('Optional wording guidance'),false);released=true;await Promise.all(held.map(request=>request.continue()));
   await f.page.waitForFunction(()=>{try{return !!Today.use('pool-wording-ui');}catch{return false;}},{timeout:5000}).catch(async error=>{console.error('Slow helper diagnostics',await f.page.evaluate(()=>({resources:performance.getEntriesByType('resource').filter(r=>/pool-wording|feedback-policy/.test(r.name)).map(r=>({name:r.name,duration:r.duration})),requests:__requests.length})),f.errors);throw error;});
   assert.equal(await f.page.evaluate(()=>__requests.filter(r=>r.writer==='sunday').length),1);

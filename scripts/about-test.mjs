@@ -1262,7 +1262,7 @@ try {
     const held = [];
     page.on('request', request => new URL(request.url()).pathname === '/assets/about-panel.js' ? held.push(request) : request.continue());
     await page.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await waitForAppReady(page, { label: 'About before its panel', ready: () => !Today.has('about-panel') });
+    await waitForAppReady(page, { label: 'About before its panel', aboutPanel: false, ready: () => !Today.has('about-panel') });
     const early = await page.evaluate(() => {
       document.getElementById('infoBtn').click();
       const shown = { open: Today.use('sidebar').isOpen('about'), focused: document.activeElement?.id === 'aboutTitle',
@@ -1291,7 +1291,7 @@ try {
     let down = true;
     offline.on('request', request => down && new URL(request.url()).pathname === '/assets/about-panel.js' ? request.abort() : request.continue());
     await offline.goto(URL_BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await waitForAppReady(offline, { label: 'About without its panel', ready: () => !Today.has('about-panel') });
+    await waitForAppReady(offline, { label: 'About without its panel', aboutPanel: false, ready: () => !Today.has('about-panel') });
     await offline.click('#infoBtn');
     await offline.waitForFunction(() => /could not load/.test(document.getElementById('sidebarRoot').textContent));
     down = false;

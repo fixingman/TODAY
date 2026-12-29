@@ -121,11 +121,14 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, resolve));
 const BASE = `http://localhost:${server.address().port}`;
-const browser = await launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
+const launch = async () => launchBrowser({ executablePath: await chromePath(), headless: 'new', args: ['--no-first-run', '--disable-extensions'] });
+// Pages that must not get a picture have their own browser: one browser keeps a loaded picture in
+// memory and hands it to its other pages without asking the network.
+const [browser, without] = await Promise.all([launch(), launch()]);
 const DESK = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812, isMobile: true, hasTouch: true };
 
 async function open(iso, viewport, { splash = true, block, slow, worker = false, stored = !worker } = {}) {
-  const context = await browser.createBrowserContext(), page = await context.newPage(), errors = [];
+  const context = await (block ? without : browser).createBrowserContext(), page = await context.newPage(), errors = [];
   let held = []; // `slow` requests wait here until the test calls arrive()
   page.on('pageerror', error => errors.push(error.message));
   await page.emulateTimezone('Europe/Istanbul');
@@ -323,4 +326,4 @@ try {
 } catch (error) {
   console.error('✗ FAIL — ' + (error.stack || error));
   process.exitCode = 1;
-} finally { await browser.close(); server.close(); }
+} finally { await Promise.all([browser.close(), without.close()]); server.close(); }

@@ -49,12 +49,15 @@ export async function browserState(page) {
 
 // Startup/model readiness is not paint readiness: a hidden device tab can stop
 // animation-frame polling after the application has completed its MessageChannel yields.
-export async function waitForAppReady(page, {timeout=15000, label='App fixture', ready, args=[]}={}) {
+// About's panel loads just after startup. Suites open it at once, so readiness includes it;
+// a suite that holds the panel back on purpose passes aboutPanel:false.
+export async function waitForAppReady(page, {timeout=15000, label='App fixture', ready, args=[], aboutPanel=true}={}) {
   const deadline=performance.now()+timeout, errors=[];
   const onError=error=>errors.push(error.message);page.on('pageerror',onError);
   try {
     await page.waitForFunction(()=>!!document.body&&!document.body.hasAttribute('data-booting')&&
       performance.getEntriesByName('today:interactive').length>0,{timeout,polling:50});
+    if(aboutPanel)await page.waitForFunction(()=>Today.has('about-panel'),{timeout:Math.max(1,deadline-performance.now()),polling:50});
     if(ready)await page.waitForFunction(ready,{timeout:Math.max(1,deadline-performance.now()),polling:50},...args);
   } catch(error) {
     let state;
