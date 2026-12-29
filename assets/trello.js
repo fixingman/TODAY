@@ -330,7 +330,7 @@ async function loadTrello(fromSync) {
     // Only show status in panel if it's already open
     if ($.configPanel.classList.contains('open')) {
       showStatus(msg, 'success');
-      setTimeout(() => { $.configPanel.classList.remove('open'); Today.use('connections').syncActiveButtons(); }, 1800);
+      setTimeout(() => { if (Today.use('sidebar').isOpen('connections')) Today.use('sidebar').close(); }, 1800);
     }
 
   } catch(e) {
@@ -360,14 +360,11 @@ async function loadTrello(fromSync) {
     // A temporary read failure does not disconnect the saved account.
     Today.use('connections').setTrelloIcon(!/Trello (401|404)(?::|$)/.test(e.message || ''));
 
-    // Only open config panel on manual load — don't interrupt user on background sync
-    if (!fromSync) Today.use('connections').whenStyled(() => {
-      $.configPanel.classList.add('open');
-      Today.use('connections').syncActiveButtons();
-    });
+    // Only open Connections on manual load — don't interrupt user on background sync
     if (!fromSync) {
+      if (!$.configPanel.classList.contains('open')) Today.use('connections').toggleConfig();
       showStatus(msg, 'error');
-      emptyEl.textContent = 'Couldn\'t reach Trello — check above';
+      emptyEl.textContent = 'Couldn\'t reach Trello — check Connections';
       emptyEl.style.display = 'block';
     }
   }

@@ -354,9 +354,9 @@ The owner found the old list hard to read and scan. Three sections, each a 16px 
 2. **What TODAY noticed** — open at first. At most three confirmed AI readings plus this week's, as sentences with a muted ✦ and "Seen in N weeks". **not me** appears on hover, tap or focus. The line under the heading counts the guesses and is the same open or closed (owner, 2026-12-29).
 3. **Dreams and days** — folded at first; HOW DAYS FELT, then DREAMS, drawn by their own modules into `#memoryKept`. The line under the heading is read from what they drew.
 
-At the bottom: "Learned from N active days since …", **clear all memory**, **Connections →**. Sections keep their state within a visit and reset on the next.
+At the bottom: "Learned from N active days since …" and **clear all memory**. Connections is the plug in the header, as in Explore. Sections keep their state within a visit and reset on the next.
 
-**Off the screen, data kept:** returning tasks, open have-tos and Soon waits (`records()` still gives them to Explore), the question from Explore, coverage totals, the longest streak (About has it). Morning snapshots are switched in Connections.
+**Off the screen, data kept:** returning tasks, open have-tos and Soon waits (`records()` still gives them to Explore), the question from Explore, coverage totals, the longest streak (About shows the current one only). Morning snapshots are switched in Connections.
 
 ## Memory records — how patterns are counted
 

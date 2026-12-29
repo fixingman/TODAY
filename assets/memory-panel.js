@@ -41,9 +41,8 @@
       Today.use('sidebar').open('memory', null, trigger?.id === 'weekMoreBtn' ? { id: 'about', label: 'About', focus: 'weekMoreBtn' } : null);
     }
     function _mountMemory(container) {
-      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1"><span class="memory-title-icon" aria-hidden="true">◷&#xFE0E;</span> Memory</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
+      container.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="memoryTitle" tabindex="-1"><span class="memory-title-icon" aria-hidden="true">◷&#xFE0E;</span> Memory</h2><div class="ex-sheet-actions"><button type="button" class="ex-hide" id="memoryConnections" data-today-click="memory.connections" aria-label="Connections" title="Connections">${Today.use('connections').PLUG}</button><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Memory"></button></div></div><div class="ex-sheet-scroll"><div id="memoryContent"></div><div id="memoryFooter"></div></div><div class="ex-sheet-foot"></div>`;
       Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
-      $.configPanel.classList.remove('open');
       Today.use('connections')._endConnectionsPrivacyVisit();
       Today.use('reflections').endFeedbackVisit();
       let _anyNew = false;
@@ -57,6 +56,7 @@
       memoryView?.begin();
       renderMemoryPanel();
       document.getElementById('memoryTitle')?.focus({ preventScroll: true });
+      Today.use('connections')._syncConnectionsNudge();
       Today.use('connections').syncActiveButtons();
     }
 
@@ -89,9 +89,7 @@
     }
 
     function _memoryGoToConnections() {
-      Today.use('sidebar').close();
-      Today.use('connections').syncActiveButtons();
-      if (!$.configPanel.classList.contains('open')) Today.use('connections').toggleConfig();
+      Today.use('connections').toggleConfig({ id: 'memory', label: 'Memory', focus: 'memoryConnections' });
     }
 
     function _memoryClearRequest() {

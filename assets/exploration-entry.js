@@ -25,7 +25,6 @@ function base(){return baseLoading ||= import('/assets/exploration-core.js').the
             target?.focus();
           },
           sources:supportIds=>Today.use('exploration-context').collect(supportIds),
-          connections:()=>Today.use('memory').openConnections(),
           addTask(text){
             const existing = manualTasks.find(task=>task.text === text && !doneIds.has(task.id));
             return existing?.id || Today.use('task-actions').addTaskFromText(text);

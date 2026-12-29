@@ -2271,6 +2271,10 @@
     color: var(--muted); cursor: pointer; touch-action: manipulation;
     transition: color var(--dur-fast), border-color var(--dur-fast), opacity var(--dur-fast);
   }
+  /* Plug + close: Explore and Memory both open Connections from their header. */
+  .ex-sheet-actions { display: flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+  .ex-sheet-actions .ex-hide { margin: 0; }
+  .ex-hide.btn-icon-attention { color: var(--accent); } /* the pulse runs on top */
   .ex-hide:hover, .ex-hide:focus-visible { color: var(--text); border-color: var(--control-border); }
   .ex-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-5) var(--space-5) var(--space-4); }
   /* One continuous soft pane: the question and composer share the conversation surface. */

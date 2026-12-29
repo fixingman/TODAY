@@ -113,7 +113,7 @@ try {
   await page.click('#todayLogo');
   const memoryTargets = await page.evaluate(() => {
     const clear = document.querySelector('.memory-clear-btn');
-    const connections = document.querySelector('.memory-conn-link');
+    const connections = document.getElementById('memoryConnections');
     const metric = el => {
       const rect = el?.getBoundingClientRect();
       const css = el ? getComputedStyle(el) : null;
@@ -121,11 +121,11 @@ try {
     };
     return { clear: metric(clear), connections: metric(connections) };
   });
-  if (memoryTargets.clear.height < 24 || memoryTargets.connections.height < 24
-      || memoryTargets.clear.paddingTop !== '8px' || memoryTargets.connections.paddingTop !== '8px') {
-    fail('Memory footer target sizing or spacing regressed: ' + JSON.stringify(memoryTargets));
+  if (memoryTargets.clear.height < 24 || memoryTargets.connections.height !== 44
+      || memoryTargets.clear.paddingTop !== '8px') {
+    fail('Memory target sizing or spacing regressed: ' + JSON.stringify(memoryTargets));
   }
-  ok('Memory footer keeps its visible padding and 24px minimum targets');
+  ok('Memory: clear keeps its padding and 24px minimum, the Connections plug is 44px');
   await page.evaluate(() => {
     appMemory.dreams = { index: ['a', 'b'].map(id => ({
       id: 'a11y_dream_' + id, night: _localISO(), recordedAt: new Date().toISOString(),

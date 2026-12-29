@@ -311,23 +311,38 @@ try {
     await page.close();
   }
 
-  // Connections handoff: memory panel closes, config panel opens.
-  {
+  // The plug in Memory's header opens Connections in the same side panel, as in Explore,
+  // and "Memory" leads back to it.
+  for (const width of [1200, 390]) {
     const { page, errors } = await openPage();
-    const result = await page.evaluate(() => {
-      Today.use('memory').toggle();
-      const memoryPanel = document.getElementById('memoryPanel');
-      const configPanel = document.getElementById('configPanel');
-      Today.use('memory').openConnections();
-      return {
-        memoryClosed: !Today.use('sidebar').isOpen('memory'),
-        configOpen: configPanel.classList.contains('open'),
-      };
+    await page.setViewport({ width, height: 900 });
+    await page.evaluate(() => Today.use('memory').toggle());
+    await page.waitForSelector('#memoryPatternsTitle');
+    const plug = await page.evaluate(() => {
+      const r = document.getElementById('memoryConnections').getBoundingClientRect(), hide = document.querySelector('#sidebarRoot [data-sidebar-close]').getBoundingClientRect();
+      return r.width === 44 && r.height === 44 && r.right <= hide.left && Math.abs(r.top - hide.top) < 1;
     });
-    await expectAll('connections handoff', { ...result, noErrors: errors.length === 0 });
-    ok('_memoryGoToConnections closes memory panel and opens config panel');
+    await page.click('#memoryConnections');
+    await page.waitForSelector('#sidebarRoot #configPanel', { visible: true });
+    const opened = await page.evaluate(() => ({
+      inSidePanel: Today.use('sidebar').isOpen('connections') && !document.querySelector('#main-app #configPanel'),
+      titled: document.querySelector('#sidebarRoot h2').textContent.includes('Connections'),
+      backNamed: document.querySelector('.connections-back').textContent === 'Memory',
+    }));
+    await page.click('.connections-back');
+    await page.waitForSelector('#memoryPatternsTitle');
+    const back = await page.evaluate(() => ({
+      memoryBack: Today.use('sidebar').isOpen('memory'), focusBack: document.activeElement.id === 'memoryConnections',
+      settingsHome: document.getElementById('configPanel').hidden && !document.querySelector('#sidebarRoot #configPanel'),
+    }));
+    await page.click('#memoryConnections'); await page.waitForSelector('#sidebarRoot #configPanel', { visible: true });
+    await page.click('#sidebarRoot [data-sidebar-close]');
+    await page.waitForFunction(() => document.getElementById('sidebarRoot').hidden);
+    const closed = await page.evaluate(() => !!document.getElementById('configPanel') && document.getElementById('configPanel').hidden);
+    await expectAll('Connections from Memory ' + width, { plug, ...opened, ...back, closed, noErrors: errors.length === 0 });
     await page.close();
   }
+  ok('Memory opens Connections in the side panel from its header, and "Memory" leads back (desktop and phone width)');
 
   // Abstraction: items added as pending; array response parsed directly; second call throttled.
   {

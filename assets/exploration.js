@@ -12,7 +12,6 @@
   const connection = () => Today.use('connections');
   let doc = null, revision = null, draft = '', draftWorkspace = null, imported = '', incoming = null, includeIncoming = false;
   let host = null, root = null, origin = null, view = 'conversation', trail = [], busy = false, message = '', epoch = 0;
-  let configPanelAnchor = null;
   let controller = null, aiController = null, pendingReading = false, activeGrant = '', retryId = null;
   let snapshot = null, forgot = false, opened = false, loaded = false, confirmForget = false;
   let suggestionMessage = '', correctionTarget = null, correctionText = '', setupQuestion = '', historyWindow = 24, navigation = 0;
@@ -34,24 +33,8 @@
   document.addEventListener('today:sidebar-unmount',event=>{if(root&&event.detail===root){opened=false;epoch++;controller?.abort();abortAI();}});
   const validSession = token => opened && token === epoch && activeGrant === grant();
   function abortAI() { if(pendingReading&&retryId)retryReading=true;aiController?.abort(); aiController = null; pendingReading = false;if(suggestionMessage==='Thinking…')suggestionMessage='The context changed. You can ask again.'; }
-  function _mountConfigPanel() {
-    const panel = byId('configPanel'), mount = byId('exConnectionsMount');
-    if (!panel || !mount) return;
-    configPanelAnchor = {parent: panel.parentNode, next: panel.nextSibling};
-    mount.append(panel);
-    panel.classList.add('open'); _a11ySetDisclosure(null,panel,true);
-    connection()._markConnectionsNudgeSeen(); // seen here as much as from the header
-    connection().renderConnections(); connection()._aiRenderConfig?.();
-  }
-  function _unmountConfigPanel() {
-    const panel = byId('configPanel');
-    if (!configPanelAnchor || !panel) return;
-    configPanelAnchor.parent.insertBefore(panel, configPanelAnchor.next || null);
-    panel.classList.remove('open'); _a11ySetDisclosure(null,panel,false);
-    configPanelAnchor = null;
-  }
   function wipe() {
-    _unmountConfigPanel();
+    connection().releasePanel();
     liveSources=[];sourceGeneration++;pendingSources=[];
     epoch++; controller?.abort(); abortAI(); doc = null; revision = null; draft = ''; imported = ''; incoming = null;
     snapshot = null; retryId = null; taskPending = null; activeGrant = ''; busy = false; forgot = false; loaded = false;
@@ -60,7 +43,7 @@
     if (root) root.replaceChildren(); decorate();
   }
   function hide() {
-    _unmountConfigPanel();
+    connection().releasePanel();
     arrivalMotion?.cancel();
     opened = false; pendingObservation = null; awaitingReply = false; thinkingMotion.forEach(a=>a.cancel()); thinkingMotion=[]; epoch++; controller?.abort(); abortAI(); busy = false; dictation()?.stop();
     if (root) { root.replaceChildren(); root.removeAttribute('aria-busy'); }
@@ -79,13 +62,13 @@
   function renderConnectionsView() {
     if (!root) return;
     const label = origin?.kind==='memory' ? 'Hide Explore, back to Memory' : 'Hide Explore';
-    root.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="exTitle" tabindex="-1">⚡︎ Connections</h2>${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div><div class="ex-sheet-scroll ex-connections-view" id="exConnectionsMount">${action('back',chevron('M12 5l-5 5 5 5')+'Explore','aria-label="Back to Explore"','memory-item-btn ex-subnav')}</div><div class="ex-sheet-foot"></div>`;
-    _mountConfigPanel();modality();
+    root.innerHTML = `<div class="ex-sheet-head"><h2 class="config-title" id="exTitle" tabindex="-1">⚡︎ Connections</h2>${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div><div class="ex-sheet-scroll connections-view" id="exConnectionsMount">${action('back',chevron('M12 5l-5 5 5 5')+'Explore','aria-label="Back to Explore"','memory-item-btn connections-back')}</div><div class="ex-sheet-foot"></div>`;
+    connection().placePanel(byId('exConnectionsMount'));modality();
     sidebar().getRoot().setAttribute('aria-label','Connections');
     byId('exTitle')?.focus({preventScroll:true});
   }
   function go(next, trigger = document.activeElement) {
-    if (configPanelAnchor) _unmountConfigPanel();
+    connection().releasePanel();
     navigation++;trail.push({view, scroll:scroller()?.scrollTop||0, action:trigger?.dataset.exAction, id:trigger?.id});
     enterView(next); confirmForget=false;
     if (next === 'connections') { renderConnectionsView(); } else { render(); }
@@ -93,7 +76,7 @@
     const box=scroller(); if(box&&next!=='connections')box.scrollTop=0;
   }
   function leave() {
-    if (configPanelAnchor) _unmountConfigPanel();
+    connection().releasePanel();
     if (trail.length) {
       navigation++;const previous=trail.pop();enterView(previous.view);confirmForget=false;render();
       const target=(previous.id&&byId(previous.id)) || [...root.querySelectorAll('[data-ex-action]')].find(node=>node.dataset.exAction===previous.action);
@@ -217,10 +200,9 @@
     const label = origin?.kind==='memory' ? 'Hide Explore, back to Memory' : 'Hide Explore';
     const chatIcon=`<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" focusable="false"><path d="M4 2h6a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H6l-4 2V4a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
     const pages=[['conversation',chatIcon,'Chat'],['notes','Living note'],['sources','Sources']];
-    const connIcon=`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M7 3v4M13 3v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 7h10v2.5a5 5 0 0 1-10 0V7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 14.5V17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     const nav=doc?`<nav class="ex-nav" aria-label="Explore pages">${pages.map(([page,label,ariaL])=>action(page,label,`data-ex-nav="true" ${ariaL?`aria-label="${ariaL}" title="${ariaL}" `:''}${page==='notes'?'id="exNotes" ':''}${view===page||(page==='sources'&&view.startsWith('sources-'))?'aria-current="page"':''}`,'ex-nav-item')).join('')}</nav>`:'';
-    const connBtn = action('connections', connIcon, 'id="exConnections" aria-label="Connections" title="Connections"', 'ex-hide ex-conn-btn');
-    return `<h2 class="config-title" id="exTitle" tabindex="-1">${_AI_STAR} Explore</h2><div class="ex-head-actions">${connBtn}${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div>${nav}`;
+    const connBtn = action('connections', connection().PLUG, 'id="exConnections" aria-label="Connections" title="Connections"', 'ex-hide');
+    return `<h2 class="config-title" id="exTitle" tabindex="-1">${_AI_STAR} Explore</h2><div class="ex-sheet-actions">${connBtn}${action('hide',chevron(phone.matches?'M5 8l5 5 5-5':'M8 5l5 5-5 5'),`aria-label="${label}"`,'ex-hide')}</div>${nav}`;
   }
   function backLink() {
     const parent=trail.at(-1)?.view;
@@ -653,7 +635,7 @@
     if(!retained||busy||pendingReading||retained.reading.id!==button.dataset.stepId)return;
     if(await commit(core.append(doc,row('step','',{target:retained.reading.id,decision}))))render();
   }
-  Today.ui.register('click','exploration.action',(event,button)=>{event.stopPropagation();if(button.dataset.exNav){if(configPanelAnchor)_unmountConfigPanel();navigation++;view=button.dataset.exAction;trail=[];confirmForget=false;render();root?.querySelector('.ex-sheet-scroll')?.classList.add('ex-view-in');byId('exViewTitle')?.focus({preventScroll:true});return;}if(!button.disabled)Promise.resolve(actions[button.dataset.exAction]?.(button)).catch(()=>{busy=false;status('The update could not be completed. Your document has not been replaced.');});});
+  Today.ui.register('click','exploration.action',(event,button)=>{event.stopPropagation();if(button.dataset.exNav){connection().releasePanel();navigation++;view=button.dataset.exAction;trail=[];confirmForget=false;render();root?.querySelector('.ex-sheet-scroll')?.classList.add('ex-view-in');byId('exViewTitle')?.focus({preventScroll:true});return;}if(!button.disabled)Promise.resolve(actions[button.dataset.exAction]?.(button)).catch(()=>{busy=false;status('The update could not be completed. Your document has not been replaced.');});});
   Today.ui.register('input','exploration.draft',(_event,input)=>{fitInput(input);promptFor(input.value);draft=input.value;draftWorkspace=doc?.workspace_id||null;const send=byId('exSend');if(send)send.disabled=!draft.trim()||busy||pendingReading;root.querySelectorAll('[data-ex-action="draft-export"],[data-ex-action="draft-clear"]').forEach(button=>{button.hidden=!draft;});});
   Today.ui.register('input','exploration.source-search',(event,input)=>{if(event.isComposing)return;sourceQuery=input.value;browseWindow=12;render();});
   Today.ui.register('input','exploration.correction',(_event,input)=>{correctionText=input.value;});

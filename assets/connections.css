@@ -188,7 +188,7 @@
 /* Nudge compare panel */
 .connection-row.nudge-compare-row { margin-top: var(--space-2); }
 .snapshot-kept { padding: var(--space-2) var(--space-4) 0; }
-.snapshot-kept .memory-item-text { font-size: var(--text-xs); color: var(--muted); }
+.connections-view .snapshot-kept .memory-item-text { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); }
 .snapshot-kept pre { overflow-x: auto; font-size: var(--text-xs); }
 .nudge-compare-panel { margin-top: var(--space-2); }
 .nudge-compare-loading { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); letter-spacing: 0.04em; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); }
@@ -201,3 +201,36 @@
 :is(.nudge-compare-vote, .nudge-compare-reason) { font-family: var(--font-mono); font-size: var(--text-xs); padding: 4px 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; letter-spacing: 0.04em; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
 :is(.nudge-compare-vote, .nudge-compare-reason):hover { border-color: var(--muted); color: var(--text); }
 :is(.nudge-compare-vote, .nudge-compare-reason)[aria-pressed="true"] { border-color: var(--accent-focus-border); color: var(--accent); }
+
+/* In the side panel: opened from Memory, or as a view inside Explore. */
+.connections-view { font-size: var(--text-task); line-height: 1.6; overflow-wrap: anywhere; }
+.memory-item-btn.connections-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-8); margin: 0 0 var(--space-3) calc(-1 * var(--space-2)); font-size: var(--text-sm2); letter-spacing: normal; }
+.connections-view #configPanel { border: none; border-radius: 0; background: none; padding: 0; margin: 0; overflow: visible; animation: none; }
+.connections-view #connectionsTitle { display: none; }
+.connections-view .connections-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-20) * 2)), 1fr)); }
+.connections-view .connection-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.connections-view .connection-row-info { flex: 1 1 calc(var(--space-8) * 4); min-width: 0; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.connections-view .nudge-voice-row .connection-row-info { flex-wrap: nowrap; }
+.connections-view .connection-row-title { font-size: var(--text-task); }
+.connections-view .connection-row-status { white-space: normal; overflow: visible; font-size: var(--text-sm2); }
+.connections-view .connection-row .connection-row-actions { max-width: 100%; flex-wrap: wrap; margin-inline-start: auto; }
+.connections-view .connection-row-actions .btn-sm { min-height: var(--space-8); font-size: var(--text-sm2); border-color: var(--control-border); }
+.connections-view .connection-row-actions .ai-key-input { min-width: 0; flex: 1 1 calc(var(--space-20) * 2); box-sizing: border-box; width: 100%; padding: var(--space-3); background: var(--bg); font-size: var(--text-md); line-height: 1.6; }
+@media (max-width: 600px) { .connections-view .connection-row-actions .ai-key-input { font-size: var(--text-lg); } }
+/* Explore's dropdown matches its other fields (the key input above it): same padding,
+   type and height; the extra right padding keeps the browser's arrow off the border. */
+.connections-view .connection-row-actions select { box-sizing: border-box; padding: var(--space-3); padding-inline-end: calc(var(--space-3) * 2 + 8px); font-size: var(--text-md); line-height: 1.6; min-height: calc(1.6em + var(--space-3) * 2 + 2px); background: var(--bg); }
+@media (max-width: 600px) { .connections-view .connection-row-actions select { font-size: var(--text-lg); } } /* as Explore's fields: no iOS zoom */
+@media (min-width: 601px) {
+  /* Desktop app windows can dock Connections into a much narrower column than the viewport. */
+  .connections-view .connection-row.nudge-voice-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+  .connections-view .nudge-voice-row .connection-row-title { white-space: normal; }
+  .connections-view .nudge-voice-row .connection-row-actions,
+  .connections-view .nudge-voice-row :is(.select-field, select) { width: 100%; }
+}
+.connections-view .conn-check { display: none; }
+.connections-view #aiConfigSection > .config-title { font-family: var(--font-mono); font-size: var(--text-sm2); color: var(--muted); }
+.connections-view .name-card-header { flex-wrap: wrap; }

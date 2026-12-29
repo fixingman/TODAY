@@ -1,6 +1,6 @@
 # Connections Panel
 
-> Documents the UX and technical flows for connecting Trello, Dropbox, and AI. The panel lives at `#configPanel` (the ✦ icon in the header). Rendered through the frozen `Today.use('connections')` component API; `assets/connections.js` owns its state, actions, and markup helpers.
+> Documents the UX and technical flows for connecting Trello, Dropbox, and AI. The panel is `#configPanel`, shown only in the sidebar: from the plug in Memory's header (`connections` sidebar panel) or as a view inside Explore. `placePanel` / `releasePanel` in `connections.js` move the one live node there and back; a manual Trello load that fails opens it too. Rendered through the frozen `Today.use('connections')` component API; `assets/connections.js` owns its state, actions, and markup helpers.
 
 ---
 

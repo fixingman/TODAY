@@ -120,11 +120,11 @@ try {
     await page.waitForFunction(()=>!document.getElementById('sidebarRoot').getAttribute('aria-busy'));
     await page.$eval('#exQuestion',node=>{node.value='UNSENT_SETTINGS_FICTION';node.dispatchEvent(new Event('input',{bubbles:true}));});
     const header=await page.evaluate(()=>{
-      const root=document.getElementById('sidebarRoot'),hide=root.querySelector('[data-ex-action="hide"]').getBoundingClientRect(),link=root.querySelector('.ex-conn-btn').getBoundingClientRect();
+      const root=document.getElementById('sidebarRoot'),hide=root.querySelector('[data-ex-action="hide"]').getBoundingClientRect(),link=root.querySelector('#exConnections').getBoundingClientRect();
       return {hide:{right:hide.right,left:hide.left,top:hide.top,width:hide.width,height:hide.height},link:{right:link.right,top:link.top,width:link.width,height:link.height},right:root.getBoundingClientRect().right,pad:parseFloat(getComputedStyle(root.querySelector('.ex-sheet-head')).paddingRight)};
     });
     await page.screenshot({path:join(capture,'explore-'+(process.env.CONNECTIONS_UI_CAPTURE_TAG||'after')+'.png')});
-    await page.click('.ex-conn-btn');await page.waitForSelector('#exConnectionsMount #configPanel');
+    await page.click('#exConnections');await page.waitForSelector('#exConnectionsMount #configPanel');
     await page.screenshot({path:join(capture,'settings-'+(process.env.CONNECTIONS_UI_CAPTURE_TAG||'after')+'.png')});
     assert.ok(Math.abs(header.hide.right-(header.right-header.pad))<1,'Hide stays at the standard right inset');
     assert.ok(header.link.right<=header.hide.left&&Math.abs(header.link.top-header.hide.top)<1,'Connections precedes Hide in the same header row');

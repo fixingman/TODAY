@@ -151,54 +151,53 @@
       _renderConnectionsPrivacy();
     }
 
-    // The panel's styles live in connections.css (CSS architecture T7). They warm at idle;
-    // any path that opens the panel goes through whenStyled, which runs at once when they
-    // are loaded and otherwise waits for them. The panel never opens unstyled.
-    let _stylesWait = null;
-    function whenStyled(open) {
-      const styles = Today.use('styles');
-      if (styles.ready('connections')) { open(); return; }
-      if (_stylesWait) return;
-      _stylesWait = styles.load('connections').then(() => { _stylesWait = null; open(); }, () => {
-        _stylesWait = null;
-        _logSyncError('Connections', 'Could not open Connections. Try again.');
-      });
-    }
+    // The panel's styles live in connections.css (CSS architecture T7) and warm at idle; the
+    // sidebar waits for them, so the panel never opens unstyled.
     document.addEventListener('today:boot-ready', () => {
       const warm = () => Today.use('styles').load('connections').catch(() => {});
       if (window.requestIdleCallback) requestIdleCallback(warm); else setTimeout(warm, 0);
     }, { once: true });
 
-    function toggleConfig() {
-      const configPanel = $.configPanel;
-      if (!configPanel.classList.contains('open') && !Today.use('styles').ready('connections')) {
-        whenStyled(() => { if (!configPanel.classList.contains('open')) toggleConfig(); });
-        return;
-      }
-      const scrollY = window.scrollY; // Preserve scroll position
-      const isOpening = !configPanel.classList.contains('open');
-      if (isOpening) {
-        configPanel.style.animation = ''; // clear repaint suppression so fadeIn plays (BUG-023)
-        configPanel.classList.add('open');
-      } else {
-        configPanel.classList.remove('open');
-      }
-      Today.use('sidebar').close();
-      syncActiveButtons();
-      window.scrollTo(0, scrollY); // Restore scroll position
-      if (isOpening) {
+    // One settings panel, shown in the sidebar on its own or as a view inside Explore. It is
+    // moved there while open and goes home before that content is replaced.
+    let _panelHome = null;
+    const PLUG = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M7 3v4M13 3v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 7h10v2.5a5 5 0 0 1-10 0V7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 14.5V17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    function placePanel(mount) {
+      const panel = $.configPanel;
+      _panelHome = { parent: panel.parentNode, next: panel.nextSibling };
+      mount.append(panel);
+      panel.classList.add('open'); _a11ySetDisclosure(null, panel, true);
+      _markConnectionsNudgeSeen();
+      renderConnections(); _aiRenderConfig();
+      Today.use('meeting').renderMeetingNames();
+    }
+    function releasePanel() {
+      if (!_panelHome) return;
+      const panel = $.configPanel;
+      _panelHome.parent.insertBefore(panel, _panelHome.next);
+      panel.classList.remove('open'); _a11ySetDisclosure(null, panel, false);
+      _panelHome = null;
+      _endConnectionsPrivacyVisit();
+      document.querySelectorAll('#statusMsg, #dropboxMsg').forEach(el => { el.textContent = ''; el.className = 'status-msg'; });
+    }
+    Today.use('sidebar').register('connections', {
+      label: 'Connections', styles: 'connections',
+      mount(container, from) {
+        container.innerHTML = '<div class="ex-sheet-head"><h2 class="config-title" id="connectionsSheetTitle" tabindex="-1">⚡\uFE0E Connections</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Connections"></button></div><div class="ex-sheet-scroll connections-view">' +
+          (from ? `<button type="button" class="memory-item-btn connections-back" data-today-click="connections.back" data-panel="${from.id}" data-focus="${from.focus}" aria-label="Back to ${from.label}">${BACK}${from.label}</button>` : '') +
+          '</div><div class="ex-sheet-foot"></div>';
+        Today.use('sidebar').setCloseIcon(container.querySelector('[data-sidebar-close]'));
         _beginConnectionsPrivacyVisit();
-        _markConnectionsNudgeSeen();
-        renderConnections();
-        setTimeout(_aiRenderConfig, 0);
-        Today.use('meeting').renderMeetingNames();
-      } else {
-        _endConnectionsPrivacyVisit();
-        const s = document.getElementById('statusMsg');
-        const d = document.getElementById('dropboxMsg');
-        if (s) { s.textContent = ''; s.className = 'status-msg'; }
-        if (d) { d.textContent = ''; d.className = 'status-msg'; }
-      }
+        placePanel(container.querySelector('.connections-view'));
+        container.querySelector('h2').focus({ preventScroll: true });
+      },
+      unmount: releasePanel,
+    });
+    // `from` {id, label, focus}: the panel its back link returns to, as in Explore.
+    function toggleConfig(from) {
+      const sidebar = Today.use('sidebar');
+      if (sidebar.isOpen('connections')) sidebar.close(true); else sidebar.open('connections', from);
     }
 
     // Renders Trello + Dropbox in a compact layout based on connection state
@@ -227,7 +226,7 @@
     // Button nudge (Components.md § Button Nudges): the ✦ Explore button breathes
     // while a connection needs the user — an expired Gmail or Dropbox sign-in — until the
     // panel is opened that day; it returns the next day if the sign-in is still expired.
-    // Explore's plug button (Connections lives inside Explore) carries the same nudge, so
+    // The plug button in Explore and Memory carries the same nudge, so
     // the breathing ✦ leads somewhere that is also breathing.
     function _connectionsNeedAttention() {
       const expired = localStorage.getItem('gmail_token_expired') === '1'
@@ -238,8 +237,7 @@
     function _syncConnectionsNudge() {
       const on = _connectionsNeedAttention();
       document.getElementById('trelloBtn')?.classList.toggle('btn-icon-attention', on);
-      const plug = document.getElementById('exConnections');
-      if (plug) {
+      for (const plug of document.querySelectorAll('#exConnections, #memoryConnections')) {
         plug.classList.toggle('btn-icon-attention', on);
         plug.setAttribute('aria-label', on ? 'Connections, a sign-in needs you' : 'Connections');
         plug.title = plug.getAttribute('aria-label');
@@ -933,9 +931,6 @@
       // includes smart quotes or zero-width spaces that break HTTP headers
       const key     = (input?.value || '').replace(/[^\x20-\x7E]/g, '').trim();
 
-      // Keep panel open throughout
-      $.configPanel?.classList.add('open');
-
       function _msg(text, colour) {
         if (!msgEl) return;
         const isError = colour.includes('danger');
@@ -1023,8 +1018,7 @@
     if (window.Today) {
       _syncConnectionsNudge(); // an expiry flagged in an earlier session still shows on start
       Today.define('connections', {
-        toggleConfig,
-        whenStyled,
+        toggleConfig, placePanel, releasePanel, PLUG,
         _syncConnectionsNudge,
         _markConnectionsNudgeSeen,
         _renderConnectionsPrivacy,
@@ -1074,6 +1068,11 @@
         _loadCalendar().then(calendar => calendar.refresh(true)).catch(() => {});
       });
       Today.ui.register('click', 'connections.ai-default', (_event, button) => setDefaultProvider(button.dataset.provider));
+      Today.ui.register('click', 'connections.back', (_event, button) => {
+        const { panel, focus } = button.dataset;
+        Today.use('sidebar').open(panel);
+        document.getElementById(focus)?.focus({ preventScroll: true });
+      });
       Today.ui.register('click', 'connections.nudge-compare', (_event, toggle) => {
         const voiceSelect = document.getElementById('nudgeVoice');
         const panel = document.getElementById('nudgeComparePanel');
