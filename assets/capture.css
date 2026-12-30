@@ -169,10 +169,7 @@
   font-family: var(--font-mono);
   text-align: left;
 }
-.meeting-item:hover {
-  background: var(--surface);
-  border-color: var(--border);
-}
+@media (hover: hover) { .meeting-item:hover { background: var(--surface); border-color: var(--border); } }
 .meeting-item .meeting-tick {
   width: 16px; height: 16px;
   border-radius: var(--radius-md);

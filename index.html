@@ -1618,9 +1618,12 @@
     inset: -16px -16px -16px -8px;
   }
 
-  .task-check:hover {
-    border-color: var(--accent);
-    background: var(--accent-dim);
+  /* Mouse only: a phone keeps the last tapped thing in :hover, so an unchecked box stayed lit. */
+  @media (hover: hover) {
+    .task-check:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
   }
 
   .task.done .task-check {

@@ -111,7 +111,7 @@
   appearance: none;
 }
 .habit-check::after { content: ''; position: absolute; inset: -16px -16px -16px -8px; }
-.habit-check:hover { border-color: var(--accent); background: var(--accent-dim); }
+@media (hover: hover) { .habit-check:hover { border-color: var(--accent); background: var(--accent-dim); } }
 .habit.done-today .habit-check { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .habit-check svg { display: none; }
 .habit.done-today .habit-check svg { display: block; }

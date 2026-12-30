@@ -466,6 +466,30 @@ try {
 
     console.log('\nTask-actions tests passed (post-extraction, 12 tests).');
   }
+  // A finger leaves :hover behind on the box it tapped. No checkbox may show it once unchecked.
+  {
+    const { page, errors } = await openPage();
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await page.evaluate(() => {
+      manualTasks = [{ id: 'manual_touch', text: 'Fix the garden gate' }]; doneIds.clear(); Today.use('connections').renderManual();
+      habitsList = [{ id: 'habit_touch', name: 'Read ten pages', createdAt: '2026-01-01' }]; habitCompletions = {};
+      document.getElementById('habitsBtn').click();
+    });
+    await page.waitForSelector('#habitList .habit-check', { visible: true });
+    const look = selector => page.$eval(selector, el => { const css = getComputedStyle(el); return [css.borderColor, css.backgroundColor, css.boxShadow, css.outlineStyle].join(' '); });
+    for (const selector of ['#habitList .habit-check', '#manualList .task-check']) {
+      const before = await look(selector);
+      await page.tap(selector); await new Promise(resolve => setTimeout(resolve, 700));
+      const checked = await look(selector);
+      await page.tap(selector); await new Promise(resolve => setTimeout(resolve, 700));
+      const after = { held: await page.$eval(selector, el => el.matches(':hover')), look: await look(selector) };
+      if (!after.held || checked === before || after.look !== before) await fail(selector + ' stays lit after a finger unchecks it', { before, checked, after });
+    }
+    if (errors.length) await fail('touch checkbox errors', errors);
+    ok('unchecking with a finger leaves the task and habit boxes as they were');
+    await page.close();
+  }
+
 } finally {
   if (browser) await browser.close();
   server.close();
