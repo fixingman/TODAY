@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Checkboxes no longer stay lit after a tap on a phone (BUG-226) (app v3.47.3)
+
+`.task-check:hover` and `.habit-check:hover` had no `hover: hover` guard. A phone keeps the last tapped element in `:hover`, so the green border and tint stayed until the next tap elsewhere; while checked, the fill hid it. Guarded, with the rows of the recording sheet. Fixes BUG-226.
+
 ## Backlog after the overdue checks and two parked ideas (engineering, app v3.47.2 unchanged)
 
 Four checks from October answered by the owner; ideas for old tasks in Soon and for tidying a task are parked, not built.
