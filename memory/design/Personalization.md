@@ -142,7 +142,6 @@ Run ProductThinking's "what already exists?" reflex against this table before ad
 | Signal | Where | Feeds |
 |---|---|---|
 | `completionsByHour` → `peakHour` | `appMemory.patterns` / `.preferences` | energy-rhythm lines, proactive observations |
-| `taskKeywords` (added count, avg days to complete) | `appMemory.patterns` | historical task keyword stats — distinct from `dragKeywords` |
 | `dragKeywords` (rolling 100-word list) | `appMemory.preferences` | words extracted from tasks let go via triage (`_memoryOnTaskLetgo`, v2.52.0). Shown in memory panel when 10+ entries and a word appears 2+ times. Excluded from task Focus Ask in v2.97.10: deferred words cannot establish avoidance or an actionable blocker. |
 | `focusMinutesTotal`, `bestStreak`, `moments` | `appMemory` | milestone observations; `focusMinutesTotal` also feeds a Noticed total-focus-hours milestone (v2.38.0) |
 | `dayStartCount` / `lateAdditions` | `appMemory.patterns` | planned-vs-emergent insight (proactive `reactive_pattern` observation only — considered for Noticed v2.38.0, dropped as a near-duplicate of that existing observation) |

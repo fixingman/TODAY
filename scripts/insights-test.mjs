@@ -161,7 +161,7 @@ try {
     await page.close();
   }
 
-  // 4. _memoryOnTaskComplete — updates counters, keywords, recentCompletedTasks.
+  // 4. _memoryOnTaskComplete — updates counters and recentCompletedTasks, keeps no word counts.
   {
     const { page, errors } = await openPage();
     const r = await page.evaluate(() => {
@@ -173,8 +173,7 @@ try {
         totalIncremented:   m.totalTasksCompleted === before + 1,
         hourTracked:        typeof m.patterns.completionsByHour[hour] === 'number' &&
                             m.patterns.completionsByHour[hour] >= 1,
-        // 'report' (6 chars, not a stop word) must appear in taskKeywords
-        keywordReport:      !!(m.patterns.taskKeywords['report']),
+        noWordCounts:       Object.keys(m.patterns.taskKeywords).length === 0,
         // original text (with tag) stored in recentCompletedTasks
         recentTaskRecorded: m.recentCompletedTasks.some(e => e.text === 'work: write the report'),
         peakHourSet:        m.preferences.peakHour === hour,
@@ -184,6 +183,21 @@ try {
     });
     await expectAll('_memoryOnTaskComplete', { ...r, noErrors: !errors.length });
     ok('_memoryOnTaskComplete: totalTasksCompleted++, hour tracked, keyword indexed, recentCompletedTasks updated');
+    await page.close();
+  }
+
+  // 4b. Retired word counts: emptied on load, not taken back from an older device, nothing else lost.
+  {
+    const words = { report: { days: { _legacy: 4 } }, invoice: { days: { '2026-09-01': 1 } } };
+    const { page, errors } = await openPage({ memory: baseMem({ patterns: { completionsByHour: { '9': 3 }, taskKeywords: words, focusMinutesTotal: 60, bestStreak: 5 } }) });
+    const r = await page.evaluate(words => {
+      const empty = () => Object.keys(appMemory.patterns.taskKeywords).length === 0;
+      const onLoad = empty(), stored = Object.keys(JSON.parse(localStorage.getItem('today_memory')).patterns.taskKeywords).length === 0;
+      window.mergeRemoteData({ memory: { patterns: { taskKeywords: words, completionsByHour: { '9': 7 }, bestStreak: 9 } } });
+      return { onLoad, stored, notAdopted: empty(), restMerged: appMemory.patterns.completionsByHour['9'] === 7 && appMemory.patterns.bestStreak === 9 };
+    }, words);
+    await expectAll('retired word counts', { ...r, noErrors: errors.length === 0 });
+    ok('word counts are emptied on load and stay empty after a sync with an older version');
     await page.close();
   }
 

@@ -27,7 +27,7 @@ let appMemory = (() => {
       patterns: {
         completionsByHour: {},    // { "9": 12, "14": 8, ... } — tasks completed per hour, lifetime
         completionHourDays: {},   // { "YYYY-MM-DD": { "9": 2 } } — dated, last 90 days; peak hour reads this window
-        taskKeywords: {},         // { "email": { added: 5, avgDaysToComplete: 2.3 }, ... }
+        taskKeywords: {},         // retired: always empty, kept for an older version still open elsewhere
         focusMinutesTotal: 0,     // lifetime focus minutes
         bestStreak: 0,            // highest streak achieved
         taskLifespanSamples: [],  // rolling last-20 completed task ages (days)
@@ -91,6 +91,11 @@ if (appMemory.patterns.lateAdditions.some(e => typeof e === 'number')) {
   appMemory.patterns.lateAdditions = appMemory.patterns.lateAdditions.map(e =>
     typeof e === 'number' ? { h: e, date: '' } : e
   );
+  localStorage.setItem('today_memory', JSON.stringify(appMemory));
+}
+// Word counts from finished tasks, retired 2026-12-30: nothing read them. Drop what is stored.
+if (Object.keys(appMemory.patterns.taskKeywords || {}).length) {
+  appMemory.patterns.taskKeywords = {};
   localStorage.setItem('today_memory', JSON.stringify(appMemory));
 }
 if (!appMemory.patterns.taskLifespanSamples) appMemory.patterns.taskLifespanSamples = [];
@@ -747,21 +752,6 @@ function _memoryOnTaskComplete(taskText, taskId) {
   if (!_hd[_hdDay]) _hd[_hdDay] = {};
   _hd[_hdDay][hour] = (_hd[_hdDay][hour] || 0) + 1;
   _memoryDerivePeakHour();
-  
-  // Track keywords (simple word extraction)
-  const _kStopWords = new Set(['about','after','also','back','been','before','call','check','done','from','have','into','just','make','more','need','send','some','take','than','that','them','then','they','this','were','what','when','will','with','your']);
-  const words = _stripTag(taskText).toLowerCase().split(/\s+/)
-    .map(w => w.replace(/[^a-z]/g, ''))
-    .filter(w => w.length >= 5 && !_kStopWords.has(w));
-  const _kwDay = _localISO();
-  const _kwCutoff = _localISO(new Date(Date.now() - 90 * 86400000));
-  for (const word of words) {
-    if (!appMemory.patterns.taskKeywords[word]) appMemory.patterns.taskKeywords[word] = { days: {} };
-    const kw = appMemory.patterns.taskKeywords[word];
-    if (!kw.days) { kw.days = {}; if (kw.completed) kw.days['_legacy'] = kw.completed; }
-    kw.days[_kwDay] = (kw.days[_kwDay] || 0) + 1;
-    for (const d of Object.keys(kw.days)) { if (d < _kwCutoff) delete kw.days[d]; }
-  }
   
   appMemory.totalTasksCompleted++;
 

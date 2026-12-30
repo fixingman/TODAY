@@ -161,7 +161,7 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
   patterns: {
     completionsByHour: {},           // { "9": 12, ... } — tasks completed per hour, lifetime (fallback for the peak hour)
     completionHourDays: {},          // v2.95.7 — { "YYYY-MM-DD": { "9": 2 } }, last 90 days (pruned on derive). peakHour reads this window once it holds ≥ 20 completions
-    taskKeywords: {},                // { word: { completed: N } }
+    taskKeywords: {},                // retired 2026-12-30: always empty; older versions expect the key
     focusMinutesTotal: number,       // lifetime focus minutes
     bestStreak: number,
     lateAdditions: number[],         // hours tasks were added reactively (rolling 50)

@@ -787,19 +787,6 @@
       }
       if (typeof _memoryDerivePeakHour === 'function') _memoryDerivePeakHour();
 
-
-      for (const [word, kd] of Object.entries(remote.patterns?.taskKeywords || {})) {
-        if (!appMemory.patterns.taskKeywords[word]) appMemory.patterns.taskKeywords[word] = { days: {} };
-        const lkw = appMemory.patterns.taskKeywords[word];
-        if (!lkw.days) lkw.days = {};
-        if (kd.days) {
-          for (const [day, count] of Object.entries(kd.days)) {
-            lkw.days[day] = Math.max(lkw.days[day] || 0, count);
-          }
-        } else if (kd.completed) {
-          lkw.days['_legacy'] = Math.max(lkw.days['_legacy'] || 0, kd.completed);
-        }
-      }
       // Max of lifetime counters
       appMemory.patterns.focusMinutesTotal = Math.max(appMemory.patterns.focusMinutesTotal, remote.patterns?.focusMinutesTotal || 0);
       appMemory.patterns.bestStreak        = Math.max(appMemory.patterns.bestStreak,        remote.patterns?.bestStreak        || 0);

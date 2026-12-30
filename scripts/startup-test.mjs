@@ -24,6 +24,8 @@ async function sample(coalesced){const context=await browser.createBrowserContex
  const late=await page.evaluate(async()=>{let load=0,dom=0,boot=0;Today.ready('load',()=>load++);Today.ready('DOMContentLoaded',()=>dom++);Today.ready('boot',()=>boot++);await Promise.resolve();return{load,dom,boot};});assert.deepEqual(late,{load:1,dom:1,boot:1});
  await context.close();return result;
 }
+// Which files, not how many requests: with the service worker bypassed, as here, the browser may
+// report a preload and its script separately. A normal load fetches each once.
 // A phone never downloads Focus, and About's panel is asked for only once the app is usable.
 async function downloads(phone){const context=await browser.createBrowserContext(),page=await context.newPage(),files=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setBypassServiceWorker(true);if(phone)await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
@@ -31,7 +33,7 @@ async function downloads(phone){const context=await browser.createBrowserContext
  page.on('request',request=>files.push(new URL(request.url()).pathname));
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});await page.waitForFunction(()=>Today.has('about-panel'));
  const early=await page.evaluate(()=>__panelEarly);await context.close();assert.deepEqual(errors,[]);
- return {early,focus:files.filter(f=>/\/focus/.test(f)).sort()};}
+ return {early,focus:[...new Set(files.filter(f=>/\/focus/.test(f)))].sort()};}
 // One startup file cut off (net::ERR_ABORTED from the service worker): one reload starts the app.
 // A file that stays missing reloads once and stops; a missing late import never reloads.
 async function interrupted(brokenLoads){const context=await browser.createBrowserContext(),page=await context.newPage();let documents=0;
