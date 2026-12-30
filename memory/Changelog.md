@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A dream kept without a reading can get one later, from Memory (app v3.47.2)
+
+Opened in Memory, such a dream said "no reading was kept" for good. It now has "ask for one". The reading goes into the newest copy of its Dropbox file; every other line of the file, older notes included, stays as it was (`withReading`), and a dream deleted meanwhile is not written back. A reading that is still being tried says so.
+
 ## Add tasks keeps the sheet while audio is unread; a dream's reading can be asked for again (app v3.47.1)
 
 Add tasks closed the review and with it the unread audio of v3.47.0. The picked tasks are now added once and the sheet stays with the rest; Discard still ends it. A dream's reading asks twice more when the AI answers 5xx, says so while it waits a minute, and after giving up offers Try again (`dreambank.readAgain`) while the sheet is open.
