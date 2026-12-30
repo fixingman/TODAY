@@ -6,8 +6,6 @@ const h=value=>esc(String(value??''));
 function model(retained = new Set()) {
  const m=appMemory;
  if(!m)return {known:[],waiting:[],patterns:[],readings:[]};
-      const _dowNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-      const _parseDowLocal = iso => { const [y,mo,d] = iso.split('-').map(Number); return new Date(y, mo-1, d).getDay(); };
       const allDailyHistory = safeJSON('today_daily_history', []);
       if (allDailyHistory.length > 0 && !allDailyHistory[0].tasksAddedFixed) {
         allDailyHistory.sort((a, b) => a.date.localeCompare(b.date));
@@ -65,25 +63,6 @@ function model(retained = new Set()) {
       const best = m.patterns?.bestStreak || 0;
       const _curStreak = parseInt(localStorage.getItem('stat_streak') || '0');
       if (best >= 3 && best > _curStreak) semanticItems.push({ record_id:'fact:streak',semantic_basis:[best,_curStreak],text: `longest streak: ${best} day${best === 1 ? '' : 's'}` });
-      const _weekdaySince = dayBack(30), _weekdays = allDailyHistory.filter(e => e.date >= _weekdaySince);
-      if (_weekdays.length >= 14) {
-        const byDow = {};
-        _weekdays.forEach(e => {
-          const dow = _parseDowLocal(e.date);
-          if (!byDow[dow]) byDow[dow] = [];
-          byDow[dow].push(e.tasksDone);
-        });
-        const dowAvgs = Object.entries(byDow)
-          .filter(([, vals]) => vals.length >= 2)
-          .map(([dow, vals]) => [parseInt(dow), vals.reduce((s, v) => s + v, 0) / vals.length]);
-        if (dowAvgs.length >= 3) {
-          const [bestDow, bestAvg] = dowAvgs.sort(([, a], [, b]) => b - a)[0];
-          const secondAvg = dowAvgs[1][1];
-          if (bestAvg >= 2 && bestAvg > secondAvg * 1.2) {
-            semanticItems.push({ record_id:'fact:weekday',semantic_basis:_weekdays.map(e=>[e.date,e.tasksDone]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),text: `most done on ${_dowNames[bestDow]}s`, best:{day:_dowNames[bestDow],avg:bestAvg} });
-          }
-        }
-      }
 
       const readings = [];
       semanticItems.push(...hooks.outcomes(m).map(row=>({...row,semantic_basis:row.text.startsWith('most common')?m.patterns?.letgoReasons:(m.taskOutcomes||[]).slice(-300).map(e=>[e.key||e.id,e.date,e.outcome,e.obligation]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),record_id:row.text.startsWith('most common')?'fact:letgo-reason':row.text.startsWith('obligation')?'fact:obligation-outcomes':'fact:returns'})));
@@ -175,17 +154,16 @@ const outcomes=m=>{const since=dayBack(30);return (m.taskOutcomes||[]).filter(e=
 // A task finished, reopened and finished again counts once, by its last row.
 const lastOf=(rows,id)=>[...rows.reduce((all,e)=>{const prev=all.get(id(e));return !prev||String(e.date)>=String(prev.date)?all.set(id(e),e):all;},new Map()).values()];
 
-function whenPattern(m,rows) {
+function whenPattern(m) {
  const counts=_memoryRecentHours();if(!counts)return null;
  const at=n=>parseInt(counts[n])||0,hours=Array.from({length:24},(_,n)=>n),total=hours.reduce((sum,n)=>sum+at(n),0);
  // The peak hour, the one About names, with its busier neighbour: two hours, never "9am to 6pm".
  const peak=_memoryDerivePeakHour(),start=peak===23||(peak>0&&at(peak-1)>at(peak+1))?peak-1:peak;
  const used=hours.filter(n=>at(n)),first=Math.min(6,used[0]),last=Math.max(21,used.at(-1));
- const shown=hours.slice(first,last+1),both=at(start)+at(start+1),best=rows.find(row=>row.best)?.best;
+ const shown=hours.slice(first,last+1),both=at(start)+at(start+1);
  return {id:'when',value:span(start,start+2),label:'best time',
   body:chart(shown.map(n=>[clock(n),at(n)]),[start-first,start+1-first],`Tasks done by hour. Most ${between(start,start+2)}.`,3)+
-   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`)+
-   (best?say(`${best.day} is your fullest day, about ${plural(Math.round(best.avg),'task')}.`):'')};
+   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`)};
 }
 function speedPattern(m) {
  // Tasks typed here carry the moment they were added in their id.
@@ -203,10 +181,20 @@ function speedPattern(m) {
    (top<3&&late>bars[2][1]?say(`The rest often wait: ${late} took a week or more.`):'')};
 }
 const REASONS={not_relevant:'it stopped being relevant',no_energy:'you had no energy for it',lost_interest:'you lost interest',replaced:'something else replaced it'};
+// Tasks moved from Soon to Today two weeks to three months ago: how many got done since.
+// Each once, by its last move; two weeks give it time to be finished.
+function soonLine(m) {
+ const log=(m.taskOutcomes||[]).filter(e=>e?.date&&e.key),from=dayBack(90),until=dayBack(14);
+ const moved=lastOf(log.filter(e=>e.outcome==='soon_pull'),e=>e.key).filter(e=>e.date>=from&&e.date<=until),n=moved.length;
+ if(n<8)return '';
+ const done=moved.filter(e=>log.some(x=>x.key===e.key&&x.outcome==='done'&&x.date>=e.date)).length,rate=done/n;
+ const how=rate>=.85?'it almost always gets done':rate>=.6?'it usually gets done':rate<=.4?'it often stays undone':'';
+ return how&&say(`When you move a task from Soon to Today, ${how}: ${done} of ${n}.`,'Moved two weeks to three months ago');
+}
 function letgoPattern(m,rows) {
  const log=outcomes(m),count=k=>log.filter(e=>e.outcome===k).length,done=count('done'),letgo=count('letgo');
  if(done+letgo<5)return null;
- const bars=[['Done',done],['Let go',letgo],['To Soon',count('soon_pull')],['Brought back',count('revive')]];
+ const bars=[['Done',done],['Let go',letgo],['From Soon',count('soon_pull')],['Brought back',count('revive')]];
  // Why: at least five picked reasons, the top one over a third; ties are named together.
  const why=Object.entries(log.reduce((all,e)=>{if(e.outcome==='letgo'&&REASONS[e.reason])all[e.reason]=(all[e.reason]||0)+1;return all;},{}));
  const picked=why.reduce((sum,row)=>sum+row[1],0),most=Math.max(0,...why.map(row=>row[1]));
@@ -220,11 +208,12 @@ function letgoPattern(m,rows) {
    say(letgo?`You finished ${done} and let ${letgo} go.`:`You finished ${done} and let none go.`)+
    (reasons.length?say(`When you let go, it is most often because ${reasons.join(' or ')}.`):'')+
    (must!==null&&rest!==null&&Math.abs(must-rest)>=15?say(`Things you have to do get done ${must<rest?'less':'more'} often: ${must}%, against ${rest}% for the rest.`):'')+
-   // The one longer look: a month has to pass before a task can count as not coming back.
+   soonLine(m)+
+   // These two look further back: a task needs time to be done, or to come back.
    (returns?say(returns>1?`1 in ${returns} tasks you let go comes back within a month.`:'Most tasks you let go come back within a month.','Tasks let go one to three months ago'):'')};
 }
 function patternsHTML(m,rows) {
- const tiles=m?[whenPattern(m,rows),speedPattern(m),letgoPattern(m,rows)].filter(Boolean):[];
+ const tiles=m?[whenPattern(m),speedPattern(m),letgoPattern(m,rows)].filter(Boolean):[];
  if(!tiles.length)return '<p class="memory-empty">Your best time, your pace and what you let go show up here after a few days of tasks.</p>';
  const open=tiles.find(tile=>tile.id===chosen)||tiles[0];
  return `<p class="memory-meta">${PERIOD}</p><div class="memory-tiles" role="tablist" aria-label="Your patterns">${tiles.map(tile=>`<button type="button" class="info-stat" role="tab" id="memoryTab-${tile.id}" aria-controls="memoryPattern" aria-selected="${tile===open}" tabindex="${tile===open?0:-1}" data-today-click="memory.pattern" data-today-keydown="memory.pattern-key" data-pattern="${tile.id}"><span class="info-stat-val">${h(tile.value)}</span><span class="info-stat-label">${tile.label}</span></button>`).join('')}</div>`+

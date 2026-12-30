@@ -619,6 +619,9 @@ try {
       for (let i = 0; i < 3; i++) rows.push({ id: 'l' + i, key: 'kl' + i, date: back(30), outcome: 'revive', obligation: null });
       rows.push({ id: 'l5', key: 'kl5', date: back(2), outcome: 'revive', obligation: null });
       rows.push({ id: 'zz', key: 'kzz', date: back(30), outcome: 'revive', obligation: null });
+      // From Soon to Today: 9 of 10 done; one moved twice counts once, one from last week is too fresh.
+      for (let i = 0; i < 10; i++) { rows.push({ id: 's' + i, key: 'ks' + i, date: back(35), outcome: 'soon_pull', obligation: null }); if (i < 9) rows.push({ id: 's' + i, key: 'ks' + i, date: back(33), outcome: 'done', obligation: null }); }
+      rows.push({ id: 's0', key: 'ks0', date: back(60), outcome: 'soon_pull', obligation: null }, { id: 'sn', key: 'ksn', date: back(6), outcome: 'soon_pull', obligation: null });
       appMemory.taskOutcomes = rows;
       appMemory.memory = {
         semantic: [{ id: 'S1', text: 'chosen work closes fast while errands for others linger', type: 'semantic', ...live }],
@@ -636,6 +639,7 @@ try {
       const text = content().textContent, first = pane();
       const starts = tab('when').getAttribute('aria-selected') === 'true' && first.includes('between 9 and 11am');
       tab('letgo').click();
+      const soonTip = !!document.querySelector('.memory-bar[data-tip="From Soon: 1"]');
       const letgo = pane(), tile = tab('letgo').querySelector('.info-stat-val').textContent;
       const focusKept = document.activeElement === tab('letgo');
       tab('letgo').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -653,6 +657,8 @@ try {
           && letgo.includes('Things you have to do get done more often: 90%, against 50% for the rest.'),
         returnLinked: all.includes('1 in 4 let-go tasks comes back within a month') && letgo.includes('1 in 4 tasks you let go comes back within a month.'),
         starts, focusKept, arrowWraps,
+        soonLine: letgo.includes('When you move a task from Soon to Today, it almost always gets done: 9 of 10.') && letgo.includes('Moved two weeks to three months ago'),
+        soonBar: soonTip, noWeekday: !/fullest day/.test(text + first + letgo),
         onePeriod: text.split('Last 30 days').length === 2 && !/Last (90|20)|Since you started/.test(text + letgo), longerLookSaysSo: letgo.includes('Tasks let go one to three months ago'),
         tileMatchesSentence: letgo.includes(`let ${tile} go.`),
         lineSameOpenOrClosed: openLine === shutLine && openLine === '2 guesses so far',
