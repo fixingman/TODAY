@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog after the first morning votes and the assistant's new rules (engineering, app v3.45.4 unchanged)
+
+Morning votes read (counts only), Memory's rows follow its release, and vague tasks are tried in the assistant's chat before anything is built.
+
 ## Backlog after the assistant's first real use (engineering, app v3.45.4 unchanged)
 
 Item 16 is built and used with the real list; what is left is some weeks of use and two later ideas. Memory's redesign is on master.
