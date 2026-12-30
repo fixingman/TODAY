@@ -24,6 +24,8 @@
 
 | # | Description | Status |
 |---|---|---|
+| 225 | Two tries without a pause, then the audio was thrown away with only a red dot to show for it. | ✅ Verified by its test, 2026-12-30 (v3.47.0) |
+| 224 | 24px red instead of 12px; the test measured the intended size, not the paint. | ✅ Verified by its test, 2026-12-30 (v3.47.0) |
 | 223 | The label named the opposite direction. | ✅ Verified by its test, 2026-12-30 (v3.46.1) |
 | 222 | The first opening showed the panel while the button still said closed. | ✅ Verified by its test, 2026-12-30 (v3.45.6) |
 | 221 | Only the contents faded; the opaque sheet behind them was removed at the end. | ✅ Verified by its test, 2026-12-29 (v3.45.2) |
@@ -260,6 +262,18 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-225 — Part of a recording is dropped when the AI is busy
+
+Reported from real use: "Chunk dropped — high demand". Verified by `meeting-test`.
+
+---
+
+## BUG-224 — The red error dot fills its whole tap area
+
+Verified by `platform-test`, which now measures the painted element.
 
 ---
 

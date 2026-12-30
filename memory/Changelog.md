@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## A busy AI no longer costs you part of a recording (BUG-225) (app v3.47.0)
+
+A chunk was tried twice in a row and dropped. It is now tried again after 1, 5 and 15 seconds, then kept in memory: earlier pieces are read when listening ends, and the review sheet says how much is missing with "Try again". A used-up quota or refused key is not retried but kept too. Closing the sheet still ends the audio. Redraws keep the tasks you tapped. Voice notes ask twice more when the AI answers 5xx. Fixes BUG-225.
+
+## The error dot is small and sits in the header line (BUG-224) (app v3.47.0)
+
+`background` came after `background-clip`, which reset it, so the 24px tap area was painted. The dot is an 8px element inside the button, before the done count on every screen; its log opens under that line. Fixes BUG-224.
+
 ## Best time in Memory shows a typical day for each day of the week (app v3.46.2)
 
 Reads the hours kept for 90 days. Uses the middle day, counts empty days as none, leaves out today, and marks no bar. In 11 weeks of real use the average crowned Sunday because of two big days; the typical Sunday was ordinary. Hidden until each weekday has four days.
