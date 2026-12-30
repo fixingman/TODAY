@@ -676,21 +676,25 @@ try {
     await page.close();
   }
 
-  // 4b. Peak hour follows the last 90 days once they hold 20 completions; lifetime until then.
+  // 4b. Peak hour follows the last 30 days once they hold 20 completions; lifetime until then.
   {
     const { page, errors } = await openPage();
     const r = await page.evaluate(() => {
       const iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
       appMemory.patterns.completionsByHour = { '9': 200, '15': 30 };
-      appMemory.patterns.completionHourDays = { [iso(5)]: { '15': 10 }, [iso(120)]: { '9': 50 } };
+      appMemory.patterns.completionHourDays = { [iso(5)]: { '15': 10 }, [iso(45)]: { '9': 50 }, [iso(120)]: { '9': 50 } };
       const fewRecent = window._memoryDerivePeakHour();
       const oldPruned = !(iso(120) in appMemory.patterns.completionHourDays);
       appMemory.patterns.completionHourDays[iso(3)] = { '15': 12, '9': 2 };
       const windowed = window._memoryDerivePeakHour();
-      return { lifetimeUntilEnough: fewRecent === 9, oldPruned, windowedOnceEnough: windowed === 15 && appMemory.preferences.peakHour === 15 };
+      const olderKept = iso(45) in appMemory.patterns.completionHourDays;
+      appMemory.patterns.completionHourDays = { [iso(3)]: { '0': 12, '16': 8, '17': 12 } };
+      const tie = window._memoryDerivePeakHour();
+      appMemory.patterns.completionHourDays = { [iso(3)]: { '15': 22, '9': 2 } }; window._memoryDerivePeakHour();
+      return { lifetimeUntilEnough: fewRecent === 9, oldPruned, olderKept, tieGoesToBusierHours: tie === 17, windowedOnceEnough: windowed === 15 && appMemory.preferences.peakHour === 15 };
     });
     await expectAll('windowed peak hour', { ...r, noErrors: !errors.length });
-    ok('peak hour: lifetime counts until 20 recent completions, then the last 90 days; older days pruned');
+    ok('peak hour: lifetime counts until 20 recent completions, then the last 30 days; a tie goes to the busier part of the day; days over 90 pruned');
     await page.close();
   }
 

@@ -160,7 +160,7 @@ v2.96.0 may add a minimal derived same-task Calendar relationship to the ordinar
   firstSeen: 'YYYY-MM-DD',
   patterns: {
     completionsByHour: {},           // { "9": 12, ... } — tasks completed per hour, lifetime (fallback for the peak hour)
-    completionHourDays: {},          // v2.95.7 — { "YYYY-MM-DD": { "9": 2 } }, last 90 days (pruned on derive). peakHour reads this window once it holds ≥ 20 completions
+    completionHourDays: {},          // v2.95.7 — { "YYYY-MM-DD": { "9": 2 } }, kept 90 days (pruned on derive). peakHour reads the last 30 once they hold ≥ 20 completions
     taskKeywords: {},                // retired 2026-12-30: always empty; older versions expect the key
     focusMinutesTotal: number,       // lifetime focus minutes
     bestStreak: number,

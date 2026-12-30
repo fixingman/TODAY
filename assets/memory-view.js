@@ -65,9 +65,10 @@ function model(retained = new Set()) {
       const best = m.patterns?.bestStreak || 0;
       const _curStreak = parseInt(localStorage.getItem('stat_streak') || '0');
       if (best >= 3 && best > _curStreak) semanticItems.push({ record_id:'fact:streak',semantic_basis:[best,_curStreak],text: `longest streak: ${best} day${best === 1 ? '' : 's'}` });
-      if (allDailyHistory.length >= 14) {
+      const _weekdaySince = dayBack(30), _weekdays = allDailyHistory.filter(e => e.date >= _weekdaySince);
+      if (_weekdays.length >= 14) {
         const byDow = {};
-        allDailyHistory.forEach(e => {
+        _weekdays.forEach(e => {
           const dow = _parseDowLocal(e.date);
           if (!byDow[dow]) byDow[dow] = [];
           byDow[dow].push(e.tasksDone);
@@ -79,7 +80,7 @@ function model(retained = new Set()) {
           const [bestDow, bestAvg] = dowAvgs.sort(([, a], [, b]) => b - a)[0];
           const secondAvg = dowAvgs[1][1];
           if (bestAvg >= 2 && bestAvg > secondAvg * 1.2) {
-            semanticItems.push({ record_id:'fact:weekday',semantic_basis:allDailyHistory.map(e=>[e.date,e.tasksDone]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),text: `most done on ${_dowNames[bestDow]}s`, best:{day:_dowNames[bestDow],avg:bestAvg,days:allDailyHistory.length} });
+            semanticItems.push({ record_id:'fact:weekday',semantic_basis:_weekdays.map(e=>[e.date,e.tasksDone]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),text: `most done on ${_dowNames[bestDow]}s`, best:{day:_dowNames[bestDow],avg:bestAvg} });
           }
         }
       }
@@ -167,51 +168,66 @@ function chart(rows,hot,label,axis=1) {
   `<span class="memory-bar${hot.includes(index)?' hot':''}" data-tip="${h(name)}: ${count}"><span class="memory-bar-count">${axis>1?'':count}</span><span class="memory-bar-track"><i style="height:${count?Math.max(4,Math.round(count/top*100)):0}%"></i></span><span class="memory-bar-name">${index%axis?'':h(name)}</span></span>`).join('')}</div>`;
 }
 
+// Every pattern reads the same 30 days, said once under the heading.
+const PERIOD='Last 30 days';
+const dayBack=n=>{const d=new Date();d.setDate(d.getDate()-n);return _localISO(d);};
+const outcomes=m=>{const since=dayBack(30);return (m.taskOutcomes||[]).filter(e=>e?.date&&e.outcome&&String(e.date)>=since);};
+// A task finished, reopened and finished again counts once, by its last row.
+const lastOf=(rows,id)=>[...rows.reduce((all,e)=>{const prev=all.get(id(e));return !prev||String(e.date)>=String(prev.date)?all.set(id(e),e):all;},new Map()).values()];
+
 function whenPattern(m,rows) {
- const counts=typeof _memoryHourCounts==='function'?_memoryHourCounts():(m.patterns?.completionsByHour||{});
+ const counts=_memoryRecentHours();if(!counts)return null;
  const at=n=>parseInt(counts[n])||0,hours=Array.from({length:24},(_,n)=>n),total=hours.reduce((sum,n)=>sum+at(n),0);
- if(total<5)return null;
- // The peak hour, as in About, with its busier neighbour: two hours, never "9am to 6pm".
- const peak=hours.reduce((best,n)=>at(n)>at(best)?n:best,0),start=peak===23||(peak>0&&at(peak-1)>at(peak+1))?peak-1:peak;
+ // The peak hour, the one About names, with its busier neighbour: two hours, never "9am to 6pm".
+ const peak=_memoryDerivePeakHour(),start=peak===23||(peak>0&&at(peak-1)>at(peak+1))?peak-1:peak;
  const used=hours.filter(n=>at(n)),first=Math.min(6,used[0]),last=Math.max(21,used.at(-1));
- const shown=hours.slice(first,last+1),both=at(start)+at(start+1),name=span(start,start+2),best=rows.find(row=>row.best)?.best;
- return {id:'when',value:name,label:'best time',
+ const shown=hours.slice(first,last+1),both=at(start)+at(start+1),best=rows.find(row=>row.best)?.best;
+ return {id:'when',value:span(start,start+2),label:'best time',
   body:chart(shown.map(n=>[clock(n),at(n)]),[start-first,start+1-first],`Tasks done by hour. Most ${between(start,start+2)}.`,3)+
-   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`,counts===m.patterns?.completionsByHour?'Since you started':'Last 90 days')+
-   (best?say(`${best.day} is your fullest day, about ${plural(Math.round(best.avg),'task')}.`,`Last ${best.days} days`):'')};
+   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`)+
+   (best?say(`${best.day} is your fullest day, about ${plural(Math.round(best.avg),'task')}.`):'')};
 }
 function speedPattern(m) {
- const days=(m.patterns?.taskLifespanSamples||[]).filter(n=>n>=0).sort((a,b)=>a-b),n=days.length;
+ // Tasks typed here carry the moment they were added in their id.
+ const added=e=>/^manual_(\d{13})/.exec(e.id||'')?.[1],noon=iso=>new Date(iso+'T12:00:00').getTime();
+ const days=lastOf(outcomes(m).filter(e=>e.outcome==='done'&&added(e)),e=>e.id)
+  .map(e=>Math.round((noon(e.date)-noon(_localISO(new Date(+added(e)))))/86400000)).filter(n=>n>=0&&n<=365).sort((a,b)=>a-b),n=days.length;
  if(n<5)return null;
  // The middle task, not the average: a few old ones would make every task look slow.
  const middle=Math.round((days[(n-1)>>1]+days[n>>1])/2),count=(from,to)=>days.filter(d=>d>=from&&d<to).length;
- const rows=[['Same day',count(0,1)],['1–2 days',count(1,3)],['3–6 days',count(3,7)],['A week +',count(7,Infinity)]];
- const top=rows.reduce((best,row,index)=>row[1]>rows[best][1]?index:best,0),late=rows[3][1];
+ const bars=[['Same day',count(0,1)],['1–2 days',count(1,3)],['3–6 days',count(3,7)],['A week +',count(7,Infinity)]];
+ const top=bars.reduce((best,row,index)=>row[1]>bars[best][1]?index:best,0),late=bars[3][1];
  return {id:'speed',value:middle<1?'<1d':`${middle}d`,label:'to finish',
-  body:chart(rows,[top],'Tasks by days to finish. '+rows.map(row=>row.join(': ')).join(', ')+'.')+
-   say([`${share(rows[0][1]/n)} are done the same day.`,'Most take a day or two.','Most take three to six days.','Most take a week or more.'][top],`Last ${n} tasks you finished`)+
-   (top<3&&late>rows[2][1]?say(`The rest often wait: ${late} took a week or more.`):'')};
+  body:chart(bars,[top],'Tasks by days to finish. '+bars.map(row=>row.join(': ')).join(', ')+'.')+
+   say([`${share(bars[0][1]/n)} are done the same day.`,'Most take a day or two.','Most take three to six days.','Most take a week or more.'][top])+
+   (top<3&&late>bars[2][1]?say(`The rest often wait: ${late} took a week or more.`):'')};
 }
 const REASONS={not_relevant:'it stopped being relevant',no_energy:'you had no energy for it',lost_interest:'you lost interest',replaced:'something else replaced it'};
 function letgoPattern(m,rows) {
- const floor=new Date();floor.setDate(floor.getDate()-30);
- const log=(m.taskOutcomes||[]).filter(e=>e&&e.date&&new Date(e.date)>=floor),count=k=>log.filter(e=>e.outcome===k).length;
- const done=count('done'),letgo=count('letgo');
+ const log=outcomes(m),count=k=>log.filter(e=>e.outcome===k).length,done=count('done'),letgo=count('letgo');
  if(done+letgo<5)return null;
  const bars=[['Done',done],['Let go',letgo],['To Soon',count('soon_pull')],['Brought back',count('revive')]];
- const {reasons}=rows.find(row=>row.reasons)||{},{returns}=rows.find(row=>row.returns)||{},{duty}=rows.find(row=>row.duty)||{};
+ // Why: at least five picked reasons, the top one over a third; ties are named together.
+ const why=Object.entries(log.reduce((all,e)=>{if(e.outcome==='letgo'&&REASONS[e.reason])all[e.reason]=(all[e.reason]||0)+1;return all;},{}));
+ const picked=why.reduce((sum,row)=>sum+row[1],0),most=Math.max(0,...why.map(row=>row[1]));
+ const reasons=picked>=5&&most/picked>=.35?why.filter(row=>row[1]===most).map(row=>REASONS[row[0]]):[];
+ // Have-tos against the rest: each task by its last result, eight or more on both sides.
+ const ended=lastOf(log.filter(e=>['done','letgo'].includes(e.outcome)&&typeof e.obligation==='boolean'),e=>e.key||e.id);
+ const rate=duty=>{const side=ended.filter(e=>e.obligation===duty);return side.length>=8?Math.round(side.filter(e=>e.outcome==='done').length/side.length*100):null;};
+ const must=rate(true),rest=rate(false),{returns}=rows.find(row=>row.returns)||{};
  return {id:'letgo',value:String(letgo),label:'let go',
-  body:chart(bars,[1],'What happened to tasks in the last 30 days. '+bars.map(row=>row.join(': ')).join(', ')+'.')+
-   say(letgo?`You finished ${done} and let ${letgo} go.`:`You finished ${done} and let none go.`,'Last 30 days')+
-   (reasons?say(`When you let go, it is most often because ${reasons.map(k=>REASONS[k]||k).join(' or ')}.`):'')+
-   (returns?say(returns>1?`1 in ${returns} tasks you let go comes back within a month.`:'Most tasks you let go come back within a month.'):'')+
-   (duty?say(`Things you have to do get done ${duty[0]<duty[1]?'less':'more'} often: ${duty[0]}%, against ${duty[1]}% for the rest.`):'')};
+  body:chart(bars,[1],'What happened to tasks. '+bars.map(row=>row.join(': ')).join(', ')+'.')+
+   say(letgo?`You finished ${done} and let ${letgo} go.`:`You finished ${done} and let none go.`)+
+   (reasons.length?say(`When you let go, it is most often because ${reasons.join(' or ')}.`):'')+
+   (must!==null&&rest!==null&&Math.abs(must-rest)>=15?say(`Things you have to do get done ${must<rest?'less':'more'} often: ${must}%, against ${rest}% for the rest.`):'')+
+   // The one longer look: a month has to pass before a task can count as not coming back.
+   (returns?say(returns>1?`1 in ${returns} tasks you let go comes back within a month.`:'Most tasks you let go come back within a month.','Tasks let go one to three months ago'):'')};
 }
 function patternsHTML(m,rows) {
  const tiles=m?[whenPattern(m,rows),speedPattern(m),letgoPattern(m,rows)].filter(Boolean):[];
  if(!tiles.length)return '<p class="memory-empty">Your best time, your pace and what you let go show up here after a few days of tasks.</p>';
  const open=tiles.find(tile=>tile.id===chosen)||tiles[0];
- return `<div class="memory-tiles" role="tablist" aria-label="Your patterns">${tiles.map(tile=>`<button type="button" class="info-stat" role="tab" id="memoryTab-${tile.id}" aria-controls="memoryPattern" aria-selected="${tile===open}" tabindex="${tile===open?0:-1}" data-today-click="memory.pattern" data-today-keydown="memory.pattern-key" data-pattern="${tile.id}"><span class="info-stat-val">${h(tile.value)}</span><span class="info-stat-label">${tile.label}</span></button>`).join('')}</div>`+
+ return `<p class="memory-meta">${PERIOD}</p><div class="memory-tiles" role="tablist" aria-label="Your patterns">${tiles.map(tile=>`<button type="button" class="info-stat" role="tab" id="memoryTab-${tile.id}" aria-controls="memoryPattern" aria-selected="${tile===open}" tabindex="${tile===open?0:-1}" data-today-click="memory.pattern" data-today-keydown="memory.pattern-key" data-pattern="${tile.id}"><span class="info-stat-val">${h(tile.value)}</span><span class="info-stat-label">${tile.label}</span></button>`).join('')}</div>`+
   `<div class="memory-box" role="tabpanel" id="memoryPattern" aria-labelledby="memoryTab-${open.id}">${open.body}</div>`;
 }
 

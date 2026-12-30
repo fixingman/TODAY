@@ -60,6 +60,7 @@ const SEEDED_MEMORY = {
   preferences: { peakHour: 9, dragKeywords: [] },
   patterns: {
     completionsByHour: { '9': 5, '10': 3 },
+    completionHourDays: { [new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10)]: { '9': 15, '10': 9 } },
     taskKeywords: {},
     focusMinutesTotal: 60,
     bestStreak: 5,
@@ -611,7 +612,7 @@ try {
       // done counts once, as done; a framing-unknown row counts on neither side.
       for (let i = 0; i < 10; i++) rows.push({ id: 'o' + i, key: 'ko' + i, date: back(5), outcome: i < 9 ? 'done' : 'letgo', obligation: true });
       rows.push({ id: 'o0', key: 'ko0', date: back(8), outcome: 'letgo', obligation: true });
-      for (let i = 0; i < 10; i++) rows.push({ id: 'c' + i, key: 'kc' + i, date: back(5), outcome: i < 5 ? 'done' : 'letgo', obligation: false });
+      for (let i = 0; i < 10; i++) rows.push({ id: 'c' + i, key: 'kc' + i, date: back(5), outcome: i < 5 ? 'done' : 'letgo', obligation: false, ...(i >= 5 && { reason: ['not_relevant', 'no_energy', 'not_relevant', 'no_energy', 'replaced'][i - 5] }) });
       rows.push({ id: 'bf_x', date: back(5), outcome: 'done', obligation: null });
       // 12 let-gos 40 days ago; 3 brought back within 30 days, 1 after 30 days, 1 unlinked revive.
       for (let i = 0; i < 12; i++) rows.push({ id: 'l' + i, key: 'kl' + i, date: back(40), outcome: 'letgo', obligation: null });
@@ -652,6 +653,7 @@ try {
           && letgo.includes('Things you have to do get done more often: 90%, against 50% for the rest.'),
         returnLinked: all.includes('1 in 4 let-go tasks comes back within a month') && letgo.includes('1 in 4 tasks you let go comes back within a month.'),
         starts, focusKept, arrowWraps,
+        onePeriod: text.split('Last 30 days').length === 2 && !/Last (90|20)|Since you started/.test(text + letgo), longerLookSaysSo: letgo.includes('Tasks let go one to three months ago'),
         tileMatchesSentence: letgo.includes(`let ${tile} go.`),
         lineSameOpenOrClosed: openLine === shutLine && openLine === '2 guesses so far',
         bothAiTypes: text.includes('Chosen work closes fast while errands for others linger.') && text.includes('Brings back released work only after a long pause.'),
@@ -681,11 +683,15 @@ try {
   {
     const { page, errors } = await openPage();
     const result = await page.evaluate(() => {
-      appMemory.patterns.taskLifespanSamples = [0, 0, 0, 0, 0, 0, 1, 2, 30, 40];
+      const DAY = 86400000, noon = new Date(); noon.setHours(12, 0, 0, 0);
+      const took = (days, i, ago = 3) => ({ id: 'manual_' + (noon - (ago + days) * DAY + i), date: _localISO(new Date(noon - ago * DAY)), outcome: 'done', obligation: false });
+      appMemory.taskOutcomes = [0, 0, 0, 0, 0, 0, 1, 2, 30, 40].map((days, i) => took(days, i));
+      // Out of the 30 days, or not typed here: neither may change the pace.
+      for (let i = 0; i < 20; i++) appMemory.taskOutcomes.push(took(9, 100 + i, 45), { id: 'trello_' + i, date: _localISO(), outcome: 'done', obligation: false });
       Today.use('memory').toggle();
       document.querySelector('[data-pattern="speed"]').click();
       const tile = document.querySelector('[data-pattern="speed"] .info-stat-val').textContent, pane = document.getElementById('memoryPattern').textContent;
-      appMemory.patterns.taskLifespanSamples = []; appMemory.patterns.completionsByHour = {}; appMemory.patterns.completionHourDays = {}; appMemory.taskOutcomes = [];
+      appMemory.patterns.completionsByHour = {}; appMemory.patterns.completionHourDays = {}; appMemory.taskOutcomes = [];
       Today.use('memory').render();
       const text = document.getElementById('memoryContent').textContent;
       return { middleNotAverage: tile === '<1d', share: pane.includes('done the same day.'), wait: pane.includes('The rest often wait: 2 took a week or more.'),

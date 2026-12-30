@@ -512,31 +512,37 @@ function _memoryStampOutcomeKeys() {
   return changed;
 }
 
-// Completions per hour for the peak-hour reading: the last 90 days once they hold 20
-// completions, so the line follows a changed rhythm; lifetime counts until then.
-// Prunes older days. Called on completion and after a sync merge.
-const PEAK_WINDOW_DAYS = 90;
+// Completions per hour for the peak-hour reading: the last 30 days, the period every pattern
+// uses, once they hold 20 completions; lifetime counts until then. Days are kept for 90.
+const PEAK_KEEP_DAYS = 90;
+const PEAK_WINDOW_DAYS = 30;
 const PEAK_MIN_RECENT = 20;
-function _memoryHourCounts() {
-  const p = appMemory.patterns;
-  const days = p.completionHourDays || {};
-  const floor = new Date(); floor.setDate(floor.getDate() - PEAK_WINDOW_DAYS);
-  const floorISO = _localISO(floor);
-  const recent = {};
+function _memoryRecentHours() {
+  const days = appMemory.patterns.completionHourDays || {};
+  const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
+  const keep = back(PEAK_KEEP_DAYS), since = back(PEAK_WINDOW_DAYS), recent = {};
   let total = 0;
   for (const day of Object.keys(days)) {
-    if (day < floorISO) { delete days[day]; continue; }
+    if (day < keep) { delete days[day]; continue; }
+    if (day < since) continue;
     for (const [h, n] of Object.entries(days[day] || {})) {
       recent[h] = (recent[h] || 0) + (parseInt(n) || 0);
       total += parseInt(n) || 0;
     }
   }
-  return total >= PEAK_MIN_RECENT ? recent : (p.completionsByHour || {});
+  return total >= PEAK_MIN_RECENT ? recent : null;
+}
+function _memoryHourCounts() {
+  return _memoryRecentHours() || appMemory.patterns.completionsByHour || {};
 }
 function _memoryDerivePeakHour() {
-  let peak = null, best = 0;
-  for (const [h, c] of Object.entries(_memoryHourCounts())) {
-    if (c > best) { best = c; peak = parseInt(h); }
+  const counts = _memoryHourCounts(), at = h => parseInt(counts[h]) || 0;
+  // Equal hours: the one with the busier neighbour, so a lone late hour does not win.
+  const beside = h => Math.max(at(h - 1), at(h + 1));
+  let peak = null;
+  for (const h of Object.keys(counts).map(Number)) {
+    if (!at(h)) continue;
+    if (peak === null || at(h) > at(peak) || (at(h) === at(peak) && beside(h) > beside(peak))) peak = h;
   }
   appMemory.preferences.peakHour = peak;
   return peak;

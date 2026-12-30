@@ -235,7 +235,7 @@ async function aboutNote() {
       picture: card.querySelector('.season-view').style.backgroundImage, colour: getComputedStyle(card).backgroundColor,
       poem: card.querySelector('#dailyPoem').textContent, week: document.querySelector('#weekSection').textContent }; });
   assert.ok(await page.evaluate(() => { const css = q => getComputedStyle(document.querySelector(q)), name = css('.season-toggle span'), poem = css('#dailyPoem');
-    return +name.fontWeight > +poem.fontWeight && parseFloat(name.fontSize) > parseFloat(poem.fontSize); }), 'the name reads as a heading beside the poem');
+    return name.fontWeight === poem.fontWeight && name.fontSize === poem.fontSize && name.color !== css('.season-more').color; }), 'the name keeps the card\'s size and weight, and the note under it is quieter');
   assert.equal(closed.name, '款冬華 · Butterbur buds'); assert.equal(closed.note, 0, 'the note waits for a tap');
   assert.match(closed.picture, /04-tall\.webp/); assert.equal(closed.colour, 'rgb(59, 28, 27)');
   assert.match(closed.poem, /winter-plum/); assert.doesNotMatch(closed.week, /Butterbur/, 'the season lives in Read me only');
