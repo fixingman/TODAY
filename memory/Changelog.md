@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The sound check watches an untouched page; fresh checks find the shared test browser (engineering, app v3.45.5 unchanged)
+
+`sound-test` read the page through Puppeteer, whose code counts as a tap. Chrome 158 can still be preparing the audio output then, and the "tap" started it: one failure on dev CI for v3.45.5. The check now reads without a tap and asserts there was none. In both Chrome versions the untouched page stayed silent in 120 of 120 tries. `workspace-tools` also looks in the shared browser cache that the suites install into.
+
 ## TODAY no longer keeps counts of the words in finished tasks (app v3.45.5)
 
 `patterns.taskKeywords` had no reader left, and entries from before the 90-day rule (`_legacy`) never expired: 3,100 of 3,700 words, a third of the backup. Recording and merging are gone, the stored counts are emptied on load, and counts from a device on an older version are not adopted. The key stays as an empty object because older versions write into it.
