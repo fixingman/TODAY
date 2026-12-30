@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 222 | The first opening showed the panel while the button still said closed. | ✅ Verified by its test, 2026-12-30 (v3.45.6) |
 | 221 | Only the contents faded; the opaque sheet behind them was removed at the end. | ✅ Verified by its test, 2026-12-29 (v3.45.2) |
 | 220 | Syne's default digits are old-style; full-height ones are now on everywhere. | ✅ Verified by its test, 2026-12-29 (v3.45.2) |
 | 219 | The gap after the title stayed as a left indent when the chip moved to its own line. | ✅ Verified by its test, 2026-12-29 (v3.45.2) |
@@ -258,6 +259,12 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-222 — Explore's button is not marked as open until its code has loaded
+
+Verified by `accessibility-test`, which failed before the fix.
 
 ---
 

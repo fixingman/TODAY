@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The reconnect test passes the retry its own clock was holding back (app v3.45.6)
+
+`assistant-test` replaces timers. When the first request after reconnecting still failed, the app scheduled its 5-second retry and the test never advanced to it: 2 failures in 3 runs on a busy machine. Reproduced by failing that first request. Found by running all 76 suites three times under load (225 of 228 passed; the third was Chrome taking over 30 seconds to start).
+
+## Explore's button is marked as open while Explore is still loading (BUG-222) (app v3.45.6)
+
+`sidebar.prepare()` opened the frame without updating the header, so the button stayed off until Explore's code arrived. Fixes BUG-222. Found by repeating suites on a busy machine: `accessibility-test` failed 1 time in 5. It now checks the state in the same moment as the click, and waits for panels whose styles load late.
+
 ## The release evidence names the test Chrome of the updated tools (engineering, app v3.45.5 unchanged)
 
 Dev CI for v3.45.5 passed every suite, then refused its own evidence: `release-evidence.mjs` still named Chrome 152 while the updated Puppeteer uses 158. Both now match, and `release-evidence-test` compares them, so a future update fails locally first.
