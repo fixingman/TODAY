@@ -102,7 +102,12 @@ try {
     ['infoBtn','sidebarRoot','about disclosure'],
     ['todayLogo','sidebarRoot','memory disclosure'],
   ]) {
-    await page.click('#' + button);
+    // Explore opens its frame at once and loads the rest: the button says so from the first moment.
+    if (button === 'trelloBtn') {
+      const atOnce = await page.evaluate(id => { const el = document.getElementById(id); el.click(); return el.getAttribute('aria-expanded'); }, button);
+      if (atOnce !== 'true') fail('Explore opened without marking its button');
+    } else await page.click('#' + button);
+    await page.waitForFunction(id => !document.getElementById(id).hidden, { timeout: 5000 }, panel); // panels wait for their styles
     await waitForFiniteMotion(page, '#' + panel);
     const open = await page.evaluate((b, p) => document.getElementById(b).getAttribute('aria-expanded') === 'true' && !document.getElementById(p).hidden, button, panel);
     if (!open) fail(label + ' did not synchronize expanded/hidden state');

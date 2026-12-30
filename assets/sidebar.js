@@ -130,7 +130,7 @@ function prepare(id,label,cancel){
   styleWait=back=null;
   const wasOpen=!!active&&!closing;
   generation++;closing=false;getRoot();if(active&&!pending){document.dispatchEvent(new CustomEvent('today:sidebar-unmount',{detail:getContent()}));registry.get(active)?.unmount?.();}returnFocus ||= document.activeElement;active=id;pending=cancel;pane='sidebar';root.hidden=false;root.setAttribute('aria-label',label);root.setAttribute('aria-busy','true');
-  const content=getContent();content.className='';content.replaceChildren();surface(true);followPointer();if(wasOpen)root.classList.remove('entering','leaving');else motion('entering');return content;
+  const content=getContent();content.className='';content.replaceChildren();surface(true);followPointer();if(wasOpen)root.classList.remove('entering','leaving');else motion('entering');sync();return content;
 }
 // A panel registered with `styles` opens only once that stylesheet is in (CSS
 // architecture T7): at once when warmed, otherwise after it loads. A newer open or a

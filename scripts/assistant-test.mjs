@@ -558,6 +558,10 @@ try {
       const noOfflineAttempt = calls === 0 && await page.evaluate(() => !window.__assistantTimers().includes(12000));
       await page.setOfflineMode(false);
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      // The browser can say "online" a moment before a request gets through. The app then tries
+      // again after 5 seconds, which this test's own clock has to pass.
+      await page.waitForFunction(() => document.querySelector('.task-suggestion:not(.removing)') || window.__assistantTimers().includes(5000));
+      await page.evaluate(() => { if (window.__assistantTimers().includes(5000)) window.__advanceAssistant(5000); });
       await page.waitForSelector('.task-suggestion:not(.removing)');
       await expectAll('offline capture recovery', { noOfflineAttempt, oneCall:calls === 1, noErrors:!errors.length });
       ok('offline capture: no provider attempt consumed; reconnect delivers the still-current recent task');
