@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Backlog after the overdue checks and two parked ideas (engineering, app v3.47.2 unchanged)
+
+Four checks from October answered by the owner; ideas for old tasks in Soon and for tidying a task are parked, not built.
+
 ## A dream kept without a reading can get one later, from Memory (app v3.47.2)
 
 Opened in Memory, such a dream said "no reading was kept" for good. It now has "ask for one". The reading goes into the newest copy of its Dropbox file; every other line of the file, older notes included, stays as it was (`withReading`), and a dream deleted meanwhile is not written back. A reading that is still being tried says so.
