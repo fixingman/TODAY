@@ -990,6 +990,58 @@ try {
     await page.close();
   }
 
+  // Add tasks while audio is unread: the tasks are added once, the sheet stays, the rest can be read.
+  // A dream whose reading gave up can be asked for again.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(async () => {
+      const t = window.__meetingTest, real = window.setTimeout;
+      window.setTimeout = (fn, ms, ...rest) => real(fn, [1000, 1500, 5000, 15000].includes(ms) ? 5 : ms, ...rest);
+      const busy = { error: 'high demand' };
+      t.meetingResponses.push({ actionItems: [{ text: 'Mine now', owner: '', mine: true }, { text: 'Not mine', owner: 'Alex', mine: false }] }, busy, busy, busy, busy);
+      Today.use('meeting').toggleMeeting();
+      await t.until(() => t.recorders[0]?.state === 'recording');
+      t.recorders[0].stop();
+      await t.until(() => t.recorders[1]?.state === 'recording' && t.meetingRepliesRead === 1);
+      Today.use('meeting').toggleMeeting();
+      await t.until(() => document.querySelector('.meeting-unread'));
+      const added = () => manualTasks.filter(task => task.text === 'Mine now').length, shown = () => [...document.querySelectorAll('.meeting-item-text')].map(el => el.textContent).join('|');
+      document.getElementById('meetingAddBtn').click();
+      const stays = added() === 1 && !document.getElementById('meetingOverlay').hidden && !!document.querySelector('.meeting-unread') && shown() === 'Not mine';
+      t.meetingResponses.length = 0; t.meetingResponses.push({ actionItems: [{ text: 'Mine now', owner: '', mine: true }, { text: 'From the rest', owner: '', mine: true }] });
+      document.querySelector('.meeting-unread button').click();
+      await t.until(() => !document.querySelector('.meeting-unread') && shown().includes('From the rest'));
+      const notTwice = shown() === 'Not mine|From the rest';
+      document.getElementById('meetingAddBtn').click();
+      await t.until(() => document.getElementById('meetingOverlay').hidden);
+      return { stays, notTwice, once: added() === 1, rest: manualTasks.some(task => task.text === 'From the rest'), closes: true };
+    });
+    const dream = await page.evaluate(async () => {
+      const bank = Today.use('dreambank'), base = window.fetch; let calls = 0, down = true;
+      window.fetch = async (url, options) => {
+        if (!String(url).includes('/ai-assist')) return base(url, options);
+        calls++;
+        return down ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ content: 'A fictional reading.' }) };
+      };
+      localStorage.setItem('today_ai_key_claude', 'fictional'); localStorage.setItem('today_ai_provider', 'claude');
+      const id = bank.capture({ id: null, retelling: 'I dreamt of a paper boat.', lang: 'en' });
+      const host = document.createElement('div'); host.innerHTML = `<div id="meetingItems" data-dream-view="${id}"><div id="dreamReadingSlot"></div></div>`;
+      document.getElementById('meetingItems').replaceWith(host.firstChild);
+      bank.settle(id);
+      await window.__meetingTest.until(() => bank.get(id).readingTries === 1);
+      const redraw = () => Today.use('meeting-review').patchDream(id); redraw(); // no recording is open here, so nothing else redraws
+      const slot = () => document.getElementById('dreamReadingSlot'), patient = calls >= 3 && slot().textContent.includes('tries again by itself');
+      const queue = bank._list().find(e => e.id === id); queue.readingState = 'failed'; redraw();
+      const offered = !!slot().querySelector('button');
+      down = false; slot().querySelector('button').click();
+      await window.__meetingTest.until(() => bank.get(id).readingState === 'done'); redraw();
+      return { patient, offered, read: slot().textContent.includes('A fictional reading.') };
+    });
+    await expectAll('unread audio and dream reading', { ...result, ...dream, noErrors: errors.length === 0 });
+    ok('Add tasks keeps the sheet while audio is unread, adds nothing twice; a failed dream reading can be asked for again');
+    await page.close();
+  }
+
   // Quick retry, quota kept without retrying, oversize rejection, and permission denial.
   for (const testCase of [
     { label: 'single retry', responses: [{ throw: 'network' }, { actionItems: [] }], blobSize: 16,

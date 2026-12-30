@@ -332,7 +332,7 @@
     // Accept top-level JSON or wrapped content; missing expected fields fail.
     async function _ask(systemPrompt, content, { json = false } = {}) {
       const connections = Today.use('connections');
-      const res = await fetch('/.netlify/functions/ai-assist', {
+      const res = await _askAgainWhenBusy(() => fetch('/.netlify/functions/ai-assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -341,7 +341,7 @@
           systemPrompt,
           messages: [{ role: 'user', content }],
         }),
-      });
+      }));
       if (!res.ok) throw new Error('ai-assist ' + res.status);
       const data = await res.json();
       if (data.error) throw new Error(String(data.error));
@@ -407,6 +407,14 @@
         _running.delete(key);
         _maybePrune(_find(e.id));
       }
+    }
+
+    // "Try again" on a reading that gave up: a fresh set of tries, starting now.
+    function readAgain(id) {
+      const e = _find(id);
+      if (!e || e.deleted || !e.retelling || e.readingState !== 'failed') return;
+      _update(id, { readingState: 'pending', readingTries: 0, readingNextAt: 0 });
+      _runJob(e, 'reading', true);
     }
 
     // Synced index (appMemory.dreams.index)
@@ -644,7 +652,7 @@
 
     if (window.Today) {
       Today.define('dreambank', {
-        capture, settle, keep, discard, get, onChange, flush,
+        capture, settle, keep, discard, readAgain, get, onChange, flush,
         statusText, renderMemory,
         _list: () => _queue.slice(),
       });

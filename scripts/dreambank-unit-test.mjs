@@ -23,6 +23,7 @@ function boot({ seed, aiConfigured = true } = {}) {
     navigator: { onLine: true },
     setTimeout: () => 0, // flushes are driven explicitly below
     clearTimeout: () => {},
+    _askAgainWhenBusy: ask => ask(), // util.js; its waits are covered by meeting-test
     fetch: async (_url, opts) => {
       const body = JSON.parse(opts.body);
       calls.ai.push(body);

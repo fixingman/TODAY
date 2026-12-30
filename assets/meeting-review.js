@@ -5,7 +5,10 @@
 
 function _dreamReadingHTML(e) {
   if (e && e.readingState === 'done' && e.reading) return `<p class="dream-reading">${esc(e.reading)}</p>`;
-  if (e && e.readingState === 'failed') return '<p class="dream-reading dream-reading-note">Can’t read it right now. Your dream is kept.</p>';
+  if (e && e.readingState === 'failed') return '<p class="dream-reading dream-reading-note">Can’t read it right now. Your dream is kept.</p>' +
+    (Today.use('connections')._aiIsConfigured() ? `<button type="button" class="btn-ghost dream-read-again" data-today-click="meeting.read-dream" data-dream-id="${esc(e.id)}">Try again</button>` : '');
+  // Tried once and refused: the next try is a minute away, so the sheet need not be kept open for it.
+  if (e && e.readingTries > 0) return '<p class="dream-reading dream-reading-note">The AI is busy. TODAY tries again by itself, and your dream is kept.</p>';
   return `<div class="meeting-processing-center">
             <span class="loading-dots"><span></span><span></span><span></span></span>
             <span class="meeting-processing-label">reading</span>

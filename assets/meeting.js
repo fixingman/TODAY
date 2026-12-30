@@ -364,7 +364,7 @@
                wakeLock: null, hiddenAt: null, suspendNote: null,
                // DreamBank (v2.93.0): chunks are numbered so late replies assemble in order,
                // and the capture only finalizes once every chunk has answered.
-               seq: 0, inflight: new Set(), unread: [], asked: false, dreamParts: {}, dreamId: null, dreamDropped: false, closed: false };
+               seq: 0, inflight: new Set(), unread: [], asked: false, taken: [], dreamParts: {}, dreamId: null, dreamDropped: false, closed: false };
       _meetingWakeLock(); // keep the screen on while listening (no-op where unsupported)
 
       document.getElementById('meetingBtn')?.classList.add('live');
@@ -531,7 +531,7 @@
         (data.actionItems || []).forEach(item => {
           // Dedupe on normalized text — the prompt asks Gemini not to repeat, this backstops it
           const norm = item.text.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
-          if (!state.items.some(x => x.norm === norm)) {
+          if (!state.taken.includes(norm) && !state.items.some(x => x.norm === norm)) {
             state.items.push({ text: item.text, owner: item.owner, mine: item.mine, norm, seq });
           }
         });
@@ -744,6 +744,17 @@
         _setLastLocalChange();
         dropboxAutoSave();
       }
+      // Audio is still waiting: what was picked is added, and the sheet stays for the rest.
+      if (picked.length && _mtg?.unread.length && !_mtg.processingFinalChunk) {
+        const state = _mtg;
+        _meetingKeepPicks(state);
+        state.taken.push(...state.items.filter(item => item.picked).map(item => item.norm));
+        state.items = state.items.filter(item => !item.picked);
+        _meetingRenderReview(state);
+        window._a11yAnnounce?.(`Added ${picked.length} task${picked.length === 1 ? '' : 's'}. Some of what you said is still unread.`);
+        document.querySelector('.meeting-unread button')?.focus();
+        return;
+      }
       _meetingTeardown();
     }
 
@@ -939,6 +950,7 @@
       Today.ui.register('click', 'meeting.toggle', toggleMeeting);
       Today.ui.register('click', 'meeting.stop', _meetingStop);
       Today.ui.register('click', 'meeting.try-again', _meetingTryAgain);
+      Today.ui.register('click', 'meeting.read-dream', (_event, button) => Today.use('dreambank').readAgain(button.dataset.dreamId));
       Today.ui.register('click', 'meeting.toggle-voice', toggleVoiceNote);
       Today.ui.register('click', 'meeting.stop-voice', _voiceNoteStop);
       Today.ui.register('click', 'meeting.drop-dream', _meetingDropDream);
