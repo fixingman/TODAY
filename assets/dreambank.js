@@ -137,6 +137,15 @@
   }
 
   // Parse our format only; selected index/file IDs must match. Legacy thoughts stay read-only.
+  // Puts a reading into a saved file that has none, leaving every other line as it was.
+  function withReading(markdown, id, reading) {
+    const kept = fromMarkdown(markdown, id), text = String(reading || '').replace(/^#+\s*/gm, '').trim();
+    if (!kept || kept.reading || !text) return null;
+    const source = String(markdown).replace(/\r\n?/g, '\n'), head = '\n## Reading\n';
+    const at = source.indexOf(head, source.indexOf('## Retelling\n')) + head.length;
+    const thought = source.indexOf('\n## My thought\n', at - 1);
+    return source.slice(0, at) + '\n' + text + '\n' + (thought < 0 ? '' : source.slice(thought));
+  }
   function fromMarkdown(markdown, expectedId) {
     const source = String(markdown || '').replace(/\r\n?/g, '\n');
     const front = source.match(/^---\n([\s\S]*?)\n---\n/);
@@ -551,10 +560,14 @@
         .sort((a, b) => String((b.e || b.r).recordedAt).localeCompare(String((a.e || a.r).recordedAt)));
     }
 
-    function _memoryBody(content) {
+    function _memoryBody(content, id) {
+      const problem = _asked.get(id), waiting = content.readingState === 'pending';
+      const line = problem === '' ? 'reading…' : waiting && content.readingTries ? 'the AI is busy — TODAY tries again by itself' : waiting ? 'reading…' : problem || 'no reading was kept';
+      const ask = problem !== '' && !waiting && Today.use('connections')._aiIsConfigured()
+        ? ` <button type="button" class="memory-item-btn" data-today-click="dream.memory-ask" data-dream-id="${esc(id)}">${problem ? 'try again' : 'ask for one'}</button>` : '';
       return (content.reading
         ? `<p class="dream-reading">${esc(content.reading)}</p>`
-        : '<div class="memory-pending">no reading was kept</div>') +
+        : `<div class="memory-pending" role="status">${line}${ask}</div>`) +
         `<p class="dream-told">${esc(content.retelling)}</p>` +
         (content.thought ? `<p class="dream-told">earlier note · ${esc(content.thought)}</p>` : '');
     }
@@ -582,6 +595,33 @@
       _rerenderMemory();
     }
 
+    // A reading for a dream that was kept without one. It goes into the newest copy of the file.
+    const _asked = new Map(); // id → '' while asking, else what went wrong
+    async function _readKept(id) {
+      if (_asked.get(id) === '') return;
+      const e = get(id);
+      if (e && !e.pruned) { readAgain(id); return; }
+      const kept = _remoteRead && _remoteRead.id === id ? _remoteRead.content : null, files = _files();
+      const record = e || _indexRows().find(r => r.id === id && !r.deleted);
+      if (!kept || kept.reading || !record || !files) return;
+      _asked.set(id, ''); _rerenderMemory();
+      const path = record.remotePath || `${files.dreamsDir}/${fileName(record)}`;
+      let problem = 'can’t read it right now';
+      try {
+        const reading = await _ask(DREAM_SYSTEM, kept.retelling);
+        problem = 'can’t save it right now';
+        const file = await files.download(path);
+        const next = file.ok ? withReading(file.text, id, reading) : null;
+        const there = _rows().some(x => (x.e || x.r).id === id); // not deleted while asking
+        if (there && next && (await files.upload(path, next)).ok) {
+          problem = '';
+          if (_remoteRead && _remoteRead.id === id) _remoteRead.content = fromMarkdown(next, id);
+        }
+      } catch (_) {}
+      if (problem) _asked.set(id, problem); else _asked.delete(id);
+      _rerenderMemory();
+    }
+
     // Opened dream: reading, retelling, storage location and delete.
     function _memoryRow({ e, r }, reveal = false) {
       const id = (e || r).id;
@@ -594,7 +634,7 @@
         `<button type="button" class="memory-item-btn" data-today-click="dream.memory-open" data-dream-id="${esc(id)}" aria-expanded="${open}">${open ? 'less' : 'read'}</button></div>`;
       if (!open) return html;
       const content = e && e.retelling ? e : _remoteRead && _remoteRead.id === id ? _remoteRead.content : null;
-      html += content ? _memoryBody(content)
+      html += content ? _memoryBody(content, id)
         : `<div class="memory-pending" role="status">${_remoteRead && _remoteRead.id === id && _remoteRead.error
           ? esc(_remoteRead.error) + ' <button type="button" class="memory-item-btn" data-today-click="dream.memory-retry" data-dream-id="' + esc(id) + '">retry</button>'
           : 'opening from Dropbox…'}</div>`;
@@ -677,6 +717,8 @@
         _rerenderMemory();
         _readFromDropbox(id, _readEpoch);
       });
+      onChange(id => { if (_openId === id) _rerenderMemory(); }); // a reading may arrive while the row is open
+      Today.ui.register('click', 'dream.memory-ask', (_e, el) => _readKept(el.dataset.dreamId));
       Today.ui.register('click', 'dream.memory-delete', (_e, el) => { _confirmDeleteId = el.dataset.dreamId; _rerenderMemory(); });
       Today.ui.register('click', 'dream.memory-delete-cancel', () => { _confirmDeleteId = null; _rerenderMemory(); });
       Today.ui.register('click', 'dream.memory-delete-confirm', (_e, el) => {
@@ -698,6 +740,6 @@
     _kick(0);
   }
 
-  const core = { dayLabel, groundImages, recurringImages, fileName, toMarkdown, fromMarkdown, DREAM_SYSTEM, EXTRACT_SYSTEM, start };
+  const core = { dayLabel, groundImages, recurringImages, fileName, toMarkdown, fromMarkdown, withReading, DREAM_SYSTEM, EXTRACT_SYSTEM, start };
   if (window.Today) window.Today.define('dream-core', core);
 })();

@@ -884,6 +884,47 @@ try {
     await page.close();
   }
 
+  // A dream kept without a reading: Memory asks for one, keeps the rest of the file, says when it
+  // cannot, and never writes back a dream deleted in the meantime.
+  {
+    const { page, errors } = await openPage({ supported: ['audio/webm;codecs=opus'] });
+    const result = await page.evaluate(async () => {
+      const files = Today.use('dropbox-files'), core = Today.use('dream-core'), id = 'dream_later1', until = window.__meetingTest.until;
+      const row = { id, night: '2026-09-29', recordedAt: '2026-09-29T07:00:00Z', updatedAt: '2026-09-29T07:01:00Z', images: ['paper boat'], people: [], role: '' };
+      let file = core.toMarkdown({ ...row, lang: 'en', retelling: 'A paper boat sank.', reading: '', thought: 'An older note.' }).replace('recorded_at:', 'night_certainty: "exact"\nrecorded_at:');
+      const before = file, puts = []; let mode = 'busy', gate = null;
+      appMemory.dreams = { index: [row], dismissed: {} };
+      localStorage.setItem('dropbox_token', 'test-token'); localStorage.setItem('today_ai_provider', 'claude'); localStorage.setItem('today_ai_key_claude', 'fictional');
+      const st = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => st(fn, [1500, 5000].includes(ms) ? 5 : ms, ...rest);
+      const base = window.fetch; window.fetch = async (url, options) => {
+        const path = /\/2\/files\/(down|up)load$/.test(String(url)) ? JSON.parse(options.headers['Dropbox-API-Arg']).path : '';
+        if (path.startsWith(files.dreamsDir + '/')) {
+          if (String(url).endsWith('download')) return new Response(file, { status: 200 });
+          puts.push(path); file = typeof options.body === 'string' ? options.body : await new Response(options.body).text();
+          return new Response('{}', { status: 200 });
+        }
+        if (!String(url).includes('/ai-assist')) return base(url, options);
+        if (gate) await gate;
+        return mode === 'busy' ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ content: '## The boat was yours.' }) };
+      };
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
+      const block = () => document.getElementById('dreamMemoryBlock'), press = name => block().querySelector(`[data-today-click="dream.memory-${name}"]`)?.click(), says = text => block().textContent.includes(text);
+      press('manage'); press('open'); await until(() => says('ask for one'));
+      press('ask'); const asking = says('reading…');
+      await until(() => says('can’t read it right now')); const untouched = file === before && !puts.length;
+      mode = 'up'; press('ask'); await until(() => says('The boat was yours.'));
+      const kept = file === before.replace('## Reading\n\n\n\n', '## Reading\n\nThe boat was yours.\n\n');
+      // Asked, then deleted before the answer.
+      file = before; press('open'); press('open'); await until(() => says('ask for one'));
+      let release; gate = new Promise(r => { release = r; }); const had = puts.length; press('ask');
+      appMemory.dreams.index = [{ ...row, deleted: true }]; release(); await new Promise(r => st(r, 60));
+      return { asking, untouched, kept, ownFile: puts[0] === files.dreamsDir + '/2026-09-29_' + id + '.md', deletedStaysGone: puts.length === had && file === before };
+    });
+    await expectAll('a reading asked for later', { ...result, noErrors: errors.length === 0 });
+    ok('Memory asks for a missing dream reading, changes only that part of the file, and respects a delete');
+    await page.close();
+  }
+
   // The review screen is a separate file. Arriving late, the sheet fills in when it lands; never
   // arriving, the tasks still show and can be added, and the failure is reported.
   for (const late of [true, false]) {
