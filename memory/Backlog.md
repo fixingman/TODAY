@@ -27,15 +27,15 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 
 | Priority | ID | Item | State | Next action / gate |
 |---|---|---|---|---|
-| 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Voices and off-screen facts are on master; since v3.38.1 (2026-12-28) also the rule that a joke makes sense on the first read | The owner votes on real mornings; read the votes around 2026-12-30, counts only. Leave wording and choice alone during the test unless a named defect appears. Then: Calendar event names, fact check, old against new. |
+| 1a | 15A | [Morning line rebuild](#15a-morning-line-rebuild) | Voices and off-screen facts are on master; since v3.38.1 (2026-12-28) also the rule that a joke makes sense on the first read | **Votes read 2026-12-30:** since v3.38.1 one landed, one missed ("wrong moment", a line about work finished the day before). Too few to judge; read again around 2027-01-06, counts only. Leave wording and choice alone during the test unless a named defect appears. Then: Calendar event names, fact check, old against new. |
 | 1b | 15C / 15D / 15E / 15F | [AI quality and feedback acceptance](#15-sub-items) | Observe / iterate | Pool/Sunday readings feel good; Focus Ask is retired. Enrichment and post-add verdicts wait for natural exposure. |
 | 2 | 15G | [Release and installed verification](#release-verification) | Verify | [Current hosted proof](../docs/ci-release-evidence.md#recorded-full-release-proof) is recorded separately from installed acceptance. Future master promotion needs its own exact-SHA proof and explicit approval. Preserve BUG-118/139 installed checks and BUG-135 deployed-performance follow-up. |
-| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Redesign shipped to dev 2026-12-29** | Three sections instead of a long list; on master since v3.45.0. Around January 26: does the owner open it now, and is anything missed? |
+| 3 | — | [Memory cleanup and rethink](#memory-record-and-patterns) | **Redesign on master 2026-12-29** | Three sections instead of a long list. Around January 26: does the owner open it now, and is anything missed? |
 | 4 | 15B | [HOW DAYS FELT personal style](#15-sub-items) | First post-v3 design; waiting on exposure | Explicitly deferred November 1. Resume design after a second qualifying insight and sufficient reaction signal; bring clarity, data density, style dimensions. No additional collection is approved. |
-| 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | No new Memory surface until the rethink decides what Memory is for. |
+| 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | The redesign is out; no new Memory surface before its January 26 check. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
-| 8 | 16 | [Assistants read and change tasks (MCP)](#16-assistants-read-and-change-tasks-mcp) | **Built and in real use (2026-12-29), on master** | Use it for some weeks, then decide on the two later ideas below. |
+| 8 | 16 | [Assistants read and change tasks](#16-assistants-read-and-change-tasks-mcp) | **Built and in real use (2026-12-29), on master** | Use it for some weeks, then decide on the two later ideas below. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 160; every season meets its target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |
@@ -63,11 +63,11 @@ v3.0.0 is published on master. The following design follow-ups retain the agreed
 
 | Slice | Status | Next checkpoint |
 |---|---|---|
-| 15A — daily nudge quality | Rebuilt voices and facts on master; clearer jokes since 2026-12-28 | Votes around 2026-12-30, then the next [rebuild](#15a-morning-line-rebuild) step |
+| 15A — daily nudge quality | Rebuilt voices and facts on master; clearer jokes since 2026-12-28 | December 27–30: 2 landed, 2 missed. Votes again around 2027-01-06, then the next [rebuild](#15a-morning-line-rebuild) step |
 | 15C / 12c — pool morning / Sunday | Sunday now leads with what the week held (habit up, big week, main task, long wait; the owner's order, 2026-12-27) | Read the votes on the next two Sundays it reaches on master |
 | 15D — Focus Ask | **Retired 2026-12-26** | Replaced by the [ready card](#-v4--a-morning-note-you-can-rely-on) |
 | 15E — Trello / Gmail / web finds | Ready card on master since 2026-12-28. Three email finds before it: one rejected, none used. Finds by country from v3.39.0 | `mailMatches` around 2027-01-01 and at the end of the two weeks (2027-01-11); read the days before and after v3.39.0 separately |
-| 15F — post-add suggestions | **Verdict 2026-12-28: iterate.** The owner has hardly seen them. Eight offers since November 22: 7 ignored, 1 dismissed, 0 used | Rethink the purpose with [16](#16-assistants-read-and-change-tasks-mcp): help make a task clear enough for someone else to act on |
+| 15F — post-add suggestions | **Verdict 2026-12-28: iterate.** The owner has hardly seen them. Eight offers since November 22: 7 ignored, 1 dismissed, 0 used | Rethink the purpose with [16](#16-assistants-read-and-change-tasks-mcp): help make a task clear enough for someone else to act on. The assistant tries this in its chat first; decide after January 26 |
 
 ### Gated roadmap items that may now unlock
 
@@ -308,8 +308,10 @@ Soon; deleting stays with the owner. Four real notes so far, all understood: thr
 move to Soon; the assistant also noticed by itself that a task it was asked to finish was already gone. Not yet tried
 for real: done, rename, and moving back to Today.
 
-**Next:** use it for some weeks, look again around January 26. Then, only if missed: (1) help making a task clear just
-before it is handed over (15F's new purpose, below); (2) limit what the assistant can reach, since its Dropbox access is
+**Next:** use it for some weeks, look again around January 26. **Vague tasks are tried in the chat first (2026-12-30),
+nothing built:** the assistant asks one short question, then renames the task from the answer. It was also told to open only
+the Assistant folder, which is a request, not a lock. Then, only if missed: (1) the same help inside TODAY (15F's new
+purpose, below); (2) limit what the assistant can reach, since its Dropbox access is
 wider than the Assistant folder.
 
 **How a task is written matters more here (owner, 2026-12-28).** A clear request got useful work back; a
