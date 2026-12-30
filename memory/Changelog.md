@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The release evidence names the test Chrome of the updated tools (engineering, app v3.45.5 unchanged)
+
+Dev CI for v3.45.5 passed every suite, then refused its own evidence: `release-evidence.mjs` still named Chrome 152 while the updated Puppeteer uses 158. Both now match, and `release-evidence-test` compares them, so a future update fails locally first.
+
 ## The sound check watches an untouched page; fresh checks find the shared test browser (engineering, app v3.45.5 unchanged)
 
 `sound-test` read the page through Puppeteer, whose code counts as a tap. Chrome 158 can still be preparing the audio output then, and the "tap" started it: one failure on dev CI for v3.45.5. The check now reads without a tap and asserts there was none. In both Chrome versions the untouched page stayed silent in 120 of 120 tries. `workspace-tools` also looks in the shared browser cache that the suites install into.
