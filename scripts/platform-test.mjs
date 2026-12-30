@@ -231,12 +231,13 @@ async function checkDesktopAppHeader() {
       'startup errors are recorded while the dot waits for input to be enabled');
     const errorTarget=await page.$eval('#errorIndicator',dot=>{
       const r=dot.getBoundingClientRect(),s=getComputedStyle(dot);
-      return {x:r.x,y:r.y,width:r.width,height:r.height,
-        paintedWidth:r.width-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth),
-        paintedHeight:r.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)};
+      const paint=dot.firstElementChild.getBoundingClientRect(),count=document.querySelector('.subheader-count').getBoundingClientRect();
+      return {x:r.x,y:r.y,width:r.width,height:r.height,paintedWidth:paint.width,paintedHeight:paint.height,
+        bare:s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backgroundImage==='none',
+        beside:r.right<=count.left+1&&Math.abs((paint.top+paint.bottom)/2-(count.top+count.bottom)/2)<3};
     });
-    assert.ok(errorTarget.width>=24&&errorTarget.height>=24&&errorTarget.paintedWidth>0&&errorTarget.paintedHeight>0,
-      'desktop error indicator must have a real 24px hit area and painted dot: '+JSON.stringify(errorTarget));
+    assert.ok(errorTarget.width>=24&&errorTarget.height>=24&&errorTarget.paintedWidth===8&&errorTarget.paintedHeight===8&&errorTarget.bare&&errorTarget.beside,
+      'the error dot paints 8px inside a 24px hit area, level with the done count: '+JSON.stringify(errorTarget));
     for(const offset of [1,errorTarget.width/2,errorTarget.width-1]){
       await page.mouse.click(errorTarget.x+offset,errorTarget.y+errorTarget.height/2);
       await page.waitForFunction(()=>!document.getElementById('errorPanel').hidden);

@@ -168,7 +168,7 @@ async function openPage(options = {}) {
       }
       state.requests.push(JSON.parse(fetchOptions.body || '{}'));
       await new Promise(resolve => setTimeout(resolve, 30));
-      const failed = !!opts.transcribeError;
+      const failed = opts.transcribeError === 'once' ? state.requests.length === 1 : !!opts.transcribeError;
       return {
         ok: !failed,
         status: failed ? 502 : 200,
@@ -329,15 +329,29 @@ try {
     await page.close();
   }
 
+  // A busy AI that answers on the second try still gives the task, once.
+  {
+    const { page, errors } = await openPage({ local: false, gemini: true, transcribeError: 'once' });
+    await page.evaluate(() => { const real = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => real(fn, [1500, 5000].includes(ms) ? 5 : ms, ...rest); });
+    await pressChord(page);
+    await release(page, 'Space');
+    await page.waitForFunction(() => manualTasks.length > 0);
+    const result = await page.evaluate(() => ({ oneTask: manualTasks.length === 1, twoTries: __voiceCaptureTest.requests.length === 2 }));
+    await expectAll('busy transcription', { ...result, noErrors: errors.length === 0 });
+    ok('a busy AI is asked again and the spoken task is added once');
+    await page.close();
+  }
+
   // A failed transcription leaves no phantom task and gives visible feedback.
   {
     const { page, errors } = await openPage({ local: false, gemini: true, transcribeError: true });
+    await page.evaluate(() => { const real = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => real(fn, [1500, 5000].includes(ms) ? 5 : ms, ...rest); });
     await pressChord(page);
     await release(page, 'Space');
     await page.waitForFunction(() => document.getElementById('voiceCapturePill')?.dataset.state === 'error');
     const result = await page.evaluate(() => ({
       noTask: manualTasks.length === 0,
-      oneRequest: __voiceCaptureTest.requests.length === 1,
+      threeTries: __voiceCaptureTest.requests.length === 3,
       trackStopped: __voiceCaptureTest.streams[0]?.track?.stops === 1,
       honestFeedback: document.querySelector('#voiceCapturePill .vc-label')?.textContent === 'Didn’t catch that',
     }));

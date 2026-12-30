@@ -60,6 +60,13 @@ function render(state, { itemsHTML, updateCount }) {
   const note = state.suspendNote
     ? `<div class="meeting-suspend-note">${esc(state.suspendNote)}</div>` : '';
 
+  // Audio the AI has not read yet lives only while this sheet is open: say so, with the way out.
+  const unread = processing ? [] : state.unread;
+  const missing = Math.max(1, Math.round(unread.reduce((sum, piece) => sum + piece.secs, 0) / 60));
+  const why = !navigator.onLine ? 'You’re offline.' : unread.every(piece => piece.busy) ? 'The AI is busy.' : 'The AI didn’t take it.';
+  const waiting = unread.length ? `<div class="meeting-unread" role="status"><p>${why} About ${missing} min of what you said isn’t read yet. It’s kept while this is open.</p>` +
+    `<button type="button" class="btn-ghost" data-today-click="meeting.try-again">Try again</button></div>` : '';
+
   const actions = document.querySelector('.meeting-review-actions');
   const eyebrow = document.querySelector('#meetingPanel .meeting-eyebrow');
   const drop    = document.getElementById('meetingDropBtn');
@@ -82,7 +89,7 @@ function render(state, { itemsHTML, updateCount }) {
     const told = `<p class="dream-told">${esc(e ? e.retelling : state.dream)}</p>`;
     const hasItems = state.items.length > 0;
     const rows = hasItems ? '<div class="meeting-review-rule"></div>' + itemsHTML(state) : '';
-    list.innerHTML = note +
+    list.innerHTML = note + waiting +
       `<div id="dreamReadingSlot">${_dreamReadingHTML(e)}</div>` + told +
       rows;
     list.dataset.dreamView = state.dreamId;
@@ -99,7 +106,7 @@ function render(state, { itemsHTML, updateCount }) {
 
   if (!state.items.length) {
     // State 1 — digesting with no prior items, or empty result
-    if (title) title.textContent = processing ? 'Digesting…' : 'From what you said';
+    if (title) title.textContent = processing ? 'Digesting…' : waiting ? 'Not read yet' : 'From what you said';
     if (sub) sub.style.display = 'none';
     if (add) add.style.display = 'none';
     if (actions) actions.classList.add('no-add');
@@ -109,7 +116,7 @@ function render(state, { itemsHTML, updateCount }) {
         <span class="meeting-processing-label">last ${label}</span>
       </div>`;
     } else {
-      list.innerHTML = note + '<div class="meeting-review-empty">Nothing came up</div>';
+      list.innerHTML = note + (waiting || '<div class="meeting-review-empty">Nothing came up</div>');
     }
     list.querySelectorAll('.loading-dots span').forEach((s, i) => _breathe(s, _KF_BLINK, 1200, [0, 180, 400][i]));
     return;
@@ -131,7 +138,7 @@ function render(state, { itemsHTML, updateCount }) {
     </div>` + rows;
   } else {
     // State 3 — rule then items
-    list.innerHTML = note + '<div class="meeting-review-rule"></div>' + rows;
+    list.innerHTML = note + waiting + '<div class="meeting-review-rule"></div>' + rows;
   }
 
   list.querySelectorAll('.loading-dots span').forEach((s, i) => _breathe(s, _KF_BLINK, 1200, [0, 180, 400][i]));

@@ -210,6 +210,9 @@
   line-height: 1.5;
   padding: var(--space-2) 0 var(--space-3);
 }
+/* Audio still waiting for the AI: what is missing and the way out, not an alarm. */
+.meeting-unread { padding: var(--space-3) 0; font-size: var(--text-base); line-height: 1.6; color: var(--text); }
+.meeting-unread p { margin: 0 0 var(--space-3); }
 /* State 1 — centred focal loader while digesting with no prior items */
 .meeting-processing-center {
   display: flex;

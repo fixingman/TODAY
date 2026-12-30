@@ -26,10 +26,11 @@ function _showErrorDot() {
   _errorDotPulse(el, !el.classList?.contains?.('open'));
 }
 // WAAPI, not CSS: the dot is display-toggled and repainted on wake (BUG-028).
-function _errorDotPulse(el, on) {
+function _errorDotPulse(button, on) {
+  const el = button.firstElementChild || button; // the painted dot, not its tap area
   if (!on) { el._pulse?.cancel(); el._pulse = null; return; }
   if (el._pulse || typeof el.animate !== 'function' || typeof _loopPulse !== 'function') return;
-  const ring = window.matchMedia('(min-width: 640px)').matches ? '2px' : '4px';
+  const ring = '3px';
   el._pulse = _loopPulse(el, [
     { boxShadow: '0 0 0 0 ' + _cssToken('--color-danger-pulse') },
     { boxShadow: '0 0 0 ' + ring + ' transparent' },

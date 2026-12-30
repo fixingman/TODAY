@@ -191,13 +191,13 @@ window._startVoiceCapture = (function() {
       if (!blob.size) { _finish(session, '', 'empty'); return; }
       try {
         const audioData = await _blobBase64(blob);
-        const res = await fetch('/.netlify/functions/transcribe', {
+        const res = await _askAgainWhenBusy(() => fetch('/.netlify/functions/transcribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             audioData, mimeType, apiKey: session.apiKey, rejectSilence: true,
           }),
-        });
+        }));
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         _finish(session, data.text, data.text ? 'added' : 'empty');

@@ -831,44 +831,29 @@
   [role="list"][data-focus-return]:focus-visible { outline: none; }
   
   /* ── Error indicator (dev aid) ─ */
+  /* In the header's count line, so it lines up with the rest on every screen (owner, 2026-12-30). */
   #errorIndicator {
-    position: fixed;
-    /* viewport-fit=cover draws under the iOS status bar — offset by the safe area
-       or the dot is invisible on mobile PWA (BUG-031). Desktop: inset is 0. */
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    right: 8px;
-    width: 24px;
-    height: 24px;
-    border: 7px solid transparent;
-    background-clip: content-box;
-    border-radius: 50%;
-    background: var(--danger);
-    z-index: 9999;
+    position: absolute; right: 100%; top: 50%; /* beside the count: showing it moves nothing */
+    width: 24px; height: 24px; margin-top: -12px; padding: 0;
+    border: 0; background: none;
     cursor: pointer;
     display: none;
   }
-  #errorIndicator.open { opacity: 1; }
+  #errorIndicator i { position: absolute; inset: 8px; border-radius: 50%; background: var(--danger); }
+  @media (hover: none) { #errorIndicator::after { content: ''; position: absolute; inset: -10px; } }
   /* Startup disables input on the body. Reveal queued errors when clicks work. */
   body[data-booting] [data-today-click="errors.toggle"] { visibility: hidden; }
   /* The dot's pulse is WAAPI (error-monitor.js): the dot is display-toggled. */
-  @media (min-width: 640px) {
-    #errorIndicator {
-      /* Global border-box includes these borders: 24px target, 12px painted dot. */
-      width: 24px;
-      height: 24px;
-      border-width: 6px;
-    }
-  }
   #errorPanel {
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 24px);
-    right: 8px;
-    width: 220px;
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    right: 0;
+    width: min(320px, 100%);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-xl) var(--radius-sm) var(--radius-xl) var(--radius-xl);
+    border-radius: var(--radius-xl);
     overflow: hidden;
-    z-index: 9998;
+    z-index: 2;
     display: none;
     animation: fadeIn var(--dur-base) var(--ease-out);
     max-height: 280px;
@@ -1145,8 +1130,11 @@
 
   /* Subheader */
   .subheader {
+    position: relative;
     margin-bottom: 0;
   }
+
+  .subheader-end { position: relative; }
 
   .subheader-top {
     display: flex;
@@ -2363,8 +2351,6 @@
     .sticky-header, body.focus-locked .sticky-header { top:var(--window-titlebar-height); }
     .section-header { top:calc(var(--sec-sticky-top) + var(--window-titlebar-height)); }
     .ex-sheet-head { padding-top:calc(max(env(safe-area-inset-top, 0px), var(--window-titlebar-height)) + var(--space-3)); }
-    #errorIndicator { top:calc(env(safe-area-inset-top, 0px) + var(--window-titlebar-height) + 8px); }
-    #errorPanel { top:calc(env(safe-area-inset-top, 0px) + var(--window-titlebar-height) + 24px); }
   }
 
   @media (min-width: 601px) and (display-mode: standalone) {
@@ -3023,8 +3009,6 @@
 <div id="a11yAssertive" class="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
 <div id="reorderHelp" class="visually-hidden">Enter starts focus. Space changes completion. Option plus Up or Down Arrow moves this item.</div>
 <!-- Error indicator (dev aid) -->
-<button id="errorIndicator" type="button" data-count="0" data-today-click="errors.toggle" aria-label="Open error log" aria-controls="errorPanel" aria-expanded="false"></button>
-<div id="errorPanel" role="log" aria-live="polite" aria-label="Error log" hidden></div>
 <!-- SVG noise filter for focus mode depth effect -->
 <svg style="position:absolute;width:0;height:0;pointer-events:none" aria-hidden="true">
   <defs>
@@ -3075,11 +3059,15 @@
     <div class="subheader">
       <div class="subheader-top">
         <div class="date-tag" id="dateTag"></div>
-        <div class="subheader-count"><span id="statDone">0</span> of <span id="statTotal">0</span> done</div>
+        <div class="subheader-end">
+          <button id="errorIndicator" type="button" data-count="0" data-today-click="errors.toggle" aria-label="Open error log" aria-controls="errorPanel" aria-expanded="false"><i></i></button>
+          <div class="subheader-count"><span id="statDone">0</span> of <span id="statTotal">0</span> done</div>
+        </div>
       </div>
       <div class="subheader-track" id="progressTrack" role="progressbar" aria-label="Tasks completed" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
         <div class="subheader-fill" id="progressFill" style="transform:scaleX(0)" aria-hidden="true"></div>
       </div>
+      <div id="errorPanel" role="log" aria-live="polite" aria-label="Error log" hidden></div>
     </div>
   </div>
 </div>

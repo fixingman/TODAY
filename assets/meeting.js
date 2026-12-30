@@ -20,7 +20,8 @@
     // dream, which assets/dreambank.js keeps on purpose (v2.93.0).
     // Gemini-only (sole provider with native audio input). Chunks via recorder
     // stop/restart (not timeslice — later timeslice chunks aren't independently
-    // decodable). Failed chunks retry once, then drop: a lost chunk beats a dead
+    // decodable). A failed chunk is tried again after 1, 5 and 15 s, then kept
+    // in memory for "Try again" in the review: a waiting chunk beats a dead
     // meeting. Mobile contract: wake lock keeps the screen on while listening;
     // if it locks anyway, the meeting ends with an honest note of what was kept.
     // See memory/design/Components.md § Meeting Mode.
@@ -363,7 +364,7 @@
                wakeLock: null, hiddenAt: null, suspendNote: null,
                // DreamBank (v2.93.0): chunks are numbered so late replies assemble in order,
                // and the capture only finalizes once every chunk has answered.
-               seq: 0, inflight: new Set(), dreamParts: {}, dreamId: null, dreamDropped: false, closed: false };
+               seq: 0, inflight: new Set(), unread: [], asked: false, dreamParts: {}, dreamId: null, dreamDropped: false, closed: false };
       _meetingWakeLock(); // keep the screen on while listening (no-op where unsupported)
 
       document.getElementById('meetingBtn')?.classList.add('live');
@@ -417,7 +418,8 @@
         const wasLive = _mtg && _mtg.live;
         const state = _mtg;
         if (parts.length && state) {
-          const send = _meetingSendChunk(new Blob(parts, { type: state.mime || rec.mimeType || 'audio/webm' }));
+          const secs = Math.max(1, Math.round((((!wasLive && state.suspendNote && state.hiddenAt) || Date.now()) - startedAt) / 1000));
+          const send = _meetingSendChunk(new Blob(parts, { type: state.mime || rec.mimeType || 'audio/webm' }), state, state.seq++, secs);
           state.inflight.add(send);
           send.finally(() => state.inflight.delete(send));
         }
@@ -425,11 +427,8 @@
           // Wait for every chunk still in flight, not just this last one: an earlier slow
           // reply would otherwise land after the review — or the dream — was finalized.
           // An empty final chunk (stopped right as a new chunk started) settles at once.
-          Promise.allSettled([...state.inflight]).then(() => {
-            if (state.dreamId && !state.dreamDropped) Today.use('dreambank').settle(state.dreamId);
-            const ovl = document.getElementById('meetingOverlay');
-            if (_mtg === state && !state.live && ovl && !ovl.classList.contains('hidden')) _meetingFinalize(state);
-          });
+          // Pieces the AI was too busy for while listening went on get one more chance here.
+          Promise.allSettled([...state.inflight]).then(() => _meetingResend(state)).then(() => _meetingSettle(state));
         }
         // Identity guard (same pattern as the chunk timer below): a suspended recorder's
         // late onstop must not restart when _meetingHealthCheck already started a fresh
@@ -439,6 +438,7 @@
       };
       // Route recorder errors through the same resume policy — no second error path.
       rec.onerror = () => { if (_mtg && _mtg.live && _mtg.recorder === rec) _meetingHealthCheck(); };
+      const startedAt = Date.now();
       rec.start();
       _mtg.recorder = rec;
       _mtg.chunkStartedAt = Date.now(); // used at stop time to compute final chunk duration
@@ -486,20 +486,16 @@
       _meetingStop();
     }
 
-    async function _meetingSendChunk(blob, retryCount = 0, priorState = null, priorSeq = null) {
-      // Capture state at call time — meeting may end while this chunk is in flight.
-      // Retries reuse the original capture so a chunk from a discarded meeting can
-      // never write into a new one started in the meantime.
-      const state = priorState || _mtg;
-      if (!state) return;
-      const seq = priorSeq === null ? state.seq++ : priorSeq;
+    const MEETING_WAITS = [1000, 5000, 15000];
+    // `state` is the capture this piece belongs to: a piece from a discarded meeting can never
+    // write into a new one. `seq` keeps the order; `secs` says how much is missing if it fails.
+    async function _meetingSendChunk(blob, state, seq, secs, tries = 0) {
       // Belt-and-braces for the iOS AAC path: 4.3MB × 1.37 (base64) ≈ 5.9MB, the edge
       // of Netlify's body limit. A larger blob would 502 twice and waste the retry.
       if (blob.size > 4300000) {
         _logSyncError('Meeting', 'Chunk too large to send — dropped');
         return;
       }
-      const _isQuota = (msg) => /quota|rate.?limit|resource.?exhausted|429/i.test(msg);
       try {
         const b64 = await new Promise((resolve, reject) => {
           const r = new FileReader();
@@ -523,7 +519,7 @@
         let data;
         try { data = JSON.parse(rawText); }
         catch (_) { throw new Error(rawText.replace(/<[^>]+>/g, '').trim().slice(0, 120) || `HTTP ${res.status}`); }
-        if (data.error) throw new Error(data.error);
+        if (data.error) throw Object.assign(new Error(data.error), { status: res.status });
         if (typeof data.updatedContext === 'string') state.context = data.updatedContext;
         // BUG-110: an empty result the model never meant (blocked, cut off, unreadable)
         // used to read as "Nothing came up". Say so — the red dot carries the reason.
@@ -543,18 +539,53 @@
         // Re-render for the final chunk is handled by the onstop promise chain above.
       } catch (e) {
         const msg = e.message || 'network';
-        if (_isQuota(msg)) {
-          // Quota exceeded — show red dot immediately and bail. Retrying after 30s won't help
-          // and leaves the user staring at "Digesting…" with no explanation.
-          _logSyncError('Meeting', 'Quota exceeded — ' + msg.slice(0, 100));
-          return; // send.then() fires → processingFinalChunk clears → overlay resolves
+        if (state.closed) return; // the sheet is gone, and its audio with it
+        // A used-up quota or a refused key will not change in seconds; anything else may.
+        const lasting = /quota|rate.?limit|resource.?exhausted|429/i.test(msg) || [400, 401, 403].includes(e.status);
+        if (!lasting && tries < MEETING_WAITS.length) {
+          if (tries && !state.live) {
+            const label = document.querySelector('.meeting-processing-label');
+            if (label) label.textContent = 'the AI is busy, trying again';
+          }
+          await new Promise(resolve => setTimeout(resolve, MEETING_WAITS[tries]));
+          return state.closed ? undefined : _meetingSendChunk(blob, state, seq, secs, tries + 1);
         }
-        if (retryCount === 0) {
-          // Non-quota first failure: retry once immediately
-          return _meetingSendChunk(blob, 1, state, seq);
-        }
-        _logSyncError('Meeting', 'Chunk dropped — ' + msg.slice(0, 120));
+        state.unread.push({ blob, seq, secs, busy: !lasting });
+        _logSyncError('Meeting', 'Part of a recording is not read yet — ' + msg.slice(0, 120));
       }
+    }
+
+    // Reads the pieces that are still waiting, in order.
+    async function _meetingResend(state) {
+      if (state.closed) return;
+      for (const piece of state.unread.splice(0).sort((a, b) => a.seq - b.seq)) {
+        // Just tried for 20 seconds as the last piece: leave it to the button.
+        if (!state.asked && piece.seq === state.seq - 1) { state.unread.push(piece); continue; }
+        await _meetingSendChunk(piece.blob, state, piece.seq, piece.secs);
+      }
+    }
+    function _meetingSettle(state) {
+      if (state.dreamId && !state.dreamDropped) Today.use('dreambank').settle(state.dreamId);
+      const ovl = document.getElementById('meetingOverlay');
+      if (_mtg === state && !state.live && ovl && !ovl.classList.contains('hidden')) _meetingFinalize(state);
+    }
+    async function _meetingTryAgain() {
+      const state = _mtg;
+      if (!state || state.live || state.processingFinalChunk || !state.unread.length) return;
+      _meetingKeepPicks(state);
+      state.asked = true;
+      state.finalChunkSecs = state.unread.reduce((sum, piece) => sum + piece.secs, 0);
+      state.processingFinalChunk = true;
+      _meetingRenderReview(state);
+      await _meetingResend(state);
+      _meetingSettle(state);
+    }
+    // A redraw must not undo what was tapped in the meantime.
+    function _meetingKeepPicks(state) {
+      document.querySelectorAll('#meetingItems .meeting-item').forEach(el => {
+        const item = state.items[+el.dataset.idx];
+        if (item) item.picked = el.classList.contains('selected');
+      });
     }
 
     function _meetingStop() {
@@ -629,6 +660,7 @@
 
     // Capture is fully digested; the dream (if any) was settled by the chunk barrier.
     function _meetingFinalize(state) {
+      _meetingKeepPicks(state);
       state.processingFinalChunk = false;
       _meetingRenderReview(state);
     }
@@ -645,7 +677,7 @@
 
     function _itemsHTML(state) {
       return state.items.map((item, i) => `
-        <button type="button" class="meeting-item${item.mine ? ' selected' : ''}" data-idx="${i}" aria-pressed="${item.mine}" data-today-click="meeting.toggle-item">
+        <button type="button" class="meeting-item${item.picked ?? item.mine ? ' selected' : ''}" data-idx="${i}" aria-pressed="${item.picked ?? item.mine}" data-today-click="meeting.toggle-item">
           <span class="meeting-tick" aria-hidden="true"></span>
           <span class="meeting-item-text">${esc(item.text)}</span>
           ${item.owner ? '<span class="meeting-owner">' + esc(item.owner) + '</span>' : ''}
@@ -869,11 +901,11 @@
       reader.onload = async function() {
         const base64 = reader.result.split(',')[1];
         try {
-          const res = await fetch('/.netlify/functions/transcribe', {
+          const res = await _askAgainWhenBusy(() => fetch('/.netlify/functions/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ audioData: base64, mimeType, apiKey: Today.use('connections')._aiGetKey('gemini') }),
-          });
+          }));
           const data = await res.json();
           input.value = data.text || prev;
         } catch (e) {
@@ -906,6 +938,7 @@
       });
       Today.ui.register('click', 'meeting.toggle', toggleMeeting);
       Today.ui.register('click', 'meeting.stop', _meetingStop);
+      Today.ui.register('click', 'meeting.try-again', _meetingTryAgain);
       Today.ui.register('click', 'meeting.toggle-voice', toggleVoiceNote);
       Today.ui.register('click', 'meeting.stop-voice', _voiceNoteStop);
       Today.ui.register('click', 'meeting.drop-dream', _meetingDropDream);

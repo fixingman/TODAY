@@ -954,7 +954,43 @@ try {
     await page.close();
   }
 
-  // Retry once, quota short-circuit, oversize rejection, and permission denial.
+  // A busy AI: the last piece is tried four times, then kept for "Try again"; a piece it was too
+  // busy for earlier is read when listening ends. Taps on tasks survive the redraw.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(async () => {
+      const t = window.__meetingTest, real = window.setTimeout;
+      window.setTimeout = (fn, ms, ...rest) => real(fn, [1000, 5000, 15000].includes(ms) ? 5 : ms, ...rest);
+      const busy = { error: 'This model is currently experiencing high demand.' }, say = (text, mine = true) => ({ actionItems: [{ text, owner: '', mine }] });
+      t.meetingResponses.push(busy, busy, busy, busy, say('Early task'), say('Late task', false), busy, busy, busy, busy);
+      Today.use('meeting').toggleMeeting();
+      await t.until(() => t.recorders[0]?.state === 'recording');
+      t.recorders[0].stop(); // refused four times while listening goes on
+      await t.until(() => t.recorders[1]?.state === 'recording' && t.meetingRequests.length === 4 && t.errors.length === 1);
+      t.recorders[1].stop(); // read at once
+      await t.until(() => t.recorders[2]?.state === 'recording' && t.meetingRequests.length === 5);
+      await new Promise(r => real(r, 40));
+      Today.use('meeting').toggleMeeting();
+      await t.until(() => document.querySelector('.meeting-unread'));
+      return { texts: [...document.querySelectorAll('.meeting-item-text')].map(el => el.textContent).join('|'), requests: t.meetingRequests.length, unread: document.querySelector('.meeting-unread').textContent };
+    });
+    const again = await page.evaluate(async () => {
+      const t = window.__meetingTest, before = t.meetingRequests.length;
+      document.querySelector('.meeting-item').click(); // unpick the first task
+      const picked = () => [...document.querySelectorAll('.meeting-item')].map(el => el.classList.contains('selected')).join();
+      const chosen = picked();
+      t.meetingResponses.length = 0; t.meetingResponses.push({ actionItems: [{ text: 'Saved task', owner: '', mine: true }] });
+      [...document.querySelectorAll('.meeting-unread button')][0].click();
+      await t.until(() => !document.querySelector('.meeting-unread') && [...document.querySelectorAll('.meeting-item-text')].some(el => el.textContent === 'Saved task'));
+      return { asked: t.meetingRequests.length === before + 1, picksKept: picked().startsWith(chosen) };
+    });
+    await expectAll('busy AI keeps the recording', { ...again, bothRead: result.texts.includes('Early task') || result.texts.includes('Late task'), requests: result.requests === 10,
+      says: /The AI is busy\. About 1 min of what you said isn’t read yet/.test(result.unread), noErrors: errors.length === 0 });
+    ok('busy AI: pieces are tried again, kept for "Try again", and nothing tapped is undone');
+    await page.close();
+  }
+
+  // Quick retry, quota kept without retrying, oversize rejection, and permission denial.
   for (const testCase of [
     { label: 'single retry', responses: [{ throw: 'network' }, { actionItems: [] }], blobSize: 16,
       requests: 2, error: false },
@@ -970,16 +1006,18 @@ try {
       Today.use('meeting').toggleMeeting();
       await window.__meetingTest.until(() => window.__meetingTest.recorders[0]?.state === 'recording');
       Today.use('meeting').toggleMeeting();
-      await window.__meetingTest.until(() => !!document.querySelector('.meeting-review-empty'));
+      await window.__meetingTest.until(() => !!document.querySelector('.meeting-review-empty, .meeting-unread'));
       return {
         requests: window.__meetingTest.meetingRequests.length,
         logged: window.__meetingTest.errors.length > 0,
+        kept: !!document.querySelector('.meeting-unread'),
         trackStopped: window.__meetingTest.streams[0].track.readyState === 'ended',
       };
     }, testCase);
     await expectAll(`meeting ${testCase.label}`, {
       requestPolicy: result.requests === testCase.requests,
       errorPolicy: result.logged === testCase.error,
+      keptPolicy: result.kept === (testCase.label === 'quota'),
       trackStopped: result.trackStopped,
       noErrors: errors.length === 0,
     });

@@ -252,12 +252,12 @@ Appears below focused task, replaces task row bottom area.
 
 ## Error Log Dot + Panel (v2.14.3)
 
-Fixed top-right. Pulses when errors exist.
+In the header's count line, just before "4 of 13 done" (owner, 2026-12-30), so it moves with the header, the sidebar and the safe area by itself. 8px dot in a 24px target (44px by touch). Pulses when errors exist. Until then the whole target was painted: `background` after `background-clip` resets the clip.
 
 ```
-●  ← red dot (10px, top: 8px, right: 8px, z: 9999)
+WEDNESDAY, DECEMBER 30          ● 4 of 13 done
 
-┌──────────────────────────────┐  ← panel (z: 9998)
+┌──────────────────────────────┐  ← panel, below the header line
 │ 00:21:16  [Dropbox]          │
 │ Token refresh — 401          │
 ├──────────────────────────────┤

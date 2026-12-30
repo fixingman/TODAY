@@ -461,3 +461,12 @@ if (typeof module === 'object' && module.exports) module.exports = {
   const ready = name => done.has(name);
   if (typeof Today === 'object') Today.define('styles', { load, ready });
 })();
+
+// A busy AI (5xx) usually answers a little later: ask again after each wait, then give the last answer.
+async function _askAgainWhenBusy(ask, waits = [1500, 5000]) {
+  for (let i = 0; ; i++) {
+    const res = await ask();
+    if (!(res.status >= 500) || i >= waits.length) return res;
+    await new Promise(resolve => setTimeout(resolve, waits[i]));
+  }
+}
