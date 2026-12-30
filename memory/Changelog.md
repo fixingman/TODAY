@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Best time in Memory shows a typical day for each day of the week (app v3.46.2)
+
+Reads the hours kept for 90 days. Uses the middle day, counts empty days as none, leaves out today, and marks no bar. In 11 weeks of real use the average crowned Sunday because of two big days; the typical Sunday was ordinary. Hidden until each weekday has four days.
+
 ## Memory says what happens to tasks you move from Soon to Today; no more fullest day (BUG-223) (app v3.46.1)
 
 The fullest weekday rested on four or five days of each kind, so one busy day decided it; its record is gone from Explore too. Let go gains the Soon line. Its chart called `soon_pull` "To Soon", but that event is a task moved from Soon to Today: now "From Soon". Fixes BUG-223.
