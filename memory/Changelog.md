@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Memory says what happens to tasks you move from Soon to Today; no more fullest day (BUG-223) (app v3.46.1)
+
+The fullest weekday rested on four or five days of each kind, so one busy day decided it; its record is gone from Explore too. Let go gains the Soon line. Its chart called `soon_pull` "To Soon", but that event is a task moved from Soon to Today: now "From Soon". Fixes BUG-223.
+
 ## Many seasons change their picture partway through (app v3.46.0)
 
 **Added** `later` in `season-data.js`: a second picture (`NNb-wide.webp`, `NNb-tall.webp`) with its own deep colour, optional fade and credit. `seasonOn()` returns it from the season's fourth day, counting a solar term's day; note, poem and name stay. `seasons.js` `datesOf()` now compares season instead of picture, so the note still gives the whole season's dates. `poem.js` mirrors the rule for chat previews, with 39 new files in `assets/share/`. Offline storage is unchanged: the picture in view and the next.
