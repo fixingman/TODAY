@@ -6,16 +6,19 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SUITE } from './ci-policy.mjs';
-import { createEvidence, verifyEvidence, describeCandidate, digest, sha256, REPOSITORY, WORKFLOW, WORKFLOW_ID, artifactName } from './release-evidence.mjs';
+import { ENVIRONMENT, createEvidence, verifyEvidence, describeCandidate, digest, sha256, REPOSITORY, WORKFLOW, WORKFLOW_ID, artifactName } from './release-evidence.mjs';
 import { promotionPreflight, validateDispatch, verifyArchive, decodeArchive, downloadProofArchive } from './release-status.mjs';
 import { verifyFinal } from './ci-final.mjs';
 import { shardPlan, mergeShards } from './ci-shards.mjs';
+import { PUPPETEER_REVISIONS } from 'puppeteer-core';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const sha = 'a'.repeat(40), oldMaster = 'b'.repeat(40), now = Date.parse('2026-10-29T12:00:00Z');
 const budgets = JSON.parse(readFileSync(join(ROOT, 'scripts/performance-budgets.json')));
 const manifest = { 'index.html': 'd'.repeat(64) };
 const expected = { sha, suites: SUITE, inputDigest: digest(manifest), policyDigest: 'c'.repeat(64), budgets,
-  appVersion: '2.105.6', environment: { node: 'v24.14.0', browser: '152.0.7977.75', platform: 'linux', architecture: 'x64' } };
+  appVersion: '2.105.6', environment: ENVIRONMENT };
+// A tool update changes the test Chrome: fail here, not in the last step of dev CI.
+assert.equal(ENVIRONMENT.browser, PUPPETEER_REVISIONS.chrome, 'release-evidence.mjs names the Chrome that the locked Puppeteer uses');
 const context = { repository: REPOSITORY, workflowSha: sha, workflowRef: `${REPOSITORY}/${WORKFLOW}@refs/heads/dev`, ref: 'refs/heads/dev', event: 'push', runId: 41, attempt: 1 };
 const summary = { schema: 2, mode: 'full', status: 'passed', candidateSha: sha, checkoutSha: sha, checkoutShaAtEnd: sha,
   environment: { node: expected.environment.node, chrome: `Google Chrome for Testing ${expected.environment.browser}`, platform: 'linux', architecture: 'x64', runnerImage: 'ubuntu24' },

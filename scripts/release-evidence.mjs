@@ -11,6 +11,8 @@ export const REPOSITORY = 'fixingman/TODAY';
 export const WORKFLOW = '.github/workflows/test.yml';
 export const WORKFLOW_ID = 350935866;
 export const artifactName = (run, attempt) => `ci-evidence-${run}-${attempt}`;
+// The gate's own machine. The browser is the one the locked Puppeteer uses (release-evidence-test compares them).
+export const ENVIRONMENT = { node: 'v24.14.0', browser: '158.0.8127.88', platform: 'linux', architecture: 'x64' };
 export const requireValue = (ok, message) => { if (!ok) throw new Error(message); };
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
@@ -32,7 +34,7 @@ export function describeCandidate(root, sha) {
   const budgets = JSON.parse(read('scripts/performance-budgets.json'));
   return { sha, suites: SUITE, inputDigest: digest(inputs), policyDigest: digest(policy), budgets,
     appVersion: metadata(read('index.html').toString(), 'index.html')?.version,
-    environment: { node: 'v24.14.0', browser: '152.0.7977.75', platform: 'linux', architecture: 'x64' } };
+    environment: ENVIRONMENT };
 }
 
 export function validateMeasurements(functional, performance, expected) {
