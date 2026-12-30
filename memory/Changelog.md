@@ -2,6 +2,14 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## TODAY no longer keeps counts of the words in finished tasks (app v3.45.5)
+
+`patterns.taskKeywords` had no reader left, and entries from before the 90-day rule (`_legacy`) never expired: 3,100 of 3,700 words, a third of the backup. Recording and merging are gone, the stored counts are emptied on load, and counts from a device on an older version are not adopted. The key stays as an empty object because older versions write into it.
+
+Test tools: puppeteer-core 25.19.0 and its `ws` and `zod`, which clears four audit warnings. Nothing in the app uses them.
+
+`startup-test` compares which Focus files a page loads, not the number of request events: the updated tool reports a preload and its script separately while the service worker is bypassed. A normal load still fetches each file once.
+
 ## Backlog after the first morning votes and the assistant's new rules (engineering, app v3.45.4 unchanged)
 
 Morning votes read (counts only), Memory's rows follow its release, and vague tasks are tried in the assistant's chat before anything is built.
