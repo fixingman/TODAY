@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Add tasks keeps the sheet while audio is unread; a dream's reading can be asked for again (app v3.47.1)
+
+Add tasks closed the review and with it the unread audio of v3.47.0. The picked tasks are now added once and the sheet stays with the rest; Discard still ends it. A dream's reading asks twice more when the AI answers 5xx, says so while it waits a minute, and after giving up offers Try again (`dreambank.readAgain`) while the sheet is open.
+
 ## A busy AI no longer costs you part of a recording (BUG-225) (app v3.47.0)
 
 A chunk was tried twice in a row and dropped. It is now tried again after 1, 5 and 15 seconds, then kept in memory: earlier pieces are read when listening ends, and the review sheet says how much is missing with "Try again". A used-up quota or refused key is not retried but kept too. Closing the sheet still ends the audio. Redraws keep the tasks you tapped. Voice notes ask twice more when the AI answers 5xx. Fixes BUG-225.

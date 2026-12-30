@@ -4,7 +4,7 @@
 // This is the ONE version value still hand-synced — a SW can't import APP_VERSION from
 // index.html (separate context, no build step). scripts/smoke-test.mjs asserts it matches
 // `today-v${APP_VERSION}` and fails the pre-commit gate on drift.
-const CACHE_VERSION  = 'today-v3.47.0';
+const CACHE_VERSION  = 'today-v3.47.1';
 // This season's picture and the next, filled by seasons.js; outlives app versions.
 const SEASON_PICTURES = 'today-seasons';
 const CACHE_APP_SHELL = [
