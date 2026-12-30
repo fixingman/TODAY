@@ -19,6 +19,13 @@ let current=null;
 function step(name){const now=performance.now();if(current)times.push(current.name+' '+Math.round(now-current.at)+'ms');current=name&&{name,at:now};}
 step('launch browser');
 const browser=await launchBrowser({protocolTimeout:STEP_LIMIT_MS,executablePath:await chromePath(),headless:'new',args:['--no-first-run','--disable-extensions','--no-sandbox','--autoplay-policy=document-user-activation-required','--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4']});
+// Puppeteer's own evaluate counts as a tap, which may start audio that is still being prepared.
+// This reads the page without one, so the autoplay policy is judged on an untouched page.
+async function untouched(page,expression){
+ const session=await page.createCDPSession();
+ const {result,exceptionDetails}=await session.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:false});
+ await session.detach();assert.equal(exceptionDetails,undefined);return result.value;
+}
 async function fixture(mode='fake'){
  step(mode+': open app');
  const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];
@@ -55,7 +62,9 @@ async function fixture(mode='fake'){
   window.AudioContext=Context;window.webkitAudioContext=Context;
  },mode);
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
- await page.waitForFunction(()=>typeof window._focusOnCheck==='function'&&document.querySelector('#manualList .task-text'));
+ const ready=`typeof window._focusOnCheck==='function'&&!!document.querySelector('#manualList .task-text')`;
+ if(mode==='native'){while(!await untouched(page,ready))await new Promise(resolve=>setTimeout(resolve,50));}
+ else await page.waitForFunction(ready);
  step(mode+': checks');
  return {context,page,errors};
 }
@@ -128,8 +137,8 @@ try{
  }
  {
   const {context,page,errors}=await fixture('native');
-  const state=await page.evaluate(async()=>{await _audioReady;window.__nativeAudio=_sharedAudioCtx;return _sharedAudioCtx?.state;});
-  assert.equal(state,'suspended','real Chrome autoplay policy keeps prepared audio silent');
+  const state=await untouched(page,`(async()=>{await _audioReady;window.__nativeAudio=_sharedAudioCtx;return {audio:_sharedAudioCtx?.state,tapped:navigator.userActivation.hasBeenActive};})()`);
+  assert.deepEqual(state,{audio:'suspended',tapped:false},'real Chrome autoplay policy keeps prepared audio silent');
   assert.equal(await page.evaluate(()=>_sharedAudioCtx.sinkId),'','native preparation reaches the default audible output');
   await page.click('#manualList .task-text');await page.waitForFunction(()=>_sharedAudioCtx?.state==='running');
   assert.ok(await page.evaluate(()=>_sharedAudioCtx===window.__nativeAudio),'gesture resumes the existing native context');assert.deepEqual(errors,[]);await context.close();
