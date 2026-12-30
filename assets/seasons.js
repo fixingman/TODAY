@@ -70,8 +70,8 @@
 
   // "27 to 31 December": the days in a row that show the same season, in the viewer's hemisphere.
   function datesOf(iso) {
-    const { picture } = on(iso);
-    const edge = step => { let at = iso; while (on(dayAfter(at, step)).picture === picture) at = dayAfter(at, step); return new Date(at); };
+    const now = on(iso), same = day => { const then = on(day); return then.index === now.index && then.term === now.term; };
+    const edge = step => { let at = iso; while (same(dayAfter(at, step))) at = dayAfter(at, step); return new Date(at); };
     const from = edge(-1), to = edge(1);
     const text = (date, month) => date.toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
     if (+from === +to) return text(to, 'long');

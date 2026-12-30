@@ -261,6 +261,8 @@ To replace one, search from that season's own image. The [#2](#2-poem-corpus) ri
 
 **Chinese paintings (2026-12-28):** the owner compared 20 with the current term pictures and swapped in one, Chen Mei's blossom courtyard for Clear and Bright. Scholars' ink landscapes were rejected as sepia and sketchy; do not offer them again.
 
+**Second pictures (2026-12-30):** 39 seasons change picture on their fourth day; the owner picked them. Seasons still without one: 4, 9, 10, 12, 26, 27, 29, 32, 36, 39, 40, 42, 46, 48 to 57, 59, 63, 64, 65, 67 to 72. When searching, start from the subject in the season's name and note, never from a country or an artist: landscapes matched afterwards and plain natural-history plates were rejected.
+
 **Later (owner, 2026-12-28):** a version of each note per morning voice (Butler, Wizard and the others). Wait until the voices themselves are settled, then try one season in every voice before writing the rest: 96 notes per voice, each fact-checked like the neutral one. **Set aside:** local nature facts, a year view, a picture directly behind the splash poem.
 
 ### 10a: Granola meeting import

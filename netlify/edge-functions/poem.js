@@ -84,7 +84,9 @@ function seasonPicture(SEASONS, dateParam) {
   let at = 0;
   SEASONS.forEach((season, i) => { if (season.day <= day && (SEASONS[at].day > day || season.day > SEASONS[at].day)) at = i; });
   const term = SEASONS[at].term && SEASONS[at].day === day;
-  return (term ? 't' : '') + String(term ? at / 3 + 1 : at + 1).padStart(2, '0');
+  const year = date.getUTCFullYear() - (SEASONS[at].day > day);
+  const later = SEASONS[at].later && date - Date.parse(year + '-' + SEASONS[at].day + 'T12:00:00Z') >= 3 * 864e5;
+  return (term ? 't' : '') + String(term ? at / 3 + 1 : at + 1).padStart(2, '0') + (later ? 'b' : '');
 }
 
 // Mirror _poemOfTheDay() — no southern-hemisphere flip (server has no viewer TZ)

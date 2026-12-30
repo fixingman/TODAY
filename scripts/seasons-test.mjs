@@ -34,10 +34,11 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
   vm.runInNewContext(modelSource, model);
   assert.deepEqual(SEASONS.map(s => s.day), [...model.api.microSeasons].map(m => m.date), 'same seasons, same order as noticed-model');
   const files = new Set(await readdir(join(ROOT, 'assets/seasons')));
-  assert.equal(files.size, 192, 'exactly one wide and one tall picture per season and term');
+  assert.equal(files.size, 270, 'one wide and one tall picture per season and term, and for each of the 39 second pictures');
   assert.deepEqual(TERMS.map(s => s.day), [...model.api.seasonMoments].map(m => m.date), 'every term, on its own date');
   const pad = i => String(i + 1).padStart(2, '0');
-  const all = [...SEASONS.map((s, i) => ({ ...s, at: s.day, file: pad(i) })), ...TERMS.map((s, i) => ({ ...s.term, at: 'term ' + s.day, file: 't' + pad(i) }))];
+  const all = [...SEASONS.map((s, i) => ({ ...s, at: s.day, file: pad(i) })), ...TERMS.map((s, i) => ({ ...s.term, at: 'term ' + s.day, file: 't' + pad(i) })),
+    ...SEASONS.map((s, i) => ({ ...s, ...s.later, at: 'later ' + s.day, file: pad(i) + 'b' })).filter(s => s.later)];
   for (const season of all) {
     const { at } = season;
     for (const shape of ['wide', 'tall']) {
@@ -63,7 +64,7 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
   }
   const shared = new Set(all.filter(s => both.includes(s.at)).map(s => key(s.poem.text)));
   const seen = new Set(POEMS.map(p => key(p.text)).filter(text => !shared.has(text)));
-  for (const { at, poem } of all) {
+  for (const { at, poem } of all.filter(s => !s.at.startsWith('later'))) {
     assert.ok(!seen.has(key(poem.text)), at + ' poem is stored once and stays out of the daily pool');
     seen.add(key(poem.text));
   }
@@ -86,7 +87,15 @@ const SEASONS = JSON.parse(list(seasonSource, 'SEASONS')), TERMS = SEASONS.filte
     const attr = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const dates = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10));
     const previews = new Set(await readdir(join(ROOT, 'assets/share')));
-    assert.equal(previews.size, 96, 'one chat preview per picture');
+    assert.equal(previews.size, 135, 'one chat preview per picture');
+    const view = (date, south) => vm.runInNewContext(`${seasonSource};seasonOn(${JSON.stringify(date)}, ${south})`);
+    const run = (from, days) => Array.from({ length: days }, (_, i) => view(new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10), false).picture).join(' ');
+    assert.equal(run('2028-01-06', 9), 't01 01 01 01b 02 02 02 02b 02b', 'the second picture comes on the fourth day, a term day counts');
+    assert.equal(run('2028-02-24', 6), '11 11 11 11b 11b 11b', 'also at the end of a leap February');
+    assert.equal(run('2027-12-27', 11), '71 71 71 71 71 72 72 72 72 72 t01', 'a season without a second one keeps its picture');
+    assert.equal(view('2028-07-10', true).picture, '01b', 'the Southern Hemisphere sees the same change');
+    const [first, later] = ['2028-01-10', '2028-01-13'].map(date => view(date, false).shown);
+    assert.ok(later.note === first.note && later.poem.text === first.poem.text && later.deep !== first.deep, 'same words, its own colour');
     for (const date of dates) {
       const before = new Date(Date.parse(date) - 864e5).toISOString().slice(5, 10);
       const today = SEASONS.find(s => s.day === date.slice(5)), own = (today ? today.term || today : TERMS.find(s => s.day === before))?.poem;
@@ -284,6 +293,24 @@ async function aboutTerm() {
   await close();
   ok('About on a term day: the term, its note and its credit');
 }
+// From a season's fourth day the second picture shows, with its own colour; words and dates stay.
+async function laterDays() {
+  const { page, errors, close } = await open('2027-01-13', PHONE);
+  await revealed(page); await page.waitForSelector('.season-art');
+  const splash = await splashState(page);
+  assert.match(splash.picture, /02b-tall/); assert.equal(splash.background, `rgb(${SEASONS[1].later.deep.replaceAll(' ', ', ')})`);
+  await waitForAppReady(page);
+  await page.evaluate(() => Today.use('about').toggleInfo());
+  await page.waitForSelector('.season-toggle', { visible: true, timeout: 5000 });
+  await page.evaluate(() => document.querySelector('.season-toggle').click());
+  const card = await page.evaluate(() => ({ picture: document.querySelector('.season-view').style.backgroundImage,
+    when: document.querySelector('.season-when').textContent, note: document.querySelector('.season-when + p').textContent }));
+  assert.match(card.picture, /02b-tall/); assert.equal(card.when, '10 to 14 January', 'the dates are the whole season');
+  assert.match(card.note, /^Water from deep underground/);
+  assert.deepEqual(errors, []);
+  await close();
+  ok('later days: the second picture and its colour on the splash and in About, same note and dates');
+}
 async function aboutOffline() {
   const { page, errors, close } = await open('2026-12-27', PHONE, { splash: false, block: /^\/assets\/seasons\// });
   await waitForAppReady(page);
@@ -374,6 +401,7 @@ try {
     () => pictureSplash('phone', PHONE, 'tall'),
     () => pictureSplash('term day', PHONE, 'tall', ['2027-01-06', 'rgb(42, 53, 70)', 't01', /Icicle-like trees/]),
     () => pictureSplash('the day after', DESK, 'wide', ['2027-01-07', 'rgb(21, 39, 50)', '01', /wakana/]),
+    () => laterDays(),
     () => slowSplash('a slow picture', /^\/assets\/seasons\//, true),
     () => slowSplash('slow season files', /^\/assets\/season/, false),
     () => fallbackSplash('its picture: the colour and the season poem', /^\/assets\/seasons\//, state => {

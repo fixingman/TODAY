@@ -1,6 +1,6 @@
 # Season pictures: sources
 
-One picture for each of the 72 micro-seasons and the 24 solar terms, chosen by the owner. Files are `assets/seasons/NN-wide.webp`
+One picture for each of the 72 micro-seasons and the 24 solar terms, and a second one for the later days of 39 seasons, all chosen by the owner. Files are `assets/seasons/NN-wide.webp`
 and `NN-tall.webp`, where NN is the position in `assets/season-data.js` (01 = Parsley thrives, 6 January).
 The terms are `tNN-wide.webp` and `tNN-tall.webp`, t01 = Minor Cold. Each is a crop of the work below: frames, margins and paper edges are trimmed.
 
@@ -114,3 +114,50 @@ The crop of t12 is shared under the same licence as its photo.
 | t22 | Minor Snow | Emile Claus | [Winter](https://commons.wikimedia.org/wiki/File:Emile_Claus_-_Winter_-_1356_-_Royal_Museum_of_Fine_Arts_Antwerp.tiff) | Public domain |
 | t23 | Major Snow | Pieter Bruegel the Elder | [The Hunters in the Snow](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg) | Public domain |
 | t24 | Winter Solstice | Edvard Munch | [Field in Snow](https://commons.wikimedia.org/wiki/File:Edvard_Munch_Field_in_Snow_Thielska_295.tif) | Public domain |
+
+## Second pictures
+
+From a season's fourth day (`later` in `season-data.js`). Files are `NNb-wide.webp` and `NNb-tall.webp`. None needs a credit.
+The other 33 seasons keep one picture until the owner picks a second.
+
+| # | Season | Artist | Source | Licence |
+|---|--------|--------|--------|---------|
+| 1b | Parsley thrives | Unknown | [Cabbage Plant](https://collections.artsmia.org/art/18954) | Public domain |
+| 2b | Frozen springs start to stir | Claude Monet | [Ice breaking up on the Seine near Bennecourt](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Ice_breaking_up_on_the_Seine_near_Bennecourt_-_Google_Art_Project.jpg) | Public domain |
+| 3b | Pheasants start to call | Ogata Kōrin | [Pheasant, Cleveland Museum of Art 1997.110](https://clevelandart.org/art/1997.110) | CC0 |
+| 5b | Ice thickens on the marshes | Andreas Schelfhout | [A Frozen Canal near the River Maas](https://iiif.micr.io/RPjbD/full/max/0/default.jpg) | Public domain |
+| 6b | Hens start to lay | Shibata Zeshin | [Rooster, Cleveland Museum of Art 1985.362](https://clevelandart.org/art/1985.362) | CC0 |
+| 7b | East wind starts to melt the ice | Tom Thomson | [In Algonquin Park](https://commons.wikimedia.org/wiki/File:Thomson%2C_In_Algonquin_Park.jpg) | Public domain |
+| 8b | Warblers sing in the hills | Archibald Thorburn | [A male Wheatear](https://commons.wikimedia.org/wiki/File:2017-02_Archibald_Thorburn_-_A_male_Wheatear.jpg) | Public domain |
+| 11b | Mist starts to trail | Childe Hassam | [Big Ben, 1897 and 1907, NGA 180937](https://commons.wikimedia.org/wiki/File:Childe_Hassam%2C_Big_Ben%2C_1897_and_1907%2C_NGA_180937.jpg) | CC0 |
+| 13b | Wintering insects come out | Jan van Kessel the Elder | [A Study of Butterflies, Moths, Spiders, and Insects](https://commons.wikimedia.org/wiki/File:Jan_van_Kessel_-_A_Study_of_Butterflies%2C_Moths%2C_Spiders%2C_and_Insects_-_BF.1978.10_-_Museum_of_Fine_Arts.jpg) | Public domain |
+| 14b | Peach blossoms open | Giovanni Segantini | [Le capinere](https://commons.wikimedia.org/wiki/File:Giovanni_Segantini_%22Le_capinere%22_-_Novara_%28cropped%29.jpg) | Public domain |
+| 15b | Caterpillars become butterflies | Odilon Redon | [Butterflies](https://commons.wikimedia.org/wiki/File:Odilon_Redon_-_Butterflies_-_Google_Art_Project.jpg) | Public domain |
+| 16b | Sparrows start to nest | Kamisaka Sekka | [Bamboo in Snow, Cleveland Museum of Art 1988.23.1.20](https://clevelandart.org/art/1988.23.1.20) | CC0 |
+| 17b | Cherry blossoms open | Utagawa Hiroshige | [東都名所 あすかやま花盛 Asukayama hanazakari, btv1b10526784g](https://gallica.bnf.fr/ark:/12148/btv1b10526784g) | Public domain |
+| 18b | Distant thunder starts | J. E. H. MacDonald | [The Elements](https://commons.wikimedia.org/wiki/File:J.E.H._MacDonald_-_The_Elements_-_Google_Art_Project.jpg) | Public domain |
+| 19b | Swallows arrive from the south | Giuseppe Castiglione | [Xian'e Changchun Album 02](https://commons.wikimedia.org/wiki/File:Xian%27e_Changchun_Album_02.jpg) | Public domain |
+| 20b | Wild geese fly north | Bruno Liljefors | [Geese](https://commons.wikimedia.org/wiki/File:Bruno_Liljefors_-_G%C3%A4ss_1922.jpg) | Public domain |
+| 21b | Rainbows appear after rain | Caspar David Friedrich | [Landscape On Rügen With Rainbow](https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Landschaft_auf_R%C3%BCgen_mit_Regenbogen.jpg) | Public domain |
+| 22b | Reeds start to sprout | Bruno Liljefors | [Swans in Reeds](https://commons.wikimedia.org/wiki/File:Bruno_Liljefors_Swans_in_Reeds_Thielska_270.tif) | Public domain |
+| 23b | Frost ends, rice seedlings grow | Utagawa Hiroshige | [Kakegawa, Metropolitan Museum DP122907](https://images.metmuseum.org/CRDImages/as/original/DP122907.jpg) | CC0 |
+| 24b | Peonies bloom | Eliseu Visconti | [Flores](https://commons.wikimedia.org/wiki/File:Eliseu_Visconti_-_Flores.jpg) | Public domain |
+| 25b | Frogs start to sing | Tom Thomson | [Water Flowers](https://commons.wikimedia.org/wiki/File:Thomson%2C_Water_Flowers.jpg) | Public domain |
+| 28b | Silkworms feast on mulberry | Barbara Regina Dietzsch | [A dandelion plant in seed with a butterfly, dragonfly and caterpillar](https://commons.wikimedia.org/wiki/File:Barbara_Regina_Dietzsch_-_A_dandelion_plant_in_seed_with_insects.jpg) | Public domain |
+| 30b | Wheat ripens | Vincent van Gogh | [Wheat Field at Auvers with House](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_House_at_Auvers_-_Google_Art_Project.jpg) | Public domain |
+| 31b | Mantises hatch | Ohara Koson | [Praying Mantis and Full Moon by Koson](https://commons.wikimedia.org/wiki/File:Praying_Mantis_and_Full_Moon_by_Koson.jpg) | Public domain |
+| 33b | Plums turn yellow | George Brookshaw | [Plums, Cleveland Museum of Art 1955.310](https://clevelandart.org/art/1955.310) | CC0 |
+| 34b | Self-heal withers | Vincent van Gogh | [Grass and Butterflies](https://commons.wikimedia.org/wiki/File:Vincent_van_gogh_coin_de_jardin_avec_papillons%29.jpg) | Public domain |
+| 35b | Irises bloom | Giuseppe Castiglione | [Xian'e Changchun Album 16](https://commons.wikimedia.org/wiki/File:Xian%27e_Changchun_Album_16.jpg) | Public domain |
+| 37b | Warm winds blow | Childe Hassam | [South Ledges, Appledore](https://commons.wikimedia.org/wiki/File:Childe_Hassam_-_South_Ledges%2C_Appledore_-_Smithsonian.jpg) | Public domain |
+| 38b | Lotuses start to open | Willard Metcalf | [Pond Lilies (1905)](https://commons.wikimedia.org/wiki/File:Willard_Metcalf_-_Pond_Lilies_%281905%29.jpg) | Public domain |
+| 41b | Damp earth, humid heat | Marianne North | [View of the Matang over the Great Swamp, Sarawak, Borneo](https://commons.wikimedia.org/wiki/File:Marianne_North_%281830-1890%29_-_View_of_the_Matang_over_the_Great_Swamp%2C_Sarawak%2C_Borneo_-_MN564_-_Marianne_North_Gallery.jpg) | Public domain |
+| 43b | Cool winds blow | Claude Monet | [Cliffs near Pourville](https://commons.wikimedia.org/wiki/File:WLANL_-_adagio808_-_Cloude_Monet%2C_Falaises_pr%C3%A8s_de_Pourville_%281882%29.jpg) | Public domain |
+| 44b | Evening cicadas sing | Félix Vallotton | [Sunset, yellow and white](https://commons.wikimedia.org/wiki/File:To_lay_down_yellow_white_sun.jpg) | Public domain |
+| 45b | Thick fog settles | Theodor Kittelsen | [Soria Moria](https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen%2C_Soria_Moria.jpg) | Public domain |
+| 47b | The heat finally eases | Albert Bierstadt | [A Storm in the Rocky Mountains, Mt. Rosalie](https://commons.wikimedia.org/wiki/File:Albert_Bierstadt_-_A_Storm_in_the_Rocky_Mountains%2C_Mt._Rosalie_-_Google_Art_Project.jpg) | Public domain |
+| 58b | Frost starts to fall | Armand Guillaumin | [Valley of the Sédelle, Cleveland Museum of Art 1964.282](https://clevelandart.org/art/1964.282) | CC0 |
+| 60b | Maples and ivy turn | Tom Thomson | [Autumn Foliage](https://commons.wikimedia.org/wiki/File:Tom_Thomson_Autumn_Foliage.jpg) | Public domain |
+| 61b | Sasanquas start to bloom | Ogata Kenzan | [Camellia, Metropolitan Museum 40354](https://www.metmuseum.org/art/collection/search/40354) | Public domain |
+| 62b | The ground starts to freeze | William Degouve de Nuncques | [Snow at Berchem-Sainte-Agathe](https://commons.wikimedia.org/wiki/File:Snow_at_Berchem-Sainte-Agathe_%281912%29%2C_oil_on_canvas%2C_90%2C5_x_162_cm.%2C_Kr%C3%B6ller-M%C3%BCller_Museum%2C_Otterlo.jpg) | Public domain |
+| 66b | Tachibana oranges turn yellow | Maria Margaretha van Os | [Still Life with Lemon and Cut Glass](https://id.rijksmuseum.nl/20025947) | Public domain |

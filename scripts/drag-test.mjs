@@ -455,7 +455,8 @@ try {
     source.replaceWith(source.cloneNode(true));
     fire(source, 'touchmove', [{ clientX: 12, clientY: 200 }]);
     fire(source, 'touchend', []);
-    await wait(_motionDuration('--dur-base') + 50);
+    // The ghost leaves when its animation ends, which a busy machine can delay.
+    for (let i = 0; i < 60 && document.querySelector('.touch-drag-ghost, .dragging, .drag-over'); i++) await wait(50);
     const detachedEndCleaned = !document.querySelector('.touch-drag-ghost, .dragging');
 
     source = document.querySelector('[data-taskid="m-b"]');
@@ -464,7 +465,8 @@ try {
     await wait(430);
     const secondFingerNoGhost = document.querySelectorAll('.touch-drag-ghost').length === 0;
     fire(source, 'touchend', []);
-    await wait(_motionDuration('--dur-base') + 50);
+    // The ghost leaves when its animation ends, which a busy machine can delay.
+    for (let i = 0; i < 60 && document.querySelector('.touch-drag-ghost, .dragging, .drag-over'); i++) await wait(50);
     return {
       pressAbandoned,
       activated,
@@ -508,7 +510,8 @@ try {
     document.elementFromPoint = originalElementFromPoint;
     const crossListUnmarked = !document.querySelector('#trelloList .drag-over');
     fire(manual, 'touchend', []);
-    await new Promise(resolve => setTimeout(resolve, _motionDuration('--dur-base') + 50));
+    // The ghost leaves when its animation ends, which a busy machine can delay.
+    for (let i = 0; i < 60 && document.querySelector('.touch-drag-ghost, .dragging, .drag-over'); i++) await new Promise(resolve => setTimeout(resolve, 50));
     return {
       interactiveBlocked,
       editingBlocked,
