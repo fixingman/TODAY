@@ -154,6 +154,20 @@ const outcomes=m=>{const since=dayBack(30);return (m.taskOutcomes||[]).filter(e=
 // A task finished, reopened and finished again counts once, by its last row.
 const lastOf=(rows,id)=>[...rows.reduce((all,e)=>{const prev=all.get(id(e));return !prev||String(e.date)>=String(prev.date)?all.set(id(e),e):all;},new Map()).values()];
 
+// Tasks done on a typical day of each weekday. The middle one, so a single big Sunday changes
+// nothing, and no bar is singled out: the days are shown, not ranked. Four of each at least.
+const WEEK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function weekdays(m) {
+ const days=m.patterns?.completionHourDays||{},first=Object.keys(days).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()[0];
+ if(!first)return '';
+ const by=WEEK.map(()=>[]);
+ // Today is still going; days without a finished task count as none.
+ for(let n=1;n<=90;n++){const iso=dayBack(n);if(iso<first)break;by[(new Date(iso+'T12:00:00').getDay()+6)%7].push(Object.values(days[iso]||{}).reduce((sum,c)=>sum+(parseInt(c)||0),0));}
+ if(by.some(list=>list.length<4))return '';
+ const rows=by.map((list,i)=>{list.sort((a,b)=>a-b);return [WEEK[i],Math.round((list[(list.length-1)>>1]+list[list.length>>1])/2)];});
+ if(rows.every(row=>!row[1]))return '';
+ return `<div class="memory-more">${say('Tasks done on a typical day','Last 90 days')}${chart(rows,[],'Tasks done on a typical day. '+rows.map(row=>row.join(': ')).join(', ')+'.')}</div>`;
+}
 function whenPattern(m) {
  const counts=_memoryRecentHours();if(!counts)return null;
  const at=n=>parseInt(counts[n])||0,hours=Array.from({length:24},(_,n)=>n),total=hours.reduce((sum,n)=>sum+at(n),0);
@@ -163,7 +177,7 @@ function whenPattern(m) {
  const shown=hours.slice(first,last+1),both=at(start)+at(start+1);
  return {id:'when',value:span(start,start+2),label:'best time',
   body:chart(shown.map(n=>[clock(n),at(n)]),[start-first,start+1-first],`Tasks done by hour. Most ${between(start,start+2)}.`,3)+
-   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`)};
+   say(`${share(both/total)} of your tasks get done ${between(start,start+2)}.`)+weekdays(m)};
 }
 function speedPattern(m) {
  // Tasks typed here carry the moment they were added in their id.

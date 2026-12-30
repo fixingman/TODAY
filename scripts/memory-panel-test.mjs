@@ -685,6 +685,26 @@ try {
     await page.close();
   }
 
+  // Days of the week: the typical day, not the average; none is marked; hidden until four of each.
+  {
+    const { page, errors } = await openPage();
+    const result = await page.evaluate(() => {
+      const back = n => { const d = new Date(); d.setDate(d.getDate() - n); return _localISO(d); };
+      const fill = days => { const all = {}; for (let n = 1; n <= days; n++) { const dow = new Date(back(n) + 'T12:00:00').getDay(); if (dow !== 6) all[back(n)] = { '9': dow === 2 ? 5 : 2 }; } all[back(days)] ||= { '9': 1 }; return all; };
+      const days = fill(63), sunday = Object.keys(days).find(d => new Date(d + 'T12:00:00').getDay() === 0);
+      days[sunday] = { '9': 40 }; days[_localISO()] = { '9': 30 };
+      appMemory.patterns.completionHourDays = days;
+      Today.use('memory').toggle();
+      const more = () => document.querySelector('.memory-more'), tips = [...more().querySelectorAll('.memory-bar')].map(el => el.dataset.tip).join(' ');
+      const marked = more().querySelectorAll('.memory-bar.hot').length, says = more().textContent.includes('Last 90 days');
+      appMemory.patterns.completionHourDays = fill(20); Today.use('memory').render();
+      return { typical: tips === 'Mon: 2 Tue: 5 Wed: 2 Thu: 2 Fri: 2 Sat: 0 Sun: 2', noneMarked: marked === 0, says, hiddenWhenFew: !more() && !!document.querySelector('[data-pattern="when"]') };
+    });
+    await expectAll('days of the week', { ...result, noErrors: errors.length === 0 });
+    ok('days of the week: the typical day, one huge day changes nothing, hidden until there are four of each');
+    await page.close();
+  }
+
   // Pace uses the middle task, and too little data shows a plain line instead of empty tiles.
   {
     const { page, errors } = await openPage();
