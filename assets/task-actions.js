@@ -306,14 +306,16 @@ window._startTaskActions = (function() {
       task.noteAt = at;
     }
     // One task: by its code (#k3f9x, alone or before the name), else by exactly that name; open ones
-    // first, so an old finished twin does not get in the way. Returns { task } or { why }.
+    // first, so an old finished twin does not get in the way. Returns { task } or { why }. A habit's daily
+    // task is never the one: finishing it ticks the habit, and that tick is the person's own.
     function _named(name) {
       const tasks = [...manualTasks, ...soonTasks], code = /^(#[a-z0-9]{5})(?:\s|$)/i.exec(name.trim())?.[1].toLowerCase();
       const byCode = code ? tasks.filter(t => _taskCode(t.id) === code) : [];
-      if (byCode.length === 1) return { task: byCode[0] };
+      const one = task => task.habitTask ? { why: 'it is part of a habit, which only the person changes' } : { task };
+      if (byCode.length === 1) return one(byCode[0]);
       const all = tasks.filter(t => _plain(t.text) === _plain(name));
       const open = all.filter(t => !doneIds.has(t.id)), found = open.length ? open : all;
-      return found.length === 1 ? { task: found[0] }
+      return found.length === 1 ? one(found[0])
         : { why: found.length ? 'several tasks have that name, use the ID' : 'no open task has that ID or name' };
     }
     const _now = () => new Date().toISOString();
@@ -360,7 +362,6 @@ window._startTaskActions = (function() {
           // Another device already did it: that task carries this note's time.
           if (!task && [...manualTasks, ...soonTasks].some(t => t.textAt === at && t.text === next.text)) return {};
           if (!task) { why = missing; continue; }
-          if (task.habitTask) return { why: 'a daily habit task keeps its name' };
           if ((task.textAt || '') >= at || task.text === next.text) return {};
           if ([...manualTasks, ...soonTasks].some(t => t !== task && !doneIds.has(t.id) && _plain(t.text) === _plain(next.text))) return { why: 'another open task already has that name' };
           const old = { text: task.text, url: task.url };
@@ -375,12 +376,15 @@ window._startTaskActions = (function() {
       note({ text, at }) {
         let why = 'write it as note: #id -> the note';
         for (const arrow of text.split('\n')[0].matchAll(/\s*(?:->|→)\s*/g)) {
-          const { task, why: missing } = _named(text.slice(0, arrow.index));
+          const left = text.slice(0, arrow.index), read = /\s(~[a-z0-9]{5})$/i.exec(left)?.[1].toLowerCase();
+          const { task, why: missing } = _named(read ? left.slice(0, -7) : left);
           if (!task) { why = missing; continue; }
           const body = text.slice(arrow.index + arrow[0].length).trim(), note = body === '-' ? '' : body, old = task.note || '';
           if (!body) return { why: 'the note is empty; "-" removes a note' };
           if (note.length > NOTE_MAX) return { why: `the note is longer than ${NOTE_MAX} characters` };
           if ((task.noteAt || '') >= at || old === note) return {};
+          // Written over words the assistant has not read: keep them.
+          if (read ? read !== _noteCode(task) : old) return { why: 'the note is not the one you read: read the list again, and give its ~code' };
           _setNote(task, note, at);
           const what = !note ? 'removed the note from' : old ? 'updated the note on' : 'added a note to';
           return { task, say: name => `${what} "${name(task.text)}"`, undo() {
@@ -396,7 +400,7 @@ window._startTaskActions = (function() {
     function _assistantMoves({ text, at }, zone) {
       const { task, why } = _named(text), from = zone === 'soon' ? 'today' : 'soon';
       if (!task) return { why };
-      if (zone === 'soon' && (task.habitTask || doneIds.has(task.id))) return { why: task.habitTask ? 'a daily habit task stays in Today' : 'that task is already done' };
+      if (zone === 'soon' && doneIds.has(task.id)) return { why: 'that task is already done' };
       if (_isSoon(task) === (zone === 'soon') || (task.zoneChangedAt || '') >= at) return {};
       _setZone(task, zone, at);
       return { task, say: name => `moved "${name(task.text)}" to ${zone === 'soon' ? 'Soon' : 'Today'}`, undo() {

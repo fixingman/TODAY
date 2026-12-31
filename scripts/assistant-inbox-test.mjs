@@ -155,9 +155,17 @@ const cases = {
     assert.equal(writes(), 1);
     await a.round();
     assert.equal(writes(), 1, 'an unchanged list is not written again');
+    // Next day, nothing new: written once more, with only the time it was checked moved on.
+    const at = () => /^TODAY list, checked (.+?), last changed (.+)\n/.exec(list(box)).slice(1);
+    box.files.get(LIST(box)).text = list(box).replace(/^.*/, 'TODAY list, checked Mon 1 Dec, 09:00, last changed Mon 1 Dec, 08:00');
+    await a.page.evaluate(() => { const sent = localStorage.getItem('today_assistant_sent'); localStorage.setItem('today_assistant_sent', sent.slice(0, -10) + '2026-01-01'); });
+    await a.round(); await a.round();
+    assert.equal(writes(), 2, 'one write for a quiet day');
+    assert.ok(at()[0] !== 'Mon 1 Dec, 09:00' && at()[1] === 'Mon 1 Dec, 08:00', at().join(' | '));
     await a.page.evaluate(() => { manualTasks[0].text = 'Water both ferns'; _saveManual(); });
     await a.round();
-    assert.ok(list(box).includes('Water both ferns') && writes() === 2);
+    assert.ok(list(box).includes('Water both ferns') && writes() === 3);
+    assert.equal(at()[0], at()[1], 'a real change moves both');
     assert.deepEqual(a.errors, []);
     await a.close();
   },
@@ -247,6 +255,14 @@ const cases = {
     assert.deepEqual(await a.state(), start, 'nothing changed');
     const aside = [...box.files.keys()].filter(path => path.includes('/Not understood/')).map(path => path.split(' ').pop().replace('.txt', '')).sort();
     assert.deepEqual(aside, ['empty', 'habit', 'habitRename', 'habitSoon', 'noArrow', 'taken', 'twins', 'unknown']);
+    // A habit's daily task is for the person: finishing it would tick the habit.
+    assert.match(list(box), /- #\w{5} Stretch for a minute \(part of a habit, read-only\)\n/);
+    const daily = await a.page.evaluate(() => _taskCode('manual_8'));
+    box.put(`${inbox}/tick.txt`, `done: ${daily}`); box.put(`${inbox}/tickName.txt`, 'done: Stretch for a minute'); box.put(`${inbox}/jot.txt`, `note: ${daily} -> Did it`);
+    await a.round();
+    assert.deepEqual(await a.state(), start, 'the daily task stays open');
+    assert.deepEqual(await a.page.evaluate(() => [habitCompletions.h1 || [], manualTasks.some(t => t.note)]), [[], false], 'the habit is not ticked');
+    assert.equal(list(box).match(/ (?:tick|tickName|jot)\.txt: not applied: it is part of a habit/g).length, 3);
     box.put(`${inbox}/x.txt`, 'done: Post the letter');
     await a.round();
     assert.deepEqual((await a.page.evaluate(() => [...doneIds])).sort(), ['manual_6', 'manual_7'], 'the open twin is the one meant');
@@ -358,32 +374,51 @@ const cases = {
     await a.round(); await b.round();
     const inbox = `/${DIR(box)}/Inbox`, tap = await a.page.evaluate(() => _taskCode('manual_2'));
     const note = d => d.page.evaluate(() => manualTasks.find(t => t.id === 'manual_2').note);
+    const seen = () => list(box).split(`- ${tap} `)[1].match(/^.*\n  Note (~\w{5}): /)?.[1]; // the code the assistant reads
+    const later = file => { file.server_modified = new Date().toISOString().replace(/\.\d+/, ''); };
     box.put(`${inbox}/1.txt`, `note: ${tap} -> Asked the plumber.\nWaiting for a reply -> Friday`);
     box.put(`${inbox}/2.txt`, `note: ${tap} -> ${'x'.repeat(1001)}`);
     box.put(`${inbox}/3.txt`, 'note: Water the fern -> <img src=x onerror=alert(1)> see https://example.com/fern.');
     await a.round();
     assert.equal(await note(a), 'Asked the plumber.\nWaiting for a reply -> Friday');
-    assert.ok(list(box).includes(`- ${tap} Fix the tap\n  Note: Asked the plumber.\n    Waiting for a reply -> Friday\n`), list(box));
+    assert.ok(list(box).includes(`- ${tap} Fix the tap\n  Note ${await seen()}: Asked the plumber.\n    Waiting for a reply -> Friday\n`), list(box));
     assert.match(list(box), / 2\.txt: not applied: the note is longer than 1000 characters/);
     await b.round();
     assert.equal(await note(b), await note(a), 'the note reaches the other device');
     assert.equal(await b.page.evaluate(() => document.querySelectorAll('#manualList .note-indicator:not(.seen)').length), 2);
+    const before = seen();
     // The person answers on the other device: the assistant reads it, and an older file does not win.
     await b.page.evaluate(() => Today.use('task-actions').setNote('manual_2', 'Coming on Friday at 9'));
     await b.round(); await a.round();
     assert.equal(await note(a), 'Coming on Friday at 9');
     await a.round(); // the list follows once this device has saved
-    assert.ok(list(box).includes('  Note: Coming on Friday at 9\n'));
+    assert.ok(list(box).includes(`  Note ${seen()}: Coming on Friday at 9\n`) && seen() !== before);
     box.put(`${inbox}/older.txt`, `note: ${tap} -> Still waiting`); // left before the person's words
     await a.round();
     assert.equal(await note(a), 'Coming on Friday at 9');
     assert.match(list(box), / older\.txt: nothing changed/);
-    box.put(`${inbox}/4.txt`, `note: ${tap} -> -`).server_modified = new Date().toISOString().replace(/\.\d+/, '');
+    // Left after the person's words but without having read them: the words stay.
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    later(box.put(`${inbox}/unread.txt`, `note: ${tap} ${before} -> Still waiting`)); later(box.put(`${inbox}/nocode.txt`, `note: ${tap} -> Still waiting`));
+    await a.round();
+    assert.equal(await note(a), 'Coming on Friday at 9');
+    assert.equal(list(box).match(/ (?:unread|nocode)\.txt: not applied: the note is not the one you read/g).length, 2);
+    // Having read them, it may replace them, on both devices.
+    later(box.put(`${inbox}/read.txt`, `note: ${tap} ${seen()} -> Coming on Friday at 9. Key is with the neighbour`));
+    box.failing = endpoint => endpoint === 'move_v2'; // both devices see the file
+    await a.round();
+    await b.page.evaluate(() => window._assistantTick(true));
+    box.failing = null;
+    await a.round(); await b.round(); await a.round();
+    for (const d of [a, b]) assert.equal(await note(d), 'Coming on Friday at 9. Key is with the neighbour');
+    assert.match(list(box), / read\.txt: applied/);
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    later(box.put(`${inbox}/4.txt`, `note: ${tap} ${seen().toUpperCase()} -> -`));
     await a.round(); await b.round(); await a.round();
     for (const d of [a, b]) assert.equal(await note(d), undefined, 'a removed note does not come back');
     await a.page.evaluate(() => Today.use('task-actions')._undoLast());
     await a.round(); await b.round();
-    for (const d of [a, b]) { assert.equal(await note(d), 'Coming on Friday at 9', 'undo brings it back'); assert.deepEqual(d.errors, []); await d.close(); }
+    for (const d of [a, b]) { assert.equal(await note(d), 'Coming on Friday at 9. Key is with the neighbour', 'undo brings it back'); assert.deepEqual(d.errors, []); await d.close(); }
   },
 
   async 'the note opens with its task: Focus on a computer, a tap on a phone'() {

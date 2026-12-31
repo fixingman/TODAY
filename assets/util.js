@@ -283,13 +283,15 @@ function _rowEnter(el) {
 // last word so a wrap moves them together instead of leaving the star alone.
 // A short code for a task, the same on every device: how an assistant names one task and no other.
 const _CODE_SIGNS = 'abcdefghjkmnpqrstuvwxyz23456789';
-function _taskCode(id) {
-  let value = 2166136261, code = '#';
+function _taskCode(id, sign = '#') {
+  let value = 2166136261, code = sign;
   for (const ch of String(id)) value = Math.imul(value ^ ch.charCodeAt(0), 16777619);
   value >>>= 0;
   for (let i = 0; i < 5; i++) { code += _CODE_SIGNS[value % 31]; value = Math.floor(value / 31); }
   return code;
 }
+// Which words of a note someone has read: every change to the note gives another one.
+const _noteCode = task => _taskCode(task.id + ' ' + task.noteAt, '~');
 
 function _attachRowIndicator(textEl, indicator) {
   if (!textEl || !indicator) return;

@@ -24,7 +24,8 @@
     return Math.floor(Date.parse(entry.server_modified) / 1000) * 1000 + hash;
   }
   const line = text => '- ' + String(text).replace(/\s+/g, ' ').trim();
-  const taskLines = task => line(_taskCode(task.id) + ' ' + task.text) + (task.note ? '\n  Note: ' + task.note.replace(/\n/g, '\n    ') : '');
+  const taskLines = task => line(_taskCode(task.id) + ' ' + task.text) + (task.habitTask ? ' (part of a habit, read-only)' : '') +
+    (task.note ? `\n  Note ${_noteCode(task)}: ` + task.note.replace(/\n/g, '\n    ') : '');
   // What became of each file, on both devices: "2026-12-31T10:21Z a.txt: applied, #k3f9x".
   const resultKey = row => row.at.slice(0, 16) + 'Z ' + row.file.replace(/[\s:]+/g, ' ').slice(0, 80);
   const resultRank = said => said.startsWith('undone') ? 2 : said.startsWith('applied') ? 1 : 0;
@@ -51,10 +52,12 @@
       'note: #id -> Asked the shop on 31 December, waiting for a reply\n' +
       '#id is the code in front of the task: it stays the same when the name changes. The exact name works too, if only one task has it.\n' +
       '"soon" moves a task from Today to Soon, "today" moves it back.\n' +
-      '"note" keeps one short note with the task, up to 1000 characters, and may go on over more lines. It replaces the note that is there, ' +
-      'so keep what still matters: the person can edit it too. "note: #id -> -" removes it.\n' +
-      'Tasks only: habits cannot be changed, and nothing can be deleted.\n' +
+      '"note" keeps one short note with the task, up to 1000 characters, and may go on over more lines.\n' +
+      'To replace a note that is there, add its ~code: "note: #id ~code -> the new note". Keep what still matters: the person can edit it too. ' +
+      'The ~code changes with every edit, so an old one is refused: read the list again first. "note: #id ~code -> -" removes the note.\n' +
+      'Tasks only: habits, and tasks marked as part of a habit, are for the person alone. Nothing can be deleted.\n' +
       'One change per file, with a new file name each time. Do not change or delete any file here.\n' +
+      '"Checked" at the top is when TODAY last confirmed this list, at least once on every day it is opened; "last changed" is when anything in it changed.\n' +
       '"Latest changes" says what became of each file: applied, nothing changed, not applied and why, or undone by the person. ' +
       'A file still in Inbox is waiting: TODAY picks it up within seconds while it is open and not in use, otherwise the next time it is opened.',
     ].join('\n\n') + '\n';
@@ -82,13 +85,15 @@
     if (gone.ok || gone.notFound) localStorage.removeItem(SENT);
   }
   async function publish() {
-    const own = ownResults(), text = current(own.map(row => resultKey(row) + row.said));
+    // Written when something changed, and once a day: a quiet list must not look like a broken one.
+    const own = ownResults(), text = current(own.map(row => resultKey(row) + row.said)) + _localISO();
     if (text === localStorage.getItem(SENT)) return;
     const path = files().assistantDir + '/today-list.txt', before = await files().download(path);
     if (!before.ok && !before.notFound) return; // another device's results may be in there: try again
     localStorage.setItem(SENT, 'writing'); // a lost answer still counts as a file to remove later
     const now = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const saved = await files().upload(path, 'TODAY list, updated ' + now + '\n\n' + current(mergeResults(before.text || '', own)));
+    const body = current(mergeResults(before.text || '', own)), [, changed, listed] = /^TODAY list, checked .+?, last changed (.+)\n\n([\s\S]*)$/.exec(before.text || '') || [];
+    const saved = await files().upload(path, `TODAY list, checked ${now}, last changed ${listed === body ? changed : now}\n\n${body}`);
     if (!isOn()) return removeList(); // switched off while it was on its way
     if (saved.ok) localStorage.setItem(SENT, text);
   }
