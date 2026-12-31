@@ -175,7 +175,7 @@ function playHabitDoneSound() {
   });
 }
 
-// Chime — same sine family as start/resume/complete. Three notes ascending
+// Chime — same sine family as start/resume/complete, and the loudest: it calls someone who is not looking.
 function playChime() {
   _withCtx(function(ctx) {
     function note(freq, startT, vol, dur) {
@@ -189,9 +189,9 @@ function playChime() {
       o.start(startT); o.stop(startT + dur + 0.05);
     }
     const t = ctx.currentTime;
-    note(520, t,        0.17, 0.18); // same as start — familiar
-    note(600, t + 0.14, 0.15, 0.18); // step up
-    note(680, t + 0.28, 0.15, 0.22); // peak — same ceiling as start
-    note(520, t + 0.50, 0.12, 0.55); // settle back down, long fade — done
+    note(520, t,        0.30, 0.18); // same as start — familiar
+    note(600, t + 0.14, 0.27, 0.18); // step up
+    note(680, t + 0.28, 0.27, 0.22); // peak — same ceiling as start
+    note(520, t + 0.50, 0.22, 0.55); // settle back down, long fade — done
   });
 }
