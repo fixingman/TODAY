@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Undo stays in one place beside its message (BUG-228) (app v3.47.5)
+
+The docked-panel `flex-wrap` on `.undo-main` is gone: the message shrinks and takes the lines it needs (`text-wrap: balance`, so no single word is left alone), long unbroken names break, and the buttons keep their place. The last button's label now meets the edge the reasons row uses. The box has one width and Undo sits on the message's last line, so a longer name no longer moves the button. Applies to removed tasks and archived habits too. Fixes BUG-228.
+
 ## Phone tests wait for the app after touch reloads the page (engineering, app v3.47.4 unchanged)
 
 Dev CI for v3.47.4 failed in `task-actions-test`: Puppeteer reloads the page when `setViewport` turns touch on, and the test used `Today.use('connections')` before the app was back. Reproduced locally with a slowed page. It and `sidebar-test`, which had the same gap, now wait for the app after the switch. The app itself was not affected.

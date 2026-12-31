@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 228 | A wrap rule for the docked panel let the button fall to its own line. | ✅ Verified by its test, 2026-12-31 (v3.47.5) |
 | 227 | 66 mouse hover styles also applied to touch, where hover sticks. | ✅ Verified by its test, 2026-12-31 (v3.47.4) |
 | 226 | Its mouse hover style also applied to touch, where hover sticks. | ✅ Verified by its test, 2026-12-30 (v3.47.3) |
 | 225 | Two tries without a pause, then the audio was thrown away with only a red dot to show for it. | ✅ Verified by its test, 2026-12-30 (v3.47.0) |
@@ -264,6 +265,12 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-228 — Undo drops below the assistant's message when a side panel is open
+
+Reported from desktop with a screenshot. With a panel open, `.undo-main` could wrap, so a long message pushed Undo to a second line, indented by its own padding. Verified by `assistant-inbox-test` at four sizes; it fails without the fix.
 
 ---
 
