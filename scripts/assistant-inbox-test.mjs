@@ -315,6 +315,28 @@ const cases = {
     await a.close(); await b.close();
   },
 
+  async 'Undo stays in one place whatever the length of the name, on a phone and beside an open panel'() {
+    const NAMES = ['Sow peas', 'Buy orchid fertiliser', 'Ask the garden centre about winter care for ferns'];
+    for (const [width, panel] of [[390, false], [1200, false], [1200, true], [900, true]]) {
+      const places = new Set(), lines = [];
+      const phone = width < 500, a = await device(makeDropbox(), { today_manual: NAMES.map((text, i) => ({ id: 'manual_' + i, text })) }, { width, height: 844, isMobile: phone, hasTouch: phone });
+      if (panel) await a.page.evaluate(() => Today.use('sidebar').open('habits'));
+      for (const name of NAMES) {
+        await a.page.evaluate(text => Today.use('task-actions').applyFromAssistant([{ kind: 'done', text, at: new Date().toISOString() }]), name);
+        await a.page.evaluate(() => Promise.all(document.getElementById('undoToast').getAnimations().map(move => move.finished.catch(() => {}))));
+        const at = await a.page.evaluate(() => { const box = el => el.getBoundingClientRect(), toast = document.getElementById('undoToast');
+          const m = box(document.getElementById('undoMsg')), u = box(toast.querySelector('[data-today-click="tasks.undo"]')), t = box(toast);
+          return { docked: document.body.classList.contains('ex-open'), after: u.left - m.right, inside: t.right - u.right, height: m.height, place: [u.left, u.top].map(Math.round).join() }; });
+        assert.ok(at.docked === panel && at.after >= 0 && at.inside >= 0, `Undo beside the message at ${width}: ${JSON.stringify(at)}`);
+        places.add(at.place); lines.push(at.height);
+      }
+      assert.equal(places.size, 1, `Undo moves with the name at ${width}: ${[...places].join(' | ')}`);
+      assert.ok(lines[0] < lines[2], 'a short message stays on one line');
+      assert.deepEqual(a.errors, []);
+      await a.close();
+    }
+  },
+
   async 'the row fits small screens'() {
     for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1200, 'dark']]) for (const on of [false, true]) {
       const box = makeDropbox(), a = await device(box, { today_theme: theme, theme, today_manual: TASKS, ...(on ? { today_assistant_list: ON } : {}) },

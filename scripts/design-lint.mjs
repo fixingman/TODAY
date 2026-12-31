@@ -484,7 +484,7 @@ for (const block of styleBlocks) {
 // another selector: copies drift apart). Above a ceiling fails; below it fails too,
 // asking for the ceiling to be lowered in the same change, so a gain cannot be lost.
 {
-  const CEILINGS = { idRules: 141, important: 27, repeatedBodies: 16 };
+  const CEILINGS = { idRules: 140, important: 27, repeatedBodies: 16 };
   const seen = new Map();
   let idRules = 0, important = 0, repeatedBodies = 0;
   for (const block of styleBlocks) important += (block.text.match(/!important/g) || []).length;

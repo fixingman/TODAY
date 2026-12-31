@@ -2313,7 +2313,6 @@
     /* Fixed controls share the Today column. */
     body.ex-open :is(#undoToast, #triageBar) { left: calc((100% - var(--ex-sheet-width)) / 2); }
     body.ex-open #undoToast { max-width: min(var(--panel-max-width), calc(100% - var(--ex-sheet-width) - var(--space-8))); }
-    body.ex-open #undoToast .undo-main { flex-wrap: wrap; }
     body.ex-open #triageBar { max-width: calc((100% - var(--ex-sheet-width)) * 0.9); }
     body.ex-open #addTaskBar {
       padding-left: max(var(--space-6), calc((100vw - var(--ex-sheet-width) - 680px) / 2 + var(--space-6)));
@@ -2733,7 +2732,7 @@
     align-items: flex-start;
     gap: var(--space-2);
     max-width: min(var(--panel-max-width), calc(100vw - 32px));
-    width: max-content;
+    width: 100%; /* one width, so Undo is in the same place whatever the name's length */
     box-shadow: var(--shadow-panel-sm);
     opacity: 0;
     pointer-events: none;
@@ -2761,10 +2760,12 @@
   }
   .undo-main {
     display: flex;
-    align-items: center;
+    align-items: last baseline;
     gap: var(--space-3);
     width: 100%;
   }
+  /* The message takes the lines it needs; the buttons stay at the right of its last line. */
+  .undo-main > span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
   #undoToast.show {
     transform: translateX(-50%) translateY(0);
     opacity: 1;
@@ -2778,14 +2779,13 @@
     font-size: var(--text-sm2);
     font-weight: 500;
     cursor: pointer;
+    flex-shrink: 0;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
     transition: background var(--dur-fast);
   }
-  #undoEditBtn {
-    margin-left: auto;
-    color: var(--muted);
-  }
+  .undo-main > button:last-child { margin-right: calc(-1 * var(--space-2)); } /* its label, not its padding, meets the edge */
+  #undoEditBtn { color: var(--muted); }
   @media (hover: hover) {
     #undoToast .undo-main button:hover {
       background: var(--accent-dim);
