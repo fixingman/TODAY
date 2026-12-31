@@ -31,23 +31,23 @@
 .connection-row-status.error { color: var(--danger); }
 .connection-row-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
 .connection-row-actions .btn-sm { font-family: var(--font-mono); font-size: var(--text-xs); padding: 6px 12px; border-radius: var(--radius-md); background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; letter-spacing: 0.04em; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
-.connection-row-actions .btn-sm:hover { border-color: var(--muted); color: var(--text); }
+@media (hover: hover) { .connection-row-actions .btn-sm:hover { border-color: var(--muted); color: var(--text); } }
 .connection-row-actions .btn-sm.primary { background: var(--accent-dim); border-color: var(--accent-focus-border); color: var(--accent); }
-.connection-row-actions .btn-sm.primary:hover { background: var(--accent-hover); }
+@media (hover: hover) { .connection-row-actions .btn-sm.primary:hover { background: var(--accent-hover); } }
 #pwaInstallSection { margin-top: var(--space-2); }
 .connection-row-actions .btn-sm._pwa-revealed { background: none; border-color: transparent; color: var(--text); cursor: default; pointer-events: none; }
 .connection-expanded { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-2); }
 .connection-expanded-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); }
 .connection-expanded-status { font-size: var(--text-xs); color: var(--accent); letter-spacing: 0.04em; }
 .connection-expanded select { width: 100%; font-family: var(--font-mono); font-size: var(--text-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); cursor: pointer; transition: border-color var(--dur-fast); }
-.connection-expanded select:hover { border-color: var(--muted); }
+@media (hover: hover) { .connection-expanded select:hover { border-color: var(--muted); } }
 .connection-expanded select:focus { border-color: var(--highlight-ui); outline: none; }
 .connection-expanded-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
 .connection-expanded-actions .btn-sm { flex: 1; font-family: var(--font-mono); font-size: var(--text-xs); padding: 8px 14px; border-radius: var(--radius-md); cursor: pointer; letter-spacing: 0.04em; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
 .connection-expanded-actions .btn-sm.primary { background: var(--accent-dim); border: 1px solid var(--accent-focus-border); color: var(--accent); }
-.connection-expanded-actions .btn-sm.primary:hover { background: var(--accent-hover); }
+@media (hover: hover) { .connection-expanded-actions .btn-sm.primary:hover { background: var(--accent-hover); } }
 .connection-expanded-actions .btn-sm.ghost { background: none; border: 1px solid var(--border); color: var(--muted); }
-.connection-expanded-actions .btn-sm.ghost:hover { border-color: var(--muted); color: var(--text); }
+@media (hover: hover) { .connection-expanded-actions .btn-sm.ghost:hover { border-color: var(--muted); color: var(--text); } }
 @media (max-width: 480px) {
   /* Stack AI provider rows — name + link on top, input + button below.
      Prevents horizontal clip on narrow screens where the inline layout
@@ -119,7 +119,7 @@
 .select-field select { -webkit-appearance: none; appearance: none; padding-inline-end: calc(var(--space-3) * 2 + 8px); }
 .select-field::after { content: ''; position: absolute; right: var(--space-3); top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
 .select-field:has(select:disabled)::after { opacity: var(--opacity-dim); }
-.connection-row-actions select:hover { border-color: var(--muted); }
+@media (hover: hover) { .connection-row-actions select:hover { border-color: var(--muted); } }
 .connection-row-actions select:focus-visible { outline: 2px solid var(--highlight-ui); outline-offset: 2px; }
 /* Phones: 16px so iOS does not zoom the page on focus (the shared all-inputs rule in
    index.html loses to the more specific row rule above, so it is restated here). */
@@ -172,7 +172,7 @@
   font-size: var(--text-xs);
   line-height: 1;
 }
-.name-chip-remove:hover { color: var(--text); }
+@media (hover: hover) { .name-chip-remove:hover { color: var(--text); } }
 #meetingNameInput {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -199,7 +199,7 @@
 .nudge-compare-text.is-empty { color: var(--muted); font-size: var(--text-xs); margin-bottom: 0; }
 .nudge-compare-votes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 :is(.nudge-compare-vote, .nudge-compare-reason) { font-family: var(--font-mono); font-size: var(--text-xs); padding: 4px 10px; border-radius: var(--radius-md); border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; letter-spacing: 0.04em; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast); }
-:is(.nudge-compare-vote, .nudge-compare-reason):hover { border-color: var(--muted); color: var(--text); }
+@media (hover: hover) { :is(.nudge-compare-vote, .nudge-compare-reason):hover { border-color: var(--muted); color: var(--text); } }
 :is(.nudge-compare-vote, .nudge-compare-reason)[aria-pressed="true"] { border-color: var(--accent-focus-border); color: var(--accent); }
 
 /* In the side panel: opened from Memory, or as a view inside Explore. */

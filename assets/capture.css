@@ -46,7 +46,7 @@
   cursor: pointer; padding: 0 0 0 var(--space-1);
   letter-spacing: 0.06em; transition: color var(--dur-fast);
 }
-.voice-pill-stop:hover { color: var(--danger); }
+@media (hover: hover) { .voice-pill-stop:hover { color: var(--danger); } }
 
 #voiceCapturePill {
   position: fixed;
@@ -253,7 +253,7 @@
   cursor: pointer;
   transition: background var(--dur-fast);
 }
-.meeting-review-add:hover:not([disabled]) { background: var(--accent-hover); }
+@media (hover: hover) { .meeting-review-add:hover:not([disabled]) { background: var(--accent-hover); } }
 .meeting-review-add[disabled] { opacity: var(--opacity-dim); cursor: default; }
 .meeting-review-discard,
 .meeting-review-drop {
@@ -267,7 +267,6 @@
   cursor: pointer;
   transition: color var(--dur-fast), border-color var(--dur-fast);
 }
-.meeting-review-discard:hover,
-.meeting-review-drop:hover { color: var(--text); border-color: var(--muted); }
+@media (hover: hover) { .meeting-review-discard:hover, .meeting-review-drop:hover { color: var(--text); border-color: var(--muted); } }
 .meeting-review-drop[hidden] { display: none; }
 

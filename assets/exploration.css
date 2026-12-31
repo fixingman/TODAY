@@ -31,12 +31,14 @@
 .ex-content .ex-send { display: flex; justify-content: flex-end; margin-top: var(--space-2); }
 .ex-content .ex-send button { border-color: var(--accent-glow); color: var(--accent); }
 .ex-content .ex-send button:disabled { border-color: var(--border); }
-.ex-content .ex-send button:not(:disabled):is(:hover,:focus-visible) { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.ex-content .ex-send button:not(:disabled):focus-visible { border-color: var(--accent); background: var(--accent-dim); }
+@media (hover: hover) { .ex-content .ex-send button:not(:disabled):hover { border-color: var(--accent); background: var(--accent-dim); } }
 .ex-content button:disabled { color: var(--muted); cursor: default; }
 .ex-content .ex-context { margin: var(--space-3) 0; }
 .ex-content summary { list-style: none; display: inline-block; min-height: var(--space-6); padding: 2px var(--space-2); margin-left: calc(-1 * var(--space-2)); border: 1px solid transparent; border-radius: var(--radius-md); font-size: var(--text-sm2); letter-spacing: normal; color: var(--muted); cursor: pointer; }
 .ex-content summary::-webkit-details-marker { display: none; }
-.ex-content summary:hover, .ex-content summary:focus-visible { border-color: var(--border); color: var(--text); }
+.ex-content summary:focus-visible { border-color: var(--border); color: var(--text); }
+@media (hover: hover) { .ex-content summary:hover { border-color: var(--border); color: var(--text); } }
 .ex-content details[open] > summary { color: var(--text); }
 .ex-content .ex-source { display: block; color: var(--muted); font-size: var(--text-xs); }
 .ex-content .memory-item { flex-wrap: wrap; }
@@ -48,7 +50,7 @@
   .ex-content input:not([type=file]):not([type=checkbox]), .ex-content textarea { font-size: var(--text-lg); }
 }
 
-.ex-content [data-ex-action=forget]:hover { color: var(--danger); }
+@media (hover: hover) { .ex-content [data-ex-action=forget]:hover { color: var(--danger); } }
 
 
 /* Sources: context first, reference second, wording before quiet provenance. */
@@ -131,7 +133,7 @@
   transition: border-color var(--dur-fast); touch-action: manipulation;
 }
 .ex-content textarea.ex-input::placeholder { color: var(--muted); }
-.ex-content textarea.ex-input:hover { border-color: var(--muted); }
+@media (hover: hover) { .ex-content textarea.ex-input:hover { border-color: var(--muted); } }
 .ex-content textarea.ex-input:focus { border-color: var(--accent); outline: none; }
 .ex-content .ex-mic { display: flex; }
 @media (max-width: 600px) {
@@ -149,7 +151,8 @@
 .ex-content .ex-nav { display: flex; align-items: center; flex-basis: 100%; gap: var(--space-1); overflow-x: auto; padding: var(--space-2) 0; }
 .ex-content .ex-nav-item { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; height: 26px; padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-full); background: none; color: var(--muted); font: inherit; font-size: var(--text-xs); cursor: pointer; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
 .ex-content .ex-nav [data-ex-action=notes] { margin-inline-start: auto; }
-.ex-content .ex-nav-item:is(:hover,:focus-visible) { color: var(--text); background: var(--surface2); }
+.ex-content .ex-nav-item:focus-visible { color: var(--text); background: var(--surface2); }
+@media (hover: hover) { .ex-content .ex-nav-item:hover { color: var(--text); background: var(--surface2); } }
 .ex-content .ex-nav-item[aria-current] { color: var(--accent); background: var(--accent-dim); border-color: var(--accent-glow); }
 /* View switch fade-rise — animation defined in sidebar.css, scoped here for Explore. */
 .ex-content .ex-view-in { animation: exViewIn var(--dur-fast) var(--ease-out) both; }
@@ -203,4 +206,5 @@
 .ex-content .ex-question-change { margin-top: calc(-1 * var(--space-2)); margin-bottom: var(--space-4); }
 /* Jump to latest: the quiet secondary-control tokens, pinned above the composer. */
 .ex-content .ex-jump { position: sticky; bottom: var(--space-3); z-index: 2; display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) auto 0; min-height: var(--space-8); padding: var(--space-1) var(--space-3); background: var(--surface2); border: 1px solid var(--control-border); border-radius: var(--radius-lg); color: var(--text); font: var(--text-sm2)/1 var(--font-mono); cursor: pointer; }
-.ex-content .ex-jump:hover, .ex-content .ex-jump:focus-visible { border-color: var(--muted); }
+.ex-content .ex-jump:focus-visible { border-color: var(--muted); }
+@media (hover: hover) { .ex-content .ex-jump:hover { border-color: var(--muted); } }

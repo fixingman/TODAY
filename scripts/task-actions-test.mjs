@@ -485,8 +485,19 @@ try {
       const after = { held: await page.$eval(selector, el => el.matches(':hover')), look: await look(selector) };
       if (!after.held || checked === before || after.look !== before) await fail(selector + ' stays lit after a finger unchecks it', { before, checked, after });
     }
+    // The same for the three buttons at the top, once the panel they open is closed again.
+    await page.evaluate(() => Today.use('sidebar').close());
+    await new Promise(resolve => setTimeout(resolve, 700));
+    const color = selector => page.$eval(selector, el => { const css = getComputedStyle(el); return [css.color, css.borderColor].join(' '); });
+    for (const selector of ['#habitsBtn', '#trelloBtn', '#infoBtn']) {
+      const before = await color(selector);
+      await page.tap(selector); await new Promise(resolve => setTimeout(resolve, 700));
+      await page.evaluate(() => Today.use('sidebar').close()); await new Promise(resolve => setTimeout(resolve, 700));
+      const after = { held: await page.$eval(selector, el => el.matches(':hover')), look: await color(selector) };
+      if (!after.held || after.look !== before) await fail(selector + ' stays lit after a finger taps it', { before, after });
+    }
     if (errors.length) await fail('touch checkbox errors', errors);
-    ok('unchecking with a finger leaves the task and habit boxes as they were');
+    ok('a finger leaves the task and habit boxes and the top buttons as they were');
     await page.close();
   }
 

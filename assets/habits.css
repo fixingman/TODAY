@@ -10,8 +10,10 @@
 .habit.editing .habit-body { min-width: 0; }
 .habit-daily-link, .habit-edit-delete, .ht-link { display: inline-flex; text-align: start; align-items: center; gap: var(--space-1); min-height: 32px; padding: 2px var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); background: none; border: 1px solid transparent; border-radius: var(--radius-md); color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; cursor: pointer; transition: color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
 .habit-edit-delete { margin-inline: auto calc(-1 * var(--space-2)); }
-.habit-edit-delete:hover, .habit-edit-delete:focus-visible { color: var(--danger); border-color: var(--color-danger-border); }
-.habit-daily-link:hover, .habit-daily-link:focus-visible, .ht-link:hover, .ht-link:focus-visible { color: var(--text); border-color: var(--border); }
+.habit-edit-delete:focus-visible { color: var(--danger); border-color: var(--color-danger-border); }
+@media (hover: hover) { .habit-edit-delete:hover { color: var(--danger); border-color: var(--color-danger-border); } }
+.habit-daily-link:focus-visible, .ht-link:focus-visible { color: var(--text); border-color: var(--border); }
+@media (hover: hover) { .habit-daily-link:hover, .ht-link:hover { color: var(--text); border-color: var(--border); } }
 .ht-link:disabled { opacity: 0.5; cursor: default; }
 /* Daily task setup: the sidebar's width, surfaces and type scale; footer stays in view. */
 .ht-editor { display: flex; flex-direction: column; min-height: 100%; font-size: var(--text-task); line-height: 1.6; min-width: 0; }
@@ -26,7 +28,7 @@
 .ht-label { display: block; margin: 0 0 var(--space-2); padding: 0; font-size: var(--text-xs); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .ht-modes { display: grid; gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; border: 0; min-width: 0; }
 .ht-mode { position: relative; display: block; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std); }
-.ht-mode:hover { border-color: var(--control-border); }
+@media (hover: hover) { .ht-mode:hover { border-color: var(--control-border); } }
 .ht-mode input { position: absolute; opacity: 0; pointer-events: none; }
 .ht-mode b { display: flex; align-items: center; gap: var(--space-2); font-weight: 500; }
 .ht-mode span { display: block; margin-top: 2px; color: var(--muted); font-size: var(--text-sm2); }
@@ -43,7 +45,8 @@
 .ht-pool:empty { display: none; }
 .ht-chip { display: inline-flex; align-items: center; min-height: 32px; min-width: 0; max-width: 100%; padding-inline-start: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .ht-chip-x { align-self: stretch; min-width: 28px; padding: 0 var(--space-2); background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; }
-.ht-chip-x:hover, .ht-chip-x:focus-visible { color: var(--text); }
+.ht-chip-x:focus-visible { color: var(--text); }
+@media (hover: hover) { .ht-chip-x:hover { color: var(--text); } }
 .ht-pool-empty { margin-top: 0; }
 .ht-add { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
 .ht-add input { flex: 1; font-size: var(--text-sm2); }
@@ -61,9 +64,9 @@
 .ht-status:empty { display: none; }
 .ht-footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-3)); border-top: 1px solid var(--border); background: var(--surface); }
 .ht-text-btn { min-height: 36px; padding: var(--space-1) var(--space-4); background: none; border: 1px solid var(--control-border); border-radius: var(--radius-md); color: var(--text); font-family: var(--font-mono); font-size: var(--text-sm2); cursor: pointer; transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
-.ht-text-btn:hover { border-color: var(--muted); }
+@media (hover: hover) { .ht-text-btn:hover { border-color: var(--muted); } }
 .ht-save { color: var(--accent); border-color: var(--accent-glow); }
-.ht-save:hover { background: var(--accent-dim); border-color: var(--accent); }
+@media (hover: hover) { .ht-save:hover { background: var(--accent-dim); border-color: var(--accent); } }
 .ht-editor [hidden] { display: none !important; }
 .ht-editor :is(button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -204,4 +207,4 @@
   font-size: var(--text-base); padding: 0 var(--space-4); cursor: pointer;
   transition: opacity var(--dur-fast); letter-spacing: 0.04em; white-space: nowrap;
 }
-.habit-add-btn:hover { opacity: var(--opacity-hover); }
+@media (hover: hover) { .habit-add-btn:hover { opacity: var(--opacity-hover); } }

@@ -52,7 +52,8 @@
   color: var(--muted);
   transition: color var(--dur-fast);
 }
-.memory-clear-btn:hover, .memory-clear-btn:focus-visible { color: var(--danger); }
+.memory-clear-btn:focus-visible { color: var(--danger); }
+@media (hover: hover) { .memory-clear-btn:hover { color: var(--danger); } }
 /* Compact, wrapping recurrence items use the existing Memory action pattern. */
 .dream-recurrence { display: inline-flex; align-items: baseline; max-width: 100%; }
 .dream-recurrence-label { min-width: 0; overflow-wrap: anywhere; }
@@ -63,12 +64,13 @@
   color: var(--muted); cursor: pointer; white-space: nowrap;
   transition: color var(--dur-fast), border-color var(--dur-fast);
 }
-.memory-conn-link:hover, .memory-conn-link:focus-visible { color: var(--text); border-color: var(--border); }
+.memory-conn-link:focus-visible { color: var(--text); border-color: var(--border); }
+@media (hover: hover) { .memory-conn-link:hover { color: var(--text); border-color: var(--border); } }
 .memory-confirm-msg { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text); opacity: var(--opacity-strong); }
 /* Destructive dream actions: delete button and its confirmation are both --danger at rest. */
 [data-today-click="dream.memory-delete"] { color: var(--danger); }
-[data-today-click="dream.memory-delete"]:hover,
 [data-today-click="dream.memory-delete"]:focus-visible { color: var(--danger); border-color: var(--danger); }
+@media (hover: hover) { [data-today-click="dream.memory-delete"]:hover { color: var(--danger); border-color: var(--danger); } }
 .memory-clear-btn.memory-clear-confirm { color: var(--danger); }
 /* Dream read button: hidden at rest on desktop, revealed on hover or when the row is open. */
 [data-today-click="dream.memory-open"] {

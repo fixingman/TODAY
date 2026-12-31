@@ -27,6 +27,16 @@ try {
   assert.match(result.stderr + result.stdout, /assets\/exploration\.css:\d+/);
   console.log('  ✓ design lint checks assets/*.css: raw colours and motion values fail with file:line');
   cpSync(join(ROOT, 'assets/exploration.css'), join(fixture, 'assets/exploration.css'));
+  // A hover style needs a real mouse: outside the media query it fails, inside it passes.
+  appendFileSync(join(fixture, 'assets/capture.css'), '\n.lint-probe:hover { opacity: 1; }\n');
+  result = lint(fixture);
+  assert.notEqual(result.status, 0, 'an unguarded hover style fails');
+  assert.match(result.stderr, /assets\/capture\.css:\d+: \.lint-probe:hover/);
+  cpSync(join(ROOT, 'assets/capture.css'), join(fixture, 'assets/capture.css'));
+  appendFileSync(join(fixture, 'assets/capture.css'), '\n@media (hover: hover) { .lint-probe:hover { opacity: 1; } }\n');
+  assert.equal(lint(fixture).status, 0, 'a guarded hover style passes');
+  cpSync(join(ROOT, 'assets/capture.css'), join(fixture, 'assets/capture.css'));
+  console.log('  ✓ a hover style outside @media (hover: hover) fails with file:line');
   // T5: a screen's rule outside its own file fails, naming the owner.
   appendFileSync(join(fixture, 'assets/exploration.css'), '\n.meeting-item { gap: var(--space-2); }\n');
   result = lint(fixture);

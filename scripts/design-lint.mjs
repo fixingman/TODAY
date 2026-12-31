@@ -428,9 +428,22 @@ for (const block of styleBlocks) {
       if (!open || open.head.startsWith('@') || /[{}]/.test(body)) continue;
       if (stack.some(s => s.head.startsWith('@keyframes'))) continue;
       const lead = block.text.slice(open.at).search(/\S/);
-      cssRules.push({ block, selector: open.head.replace(/\s+/g, ' '), body, where: at(block, open.at + Math.max(lead, 0)) });
+      cssRules.push({ block, selector: open.head.replace(/\s+/g, ' '), body, where: at(block, open.at + Math.max(lead, 0)), within: stack.map(s => s.head) });
     }
   }
+}
+
+// ── Hover only with a real mouse ────────────────────────────────────────────
+// A phone keeps :hover on the last thing tapped, so an unguarded hover style stays
+// lit until the next tap. Every :hover rule sits inside @media (hover: hover) or
+// (pointer: fine). A :focus-visible or :active look belongs in its own rule outside.
+{
+  const hits = cssRules.filter(rule => /:hover/.test(rule.selector.replace(/\/\*.*?\*\//g, ''))
+    && !rule.within.some(head => /@media/.test(head) && /\(\s*(hover:\s*hover|pointer:\s*fine)\s*\)/.test(head)));
+  if (hits.length) {
+    fail(`${hits.length} :hover rule(s) outside @media (hover: hover) (a phone keeps them lit after a tap):`);
+    for (const rule of hits) console.error(`    ${rule.where}: ${rule.selector.slice(0, 90)}`);
+  } else ok('Hover styles apply only with a real mouse');
 }
 
 // ── Check 10: CSS ownership (CSS architecture review, T5) ───────────────────
@@ -471,7 +484,7 @@ for (const block of styleBlocks) {
 // another selector: copies drift apart). Above a ceiling fails; below it fails too,
 // asking for the ceiling to be lowered in the same change, so a gain cannot be lost.
 {
-  const CEILINGS = { idRules: 142, important: 27, repeatedBodies: 17 };
+  const CEILINGS = { idRules: 141, important: 27, repeatedBodies: 16 };
   const seen = new Map();
   let idRules = 0, important = 0, repeatedBodies = 0;
   for (const block of styleBlocks) important += (block.text.match(/!important/g) || []).length;

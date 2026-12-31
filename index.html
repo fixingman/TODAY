@@ -102,10 +102,12 @@
     white-space: nowrap;
     line-height: 1.6;
   }
-  .copy-cta:hover {
-    opacity: 1;
-    color: var(--text);
-    border-color: var(--border);
+  @media (hover: hover) {
+    .copy-cta:hover {
+      opacity: 1;
+      color: var(--text);
+      border-color: var(--border);
+    }
   }
   .copy-cta.copied,
   .copy-cta.clicked {
@@ -516,12 +518,10 @@
     text-decoration: none;
     letter-spacing: 0.06em;
   }
-  .focus-gmail-draft-btn:hover,
-  .focus-gmail-open:hover,
-  .focus-reaction:hover { opacity: 1; }
+  @media (hover: hover) { .focus-gmail-draft-btn:hover, .focus-gmail-open:hover, .focus-reaction:hover { opacity: 1; } }
   .focus-gmail-draft-btn:disabled { opacity: var(--opacity-dim); cursor: default; }
   .focus-gmail-block .focus-reaction { color: var(--muted); opacity: 1; }
-  .focus-gmail-block .focus-reaction:hover, .focus-agent-feedback:not([aria-pressed="true"]):hover { color: var(--text); }
+  @media (hover: hover) { .focus-gmail-block .focus-reaction:hover, .focus-agent-feedback:not([aria-pressed="true"]):hover { color: var(--text); } }
   .focus-gmail-block .focus-reaction[aria-pressed="true"] { color: var(--accent); }
   .gmail-wording-panel { flex-basis: 100%; min-width: 0; }
   .focus-gmail-thread, .focus-gmail-draft { min-width: 0; overflow-wrap: anywhere; }
@@ -569,7 +569,7 @@
     opacity: var(--opacity-muted);
     letter-spacing: 0.02em;
   }
-  .focus-agent-link:hover { opacity: 1; }
+  @media (hover: hover) { .focus-agent-link:hover { opacity: 1; } }
   .focus-agent-feedback {
     color: var(--muted); opacity: 1; font-family: inherit; background: none; border: 0; padding: 0;
     cursor: pointer; min-height: 24px;
@@ -1117,7 +1117,7 @@
     transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
     font-size: var(--text-lg);
   }
-  .btn-icon:hover { color: var(--text); border-color: var(--muted); }
+  @media (hover: hover) { .btn-icon:hover { color: var(--text); border-color: var(--muted); } }
   .btn-icon.active {
     color: var(--accent);
     border-color: var(--accent);
@@ -1249,11 +1249,13 @@
     font: inherit;
     text-align: left;
   }
-  .zone-header:hover .zone-chevron {
-    color: var(--text);
-    border-color: var(--muted);
+  @media (hover: hover) {
+    .zone-header:hover .zone-chevron {
+      color: var(--text);
+      border-color: var(--muted);
+    }
   }
-  .zone-header:hover .section-label { color: var(--text); }
+  @media (hover: hover) { .zone-header:hover .section-label { color: var(--text); } }
   #explorationEntry { display: none; }
   .zone-chevron {
     margin-left: auto;
@@ -1316,9 +1318,11 @@
     .zone-list .task:hover .zone-badge.pull-btn { opacity: 1; }
   }
   .zone-list .task:focus-within .zone-badge.pull-btn { opacity: 1; }
-  .task .zone-badge.pull-btn:hover {
-    color: var(--text);
-    border-color: var(--border);
+  @media (hover: hover) {
+    .task .zone-badge.pull-btn:hover {
+      color: var(--text);
+      border-color: var(--border);
+    }
   }
   @media (hover: none) {
     .task .zone-badge.pull-btn {
@@ -1353,15 +1357,19 @@
     cursor: pointer;
     transition: background var(--dur-fast), color var(--dur-fast);
   }
-  .triage-btn:hover {
-    background: var(--border);
+  @media (hover: hover) {
+    .triage-btn:hover {
+      background: var(--border);
+    }
   }
   .triage-btn.keep {
     background: var(--accent-dim);
     color: var(--accent);
   }
-  .triage-btn.keep:hover {
-    background: var(--accent-hover);
+  @media (hover: hover) {
+    .triage-btn.keep:hover {
+      background: var(--accent-hover);
+    }
   }
   .triage-reason-row {
     display: flex;
@@ -1380,9 +1388,11 @@
     cursor: pointer;
     transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
   }
-  .triage-reason-btn:hover {
-    background: var(--surface2);
-    color: var(--text);
+  @media (hover: hover) {
+    .triage-reason-btn:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
   }
   .past-revive-reasons { margin-top: var(--space-2); animation: none; }
   #undoReasonRow.triage-reason-row { gap: var(--space-1); border-top: 1px solid var(--border); padding-top: var(--space-2); width: 100%; }
@@ -1407,8 +1417,10 @@
     transition: opacity var(--dur-slow) var(--ease-out), left var(--dur-slow) var(--ease-out), max-width var(--dur-slow) var(--ease-out);
     pointer-events: none;
   }
-  #triageBar:hover {
-    border-color: var(--accent);
+  @media (hover: hover) {
+    #triageBar:hover {
+      border-color: var(--accent);
+    }
   }
   #triageBar.hidden {
     display: none;
@@ -1568,15 +1580,19 @@
     cursor: pointer;
     transition: background var(--dur-fast);
   }
-  .task-suggestion-chip:hover {
-    background: var(--accent-hover);
+  @media (hover: hover) {
+    .task-suggestion-chip:hover {
+      background: var(--accent-hover);
+    }
   }
   .task-suggestion-chip.dismiss {
     background: transparent;
     color: var(--muted);
   }
-  .task-suggestion-chip.dismiss:hover {
-    color: var(--text);
+  @media (hover: hover) {
+    .task-suggestion-chip.dismiss:hover {
+      color: var(--text);
+    }
   }
   @keyframes revealDown {
     from { opacity: 0; transform: translateY(var(--motion-drop)); }
@@ -1746,7 +1762,8 @@
     .task:hover .task-delete { opacity: 1; }
     .task-delete:hover { color: var(--danger); }
   }
-  .clear-input-btn:hover, .clear-input-btn:active { color: var(--danger); }
+  .clear-input-btn:active { color: var(--danger); }
+  @media (hover: hover) { .clear-input-btn:hover { color: var(--danger); } }
   /* ── Component: Dev Hours Tracker ─ */
   .dev-hours {
     display: inline-flex;
@@ -1781,7 +1798,7 @@
     letter-spacing: 0.04em;
     transition: opacity var(--dur-fast), transform var(--dur-fast);
   }
-  .btn-coffee:hover { opacity: var(--opacity-hover); transform: translateY(-1px); }
+  @media (hover: hover) { .btn-coffee:hover { opacity: var(--opacity-hover); transform: translateY(-1px); } }
   .btn-coffee:active { opacity: 1; transform: translateY(0); }
   
   .btn-install {
@@ -1800,7 +1817,7 @@
     letter-spacing: 0.04em;
     transition: opacity var(--dur-fast), transform var(--dur-fast);
   }
-  .btn-install:hover { opacity: var(--opacity-hover); transform: translateY(-1px); }
+  @media (hover: hover) { .btn-install:hover { opacity: var(--opacity-hover); transform: translateY(-1px); } }
   .btn-install:active { opacity: 1; transform: translateY(0); }
   .install-icon { font-size: 1.1em; }
 
@@ -1831,8 +1848,8 @@
   }
 
   /* In focus mode: focused task gets default cursor (drag disabled, text selectable) */
-  .focusing .task.focused,
-  .focusing .task.focused:hover { cursor: default; }
+  .focusing .task.focused { cursor: default; }
+  @media (hover: hover) { .focusing .task.focused:hover { cursor: default; } }
 
   #manualList .task:not(.done)::before,
   #trelloList .task::before,
@@ -1944,7 +1961,7 @@
   .update-nudge .nudge-react { padding-left: calc(7px + var(--space-3)); }
   /* Opens its own space by WAAPI (nudge.js): the wake repaint restarts CSS animations. */
   .morning-nudge.show.visible { opacity: 1; pointer-events: auto; }
-  .morning-nudge:hover { border-color: var(--border); }
+  @media (hover: hover) { .morning-nudge:hover { border-color: var(--border); } }
   .morning-nudge .nudge-star {
     width: 12px;
     color: var(--accent); /* breathes via _breathe() at creation site — WAAPI, never CSS (BUG-028 lesson) */
@@ -2036,7 +2053,7 @@
   .add-task-input::placeholder { color: var(--muted); }
   /* Hover: border lifts to muted — the neutral-control hover convention
      (.btn-icon, .add-mic-btn, .btn-ghost). Focus keeps the accent (below wins). */
-  .add-task-input:hover { border-color: var(--muted); }
+  @media (hover: hover) { .add-task-input:hover { border-color: var(--muted); } }
   .add-task-input:focus { border-color: var(--accent); }
 
   /* Mirror mode: text is invisible so the mirror's animated spans show instead.
@@ -2106,7 +2123,7 @@
     transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
     touch-action: manipulation;
   }
-  .add-mic-btn:hover { color: var(--text); border-color: var(--muted); }
+  @media (hover: hover) { .add-mic-btn:hover { color: var(--text); border-color: var(--muted); } }
 
   .add-mic-btn.live {
     color: var(--accent);
@@ -2180,7 +2197,7 @@
     transition: color var(--dur-fast);
     flex-shrink: 0;
   }
-  .meeting-name-prompt-start:hover { color: var(--accent-check-hover); }
+  @media (hover: hover) { .meeting-name-prompt-start:hover { color: var(--accent-check-hover); } }
 
   .meeting-pill-dot {
     width: var(--space-2); height: var(--space-2); border-radius: 50%;
@@ -2202,7 +2219,7 @@
     letter-spacing: 0.06em;
     transition: color var(--dur-fast);
   }
-  .meeting-pill-stop:hover { color: var(--danger); }
+  @media (hover: hover) { .meeting-pill-stop:hover { color: var(--danger); } }
 
   /* Shared dream reading (Memory and the dream review sheet): the reading leads, the retelling is quieter. */
   .dream-reading {
@@ -2271,7 +2288,8 @@
   .ex-sheet-actions { display: flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
   .ex-sheet-actions .ex-hide { margin: 0; }
   .ex-hide.btn-icon-attention { color: var(--accent); } /* the pulse runs on top */
-  .ex-hide:hover, .ex-hide:focus-visible { color: var(--text); border-color: var(--control-border); }
+  .ex-hide:focus-visible { color: var(--text); border-color: var(--control-border); }
+  @media (hover: hover) { .ex-hide:hover { color: var(--text); border-color: var(--control-border); } }
   .ex-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-5) var(--space-5) var(--space-4); }
   /* One continuous soft pane: the question and composer share the conversation surface. */
   .ex-sheet-foot { flex-shrink: 0; padding: var(--space-2) var(--space-5) calc(env(safe-area-inset-bottom, 0px) + var(--space-3)); background: var(--surface); }
@@ -2426,17 +2444,20 @@
   #weekSection { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; }
   #weekSection .config-label { flex: 1; }
   #weekGrid { flex: 0 0 100%; }
-  #weekMoreBtn {
+  .copy-cta.week-more {
     flex: 0 0 auto;
     margin-bottom: var(--space-2);
     opacity: 0;
     pointer-events: none;
   }
-  #weekSection:hover #weekMoreBtn, #weekMoreBtn:focus-visible { opacity: var(--opacity-copy); pointer-events: auto; }
-  #weekSection:hover #weekMoreBtn:hover {
-    opacity: 1;
-    color: var(--text);
-    border-color: var(--border);
+  .copy-cta.week-more:focus-visible { opacity: var(--opacity-copy); pointer-events: auto; }
+  @media (hover: hover) {
+    #weekSection:hover #weekMoreBtn { opacity: var(--opacity-copy); pointer-events: auto; }
+    #weekSection:hover #weekMoreBtn:hover {
+      opacity: 1;
+      color: var(--text);
+      border-color: var(--border);
+    }
   }
   #weekSection.touched #weekMoreBtn {
     opacity: 1;
@@ -2484,12 +2505,12 @@
     color: var(--muted); cursor: pointer;
     transition: color var(--dur-fast);
   }
-  .nudge-react-btn:hover, .nudge-react-btn:focus-visible,
-  .nudge-explore-btn:hover, .nudge-explore-btn:focus-visible { color: var(--text); }
+  .nudge-react-btn:focus-visible, .nudge-explore-btn:focus-visible { color: var(--text); }
+  @media (hover: hover) { .nudge-react-btn:hover, .nudge-explore-btn:hover { color: var(--text); } }
   .nudge-react-btn.on { color: var(--accent); }
   .pool-wording-btn { background: none; border: 0; padding: 6px 0; min-height: 28px; font: inherit; color: var(--muted); cursor: pointer; }
   .nudge-react > .pool-wording-btn { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; }
-  .pool-wording-btn:hover { color: var(--text); }
+  @media (hover: hover) { .pool-wording-btn:hover { color: var(--text); } }
   .pool-wording-btn[aria-pressed="true"] { color: var(--accent); }
   .pool-wording-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .pool-wording-panel { margin-top: var(--space-1); font-size: var(--text-xs); }
@@ -2509,7 +2530,8 @@
     cursor: pointer;
   }
   .nudge-reason-btn.on { color: var(--accent); border-color: var(--accent); }
-  .nudge-reason-btn:hover, .nudge-reason-btn:focus-visible { color: var(--text); }
+  .nudge-reason-btn:focus-visible { color: var(--text); }
+  @media (hover: hover) { .nudge-reason-btn:hover { color: var(--text); } }
   /* 0fr→1fr opens to the content's own height: reasons and the wording panel wrap taller on phones. */
   .morning-nudge-react {
     display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; padding: 0 var(--space-4);
@@ -2654,7 +2676,7 @@
     transition: opacity var(--dur-fast);
   }
 
-  .btn-primary:hover { opacity: var(--opacity-hover); }
+  @media (hover: hover) { .btn-primary:hover { opacity: var(--opacity-hover); } }
 
   .btn-ghost {
     background: none;
@@ -2668,7 +2690,7 @@
     transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
   }
 
-  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  @media (hover: hover) { .btn-ghost:hover { color: var(--text); border-color: var(--muted); } }
 
   /* Status msg */
   /* ── Component: Status Messages ─ */
@@ -2764,8 +2786,10 @@
     margin-left: auto;
     color: var(--muted);
   }
-  #undoToast .undo-main button:hover {
-    background: var(--accent-dim);
+  @media (hover: hover) {
+    #undoToast .undo-main button:hover {
+      background: var(--accent-dim);
+    }
   }
 
   /* ── Component: Panel Utilities ─ */
@@ -2983,7 +3007,8 @@
     color: var(--muted); cursor: pointer; white-space: nowrap;
     transition: color var(--dur-fast), border-color var(--dur-fast);
   }
-  .memory-item-btn:hover, .memory-item-btn:focus-visible { color: var(--text); border-color: var(--border); }
+  .memory-item-btn:focus-visible { color: var(--text); border-color: var(--border); }
+  @media (hover: hover) { .memory-item-btn:hover { color: var(--text); border-color: var(--border); } }
 
 
   /* ── Accessibility: Reduced Motion ─ */

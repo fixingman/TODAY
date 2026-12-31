@@ -86,7 +86,7 @@
     .cta-link { color: #c8f060; }
     .share-img-btn { padding: 0 14px; margin-right: -14px; border: 0; border-radius: 8px; background: rgb(var(--deep) / .7); color: #e8e8ec; cursor: pointer; }
     .cta-link, .share-img-btn { transition: color 0.15s; }
-    .cta-link:hover { color: #e8e8ec; }
+    @media (hover: hover) { .cta-link:hover { color: #e8e8ec; } }
     /* With a mouse on a wide screen: a small dim logo that lights up. */
     .cta-logo { display: none; font: 800 16px/1 'Syne', sans-serif; letter-spacing: -0.02em; color: #e8e8ec; opacity: 0.6; transition: opacity 0.2s, text-shadow 0.2s; }
     .cta-logo em { font-style: normal; color: #c8f060; }
@@ -95,7 +95,7 @@
       .cta-logo { display: inline; }
       .cta-link:is(:hover, :focus-visible) .cta-logo { opacity: 1; text-shadow: 0 0 14px rgb(200 240 96 / .55); }
     }
-    .share-img-btn:hover { color: #c8f060; }
+    @media (hover: hover) { .share-img-btn:hover { color: #c8f060; } }
     .credit { flex-basis: 100%; color: rgb(232 232 236 / .6); font-size: 11px; line-height: 1.6; text-shadow: 0 0 6px rgb(var(--deep)); }
     .credit a { color: inherit; text-underline-offset: 3px; }
     :where(a, button):focus-visible { outline: 2px solid #c8f060; outline-offset: 3px; }

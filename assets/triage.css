@@ -121,9 +121,11 @@
   cursor: pointer;
   transition: background var(--dur-fast), color var(--dur-fast);
 }
-.triage-header-btn:hover {
-  background: var(--surface);
-  color: var(--text);
+@media (hover: hover) {
+  .triage-header-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
 }
 .triage-task {
   background: var(--surface);
@@ -227,9 +229,11 @@
   margin-top: var(--space-2);
   transition: color var(--dur-fast), border-color var(--dur-fast);
 }
-.triage-undo-btn:hover {
-  color: var(--text);
-  border-color: var(--muted);
+@media (hover: hover) {
+  .triage-undo-btn:hover {
+    color: var(--text);
+    border-color: var(--muted);
+  }
 }
 
 /* ── Post-triage reflections ─ */
@@ -272,7 +276,7 @@
   border: 1px solid var(--border);
   color: var(--text-dim);
 }
-.reflection-consent-btn:hover { opacity: 0.8; }
+@media (hover: hover) { .reflection-consent-btn:hover { opacity: 0.8; } }
 .reflection-question {
   font-size: var(--text-base);
   color: var(--text);
@@ -303,9 +307,11 @@
   border-color: var(--accent-glow);
   color: var(--accent);
 }
-.reflection-feeling-btn:hover:not([aria-pressed="true"]) {
-  border-color: var(--muted);
-  background: var(--surface2);
+@media (hover: hover) {
+  .reflection-feeling-btn:hover:not([aria-pressed="true"]) {
+    border-color: var(--muted);
+    background: var(--surface2);
+  }
 }
 .reflection-confirmed {
   padding: var(--space-3) 0 var(--space-2);
