@@ -470,6 +470,11 @@ try {
   {
     const { page, errors } = await openPage();
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    // Turning touch on reloads the page: wait for the app again before using it.
+    await page.waitForFunction(() => {
+      try { return ['connections', 'task-actions', 'sidebar', 'habits'].every(name => Today.use(name)) && document.querySelectorAll('.task').length >= 2; }
+      catch { return false; }
+    }, { timeout: 15000 });
     await page.evaluate(() => {
       manualTasks = [{ id: 'manual_touch', text: 'Fix the garden gate' }]; doneIds.clear(); Today.use('connections').renderManual();
       habitsList = [{ id: 'habit_touch', name: 'Read ten pages', createdAt: '2026-01-01' }]; habitCompletions = {};

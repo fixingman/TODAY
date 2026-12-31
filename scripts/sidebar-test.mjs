@@ -22,6 +22,8 @@ try{
  // Chromium checks our layout and document backing; physical iOS paint remains an installed check.
  await waitForAppReady(page,{timeout:30000,label:'Sidebar fixture'});
  await page.setViewport({width:402,height:812,isMobile:true,hasTouch:true});
+ // Turning touch on reloads the page.
+ await waitForAppReady(page,{timeout:30000,label:'Sidebar fixture on a phone'});
  const mobileCDP=await page.createCDPSession();
  await mobileCDP.send('Emulation.setDeviceMetricsOverride',{width:402,height:812,deviceScaleFactor:1,mobile:true,screenWidth:402,screenHeight:874});
  await mobileCDP.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34,left:0,right:0}});
