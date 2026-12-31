@@ -420,7 +420,7 @@
   .btn-icon .ai-star { margin: 0; } /* alone in its button: no text to line up with */
 
   /* On a task: soft white while ready and unopened, grey once seen or when the AI wrote the line. */
-  .gmail-indicator, .agent-indicator, .ai-written {
+  .gmail-indicator, .agent-indicator, .note-indicator, .ai-written {
     display: inline;
     font-size: var(--text-sm);
     color: var(--color-ai-ready);
@@ -428,18 +428,22 @@
     pointer-events: none;
     user-select: none;
   }
-  .gmail-indicator.seen, .agent-indicator.seen, .ai-written { color: var(--muted); }
-  /* Never two stars on one row: an unopened one wins, then email. Extra unopened ones wait. */
+  .gmail-indicator.seen, .agent-indicator.seen, .note-indicator.seen, .ai-written { color: var(--muted); }
+  /* Never two stars on one row: an unopened one wins, then email, web, the note. Extra unopened ones wait. */
   .task-end:has(.agent-indicator:not(.seen)) .gmail-indicator.seen,
   .task-end:has(.gmail-indicator:not(.seen)) .agent-indicator,
   .task-end:has(.gmail-indicator.seen) .agent-indicator.seen,
-  .ai-written:has(~ .gmail-indicator, ~ .agent-indicator),
+  .task-end:has(:is(.gmail-indicator, .agent-indicator):not(.seen, .waiting)) .note-indicator,
+  .task-end:has(.note-indicator:not(.seen)) :is(.gmail-indicator, .agent-indicator).seen,
+  .task-end:has(:is(.gmail-indicator, .agent-indicator).seen) .note-indicator.seen,
+  .task.done .note-indicator,
+  .ai-written:has(~ .gmail-indicator, ~ .agent-indicator, ~ .note-indicator),
   .task .waiting { display: none; }
 
   /* Desktop: a plain mark, Focus shows what is ready. Phone: the task's words open the ready
      card, and the star stays a native button for screen readers. Padding is its tap target; the
      margins hand that room back, so the star changes no line height or wrap. */
-  button:is(.gmail-indicator, .agent-indicator) {
+  button:is(.gmail-indicator, .agent-indicator, .note-indicator) {
     background: none;
     border: none;
     font-family: inherit;
@@ -451,9 +455,9 @@
     pointer-events: auto;
     cursor: pointer;
   }
-  button:is(.gmail-indicator, .agent-indicator)[aria-expanded="true"] { color: var(--text); }
-  .task-text:has(button:is(.gmail-indicator, .agent-indicator)) { cursor: pointer; } /* iOS sends taps on text only when it is clickable */
-  button:is(.gmail-indicator, .agent-indicator) .ai-star { display: block; margin: 0; }
+  button:is(.gmail-indicator, .agent-indicator, .note-indicator)[aria-expanded="true"] { color: var(--text); }
+  .task-text:has(button:is(.gmail-indicator, .agent-indicator, .note-indicator)) { cursor: pointer; } /* iOS sends taps on text only when it is clickable */
+  button:is(.gmail-indicator, .agent-indicator, .note-indicator) .ai-star { display: block; margin: 0; }
 
   /* The ready card: a sibling row under its task, shaped like .task-suggestion. */
   .ready-card {
@@ -554,6 +558,33 @@
     gap: var(--space-2);
     overflow-wrap: anywhere;
   }
+  /* The note kept with a task: as written, a long one scrolls inside its own room. */
+  .task-note-words {
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 40vh;
+    overflow-y: auto;
+    user-select: text;
+  }
+  .task-note-words a { color: var(--highlight-ui); }
+  .task-note textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 40vh;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    resize: none;
+  }
+  .task-note textarea:focus { border-color: var(--accent); outline: none; }
+  @media (pointer: coarse) { .task-note textarea { font-size: var(--text-lg); } } /* a phone zooms into smaller fields */
   .focus-agent-headline {
     color: var(--text);
   }

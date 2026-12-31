@@ -281,6 +281,16 @@ function _rowEnter(el) {
 // when the exit finishes, then calls `then`. Reduced motion removes immediately.
 // Put a row's ✦ before the badges, joined to the title's
 // last word so a wrap moves them together instead of leaving the star alone.
+// A short code for a task, the same on every device: how an assistant names one task and no other.
+const _CODE_SIGNS = 'abcdefghjkmnpqrstuvwxyz23456789';
+function _taskCode(id) {
+  let value = 2166136261, code = '#';
+  for (const ch of String(id)) value = Math.imul(value ^ ch.charCodeAt(0), 16777619);
+  value >>>= 0;
+  for (let i = 0; i < 5; i++) { code += _CODE_SIGNS[value % 31]; value = Math.floor(value / 31); }
+  return code;
+}
+
 function _attachRowIndicator(textEl, indicator) {
   if (!textEl || !indicator) return;
   const tail = textEl.querySelector(':scope > .task-tail');
@@ -289,7 +299,7 @@ function _attachRowIndicator(textEl, indicator) {
     end = document.createElement('span');
     end.className = 'task-end';
     let last = tail ? tail.previousSibling : textEl.lastChild;
-    while (last && last.nodeType === Node.ELEMENT_NODE && /\b(?:gmail|agent)-indicator\b/.test(last.className)) last = last.previousSibling;
+    while (last && last.nodeType === Node.ELEMENT_NODE && /\b(?:gmail|agent|note)-indicator\b/.test(last.className)) last = last.previousSibling;
     if (last?.nodeType === Node.TEXT_NODE && /\S/.test(last.data)) {
       const at = last.data.search(/\S+\s*$/);
       const word = last.splitText(at);

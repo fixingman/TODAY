@@ -321,6 +321,7 @@ export const GROUPS = {
     "files": [
       "assets/task-enrich.js",
       "assets/enrichment-feedback.js",
+      "assets/task-note.js",
       "netlify/functions/task-enrich.js"
     ],
     "suites": [

@@ -129,12 +129,12 @@ const cases = {
     const got = await a.page.evaluate(() => {
       const { parseNote, stampOf } = Today.use('assistant-inbox');
       const at = { rev: 'r1', server_modified: '2026-12-29T08:00:00Z' };
-      return { good: ['add: Buy stamps', '\uFEFFAdd:  Buy   stamps \r\n\n', 'done: Fix the tap', 'rename: A -> B', 'soon: A', 'today: A'].map(parseNote),
+      return { good: ['add: Buy stamps', '\uFEFFAdd:  Buy   stamps \r\n\n', 'done: Fix the tap', 'rename: A -> B', 'soon: A', 'today: A', 'note: #abcde -> One\nTwo\n\n\n\nThree'].map(parseNote),
         bad: ['', 'Buy stamps', 'add:', 'add: One\nadd: Two', 'done:', 'delete: Fix the tap', 'Please add: tea'].map(parseNote),
         same: stampOf(at) === stampOf({ ...at }), other: stampOf(at) !== stampOf({ ...at, rev: 'r2' }), digits: String(stampOf(at)).length };
     });
     assert.deepEqual(got, { good: [{ kind: 'add', text: 'Buy stamps' }, { kind: 'add', text: 'Buy stamps' }, { kind: 'done', text: 'Fix the tap' },
-      { kind: 'rename', text: 'A -> B' }, { kind: 'soon', text: 'A' }, { kind: 'today', text: 'A' }], bad: Array(7).fill(null), same: true, other: true, digits: 13 });
+      { kind: 'rename', text: 'A -> B' }, { kind: 'soon', text: 'A' }, { kind: 'today', text: 'A' }, { kind: 'note', text: '#abcde -> One\nTwo\n\nThree' }], bad: Array(7).fill(null), same: true, other: true, digits: 13 });
     await a.close();
   },
 
@@ -146,8 +146,9 @@ const cases = {
       today_habits: [{ id: 'h1', name: 'Stretch' }, { id: 'h2', name: 'Read' }] });
     await a.page.evaluate(() => { habitCompletions.h1 = [_habitTodayISO()]; });
     await a.round();
-    const text = list(box);
-    for (const part of ['Today\n- Water the fern\n- Fix the tap\n', 'Soon\n- Plan a picnic\n', '- Stretch: done today', '- Read: not yet today', 'add: Buy stamps'])
+    const text = list(box).replace(/^- #[a-z0-9]{5} /gm, '- ');
+    assert.equal(list(box).match(/^- #[a-z0-9]{5} /gm).length, 3, 'every task has a code');
+    for (const part of ['Today\n- Water the fern\n- Fix the tap\n', 'Soon\n- Plan a picnic\n', 'Latest changes\n(nothing)\n', '- Stretch: done today', '- Read: not yet today', 'add: Buy stamps'])
       assert.ok(text.includes(part), part + '\n---\n' + text);
     for (const part of ['Finished thing', 'Old thing', 'manual_', 'fictional-token']) assert.ok(!text.includes(part), part);
     const writes = () => box.calls.filter(call => call.endpoint === 'upload' && call.path === LIST(box)).length;
@@ -217,7 +218,7 @@ const cases = {
     assert.deepEqual(await a.state(), after); assert.deepEqual(await b.state(), after);
     assert.equal([...box.files.keys()].filter(path => path.includes('/Done/')).length, 6);
     assert.ok(await b.page.evaluate(() => [...document.querySelectorAll('#manualList .task')].some(el => el.textContent.includes('Read the short story'))));
-    assert.ok(list(box).includes('Soon\n- Fix the kitchen tap\n'));
+    assert.match(list(box), /Soon\n- #\w{5} Fix the kitchen tap\n/);
     await a.page.evaluate(() => Today.use('task-actions')._undoLast());
     assert.deepEqual(await a.state(), start);
     await a.round(); await b.round(); await a.round();
@@ -274,9 +275,9 @@ const cases = {
     box.failing = null;
     await a.round();
     assert.ok((await a.tasks()).some(task => task.text === 'Call the library'), 'a failed read is tried again');
-    for (let i = 0; i < 30; i++) box.put(`${inbox}/many-${i}.txt`, `add: Thing ${i}`);
+    for (let i = 0; i < 60; i++) box.put(`${inbox}/many-${i}.txt`, `add: Thing ${i}`);
     await a.round();
-    assert.ok((await a.tasks()).filter(task => task.from).length <= 20, 'no more than twenty a day');
+    assert.ok((await a.tasks()).filter(task => task.from).length <= 50, 'no more than fifty a day');
     assert.ok(where().some(path => path.startsWith('Inbox/many-')), 'the rest stays in the inbox');
     assert.deepEqual(a.errors, []);
     await a.close();
@@ -313,6 +314,127 @@ const cases = {
     assert.ok(touched.every(path => path.startsWith(`/${DIR(box)}/`)), 'only the assistant folder is ever changed');
     for (const d of [a, b]) assert.deepEqual(d.errors, []);
     await a.close(); await b.close();
+  },
+
+  async 'a code names one task, and the list says what became of each file'() {
+    const box = makeDropbox(), seed = { today_assistant_list: ON,
+      today_manual: [...TASKS, { id: 'manual_3', text: 'Call home' }, { id: 'manual_4', text: 'Call home' }] };
+    const a = await device(box, seed), b = await device(box, seed);
+    await a.round(); await b.round();
+    const inbox = `/${DIR(box)}/Inbox`, code = id => a.page.evaluate(id => _taskCode(id), id);
+    const [fern, tap, twin] = [await code('manual_1'), await code('manual_2'), await code('manual_4')];
+    assert.ok(list(box).includes(`- ${fern} Water the fern\n- ${tap} Fix the tap\n`));
+    assert.equal(await b.page.evaluate(() => _taskCode('manual_1')), fern, 'the same code on every device');
+    const said = name => list(box).match(new RegExp(`^- \\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ ${name}: (.+)$`, 'm'))?.[1];
+    box.put(`${inbox}/name.txt`, 'done: Call home');
+    box.put(`${inbox}/twin.txt`, `done: ${twin}`);
+    box.put(`${inbox}/rename.txt`, `rename: ${tap} -> Fix the kitchen tap`);
+    box.put(`${inbox}/both.txt`, `soon: ${tap.toUpperCase()} Fix the tap`);
+    box.put(`${inbox}/what.txt`, 'please do it');
+    box.put(`${inbox}/lost.txt`, 'done: #zzzzz');
+    // One pass of the assistant's own turn is enough: the answer does not wait for the next backup.
+    await a.page.evaluate(() => window._assistantTick(true));
+    assert.deepEqual(await a.page.evaluate(() => [...doneIds]), ['manual_4'], 'the code picks one of two twins');
+    assert.deepEqual({ twin: said('twin.txt'), rename: said('rename.txt'), both: said('both.txt'), what: said('what.txt'), lost: said('lost.txt') }, {
+      twin: 'applied, ' + twin, rename: 'applied, ' + tap, both: 'applied, ' + tap,
+      what: 'not applied: not one of the lines below', lost: 'not applied: no open task has that ID or name' });
+    assert.equal(said('name.txt'), 'not applied: several tasks have that name, use the ID');
+    assert.match(list(box), new RegExp(`Soon\\n- ${tap} Fix the kitchen tap\\n`), 'a renamed task keeps its code');
+    // The other device writes the list too: what this one said stays.
+    await a.round(); await b.round();
+    await b.page.evaluate(() => { manualTasks[0].text = 'Water both ferns'; _saveManual(); });
+    await b.round();
+    assert.ok(list(box).includes('Water both ferns') && said('twin.txt') === 'applied, ' + twin, 'one device keeps the other\'s answers');
+    await a.page.evaluate(() => { document.getElementById('undoToast').classList.remove('show'); Today.use('task-actions')._undoLast(); });
+    await a.round(); await a.round(); await b.round();
+    assert.equal(said('twin.txt'), 'undone by the person');
+    assert.equal(said('what.txt'), 'not applied: not one of the lines below');
+    for (const d of [a, b]) { assert.deepEqual(d.errors, []); await d.close(); }
+  },
+
+  async 'a note goes from the assistant to the task and back, on both devices'() {
+    const box = makeDropbox(), seed = { today_assistant_list: ON, today_manual: TASKS };
+    const a = await device(box, seed), b = await device(box, seed);
+    await a.round(); await b.round();
+    const inbox = `/${DIR(box)}/Inbox`, tap = await a.page.evaluate(() => _taskCode('manual_2'));
+    const note = d => d.page.evaluate(() => manualTasks.find(t => t.id === 'manual_2').note);
+    box.put(`${inbox}/1.txt`, `note: ${tap} -> Asked the plumber.\nWaiting for a reply -> Friday`);
+    box.put(`${inbox}/2.txt`, `note: ${tap} -> ${'x'.repeat(1001)}`);
+    box.put(`${inbox}/3.txt`, 'note: Water the fern -> <img src=x onerror=alert(1)> see https://example.com/fern.');
+    await a.round();
+    assert.equal(await note(a), 'Asked the plumber.\nWaiting for a reply -> Friday');
+    assert.ok(list(box).includes(`- ${tap} Fix the tap\n  Note: Asked the plumber.\n    Waiting for a reply -> Friday\n`), list(box));
+    assert.match(list(box), / 2\.txt: not applied: the note is longer than 1000 characters/);
+    await b.round();
+    assert.equal(await note(b), await note(a), 'the note reaches the other device');
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('#manualList .note-indicator:not(.seen)').length), 2);
+    // The person answers on the other device: the assistant reads it, and an older file does not win.
+    await b.page.evaluate(() => Today.use('task-actions').setNote('manual_2', 'Coming on Friday at 9'));
+    await b.round(); await a.round();
+    assert.equal(await note(a), 'Coming on Friday at 9');
+    await a.round(); // the list follows once this device has saved
+    assert.ok(list(box).includes('  Note: Coming on Friday at 9\n'));
+    box.put(`${inbox}/older.txt`, `note: ${tap} -> Still waiting`); // left before the person's words
+    await a.round();
+    assert.equal(await note(a), 'Coming on Friday at 9');
+    assert.match(list(box), / older\.txt: nothing changed/);
+    box.put(`${inbox}/4.txt`, `note: ${tap} -> -`).server_modified = new Date().toISOString().replace(/\.\d+/, '');
+    await a.round(); await b.round(); await a.round();
+    for (const d of [a, b]) assert.equal(await note(d), undefined, 'a removed note does not come back');
+    await a.page.evaluate(() => Today.use('task-actions')._undoLast());
+    await a.round(); await b.round();
+    for (const d of [a, b]) { assert.equal(await note(d), 'Coming on Friday at 9', 'undo brings it back'); assert.deepEqual(d.errors, []); await d.close(); }
+  },
+
+  async 'the note opens with its task: Focus on a computer, a tap on a phone'() {
+    for (const phone of [false, true]) {
+      const a = await device(makeDropbox(), { today_manual: [
+        { id: 'manual_1', text: 'Ask the lamp shop about a discount', note: 'Requested 450 kr back because of a scratch. Sent 31 December, waiting for a reply. https://example.com/lamp', noteAt: '2026-12-31T09:00:00.000Z' },
+        { id: 'manual_2', text: 'Fix the tap' }] }, phone ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1200, height: 900 });
+      const { page } = a, box = '#focusNoteBlock', words = () => page.$eval(box, el => el.hidden ? null : el.querySelector('.task-note-words, .focus-agent-body, textarea')?.textContent);
+      const press = async label => { await page.evaluate(label => [...document.querySelectorAll('#focusNoteBlock button')].find(b => b.textContent === label).scrollIntoView({ block: 'center' }), label);
+        const button = await page.evaluateHandle(label => [...document.querySelectorAll('#focusNoteBlock button')].find(b => b.textContent === label), label);
+        await (phone ? button.tap() : button.click()); await new Promise(resolve => setTimeout(resolve, 250)); };
+      const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('today_manual'))[0].note);
+      assert.equal(await page.$$eval('#manualList .note-indicator', all => all.length), 1);
+      assert.ok(!a.scripts.some(url => url.includes('task-note')), 'the note code waits for the first note');
+      const text = '.task[data-taskid="manual_1"] .task-text';
+      await (phone ? page.tap(text) : page.click(text));
+      await page.waitForFunction(box => document.querySelector(box + ':not([hidden]) .task-note-words'), {}, box);
+      await new Promise(resolve => setTimeout(resolve, 700));
+      assert.equal(await page.$eval(box + ' a', el => el.href + el.rel), 'https://example.com/lampnoopener');
+      assert.ok(await page.$eval('.note-indicator', el => el.classList.contains('seen')));
+      const fits = await page.$eval(box, el => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.bottom - 14); return r.left >= 0 && r.right <= innerWidth && el.contains(hit); });
+      assert.ok(fits, 'the whole note shows');
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `note-${phone ? 'phone' : 'desk'}.png`) });
+      await press('edit');
+      await page.keyboard.press('Space'); // typing, not a pause of Focus
+      await page.$eval(box + ' textarea', el => { el.value = 'They said yes'; el.dispatchEvent(new Event('input')); });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `note-edit-${phone ? 'phone' : 'desk'}.png`) });
+      // A redraw of the list keeps the words being typed.
+      await page.evaluate(() => Today.use('connections').renderManual());
+      assert.equal(await page.$eval(box + ' textarea', el => el.value), 'They said yes');
+      await press('save');
+      assert.equal(await words(), 'They said yes'); assert.equal(await stored(), 'They said yes');
+      await press('edit');
+      await page.$eval(box + ' textarea', el => { el.value = 'Not this'; });
+      await page.keyboard.press('Escape'); await new Promise(resolve => setTimeout(resolve, 200));
+      assert.equal(await words(), 'They said yes', 'Escape leaves the note as it was, and the task open');
+      await press('remove');
+      assert.equal(await words(), 'Note removed.'); assert.equal(await stored(), undefined);
+      await press('undo');
+      assert.equal(await words(), 'They said yes'); assert.equal(await stored(), 'They said yes');
+      // Leaving with words half typed keeps them.
+      await press('edit');
+      await page.$eval(box + ' textarea', el => { el.value = 'They said yes, 450 kr'; });
+      await (phone ? page.evaluate(() => Today.use('ready-card').close()) : page.evaluate(() => document.activeElement.blur()).then(() => page.keyboard.press('Escape')));
+      await new Promise(resolve => setTimeout(resolve, 900));
+      assert.equal(await stored(), 'They said yes, 450 kr');
+      await (phone ? page.tap(text) : page.click(text));
+      await page.waitForFunction(box => document.querySelector(box + ':not([hidden]) .task-note-words')?.textContent === 'They said yes, 450 kr', {}, box);
+      assert.deepEqual(a.errors, []);
+      await a.close();
+    }
   },
 
   async 'Undo stays in one place whatever the length of the name, on a phone and beside an open panel'() {

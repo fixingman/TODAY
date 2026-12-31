@@ -165,6 +165,7 @@ window._startFocus = (function() {
       '<span class="focus-timer-note"></span>' +
       '<button type="button" class="focus-timer-time" id="focusTime" aria-label="Pause focus timer">25:00</button>' +
     '</div>' +
+    '<div class="focus-agent-block task-note" id="focusNoteBlock" hidden></div>' +
     '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div>' +
     '<div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
   document.body.appendChild(timerEl);
@@ -435,6 +436,7 @@ window._startFocus = (function() {
     const stepNote = Today.has('habit-tasks') ? Today.use('habit-tasks').stepNote(_focusTaskObj) : '';
     timerEl.querySelector('.focus-timer-note').textContent = stepNote;
     Today.use('ready-card').opened(taskId);
+    Today.use('ready-card').showNote(taskId);
     if (window._gmailRenderFocusBlock) _gmailRenderFocusBlock(taskId, _focusTaskText);
     if (window._agentRenderFocusBlock) _agentRenderFocusBlock(taskId, _focusTaskText);
     Today.use('ready-card').cap(); // this star is seen now, so a waiting one may show
@@ -534,6 +536,7 @@ window._startFocus = (function() {
     _setFocusInert(false, uiTaskEl);
     _updateBreatheOverlay(false);
     _breatheRun(fillEl, false);
+    Today.use('ready-card').keepNote();
     const _gmailBlock = document.getElementById('focusGmailBlock');
     if (_gmailBlock) Today.use('gmail').closeFocus();
     const _agentBlock = document.getElementById('focusAgentBlock');

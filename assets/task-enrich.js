@@ -205,6 +205,7 @@
     if (fresh) _playEnrichmentArrival(span);
   }
   function _agentRestoreAllIndicators() {
+    if (Today.has('ready-card')) Today.use('ready-card').notes();
     const focusId = _focusView?.id;
     const active = document.activeElement;
     const focusControl = active?.matches('.focus-agent-feedback') ? {action:active.dataset.todayClick,concern:active.dataset.concern} : null;
@@ -277,8 +278,8 @@
   window._agentCleanupCache = _agentCleanupCache;
 })();
 
-// Whatever is ready on a task (email, web) opens by tapping the task, never the ✦. With hover
-// that is Focus; a phone has no Focus, so the task's words open this card with the same two blocks.
+// Whatever is ready on a task (its note, email, web) opens by tapping the task, never the ✦. With hover
+// that is Focus; a phone has no Focus, so the task's words open this card with the same blocks.
 (function() {
   'use strict';
   const MAX_READY = 3; // unopened stars shown at once, newest first; the rest wait
@@ -286,7 +287,7 @@
   let _row = null, _size = null;
 
   const _taskEl = id => document.querySelector('.task[data-taskid="' + CSS.escape(id) + '"]');
-  const _stars = id => _taskEl(id)?.querySelectorAll('.gmail-indicator, .agent-indicator') || [];
+  const _stars = id => _taskEl(id)?.querySelectorAll('.gmail-indicator, .agent-indicator, .note-indicator') || [];
   const _openId = () => _row?.dataset.forTask || null;
 
   // Fixed markup, so the action stays a literal, reachable control.
@@ -314,8 +315,26 @@
       }, new Set());
   }
 
+  // The note kept with a task. Its star is never held back: the words are the person's or their assistant's.
+  function notes() {
+    document.querySelectorAll('.note-indicator').forEach(el => el.remove());
+    for (const task of manualTasks) if (task.note) {
+      const words = _taskEl(task.id)?.querySelector('.task-text');
+      if (words) _attachRowIndicator(words, star('note-indicator', task.id, _aiSeen('n:' + task.id, task.noteAt)));
+    }
+    const block = document.querySelector('#focusNoteBlock[data-for-task]'), shown = block && manualTasks.find(t => t.id === block.dataset.forTask);
+    if (shown && block.dataset.at !== (shown.noteAt || '')) showNote(shown.id);
+  }
+  // In Focus and in the card. The block's code loads with the first note opened.
+  function showNote(taskId) {
+    if (!manualTasks.find(t => t.id === taskId)?.note && !Today.has('task-note')) return;
+    import('/assets/task-note.js').then(() => Today.use('task-note').render(taskId)).catch(() => {});
+  }
+  const _keepNote = () => { if (Today.has('task-note')) Today.use('task-note').close(); };
+
   function close(taskId) {
     if (!_row || (taskId && _openId() !== taskId)) return;
+    _keepNote();
     const row = _row, id = _openId();
     _row = null; _size?.disconnect(); _size = null;
     Today.use('gmail').closeFocus();
@@ -333,7 +352,9 @@
     if (!_row) return;
     const id = _openId(), el = _taskEl(id);
     if (!el || doneIds.has(id) || !manualTasks.some(t => t.id === id)) { close(); return; }
-    if (_row.previousElementSibling !== el) el.after(_row);
+    if (_row.previousElementSibling === el) return;
+    el.after(_row);
+    if (document.activeElement === document.body) _row.querySelector('textarea')?.focus({ preventScroll: true });
   }
   function _fit() {
     if (!_row) return;
@@ -362,16 +383,17 @@
     _row = document.createElement('div');
     _row.className = 'ready-card';
     _row.dataset.forTask = taskId;
-    _row.innerHTML = '<div class="focus-gmail-block" id="focusGmailBlock" hidden></div><div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
+    _row.innerHTML = '<div class="focus-agent-block task-note" id="focusNoteBlock" hidden></div><div class="focus-gmail-block" id="focusGmailBlock" hidden></div><div class="focus-agent-block" id="focusAgentBlock" hidden></div>';
     el.after(_row);
     _stars(taskId).forEach(s => s.setAttribute('aria-expanded', 'true'));
     opened(taskId);
+    showNote(taskId);
     if (mail) _gmailRenderFocusBlock(taskId, task.text);
     if (web) _agentRenderFocusBlock(taskId, task.text);
     _size = new ResizeObserver(_fit); _size.observe(_row);
   }
 
-  Today.define('ready-card', { star, cap, open, opened, close, settle, anchor, openId: _openId });
+  Today.define('ready-card', { star, cap, open, opened, close, settle, anchor, notes, showNote, keepNote: _keepNote, openId: _openId });
   Today.ui.register('click', 'ready.open', (event, button) => {
     event.preventDefault();
     const id = button.closest('.task[data-taskid]')?.dataset.taskid;

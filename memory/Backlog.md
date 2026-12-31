@@ -35,7 +35,7 @@ Rows 1–3 cover current acceptance and verification. Rows 4–5 preserve the ag
 | 5 | — | [Noticed nudge → memory trail](#memory-record-and-patterns) | On hold behind row 3 | The redesign is out; no new Memory surface before its January 26 check. |
 | 6 | 14 | [Habit contextual companionship](#14-habit-contextual-companionship) | Design decision | Desktop Ask is retired (2026-12-26). A new morning habit contribution needs a distinct supported relationship and design decision. |
 | 7 | 10b | [Calendar context](#10b-google-calendar-context) | Account / eligible-use checks | Verify the shipped read-only timing support in normal use. Join / Record remains unbuilt and separate from the foundation. |
-| 8 | 16 | [Assistants read and change tasks](#16-assistants-read-and-change-tasks-mcp) | **Built and in real use (2026-12-29), on master** | Use it for some weeks, then decide on the two later ideas below. |
+| 8 | 16 | [Assistants read and change tasks](#16-assistants-read-and-change-tasks-mcp) | **Built and in real use (2026-12-29), on master.** Codes, results and a note per task added 2026-12-31 | Use it for some weeks, then decide on the two later ideas below. |
 | 9 | 2 | [Poem corpus](#2-poem-corpus) | Ongoing curation | Recorded count: 160; every season meets its target. Broaden voices/geography using the existing approval and rights rules. |
 | 9a | 2a | [Season poems](#2a-season-poems) | Done | All 72 micro-seasons and 24 solar terms have a poem. |
 | 9b | 2b | [Season pictures and notes](#2b-season-pictures-and-notes) | Built | Later: a version of each note per morning voice, once the voices are settled. |

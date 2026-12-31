@@ -32,6 +32,7 @@ const CACHE_APP_SHELL = [
   '/assets/calendar-nudge-policy.js',
   '/assets/task-enrich.js',
   '/assets/enrichment-feedback.js',
+  '/assets/task-note.js',
   '/assets/reflections.js',
   '/assets/feedback-policy.js',
   '/assets/pool-wording.js',

@@ -12,15 +12,22 @@
     return merged;
   }
 
-  // A renamed task carries `textAt`: the newest name goes to every copy, whichever list it is in.
-  // Returns true when a copy had an older name.
+  // A renamed task carries `textAt`, a note `noteAt`: the newest of each goes to every copy, whichever
+  // list it is in. A removed note leaves its `noteAt`. Returns true when a copy had an older one.
   function keepNewestNames(copies) {
-    const newest = new Map();
+    const newest = new Map(), notes = new Map();
     for (const task of copies) {
+      if (task.noteAt && task.noteAt > (notes.get(task.id)?.noteAt || '')) notes.set(task.id, task);
       if (task.textAt && task.textAt > (newest.get(task.id)?.textAt || '')) newest.set(task.id, task);
     }
     let changed = false;
     for (const task of copies) {
+      const noted = notes.get(task.id);
+      if (noted && task.noteAt !== noted.noteAt) {
+        if (noted.note) task.note = noted.note; else delete task.note;
+        task.noteAt = noted.noteAt;
+        changed = true;
+      }
       const named = newest.get(task.id);
       if (!named || task.textAt === named.textAt) continue;
       task.text = named.text; task.textAt = named.textAt;

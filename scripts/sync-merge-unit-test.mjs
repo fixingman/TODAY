@@ -144,4 +144,11 @@ console.log('✓ SYNC MERGE UNIT TEST PASSED');
   for (const copy of [stale, named, older]) assert.deepEqual(json(copy), { id:'t1', text:'New', textAt:'2026-12-29T08:00:02.000Z' });
   assert.deepEqual(json(other), { id:'t2', text:'Other', url:'https://example.com' });
   assert.equal(keepNewestNames([stale, named, older, other]), false);
+  // A note and a name travel on their own; a removed note stays removed.
+  const mine = { id:'t3', text:'New name', textAt:'2026-12-31T08:00:01.000Z' }, theirs = { id:'t3', text:'Old name', note:'Asked', noteAt:'2026-12-31T08:00:02.000Z' };
+  assert.equal(keepNewestNames([mine, theirs]), true);
+  for (const copy of [mine, theirs]) assert.deepEqual({ text:copy.text, note:copy.note }, { text:'New name', note:'Asked' });
+  const gone = { id:'t3', text:'New name', textAt:mine.textAt, noteAt:'2026-12-31T08:00:03.000Z' };
+  keepNewestNames([mine, theirs, gone]);
+  for (const copy of [mine, theirs, gone]) assert.equal('note' in copy, false);
 }

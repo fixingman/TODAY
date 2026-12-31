@@ -1,0 +1,6 @@
+---
+bump: minor
+title: An assistant can keep a note with a task, names it by a code, and reads what became of each change
+about: Your assistant can keep a short note with a task. Tap the task to read, edit or remove it.
+---
+Three additions to the Assistant folder ([Sync](architecture/Sync.md#assistant-folder)), asked for after two days of real use. **Codes:** each task in `today-list.txt` starts with a short code (`_taskCode`, from the task ID, the same on every device); `done: #k3f9x` picks one of two tasks with the same name and survives a rename. **Results:** the list ends with "Latest changes", one line per file: applied, nothing changed, not applied and why, undone by the person; devices keep each other's lines. The list is written right after a change instead of after the next backup, and the inbox is looked at every 12 seconds instead of 30; 50 files a day instead of 20. **Notes:** `note: #id -> words` keeps one note (1000 characters) with a task in `note`/`noteAt`, newest wins; it shows in Focus and in the phone's card (`assets/task-note.js`, loaded with the first note opened) behind the same star, where the person can edit or remove it, and the list carries it back. Notes go to no AI feature. Tests: `assistant-inbox-test` (codes, results, a note both ways on two devices, reading and editing on phone and computer), `sync-merge-unit-test`.

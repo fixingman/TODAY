@@ -309,16 +309,18 @@ Dropbox folder: `/Assistant` in production, `/Assistant-dev` on the dev site. It
 
 | Path | Who writes | What |
 |---|---|---|
-| `today-list.txt` | TODAY | Open tasks in Today and Soon, active habits with done or not today, and how to leave a note. No finished or past tasks, Trello, dreams, notes or memory |
+| `today-list.txt` | TODAY | Open tasks in Today and Soon, each with its code and note, active habits with done or not today, what became of the latest files, and how to leave one. No finished or past tasks, Trello, dreams or memory |
 | `Inbox/` | the assistant | One new text file per change |
 | `Done/`, `Not understood/` | TODAY moves notes here | Kept, never deleted by TODAY |
 
-- **When:** after a sync tick, at most every 30 seconds, only while TODAY is open, this device has read the newest backup and has nothing waiting to save. The list is written only when its content changed.
-- **A note** is exactly one line: `add: <task>`, `done: <task>`, `rename: <task> -> <new name>`, `soon: <task>` or `today: <task>`. Anything else goes to `Not understood/`. At most 20 a day per device; the rest waits. A failed read is tried again.
-- **Which task:** exactly one with that name in Today or Soon (case, spaces and curly quotes ignored; an open one before a finished twin). None or several: nothing changes and the note goes to `Not understood/`. `done` on a Soon task brings it to Today, checked. Habits cannot be changed; a habit's daily task can be done, not renamed or moved. A name another open task has is refused. Nothing deletes.
-- **Newer choice wins:** every change carries the note's Dropbox time (`checked_ids`, `zoneChangedAt`, `textAt`), so devices agree, and an uncheck, move or rename made after the note stays.
+- **When:** after a sync tick, at most every 12 seconds, only while TODAY is open, this device has read the newest backup and has nothing waiting to save. The list is written only when its content changed, and at once after a file was used.
+- **A file** is exactly one line: `add: <task>`, `done: <task>`, `rename: <task> -> <new name>`, `soon: <task>`, `today: <task>` or `note: <task> -> <words>` (only a note may go on over more lines; `-` removes it). Anything else goes to `Not understood/`. At most 50 a day per device; the rest waits. A failed read is tried again.
+- **Which task:** its code (`#k3f9x`, `_taskCode` in `util.js`: a hash of the task ID, never stored), alone or in front of the name; else exactly one with that name in Today or Soon (case, spaces and curly quotes ignored; an open one before a finished twin). None or several: nothing changes. `done` on a Soon task brings it to Today, checked. Habits cannot be changed; a habit's daily task can be done or noted, not renamed or moved. A name another open task has is refused. Nothing deletes.
+- **Latest changes:** the last 12 files by name, with `applied`, `nothing changed`, `not applied: <why>` or `undone by the person`. Each device keeps its own answers in `today_assistant_seen` and merges the ones already in the list before writing (`mergeResults`); undone beats applied.
+- **A task's note:** `note` (1000 characters) and `noteAt` on the task, in the backup with it. `keepNewestNames` gives the newest note to every copy, apart from the name; a removed note leaves `noteAt`. Shown by `task-note.js` in Focus and the phone's card, behind the ready star; the person edits or removes it there. It goes to no AI feature.
+- **Newer choice wins:** every change carries the note's Dropbox time (`checked_ids`, `zoneChangedAt`, `textAt`, `noteAt`), so devices agree, and an uncheck, move or rename made after the note stays.
 - **Names:** TODAY itself has no rename. `textAt` marks a renamed task; `sync-merge.keepNewestNames` gives the newest name to every copy before the merge.
-- **Waits** during Focus, a drag, a hidden window, or while another message is on screen.
+- **Waits** during Focus, a drag, while a note is being edited, a hidden window, or while another message is on screen.
 - **Once, on every device:** the task ID comes from the file's Dropbox time and revision, so two devices make the same task. An ID that exists or was deleted, or a task already open with the same words, is skipped. Tasks are saved before the note moves.
 - **Shown:** `from: 'assistant'` gives the muted star; one message with one Undo for everything in it (`applyFromAssistant` in `task-actions.js`). No sound, celebration or AI follow-up; additions are not counted as the person's own, completions are.
 - **Switch:** `today_assistant_list` `{on, at}` syncs as `assistant_list`, newest wins. Turning it off, or Forget, removes the list; `today_assistant_sent` keeps retrying after a failure. Reconnecting leaves it off.
