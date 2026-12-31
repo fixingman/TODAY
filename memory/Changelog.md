@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Phone tests wait for the app after touch reloads the page (engineering, app v3.47.4 unchanged)
+
+Dev CI for v3.47.4 failed in `task-actions-test`: Puppeteer reloads the page when `setViewport` turns touch on, and the test used `Today.use('connections')` before the app was back. Reproduced locally with a slowed page. It and `sidebar-test`, which had the same gap, now wait for the app after the switch. The app itself was not affected.
+
 ## Buttons no longer stay lit after a tap on a phone (BUG-227) (app v3.47.4)
 
 66 `:hover` rules in `index.html`, `poem.html` and six feature stylesheets now sit inside `@media (hover: hover)`; shared `:focus-visible` and `:active` looks moved to their own rules, so keyboard focus and presses look as before. Design lint fails any `:hover` rule outside `(hover: hover)` or `(pointer: fine)`, with a probe in `design-lint-css-test`. The touch test also taps the three top buttons. "See more" in This week takes its base style from a class; ceilings fall to 141 #id rules and 16 repeated bodies. Fixes BUG-227.
