@@ -24,6 +24,7 @@
 
 | # | Description | Status |
 |---|---|---|
+| 227 | 66 mouse hover styles also applied to touch, where hover sticks. | ✅ Verified by its test, 2026-12-31 (v3.47.4) |
 | 226 | Its mouse hover style also applied to touch, where hover sticks. | ✅ Verified by its test, 2026-12-30 (v3.47.3) |
 | 225 | Two tries without a pause, then the audio was thrown away with only a red dot to show for it. | ✅ Verified by its test, 2026-12-30 (v3.47.0) |
 | 224 | 24px red instead of 12px; the test measured the intended size, not the paint. | ✅ Verified by its test, 2026-12-30 (v3.47.0) |
@@ -263,6 +264,12 @@ An iPhone 17e simulator running Mobile Safari 26.3 then passed 10 targeted check
 ## Verification batch — 2026-09-07
 
 The owner verified BUG-071, BUG-095, BUG-096, BUG-097, and BUG-098 on real devices. All five are now ✅. Remaining open from the 2026-09-04 batch: BUG-091 (real Gmail), BUG-089 (native Mail handoff), and BUG-061 (stale, Sunday/habit badge).
+
+---
+
+## BUG-227 — Buttons stay lit after a tap on a phone
+
+Found after the checkbox fix: the same mistake was in 66 older rules, the three top buttons included. Tests checked what a tap does, not how the button looks afterwards, and the design lint had no hover rule. Verified by `task-actions-test` with real touch taps; it fails without the fix.
 
 ---
 

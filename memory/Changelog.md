@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Buttons no longer stay lit after a tap on a phone (BUG-227) (app v3.47.4)
+
+66 `:hover` rules in `index.html`, `poem.html` and six feature stylesheets now sit inside `@media (hover: hover)`; shared `:focus-visible` and `:active` looks moved to their own rules, so keyboard focus and presses look as before. Design lint fails any `:hover` rule outside `(hover: hover)` or `(pointer: fine)`, with a probe in `design-lint-css-test`. The touch test also taps the three top buttons. "See more" in This week takes its base style from a class; ceilings fall to 141 #id rules and 16 repeated bodies. Fixes BUG-227.
+
 ## Checkboxes no longer stay lit after a tap on a phone (BUG-226) (app v3.47.3)
 
 `.task-check:hover` and `.habit-check:hover` had no `hover: hover` guard. A phone keeps the last tapped element in `:hover`, so the green border and tint stayed until the next tap elsewhere; while checked, the fill hid it. Guarded, with the rows of the recording sheet. Fixes BUG-226.
