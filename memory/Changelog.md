@@ -2,6 +2,12 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## The morning note also comes on a late start (app v3.48.3)
+
+The morning note stopped at 12:00, so a day first opened at 12:21 had none, while Noticed still showed. A day first opened between 12:00 and 17:00 now gets its note for two hours from that opening. Before noon nothing changes, and a day opened in the morning still loses the note at 12:00. `_noteWindow()` in `assets/nudge.js` replaces the separate noon checks.
+
+An opening is a visible page or a hand on it, never a hidden app that syncs, and one before 5:00 counts as the evening before. Yesterday's review is kept until that first opening. The note's line carries `openedMin` (the earliest wins in the merge), so a second device opened after lunch does not repeat the morning's note. The writer is told it is the afternoon, and "this morning" in a fixed line becomes "today".
+
 ## The Focus chime is easier to hear (app v3.48.2)
 
 `playChime` was the quietest sound in the app (peak gain 0.17, against 0.20 to 0.26 for start and checks), though it is the one heard while looking elsewhere. Its four notes are about 5 dB louder (0.30, 0.27, 0.27, 0.22), same pitches and timing.
