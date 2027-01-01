@@ -942,6 +942,9 @@
               !!l.reaction !== !!mine.reaction) base = l.reaction ? mine : l;
           const wording=_poolMerge.mergePoolWording(base,mine,l,_poolClear);
           appMemory.spokenLines[i]={...base};
+          // The day's first opening on any device (nudge.js): the earliest wins.
+          const opened = [mine.openedMin, l.openedMin].filter(Number.isInteger);
+          if (opened.length) appMemory.spokenLines[i].openedMin = Math.min(...opened);
           if (wording) appMemory.spokenLines[i].wording=wording;else delete appMemory.spokenLines[i].wording;
           if (observationChoice) appMemory.spokenLines[i].observationChoice = observationChoice;
           else delete appMemory.spokenLines[i].observationChoice;

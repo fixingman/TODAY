@@ -278,7 +278,7 @@ WEDNESDAY, DECEMBER 30          ● 4 of 13 done
 
 **Contextual Explore:** appears beside landed/not really in the nudge’s revealed reaction tray and About’s Today reading actions. Use the same feedback tokens and a separate non-voting handler; keep the strip and daily/focused task rows free of standalone Explore CTAs. Opening offers the clicked AI wording for explicit inclusion without voting, generating or appending a journal entry.
 
-Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Trello sections**, visible before noon. Replaces the separate `#morningNudge` (under Your tasks) and `#trelloNudge` (under From Trello) that existed through v2.18.x — the owner: "two nudges were too much to concentrate and focus on."
+Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Trello sections**, visible before noon, or for two hours after a late start (see *When it shows*). Replaces the separate `#morningNudge` (under Your tasks) and `#trelloNudge` (under From Trello) that existed through v2.18.x — the owner: "two nudges were too much to concentrate and focus on."
 
 ```
 • 2 tasks still here from yesterday · 1 overdue in Trello
@@ -296,7 +296,7 @@ Single `.morning-nudge` strip (`#dayNudge`) positioned **between the SOON and Tr
 - **Late answer (v2.97.5, the owner's option B, Oct 19):** the default appears after the 5s wait so the strip is never blank; if the AI answer lands within 20s of that and the strip is untouched (no press, not dismissed, before noon) it replaces the default **once** with a `--dur-slow` crossfade. Otherwise About shows it and closing About / returning to the app upgrades the strip. Phone-first mornings were the case: the phone's own request missed 5s, desktop then showed the synced line.
 - **Delivery readout:** tap About's muted "Today" label → one content-free line from this device's generation audit (e.g. `07:12 asked · 07:12 default 5.0s · 07:12 answered 6.8s · 07:12 swapped 6.9s`); tap again to hide. A plain tap, not long-press (iOS PWAs turn long presses into text selection). Never synced; no prose.
 - **Presence:** same `.morning-nudge` CSS as before — `--surface` panel, 2px `--accent-dim` left edge, `radius-md`, `padding: 7px var(--space-3)`. Breathing `--accent` dot via `_breathe(_KF_BREATHE_SMALL, 2400ms)` (opacity 1→0.5 + scale 1→0.85 — small-element treatment per Motion.md).
-- Noon cutoff: `checkDayNudge()` hides the strip at `hour >= 12`. Since v2.33.0 the cached AI line (`day_nudge_ai_<date>`) survives past noon — it lives on in About's Today block until the dated key expires at midnight. (The ✦ brief also used to read this cache — removed v2.41.0, see the Daily Brief section below.)
+- **When it shows** (the owner, 2027-01-01; `_noteWindow()`): before 12:00. A day first opened between 12:00 and 17:00 gets its note for two hours from that opening; first opened later, none. An opening before 5:00 belongs to the evening before. Only a visible page or a hand counts as opening, not a hidden app that syncs. The line's `openedMin` carries the earliest opening to other devices. A late note is told it is the afternoon. Since v2.33.0 the cached AI line (`day_nudge_ai_<date>`) survives past noon — it lives on in About's Today block until the dated key expires at midnight. (The ✦ brief also used to read this cache — removed v2.41.0, see the Daily Brief section below.)
 
 ---
 

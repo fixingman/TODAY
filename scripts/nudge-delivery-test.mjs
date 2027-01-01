@@ -261,6 +261,7 @@ try {
       if (cached) seed['day_nudge_ai_2026-10-18'] = LINE;
       const dismissed = scenario.startsWith('dismissed');
       if (dismissed) seed['day_nudge_dismissed_2026-10-18'] = '1';
+      if (scenario === 'noon') seed.today_day_opened = JSON.stringify({ date: '2026-10-18', min: 9 * 60 });
       const blocked = ['quota', 'grounding', 'noon'].includes(scenario) || cached;
       const { context, page, errors } = await fixture(mobile,
         { hour: scenario === 'noon' ? 12 : 0, seed, expectRequests: blocked ? 0 : 1 });
@@ -298,6 +299,84 @@ try {
         assert.equal((await state(page)).calls, 0, 'wake never creates another recovery request');
         assert.deepEqual(errors, []);
         console.log(`  ✓ ${mobile ? 'mobile' : 'desktop'} legacy recap / ${scenario}`);
+      } finally { await context.close(); }
+    });
+  }
+  // A late start still gets the day's note (the owner, 2027-01-01): first opened 12:00–17:00,
+  // it stays two hours. A morning opening on any device, or a first opening after 17:00, has none.
+  for (const mobile of [false, true]) {
+    const device = mobile ? 'mobile' : 'desktop';
+    const shown = page => page.waitForFunction(() => document.getElementById('dayNudge').classList.contains('visible'), { timeout: 5000 });
+    const openedKey = page => page.evaluate(() => { const o = JSON.parse(localStorage.getItem('today_day_opened')); return o?.date === _localISO() ? o.min : null; });
+    job(async () => {
+      const { context, page, errors } = await fixture(mobile, { hour: 13 });
+      try {
+        const sent = await page.evaluate(() => window.__dailyRequests[0].body);
+        assert.match(sent.systemPrompt, /in the afternoon/, 'the writer knows it is a late start');
+        assert.match(sent.messages[0].content, /^Afternoon check-in/);
+        await page.evaluate(() => window.__reply('The library book is still on your list this morning, 4 days in.'));
+        await shown(page);
+        const late = await state(page);
+        assert.equal(late.text, 'The library book is still on your list today, 4 days in.');
+        assert.equal(late.feedback, true, 'a late note can be voted on');
+        agree(late, 'late start');
+        assert.equal(await openedKey(page), 13 * 60);
+        assert.equal(await page.evaluate(() => _memoryLineFor('morning nudge', _localISO()).openedMin), 13 * 60, 'the line carries the opening to other devices');
+        await page.evaluate(() => window.__advance(119 * 60000));
+        await wake(page, 'visibility');
+        assert.equal((await state(page)).visible, true, 'it stays for two hours');
+        await page.evaluate(() => window.__advance(2 * 60000));
+        await wake(page, 'visibility');
+        await page.waitForFunction(() => !document.getElementById('dayNudge').classList.contains('show'));
+        const after = await state(page);
+        assert.ok(after.about.includes('library book'), 'About keeps the line');
+        assert.equal(after.calls, 1);
+        assert.deepEqual(errors, []);
+        console.log(`  ✓ ${device} late start: note from 13:00, gone after two hours`);
+      } finally { await context.close(); }
+    });
+    for (const [name, hour, extra, requests] of [
+      ['first opened at 17:00', 17, {}, 0],
+      ['another device opened at 9:00', 13, { today_memory: JSON.stringify({ patterns: { completionsByHour: {} }, preferences: { peakHour: null, dragKeywords: [] }, moments: [], firstSeen: '2026-10-01', spokenLines: [{ surface: 'morning nudge', date: '2026-10-18', text: LINE, openedMin: 540 }] }), 'day_nudge_ai_2026-10-18': LINE }, 0],
+      ['used at 1:00, then opened at 13:00', 1, {}, 1],
+    ]) job(async () => {
+      const { context, page, errors } = await fixture(mobile, { hour, seed: extra, expectRequests: requests });
+      try {
+        if (hour === 1) {
+          assert.equal(await openedKey(page), null, 'an opening before 5:00 belongs to the evening before');
+          await resolve(page); await shown(page);
+          await page.evaluate(() => window.__advance(12 * 3600000));
+          await wake(page, 'visibility');
+          await shown(page);
+          assert.equal(await openedKey(page), 13 * 60);
+        } else {
+          await wake(page, 'visibility');
+          const st = await state(page);
+          assert.equal(st.shown, false, name);
+          assert.equal(st.calls, 0, name);
+        }
+        assert.deepEqual(errors, []);
+        console.log(`  ✓ ${device} ${name}`);
+      } finally { await context.close(); }
+    });
+    // A hidden app keeps syncing: that is not an opening, and it keeps what the late note needs.
+    job(async () => {
+      const { context, page, errors } = await fixture(mobile, { hour: 23, expectRequests: 0 });
+      try {
+        await page.evaluate(() => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          window.__advance(13.5 * 3600000);
+          localStorage.setItem('today_day_review', JSON.stringify({ date: '2026-10-18', done: 2 }));
+          checkDayNudge();
+        });
+        assert.equal(await openedKey(page), null);
+        assert.ok(await page.evaluate(() => localStorage.getItem('today_day_review')), 'yesterday waits for the first opening');
+        assert.equal(await page.evaluate(() => window.__dailyRequests.length), 0);
+        await wake(page, 'visibility');
+        await page.waitForFunction(() => window.__dailyRequests.length === 1);
+        await resolve(page); await shown(page);
+        assert.deepEqual(errors, []);
+        console.log(`  ✓ ${device} app left open overnight: the note comes when someone is there`);
       } finally { await context.close(); }
     });
   }

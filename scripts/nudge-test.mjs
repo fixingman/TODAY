@@ -214,9 +214,10 @@ try {
       await page.close();
     });
 
-    // 2. Noon+ → nudge stays hidden (hour gate in checkDayNudge).
+    // 2. Noon+ on a day already opened in the morning → nudge stays hidden.
     job(async () => {
-      const { page, errors } = await openPage({ hourOverride: 13 });
+      const { page, errors } = await openPage({ hourOverride: 13, skipDismiss: true,
+        extraSeed: { today_day_opened: JSON.stringify({ date: TODAY, min: 9 * 60 }) } });
       const result = await page.evaluate(() => {
         const nudge = document.getElementById('dayNudge');
         return {

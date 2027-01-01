@@ -17,6 +17,52 @@ window._startNudge = (function() {
     let _nudgeKind = null;
     let _stripFeedbackActive = false;
 
+    // When the note may show (the owner, 2027-01-01): before noon, or, when the day is first
+    // opened between 12:00 and 17:00, for two hours from then. An opening before 5:00 is the
+    // evening before running late. Times are minutes since local midnight.
+    const _OPENED_KEY = 'today_day_opened', _DAY_START = 300, _NOON = 720, _LATE_START_ENDS = 1020, _LATE_STAY = 120;
+    const _minutesNow = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+    let _opened = safeJSON(_OPENED_KEY, null), _windowTimer = null;
+    const _todayLine = () => typeof _memoryLineFor === 'function' && typeof appMemory !== 'undefined'
+      ? _memoryLineFor('morning nudge', _localISO()) : null;
+    function _openedToday() {
+      const own = _opened?.date === _localISO() ? _opened.min : null, other = _todayLine()?.openedMin;
+      return Number.isInteger(other) ? Math.min(other, own ?? other) : own;
+    }
+    // The day's line carries the opening to the other devices, so a second device opened
+    // after lunch does not bring back a note the morning already had.
+    function _stampOpened() {
+      const row = _todayLine();
+      if (!row || _opened?.date !== _localISO() || row.openedMin <= _opened.min) return;
+      row.openedMin = _opened.min;
+      _saveMemory();
+    }
+    // A hidden app syncs on its own, so only a visible page or a hand counts as opening.
+    function _markOpened() {
+      if (document.visibilityState === 'hidden') return;
+      const date = _localISO(), min = _minutesNow();
+      if (_opened?.date !== date) {
+        if (min < _DAY_START) return;
+        _opened = { date, min };
+        try { localStorage.setItem(_OPENED_KEY, JSON.stringify(_opened)); } catch (_) {}
+        if (min >= _NOON) setTimeout(() => checkDayNudge(), 0);
+      }
+      _stampOpened();
+    }
+    function _noteWindow() {
+      const min = _minutesNow();
+      if (min < _NOON) return 'open';
+      const opened = _openedToday();
+      if (opened === null) return min < _LATE_START_ENDS ? 'waiting' : 'closed';
+      return opened >= _NOON && opened < _LATE_START_ENDS && min - opened < _LATE_STAY ? 'open' : 'closed';
+    }
+    const _noteOpen = () => _noteWindow() === 'open';
+    const _lateStart = () => _minutesNow() >= _NOON;
+    ['visibilitychange', 'pointerdown', 'keydown'].forEach(type =>
+      document.addEventListener(type, _markOpened, { passive: true, capture: true }));
+    window.addEventListener('focus', _markOpened, true);
+    _markOpened();
+
     // The strip pushes the list down as it opens, so it waits until the hand has rested:
     // otherwise the row under a finger or pointer changes just before the tap lands.
     const _HAND_REST_MS = 1000;
@@ -25,10 +71,13 @@ window._startNudge = (function() {
       .forEach(type => document.addEventListener(type, () => { _handAt = performance.now(); }, { passive: true, capture: true }));
     function _openStrip(nudgeEl) {
       clearTimeout(_openTimer);
-      if (new Date().getHours() >= 12 || localStorage.getItem('day_nudge_dismissed_' + _localISO())) return;
+      if (!_noteOpen() || localStorage.getItem('day_nudge_dismissed_' + _localISO())) return;
       const wait = _handAt + _HAND_REST_MS - performance.now();
       if (wait > 0) { _openTimer = setTimeout(() => _openStrip(nudgeEl), wait + 20); return; }
       nudgeEl.classList.add('show');
+      clearTimeout(_windowTimer);
+      if (_lateStart()) _windowTimer = setTimeout(() => checkDayNudge(false),
+        (_openedToday() + _LATE_STAY - _minutesNow()) * 60000);
       requestAnimationFrame(() => { if (nudgeEl.classList.contains('show')) nudgeEl.classList.add('visible'); });
       if (!_motionReduced()) {
         nudgeEl.animate(
@@ -143,7 +192,7 @@ window._startNudge = (function() {
     function _scheduleNudgeRetry(state) {
       _clearNudgeRetry();
       if (state.terminal || state.attempts >= _MAX_ATTEMPTS || !state.retryAt
-          || new Date().getHours() >= 12) return;
+          || !_noteOpen()) return;
       const epoch = _nudgeEpoch;
       _retryTimer = setTimeout(() => {
         _retryTimer = null;
@@ -167,6 +216,12 @@ window._startNudge = (function() {
           shortSystem = voices.voicePrompt(voice, false, appMemory.nudgeCompare);
           body = { ...body, systemPrompt: choose ? shortSystem : voices.voicePrompt(voice, true, appMemory.nudgeCompare) };
         }
+      }
+      if (voiceOverride == null && _lateStart()) {
+        const late = '\n\nToday they are only now opening the app, in the afternoon. Write for the rest of the day: do not mention the morning, and say nothing about the hour or a late start.';
+        const add = prompt => prompt.includes(late) ? prompt : prompt + late; // a repair already carries it
+        shortSystem = add(shortSystem);
+        body = { ...body, systemPrompt: add(body.systemPrompt) };
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), _REQUEST_TIMEOUT_MS);
@@ -214,7 +269,7 @@ window._startNudge = (function() {
       if (!current()) result = {status:'stale-request',retryable:false};
       _generationEvent(state, path, result.status === 'accepted' ? 'response-valid' : result.status, result.httpStatus);
       if(voiceOverride==null)_sn('call',{date:state.date,path,body,result,text});
-      if (canShorten && result.status === 'rejected-length' && new Date().getHours() < 12
+      if (canShorten && result.status === 'rejected-length' && _noteOpen()
           && epoch === _nudgeEpoch && state === _generationForToday()) {
         return _requestNudgeAI({ ...body, systemPrompt: shortSystem, messages: [...body.messages,
           { role: 'assistant', content: text },
@@ -288,10 +343,12 @@ window._startNudge = (function() {
       const nudgeEl = $.dayNudge || document.getElementById('dayNudge');
       if (!nudgeEl) return;
 
-      const hour = new Date().getHours();
-      if (hour >= 12) {
+      const noteWindow = _noteWindow();
+      if (noteWindow !== 'open') {
         _clearNudgeRetry();
         _hideStrip(nudgeEl);
+        // Nobody has opened the day yet: keep what a late start will need.
+        if (noteWindow === 'waiting') return;
         localStorage.removeItem('morning_nudge_count');
         localStorage.removeItem('today_day_review');
         _pruneLS('morning_nudge_ai_', '');
@@ -520,7 +577,8 @@ window._startNudge = (function() {
             state.retryAt = stale ? Date.now() + _STALE_RETRY_MS
               : result.retryable ? Date.now() + (_RETRY_DELAYS[state.attempts - 1] || 120000) : 0;
             _generationEvent(state, 'attempt', result.status);
-            const text = result.text;
+            // Fixed lines are written for the morning.
+            const text = _lateStart() ? result.text?.replace(/\bthis morning\b/g, 'today') : result.text;
             _nudgeKind = result.kind || null;
             return text;
           }).finally(() => {
@@ -533,6 +591,7 @@ window._startNudge = (function() {
           isCurrent, isAIValid,
           onAccept: text => {
             if (typeof _memoryRecordSpokenLine === 'function') _memoryRecordSpokenLine('morning nudge',text,_nudgeKind);
+            _stampOpened();
             if (poolResult?.subject) {
               const row = _memoryLineFor('morning nudge', _localISO());
               if (row?.text === text) { row.subject = poolResult.subject; _saveMemory(); }
@@ -547,11 +606,11 @@ window._startNudge = (function() {
             poolResult?.adopt?.();
           },
           onShow: (text, isAI) => {
-            if (new Date().getHours() >= 12 || localStorage.getItem(_dismissKey)) return;
+            if (!_noteOpen() || localStorage.getItem(_dismissKey)) return;
             // A retry runs in the background after the default line is already showing.
             // Its accepted line replaces that default unless the person has touched it;
             // before, it was saved but never shown, so the default stayed all morning.
-            const canSwap = () => isCurrent() && new Date().getHours() < 12 && !localStorage.getItem(_dismissKey)
+            const canSwap = () => isCurrent() && _noteOpen() && !localStorage.getItem(_dismissKey)
               && _nudgeRendered && _nudgeIsFallback && !_nudgeTouched && text === _currentDayLine();
             if (isAI && canSwap()) {
               const st = _generationForToday(), textEl = nudgeEl.querySelector('.nudge-text'), dur = _motionDuration('--dur-slow');
@@ -572,7 +631,7 @@ window._startNudge = (function() {
             // Asked again after the fade: a tap, a dismissal or noon in between keeps what is there.
             const canSwap = () => isCurrent()
               && (background || (canShow && performance.now() - _nudgeFallbackAt <= _NUDGE_SWAP_WINDOW_MS))
-              && new Date().getHours() < 12 && !localStorage.getItem(_dismissKey)
+              && _noteOpen() && !localStorage.getItem(_dismissKey)
               && _nudgeRendered && _nudgeIsFallback && !_nudgeTouched
               && text === _currentDayLine();
             const keep = () => _generationEvent(st, 'display', _nudgeTouched ? 'late-kept-touched' : 'late-kept', undefined, performance.now());
@@ -731,7 +790,7 @@ window._startNudge = (function() {
         let support = calendar;
         if (support && !_calendarSupportStillCurrent(support)) support = null;
         const compareMode = compareMode_;
-        if (!compareMode && (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12))
+        if (!compareMode && (epoch !== _nudgeEpoch || state.date !== _localISO() || !_noteOpen()))
           return { status: 'stale-request', retryable: false };
         const evidence = Today.use('nudge-evidence');
         const learning = compareMode ? null : feedbackPolicy?.morningLearning?.(appMemory.spokenLines,state.date);
@@ -794,7 +853,7 @@ window._startNudge = (function() {
         const patternCtx = (typeof _memoryForAI === 'function') ? _memoryForAI('nudge') : '';
 
         let facts =
-          'Morning check-in. Today is ' + dayNames[new Date().getDay()] + ', ' + new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long'}) + '.\n' +
+          (!compareMode && _lateStart() ? 'Afternoon' : 'Morning') + ' check-in. Today is ' + dayNames[new Date().getDay()] + ', ' + new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long'}) + '.\n' +
           'Yesterday: ' + yLine + ' (aggregate, no task attribution).\n';
         if (patternCtx) facts += 'About you: ' + patternCtx + '\n';
         if (taskLines.length) facts +=
@@ -950,7 +1009,7 @@ window._startNudge = (function() {
           const bounded = result.status === 'accepted' && support.policy.writerTextIsBounded(support.evidence, result.text);
           if (!current || !bounded) {
             _generationEvent(state, 'task-calendar', current ? 'rejected-calendar-text' : 'stale-calendar-evidence');
-            if (epoch !== _nudgeEpoch || state.date !== _localISO() || new Date().getHours() >= 12)
+            if (epoch !== _nudgeEpoch || state.date !== _localISO() || !_noteOpen())
               return { status: 'stale-request', retryable: false };
             // A wording miss does not withdraw the qualified facts. Keep the
             // established ordinary recovery for a changed or unavailable source.

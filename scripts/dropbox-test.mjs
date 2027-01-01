@@ -595,7 +595,7 @@ try {
       ];
       appMemory.kindVerdicts = { 'letgo-reason': { landed: 1, missed: 1, retired: null, updated: '2026-09-01T10:00:00.000Z' } };
       appMemory.spokenLines = [
-        { surface: 'morning nudge', date: iso(now), text: 'local line', kind: 'letgo-reason' },
+        { surface: 'morning nudge', date: iso(now), text: 'local line', kind: 'letgo-reason', openedMin: 540 },
       ];
       appMemory.obligationHistory = [
         { text: 'call insurance', date: iso(now - 3 * D), done: false },
@@ -623,7 +623,7 @@ try {
           spokenLines: [
             // same surface+day as local — one entry per surface per day
             // …but it carries a reaction the other device tapped, which must win (12e)
-            { surface: 'morning nudge', date: iso(now), text: 'remote line', kind: 'focus-vs-obligation', reaction: 'missed', reactedAt: iso(now) },
+            { surface: 'morning nudge', date: iso(now), text: 'remote line', kind: 'focus-vs-obligation', reaction: 'missed', reactedAt: iso(now), openedMin: 780 },
             { surface: 'Sunday reflection', date: iso(now - 1 * D), text: 'sunday line', kind: 'obligation-completion' },
           ],
           obligationHistory: [
@@ -661,6 +661,8 @@ try {
         verdictRemoteOnlyAdopted: appMemory.kindVerdicts['soon-pullback'].landed === 1,
         spokenReactionMergedIn:
           appMemory.spokenLines.find(l => l.surface === 'morning nudge' && l.date === iso(now))?.reaction === 'missed',
+        spokenEarliestOpeningKept:
+          appMemory.spokenLines.find(l => l.surface === 'morning nudge' && l.date === iso(now))?.openedMin === 540,
         compareVotesFromBothDevices: appMemory.nudgeCompare.map(v => [v.voice, v.reaction, v.reason || ''].join('|')).join() === 'wizard|landed|,butler|missed|voice_off',
         obligationDoneFlagOred: insurance && insurance.done === true,
         obligationLetgoFlagOred: insurance && insurance.letgo === true,
