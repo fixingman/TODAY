@@ -2,6 +2,10 @@
 
 > Entries older than ~20 application versions → `archive/Changelog-archive.md`
 
+## Short links in task context (app v3.48.4)
+
+Render web context URLs as compact links in the card, preserving surrounding text and cached content. Covered by task-enrichment browser regression tests.
+
 ## The morning note also comes on a late start (app v3.48.3)
 
 The morning note stopped at 12:00, so a day first opened at 12:21 had none, while Noticed still showed. A day first opened between 12:00 and 17:00 now gets its note for two hours from that opening. Before noon nothing changes, and a day opened in the morning still loses the note at 12:00. `_noteWindow()` in `assets/nudge.js` replaces the separate noon checks.
