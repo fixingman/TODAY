@@ -72,12 +72,30 @@ function create(hooks) {
     const hidden = entry.state === 'hidden', card = entry.card, guide = wording(entry);
     block.innerHTML = '';
     function text(cls,value) { const el = document.createElement('div'); el.className = cls; el.textContent = value; block.append(el); return el; }
+    function linkedText(el, value) {
+      const pattern = /https?:\/\/[^\s<>]+/gi;
+      let end = 0;
+      for (const match of value.matchAll(pattern)) {
+        const raw = match[0], url = raw.replace(/[.,!?;:]+$/, '');
+        let parsed;
+        try { parsed = new URL(url); } catch (_) { continue; }
+        if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+        el.append(document.createTextNode(value.slice(end, match.index)));
+        const link = document.createElement('a');
+        link.className = 'focus-agent-link'; link.textContent = 'link ↗︎';
+        link.href = url; link.target = '_blank'; link.rel = 'noopener';
+        link.setAttribute('aria-label', 'Open link');
+        link.addEventListener('click', () => hooks.record(view.id, {used:true}));
+        el.append(link); end = match.index + url.length;
+      }
+      el.append(document.createTextNode(value.slice(end)));
+    }
     if (hidden) text('focus-agent-body',view.message || 'Context hidden for this task.');
     else {
       const meta = text('focus-agent-meta','');
-      const headline = document.createElement('span'); headline.className = 'focus-agent-headline'; headline.textContent = card.headline;
+      const headline = document.createElement('span'); headline.className = 'focus-agent-headline'; linkedText(headline, card.headline);
       meta.append(headline);
-      if (card.body) text('focus-agent-body',card.body);
+      if (card.body) linkedText(text('focus-agent-body',''), card.body);
     }
     const actions = text('focus-agent-actions','');
     const number = !hidden && callNumber(card,view.text);

@@ -636,6 +636,10 @@ try {
     await page.evaluate(body=>{__phoneCard(body);_agentRenderFocusBlock('manual_phone','Call fictional customer service Sweden');},body);
     assert(!await page.$('[data-today-click="enrichment.call"]'),'ambiguous/local/unsafe text does not invent a dial target: '+body);
   }
+  await page.evaluate(()=>{__phoneCard('See https://example.com/a, then https://example.org/b.');_agentRenderFocusBlock('manual_phone','Call fictional customer service Sweden');});
+  const inlineLinks = await page.$$eval('#focusAgentBlock .focus-agent-body a', links => links.map(a => ({href:a.getAttribute('href'), text:a.textContent, rel:a.rel})));
+  assert(inlineLinks.length === 2 && inlineLinks[0].href === 'https://example.com/a' && inlineLinks[1].href === 'https://example.org/b' && inlineLinks.every(a => a.text === 'link ↗︎' && a.rel === 'noopener'), 'context URLs render as short usable links', inlineLinks);
+  assert(await page.$eval('#focusAgentBlock .focus-agent-body', el => el.textContent === 'See link ↗︎, then link ↗︎.'), 'context keeps surrounding text and punctuation');
   await page.evaluate(()=>{__phoneCard('Call +46 70 123 45 67',{label:'Call',href:'https://example.com/contact'});_agentRenderFocusBlock('manual_phone','Call fictional customer service Sweden');});
   assert(await page.$eval('#focusAgentBlock a[href^="https:"]',a=>a.textContent==='Website ↗'),'phone action retains the separate HTTPS source with a distinct label');
   await page.setViewport({width:320,height:800});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
