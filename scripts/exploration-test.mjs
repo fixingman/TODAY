@@ -931,8 +931,31 @@ try{
   await page.evaluate(()=>{__explorationTest.replyFailure=null;});await click('#exReplyFailure [data-ex-action="retry-ai"]');await wait(()=>!document.querySelector('#exThought').readOnly&&!document.querySelector('#exReplyFailure'));
   assert.equal(await page.evaluate(()=>Today.use('exploration').document().entries.length),before.entries+2,'Explicit retry adds one reply without duplicating the saved observation');
  }
+ // One explicitly chosen dream carries its retelling and AI reading separately.
+ await click('[data-ex-action="hide"]');await wait(()=>document.getElementById('sidebarRoot').hidden);
+ const dreamBefore=await page.evaluate(()=>{
+  const core=Today.use('exploration-core');__explorationTest.remote=core.stringify(core.create('Fictional dream conversation','',crypto.randomUUID(),new Date().toISOString()));__explorationTest.rev++;
+  const id=Today.use('dreambank').capture({retelling:'She climbed a fictional blue staircase.',lang:'en'});
+  const dream=Today.use('dreambank')._list().find(item=>item.id===id);dream.reading='A tentative fictional reading.';dream.readingState='done';
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__dreamCopied=text;}}});
+  return {calls:__explorationTest.ai.length,remote:__explorationTest.remote};
+ });
+ await click('#todayLogo');await wait(()=>document.querySelector('#dreamMemoryBlock [data-today-click="dream.memory-manage"]'));await toPanel();
+ if (await page.$eval('#dreamMemoryBlock [data-today-click="dream.memory-manage"]',node=>node.getAttribute('aria-expanded')) !== 'true') await page.$eval('#dreamMemoryBlock [data-today-click="dream.memory-manage"]',node=>node.click());await wait(()=>document.querySelector('#dreamMemoryBlock [data-today-click="dream.memory-open"]'));await page.$eval('#dreamMemoryBlock [data-today-click="dream.memory-open"]',node=>node.click());await wait(()=>document.querySelector('#dreamMemoryBlock [data-copy-part="retelling"]'));
+ assert.ok(await page.$eval('#dreamMemoryBlock',node=>node.textContent.includes('mentioned · she')),'An older pronoun-only retelling stays visible without guessing age');
+ await page.$eval('#dreamMemoryBlock [data-copy-part="retelling"]',node=>node.click());await wait(()=>window.__dreamCopied);assert.equal(await page.evaluate(()=>window.__dreamCopied),'She climbed a fictional blue staircase.');
+ await page.$eval('#dreamMemoryBlock [data-copy-part="reading"]',node=>node.click());await wait(()=>window.__dreamCopied==='A tentative fictional reading.');assert.equal(await page.evaluate(()=>window.__dreamCopied),'A tentative fictional reading.');
+ await page.$eval('#dreamMemoryBlock [data-ex-origin="dream"]',node=>node.click());await wait(()=>document.querySelector('#sidebarRoot .ex-context'));
+ assert.equal(await page.evaluate(()=>__explorationTest.ai.length),dreamBefore.calls,'Opening makes no AI call');
+ assert.equal(await page.evaluate(()=>__explorationTest.remote),dreamBefore.remote,'Opening makes no Dropbox write');
+ assert.ok(await page.$eval('.ex-context',node=>node.textContent.includes('Your dream retelling')&&node.textContent.includes('AI reading · not your statement')&&node.textContent.includes('She climbed a fictional blue staircase.')&&node.textContent.includes('A tentative fictional reading.')));
+ assert.equal(await page.$eval('[data-ex-action="include"]',node=>node.textContent),'include in reply');
+ await click('[data-ex-action="include"]');await page.type('#exThought','What might I reflect on?');await send();await wait(()=>!document.getElementById('exThought').readOnly);
+ const dreamRows=await page.evaluate(()=>Today.use('exploration').document().entries.filter(row=>row.kind==='context').map(row=>({type:row.source_type,text:row.text})));
+ assert.deepEqual(dreamRows,[{type:'Dream retelling',text:'She climbed a fictional blue staircase.'},{type:'AI dream reading',text:'A tentative fictional reading.'}]);
+ console.log('  ✓ Selected dream and AI reading are explicit separate sources; copying and opening do not send or write');
  assert.deepEqual(errors,[]);
  console.log('  ✓ Dense Sources overview, full-text keyboard disclosures, newest-first pagination, searchable picker, return focus and four-width accessibility');
  console.log('  ✓ Source withdrawal fences delayed AI, re-inclusion cannot revive, widths stay contained, conditional forget clears page and Dropbox; no journal in backup/storage');
-}catch(error){console.error('Fixture state',await testPage.evaluate(()=>({focus:document.activeElement?.tagName+'#'+document.activeElement?.id,taskInput:document.getElementById('newTask')?.value,composer:{value:document.getElementById('exThought')?.value,readOnly:document.getElementById('exThought')?.readOnly},mobileKeys:window.__explorationTest?.mobileKeys,barStyle:getComputedStyle(document.getElementById('addTaskBar')).visibility,tasks:manualTasks.map(t=>t.text),root:document.getElementById('sidebarRoot')?.innerHTML.slice(0,800),announcement:document.querySelector('[role=status]')?.textContent,errors:window.__explorationTest?.uploads?.length,keys:Object.keys(localStorage)})));console.error('Page errors',errors);throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+}catch(error){console.error('Fixture state',await testPage.evaluate(()=>({focus:document.activeElement?.tagName+'#'+document.activeElement?.id,taskInput:document.getElementById('newTask')?.value,composer:{value:document.getElementById('exThought')?.value,readOnly:document.getElementById('exThought')?.readOnly},mobileKeys:window.__explorationTest?.mobileKeys,barStyle:getComputedStyle(document.getElementById('addTaskBar')).visibility,tasks:manualTasks.map(t=>t.text),dream:document.getElementById('dreamMemoryBlock')?.outerHTML,root:document.getElementById('sidebarRoot')?.innerHTML.slice(0,800),announcement:document.querySelector('[role=status]')?.textContent,errors:window.__explorationTest?.uploads?.length,keys:Object.keys(localStorage)})));console.error('Page errors',errors);throw error;}finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 console.log('✓ EXPLORATION TEST PASSED');

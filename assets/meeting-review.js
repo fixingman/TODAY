@@ -28,6 +28,8 @@ function patchDream(id) {
   const slot = document.getElementById('dreamReadingSlot');
   const html = _dreamReadingHTML(e);
   if (slot && slot.innerHTML !== html) { slot.innerHTML = html; _breatheDots(slot); }
+  const told = list.querySelector('.dream-told');
+  if (told && e && told.textContent !== e.retelling) told.textContent = e.retelling;
   const title = document.getElementById('meetingReviewTitle');
   const heading = _dreamTitle(e);
   if (title && title.textContent !== heading) title.textContent = heading;

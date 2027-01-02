@@ -486,7 +486,7 @@ try {
           && /exactly one open question, as your last sentence and with no label/.test(readReq.systemPrompt),
         extractPrompt: /Reply only with JSON/.test(extractReq.systemPrompt) && extractReq.messages?.[0]?.content === dream,
         datedToday: entry.night === _localISO() && entry.lang === 'en' && !('nightCertainty' in entry),
-        grounded: JSON.stringify(row.images) === JSON.stringify(['grandmother\'s kitchen', 'floor was water']) && row.role === 'stands calmly on water',
+        grounded: JSON.stringify(row.images) === JSON.stringify(['grandmother\'s kitchen', 'floor was water']) && row.role === '',
         indexSynced: t.autosaves >= 1,
         keptOnDone: queue()[0].ready === true,
         noTasks: JSON.parse(localStorage.getItem('today_manual') || '[]').length === 0,
@@ -726,7 +726,7 @@ try {
         const u = String(url);
         if (u.endsWith('/2/files/upload')) {
           t.uploads.push({ path: JSON.parse(opts.headers['Dropbox-API-Arg']).path, text: opts.body });
-          return new Response('{}', { status: 200 });
+          return new Response(JSON.stringify({rev:'dream-rev-' + t.uploads.length}), { status: 200 });
         }
         if (u.endsWith('/2/files/move_v2')) {
           const a = JSON.parse(opts.body); t.moves.push({ from: a.from_path, to: a.to_path });
@@ -753,6 +753,43 @@ try {
     });
     await expectAll('dream upload and rename', { ...result, noErrors: errors.length === 0 });
     ok('dreams upload from capture, dated by the day told, and show "Kept in Dropbox"');
+    await page.close();
+  }
+
+  // Opening and immediately closing while the on-demand dream view loads must not reopen it.
+  {
+    const { page, errors } = await openPage();
+    let releaseRequest;
+    const requested = new Promise(resolve => { releaseRequest = resolve; });
+    await page.setCacheEnabled(false);
+    await page.setBypassServiceWorker(true);
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      if (request.url().endsWith('/assets/dream-detail-view.js')) releaseRequest(request);
+      else request.continue();
+    });
+    await page.evaluate(async () => {
+      Today.use('dreambank').capture({retelling:'A fictional paper boat.'});
+      await Today.use('memory').prepare(); Today.use('memory').toggle();
+      const block = () => document.getElementById('dreamMemoryBlock');
+      block().querySelector('[data-today-click="dream.memory-manage"]').click();
+      block().querySelector('[data-today-click="dream.memory-open"]').click();
+      block().querySelector('[data-today-click="dream.memory-open"]').click();
+    });
+    const request = await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(Error('dream view request not observed')), 5000))]);
+    await request.continue();
+    const result = await page.evaluate(async () => {
+      await import('/assets/dream-detail-view.js');
+      await Promise.resolve();
+      const block = () => document.getElementById('dreamMemoryBlock');
+      const button = block().querySelector('[data-today-click="dream.memory-open"]');
+      const stayedClosed = button?.getAttribute('aria-expanded') === 'false' && !block().querySelector('.dream-told');
+      button.click();
+      await window.__meetingTest.until(() => !!block().querySelector('.dream-told'));
+      return {stayedClosed, reopened:block().querySelector('.dream-told')?.textContent === 'A fictional paper boat.'};
+    });
+    await expectAll('dream view load race', {...result, noErrors:errors.length === 0});
+    ok('closing a dream during detail loading does not reopen it');
     await page.close();
   }
 
@@ -784,6 +821,7 @@ try {
       const listed = !!row && row.querySelector('.memory-item-text').textContent.startsWith('Sep 1 — A whale sang')
         && row.querySelector('.memory-item-btn').textContent === 'read';
       row.querySelector('[data-today-click="dream.memory-open"]').click();
+      await until(() => !!block().querySelector('.dream-told'));
       const opened = block().querySelector('.dream-told')?.textContent === 'A whale sang under the bridge.';
       const items = [...block().querySelectorAll('.memory-item')];
       const foot = items[items.length - 1];
@@ -884,6 +922,202 @@ try {
     await page.close();
   }
 
+  // Correction of one saved dream: no AI call on save; a conflicting remote write keeps the draft.
+  {
+    const { page, errors } = await openPage({ supported: ['audio/webm;codecs=opus'] });
+    await page.setViewport({width:320,height:900});
+    const result = await page.evaluate(async () => {
+      const files = Today.use('dropbox-files'), core = Today.use('dream-core'), id = 'dream_edit1', until = window.__meetingTest.until;
+      const row = { id, night:'2026-09-29', recordedAt:'2026-09-29T07:00:00Z', updatedAt:'2026-09-29T07:01:00Z', images:['door'], people:[], role:'' };
+      let file = core.toMarkdown({...row, lang:'en', retelling:'A door opened.', reading:'An old reading.', thought:'My older note.'});
+      let revision = 'r1', aiCalls = 0;
+      appMemory.dreams = {index:[row], dismissed:{}};
+      localStorage.setItem('dropbox_token', 'test-token');
+      const base = window.fetch;
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes('/ai-assist')) { aiCalls++; return base(url, opts); }
+        const path = /\/2\/files\/(down|up)load$/.test(String(url)) ? JSON.parse(opts.headers['Dropbox-API-Arg']).path : '';
+        if (!path.startsWith(files.dreamsDir + '/')) return base(url, opts);
+        if (String(url).endsWith('download')) return new Response(file, {status:200, headers:{'Dropbox-API-Result':JSON.stringify({rev:revision})}});
+        const arg = JSON.parse(opts.headers['Dropbox-API-Arg']);
+        if (arg.mode?.['.tag'] !== 'update' || arg.mode.update !== revision) return new Response('{}', {status:409});
+        file = opts.body; revision = 'r' + (Number(revision.slice(1)) + 1);
+        return new Response(JSON.stringify({rev:revision}), {status:200});
+      };
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
+      const block = () => document.getElementById('dreamMemoryBlock');
+      const press = name => block().querySelector(`[data-today-click="dream.${name}"]`)?.click();
+      const says = text => block().textContent.includes(text);
+      const enter = value => { const input = document.getElementById('dreamEditText'); input.value = value; input.dispatchEvent(new Event('input',{bubbles:true})); };
+      press('memory-manage'); press('memory-open'); await until(() => says('correct dream'));
+      press('edit'); await until(() => !!document.getElementById('dreamEditText')); const focused = document.activeElement?.id === 'dreamEditText';
+      enter('A window opened.'); press('edit-save'); await until(() => says('A window opened.') && !document.getElementById('dreamEditText'));
+      const kept = core.fromMarkdown(file, id);
+      const saved = kept?.retelling === 'A window opened.' && kept.reading === '' && kept.thought === 'My older note.'
+        && appMemory.dreams.index[0].images.length === 0 && aiCalls === 0;
+      press('edit'); await until(() => !!document.getElementById('dreamEditText')); enter('A green window opened.');
+      const beforeConflict = file.replace('A window opened.', 'A blue window opened.'); file = beforeConflict; revision = 'r99';
+      press('edit-save'); await until(() => says('Dropbox changed while you were editing'));
+      const conflict = file === beforeConflict && document.getElementById('dreamEditText')?.value === 'A green window opened.'
+        && says('Dropbox version') && says('A blue window opened.') && aiCalls === 0;
+      const conflictFocus = document.activeElement?.dataset.todayClick === 'dream.edit-replace';
+      press('edit-replace'); await until(() => says('A green window opened.') && !document.getElementById('dreamEditText'));
+      const resolved = core.fromMarkdown(file, id)?.retelling === 'A green window opened.' && aiCalls === 0;
+      const returnFocus = document.activeElement?.dataset.todayClick === 'dream.edit';
+      press('edit'); await until(() => !!document.getElementById('dreamEditText'));
+      return {focused, saved, conflict, conflictFocus, resolved, returnFocus, reopened:!!document.getElementById('dreamEditText')};
+    });
+    await page.addScriptTag({content:await readFile(join(ROOT,'scripts/node_modules/axe-core/axe.min.js'),'utf8')});
+    const accessibility = await page.evaluate(async () => ({
+      violations:(await axe.run(document.querySelector('.dream-edit'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id, nodes:v.nodes.map(n=>n.target)})),
+      fits:document.getElementById('dreamEditText').getBoundingClientRect().right <= innerWidth + 1,
+    }));
+    if (accessibility.violations.length) console.error('Dream editor accessibility:', JSON.stringify(accessibility.violations));
+    await expectAll('dream correction and conflict', {...result, noViolations:accessibility.violations.length === 0, fits:accessibility.fits, noErrors:errors.length === 0});
+    ok('saved dream correction preserves notes, clears the old reading, spends no AI call and retains a conflicting draft');
+    await page.close();
+  }
+
+  // Version history is explicit and read-only; a deleted current dream is not reopened.
+  {
+    const { page, errors } = await openPage({ supported:['audio/webm;codecs=opus'] });
+    await page.setViewport({width:320,height:900});
+    await page.addScriptTag({content:await readFile(join(ROOT,'scripts/node_modules/axe-core/axe.min.js'),'utf8')});
+    const result = await page.evaluate(async () => {
+      const files = Today.use('dropbox-files'), core = Today.use('dream-core'), id = 'dream_history1', until = window.__meetingTest.until;
+      const row = {id, night:'2026-09-29', recordedAt:'2026-09-29T07:00:00Z', updatedAt:'2026-09-29T07:01:00Z', images:[], people:['a dog'], role:''};
+      const current = core.toMarkdown({...row, retelling:'Current fictional dream. A dog followed me.', reading:'Current reading.'});
+      const older = core.toMarkdown({...row, retelling:'Earlier fictional dream.', reading:'Earlier reading.'});
+      const other = core.toMarkdown({...row, id:'dream_other', retelling:'Other dream.', reading:''});
+      let deleted = false, historyDeleted = false, historyCalls = 0, oldReads = 0, writes = 0, ai = 0, copied = '', historyGate = null, oldGate = null;
+      appMemory.dreams = {index:[row], dismissed:{}}; localStorage.setItem('dropbox_token', 'fictional-token');
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
+      const base = window.fetch;
+      window.fetch = async (url, opts = {}) => {
+        const u = String(url);
+        if (u.includes('/ai-assist')) { ai++; return base(url, opts); }
+        if (u.endsWith('/2/files/list_revisions')) {
+          historyCalls++;
+          if (historyGate) await historyGate;
+          return new Response(JSON.stringify({is_deleted:historyDeleted,entries:[
+            {rev:'aaaaaaaaa',server_modified:'2026-09-28T07:00:00Z'},
+            {rev:'bbbbbbbbb',server_modified:'2026-09-29T07:00:00Z'},
+            {rev:'ccccccccc',server_modified:'2026-09-27T07:00:00Z'},
+          ]}),{status:200});
+        }
+        if (u.endsWith('/2/files/upload')) { writes++; return new Response('{}',{status:200}); }
+        if (u.endsWith('/2/files/download')) {
+          const path = JSON.parse(opts.headers['Dropbox-API-Arg']).path;
+          if (path === 'rev:aaaaaaaaa' || path === 'rev:ccccccccc') {
+            oldReads++; if (oldGate) await oldGate;
+            return new Response(path === 'rev:aaaaaaaaa' ? older : other,{status:200,headers:{'Dropbox-API-Result':JSON.stringify({rev:path.slice(4)})}});
+          }
+          if (path.startsWith(files.dreamsDir + '/')) return deleted ? new Response('{"error_summary":"path/not_found/"}',{status:409})
+            : new Response(current,{status:200,headers:{'Dropbox-API-Result':JSON.stringify({rev:'bbbbbbbbb'})}});
+        }
+        return base(url, opts);
+      };
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
+      const block=()=>document.getElementById('dreamMemoryBlock'), says=text=>block().textContent.includes(text);
+      const click=name=>block().querySelector(`[data-today-click="dream.${name}"]`)?.click();
+      click('memory-manage'); click('memory-open'); await until(()=>says('earlier versions'));
+      const explicit = historyCalls === 0;
+      const neutralMention = says('mentioned · a dog') && !says('people mentioned · a dog');
+      click('history-open'); await until(()=>historyCalls===1 && !!block().querySelector('[data-dream-rev="aaaaaaaaa"]'));
+      block().querySelector('[data-dream-rev="aaaaaaaaa"]').click(); await until(()=>says('Earlier fictional dream.'));
+      await new Promise(resolve=>setTimeout(resolve,600));
+      const historyA11y = (await axe.run(block().querySelector('.dream-edit'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.length === 0;
+      const selectedState = block().querySelector('[data-dream-rev="aaaaaaaaa"]')?.getAttribute('aria-pressed') === 'true';
+      click('history-copy'); await until(()=>!!copied);
+      const viewed = copied === 'Earlier fictional dream.' && writes === 0 && ai === 0;
+      const privateOnly = !JSON.stringify(appMemory).includes('Earlier fictional dream.') && !JSON.stringify({...localStorage}).includes('Earlier fictional dream.');
+      block().querySelector('[data-dream-rev="ccccccccc"]').click(); await until(()=>says('that version is unavailable'));
+      const wrongIdRejected = !says('Other dream.');
+      click('history-close'); click('history-open'); await until(()=>!!block().querySelector('[data-dream-rev="aaaaaaaaa"]'));
+      deleted = true; const before = oldReads;
+      block().querySelector('[data-dream-rev="aaaaaaaaa"]').click(); await until(()=>says('current dream is unavailable'));
+      const deleteProtected = oldReads === before && !says('Earlier fictional dream.') && writes === 0;
+      deleted = false; click('history-close'); click('history-open'); await until(()=>!!block().querySelector('[data-dream-rev="aaaaaaaaa"]'));
+      let releaseOld; oldGate = new Promise(resolve=>{releaseOld=resolve;}); const readsBefore = oldReads;
+      block().querySelector('[data-dream-rev="aaaaaaaaa"]').click(); await until(()=>oldReads > readsBefore);
+      deleted = true; releaseOld(); await until(()=>says('current dream is unavailable')); oldGate = null;
+      const deleteDuringReadProtected = !says('Earlier fictional dream.') && writes === 0;
+      deleted = false; historyDeleted = true; click('history-close'); click('history-open'); await until(()=>says('can’t open version history right now'));
+      const deletedHistoryBlocked = !block().querySelector('[data-dream-rev]');
+      historyDeleted = false; click('history-close');
+      let release; historyGate = new Promise(resolve=>{release=resolve;}); const callsBefore = historyCalls;
+      click('history-open'); await until(()=>historyCalls > callsBefore);
+      localStorage.setItem('dropbox_token', 'different-fictional-token'); release();
+      await until(()=>says('Dropbox connection changed'));
+      const accountChangeProtected = !says('Current fictional dream.') && !block().querySelector('[data-dream-rev]');
+      historyGate = null; localStorage.setItem('dropbox_token', 'fictional-token'); click('memory-retry');
+      await until(()=>says('earlier versions')); click('history-open'); await until(()=>!!block().querySelector('[data-dream-rev="aaaaaaaaa"]'));
+      block().querySelector('[data-dream-rev="aaaaaaaaa"]').click(); await until(()=>says('Earlier fictional dream.'));
+      click('memory-delete'); click('memory-delete-confirm'); await until(()=>!says('Earlier fictional dream.'));
+      const localDeleteCleared = !block().querySelector('[data-dream-rev]') && !JSON.stringify(appMemory).includes('Earlier fictional dream.');
+      return {explicit, neutralMention, viewed, historyA11y, selectedState, privateOnly, wrongIdRejected, deleteProtected, deleteDuringReadProtected, deletedHistoryBlocked, accountChangeProtected, localDeleteCleared};
+    });
+    await expectAll('dream version history', {...result, noErrors:errors.length===0});
+    ok('dream history is explicit, read-only, scoped to the dream and does not reopen a deleted file');
+    await page.close();
+  }
+
+  // Compare a locally retained conflict with Dropbox and choose deliberately.
+  {
+    const { page, errors } = await openPage({ supported:['audio/webm;codecs=opus'] });
+    await page.setViewport({width:320,height:900});
+    await page.addScriptTag({content:await readFile(join(ROOT,'scripts/node_modules/axe-core/axe.min.js'),'utf8')});
+    const result = await page.evaluate(async () => {
+      const bank = Today.use('dreambank'), files = Today.use('dropbox-files'), core = Today.use('dream-core'), until = window.__meetingTest.until;
+      localStorage.setItem('dropbox_token', 'test-token');
+      let file = '', revision = 'r1', writes = 0;
+      const base = window.fetch;
+      window.fetch = async (url, opts = {}) => {
+        const path = /\/2\/files\/(down|up)load$/.test(String(url)) ? JSON.parse(opts.headers['Dropbox-API-Arg']).path : '';
+        if (!path.startsWith(files.dreamsDir + '/')) return base(url, opts);
+        if (String(url).endsWith('download')) return new Response(file, {status:200, headers:{'Dropbox-API-Result':JSON.stringify({rev:revision})}});
+        const arg = JSON.parse(opts.headers['Dropbox-API-Arg']);
+        if (arg.mode?.['.tag'] !== 'update' || arg.mode.update !== revision) return new Response('{}', {status:409});
+        writes++; file = opts.body; revision = 'r' + (Number(revision.slice(1)) + 1);
+        return new Response(JSON.stringify({rev:revision}), {status:200});
+      };
+      function addConflict(local, remote) {
+        const id = bank.capture({retelling:local}), e = bank.get(id);
+        e.readingState = 'done'; e.extraction = 'done'; e.settled = false; e.writeConflict = true;
+        e.remotePath = files.dreamsDir + '/' + core.fileName(e);
+        file = core.toMarkdown({...e, retelling:remote, reading:'Dropbox reading.'});
+        revision = 'r1'; return id;
+      }
+      const id = addConflict('A local door.', 'A remote door.');
+      await Today.use('memory').prepare(); Today.use('memory').toggle(); document.getElementById('memoryDreams').open = true;
+      const block = () => document.getElementById('dreamMemoryBlock'), says = text => block().textContent.includes(text);
+      const press = (name, target = id) => block().querySelector(`[data-today-click="dream.${name}"]${target ? `[data-dream-id="${target}"]` : ''}`)?.click();
+      press('memory-manage', null); press('memory-open'); await until(() => !!block().querySelector('[data-today-click="dream.conflict-review"]')); press('conflict-review'); await until(() => says('A remote door.'));
+      const compared = says('A local door.') && says('A remote door.');
+      await new Promise(resolve => setTimeout(resolve, 600)); // assess final colors after the disclosure animation
+      const violations = (await axe.run(block(),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id, nodes:v.nodes.map(n=>n.target)}));
+      press('conflict-remote');
+      file = file.replace('A remote door.', 'A newer remote door.'); revision = 'r2';
+      press('conflict-confirm'); await until(() => says('Dropbox changed again'));
+      const raced = bank.get(id)?.retelling === 'A local door.' && says('A newer remote door.');
+      press('conflict-remote'); press('conflict-confirm'); await until(() => bank.get(id)?.pruned);
+      const remoteChosen = bank.get(id)?.retelling === '' && file.includes('A newer remote door.') && writes === 0;
+      press('memory-open');
+      const id2 = addConflict('A local window.', 'A remote window.');
+      bank.renderMemory(block().parentElement);
+      press('memory-open', id2); press('conflict-review', id2); await until(() => says('A remote window.'));
+      press('conflict-local', id2); press('conflict-confirm', id2);
+      await until(() => !bank.get(id2)?.writeConflict);
+      const localChosen = file.includes('A local window.') && writes === 1 && !bank.get(id2)?.writeConflict;
+      return {compared, violations, raced, remoteChosen, localChosen};
+    });
+    if (result.violations.length) console.error('Dream conflict accessibility:', JSON.stringify(result.violations));
+    const {violations, ...checks} = result;
+    await expectAll('dream conflict review', {...checks, conflictA11y:violations.length === 0, noErrors:errors.length === 0});
+    ok('dream conflicts show both versions and protect a newer Dropbox change until an explicit choice');
+    await page.close();
+  }
+
   // A dream kept without a reading: Memory asks for one, keeps the rest of the file, says when it
   // cannot, and never writes back a dream deleted in the meantime.
   {
@@ -892,15 +1126,19 @@ try {
       const files = Today.use('dropbox-files'), core = Today.use('dream-core'), id = 'dream_later1', until = window.__meetingTest.until;
       const row = { id, night: '2026-09-29', recordedAt: '2026-09-29T07:00:00Z', updatedAt: '2026-09-29T07:01:00Z', images: ['paper boat'], people: [], role: '' };
       let file = core.toMarkdown({ ...row, lang: 'en', retelling: 'A paper boat sank.', reading: '', thought: 'An older note.' }).replace('recorded_at:', 'night_certainty: "exact"\nrecorded_at:');
-      const before = file, puts = []; let mode = 'busy', gate = null;
+      const before = file, puts = []; let mode = 'busy', gate = null, uploadGate = null, uploadWaiting = false, revision = 'r1';
       appMemory.dreams = { index: [row], dismissed: {} };
       localStorage.setItem('dropbox_token', 'test-token'); localStorage.setItem('today_ai_provider', 'claude'); localStorage.setItem('today_ai_key_claude', 'fictional');
       const st = window.setTimeout; window.setTimeout = (fn, ms, ...rest) => st(fn, [1500, 5000].includes(ms) ? 5 : ms, ...rest);
       const base = window.fetch; window.fetch = async (url, options) => {
         const path = /\/2\/files\/(down|up)load$/.test(String(url)) ? JSON.parse(options.headers['Dropbox-API-Arg']).path : '';
         if (path.startsWith(files.dreamsDir + '/')) {
-          if (String(url).endsWith('download')) return new Response(file, { status: 200 });
+          if (String(url).endsWith('download')) return new Response(file, { status: 200, headers: { 'Dropbox-API-Result': JSON.stringify({rev:revision}) } });
+          const arg = JSON.parse(options.headers['Dropbox-API-Arg']);
+          if (uploadGate) { uploadWaiting = true; await uploadGate; }
+          if (arg.mode?.['.tag'] !== 'update' || arg.mode.update !== revision) return new Response('{}', { status: 409 });
           puts.push(path); file = typeof options.body === 'string' ? options.body : await new Response(options.body).text();
+          revision = 'r' + (Number(revision.slice(1)) + 1);
           return new Response('{}', { status: 200 });
         }
         if (!String(url).includes('/ai-assist')) return base(url, options);
@@ -914,11 +1152,28 @@ try {
       await until(() => says('can’t read it right now')); const untouched = file === before && !puts.length;
       mode = 'up'; press('ask'); await until(() => says('The boat was yours.'));
       const kept = file === before.replace('## Reading\n\n\n\n', '## Reading\n\nThe boat was yours.\n\n');
-      // Asked, then deleted before the answer.
+      // Another device corrects the retelling while the model is working.
       file = before; press('open'); press('open'); await until(() => says('ask for one'));
+      let releaseChanged; gate = new Promise(r => { releaseChanged = r; }); const beforeChanged = puts.length; press('ask');
+      file = before.replace('A paper boat sank.', 'A paper boat floated.'); revision = 'r100';
+      releaseChanged(); await until(() => says('this dream changed — close and reopen'));
+      const changedRetellingProtected = puts.length === beforeChanged && file.includes('A paper boat floated.')
+        && !block().querySelector('[data-today-click="dream.memory-ask"]');
+      // Another edit lands after our download but before Dropbox accepts the upload.
+      gate = null; file = before; press('open'); press('open'); await until(() => says('ask for one'));
+      let releaseUpload; uploadGate = new Promise(r => { releaseUpload = r; }); const beforeConflict = puts.length;
+      press('ask'); await until(() => says('reading…'));
+      await until(() => uploadWaiting);
+      file = before.replace('A paper boat sank.', 'A blue boat sank.'); revision = 'r101';
+      releaseUpload(); await until(() => says('this dream changed while saving — close and reopen'));
+      const revisionConflictProtected = puts.length === beforeConflict && file.includes('A blue boat sank.')
+        && !block().querySelector('[data-today-click="dream.memory-ask"]');
+      uploadGate = null;
+      // Asked, then deleted before the answer.
+      gate = null; file = before; press('open'); press('open'); await until(() => says('ask for one'));
       let release; gate = new Promise(r => { release = r; }); const had = puts.length; press('ask');
       appMemory.dreams.index = [{ ...row, deleted: true }]; release(); await new Promise(r => st(r, 60));
-      return { asking, untouched, kept, ownFile: puts[0] === files.dreamsDir + '/2026-09-29_' + id + '.md', deletedStaysGone: puts.length === had && file === before };
+      return { asking, untouched, kept, changedRetellingProtected, revisionConflictProtected, ownFile: puts[0] === files.dreamsDir + '/2026-09-29_' + id + '.md', deletedStaysGone: puts.length === had && file === before };
     });
     await expectAll('a reading asked for later', { ...result, noErrors: errors.length === 0 });
     ok('Memory asks for a missing dream reading, changes only that part of the file, and respects a delete');

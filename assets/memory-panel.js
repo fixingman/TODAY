@@ -13,8 +13,10 @@
       event.stopPropagation();
       const shell=Today.use('sidebar'),kind=button.dataset.exOrigin||'memory';
       if(shell.isOpen('explore')&&kind!=='nudge'&&!entering){shell.close();return;}
+      const dream = kind === 'dream' && Today.has('dreambank') ? Today.use('dreambank').exploreContent(button.dataset.dreamId) : null;
+      if (kind === 'dream' && !dream) return;
       const token=++explorationOpening;
-      const place={kind,button,wasOpen:kind==='memory'&&Today.use('sidebar').isOpen('memory')};
+      const place={kind:kind==='dream'?'memory':kind,button,dream,wasOpen:(kind==='memory'||kind==='dream')&&Today.use('sidebar').isOpen('memory')};
       explorationPlace=place;
       const content=shell.prepare('explore','Explore',()=>{explorationOpening++;});
       content.innerHTML='<div class="ex-sheet-head"><h2 class="config-title" id="exTitle" tabindex="-1">'+_AI_STAR+' Explore</h2><button type="button" class="ex-hide" data-sidebar-close aria-label="Hide Explore"></button></div><div class="ex-sheet-scroll"><p class="ex-status" role="status">Opening your exploration…</p></div><div class="ex-sheet-foot"></div>';

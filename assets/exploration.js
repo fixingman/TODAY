@@ -47,7 +47,7 @@
     arrivalMotion?.cancel();
     opened = false; pendingObservation = null; awaitingReply = false; thinkingMotion.forEach(a=>a.cancel()); thinkingMotion=[]; epoch++; controller?.abort(); abortAI(); busy = false; dictation()?.stop();
     if (root) { root.replaceChildren(); root.removeAttribute('aria-busy'); }
-    root = null;
+    root = null; incoming = null; includeIncoming = false;
   }
   function modality(){sidebar().modality();}
   function close() {
@@ -375,7 +375,9 @@
     return '';
   }
   function incomingHTML(disabled) {
-    return incoming?`<div class="ex-context"><span class="ex-source">${incoming.source_type==='task'?'From your task':'AI reading · not your statement'}</span><p>${h(incoming.text)}</p>${action('include',includeIncoming?'leave out':'include in reply',disabled)}</div>`:'';
+    if(!incoming)return '';
+    const items=Array.isArray(incoming)?incoming:[incoming];
+    return `<div class="ex-context">${items.map(item=>`<span class="ex-source">${h(item.source_type === 'task' ? 'From your task' : item.source_type === 'Dream retelling' ? 'Your dream retelling' : 'AI reading · not your statement')}</span><p>${h(item.text)}</p>`).join('')}<p class="ex-muted">Including this keeps a copy in your Explore document in Dropbox and sends it with your reply.${items.some(item=>item.source_type === 'Dream retelling') ? ' The copy remains if you delete the dream; you can leave it out in Sources or forget the exploration.' : ''}</p>${action('include',includeIncoming?'leave out':'include in reply',disabled)}</div>`;
   }
   // Pinned composer, built like the daily add bar. TODAY's next question rises in with a new
   // reply and folds away once you start answering; it stays the field's description.
@@ -475,7 +477,7 @@
       html+=title(loaded?'Start with an experience':'Open your exploration');
       if(pendingObservation)html+=turnsHTML([pendingObservation],null)+thinkingHTML();
       else if(!grant()&&recovery!=='dropbox')html+=action('connections','connect Dropbox'); // the notice already offers it
-      else if(!busy&&loaded)html+=`<p>You don’t need a finished question. Bring something that happened, or something you’re unsure about.</p><div class="ex-setup">${incomingHTML(disabled)}<details id="exSetupSources"><summary>Uses relevant tasks &amp; Memory</summary><p class="ex-muted">Your words and relevant TODAY records support this reply, kept in Dropbox. You can review or change sources before the next reply. Feelings and dreams stay separate.</p></details>${imported?`<div class="ex-send">${action('create','continue with this document',disabled)}</div>`:''}</div>`;
+      else if(!busy&&loaded)html+=`<p>You don’t need a finished question. Bring something that happened, or something you’re unsure about.</p><div class="ex-setup">${incomingHTML(disabled)}<details id="exSetupSources"><summary>Uses relevant tasks &amp; Memory</summary><p class="ex-muted">Your words and relevant TODAY records support this reply, kept in Dropbox. You can review or change sources before the next reply. Other feelings and dreams stay separate.</p></details>${imported?`<div class="ex-send">${action('create','continue with this document',disabled)}</div>`:''}</div>`;
     }else html+=view==='conversation'?conversationHTML(reading,disabled):secondaryHTML(reading,disabled);
     root.innerHTML=`<div class="ex-sheet-head">${controls()}</div><div class="ex-sheet-scroll">${html}</div></div><div class="ex-sheet-foot">${composerHTML()}</div>`;
     connection()._syncConnectionsNudge();
@@ -502,7 +504,7 @@
       next={...next,schema_version:3,today_context:next.today_context||{enabled:true,epoch:id(),excluded:[]}};
       visitStart=next.entries.length;
       const observation=setupQuestion?row('observation',setupQuestion):null;
-      if(includeIncoming&&incoming)next=core.append(next,row('context',incoming.text,{source_type:incoming.source_type,source_id:incoming.source_id||null}));
+      if(includeIncoming&&incoming)for(const item of (Array.isArray(incoming)?incoming:[incoming]))next=core.append(next,row('context',item.text,{source_type:item.source_type,source_id:item.source_id||null}));
       if(observation)next=core.append(next,observation);
       pendingObservation=observation;awaitingReply=!!observation;
       if(await commit(next)){
@@ -518,7 +520,7 @@
     if (!doc || busy || pendingReading || !draft.trim() || (draftWorkspace && draftWorkspace !== doc.workspace_id)) return;
     let next = doc;const sendToken=epoch;
     try {
-      if (includeIncoming && incoming) next = core.append(next,row('context',incoming.text,{source_type:incoming.source_type,source_id:incoming.source_id || null}));
+      if (includeIncoming && incoming) for (const item of (Array.isArray(incoming)?incoming:[incoming])) next = core.append(next,row('context',item.text,{source_type:item.source_type,source_id:item.source_id || null}));
       const observation = row('observation',draft.trim());
       next = core.append(next,observation);
       pendingObservation=observation;awaitingReply=true;

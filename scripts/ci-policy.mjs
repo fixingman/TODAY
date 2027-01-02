@@ -27,6 +27,9 @@ export const SUITE = [
   "assistant-inbox-test",
   "sync-merge-unit-test",
   "dreambank-unit-test",
+  "dream-prompt-trial-test",
+  "dream-extraction-trial-test",
+  "dream-dropbox-fixture-check-test",
   "meeting-extract-unit-test",
   "error-monitor-unit-test",
   "console-probe-test",
@@ -81,6 +84,7 @@ export const EXCLUDED = {
   "task-enrich-live-test": "Explicit opt-in deployed probe; real provider calls, never automatic CI.",
   "ai-test": "Requires an approved provider key and live calls.",
   "dream-live-test": "Requires approved keys, live calls and macOS speech.",
+  "dream-dropbox-fixture-test": "Explicit opt-in live Dropbox fixture; creates and removes a test folder, never automatic CI.",
   "performance-test": "Separate unchanged five-run release/nightly gate."
 };
 export const NON_TEST_SUITE = new Set(['design-lint','ci-invariants']);
@@ -387,10 +391,33 @@ export const GROUPS = {
   },
   "dreams": {
     "files": [
-      "assets/dreambank.js"
+      "assets/dreambank.js",
+      "assets/dream-detail-view.js",
+      "scripts/dream-prompt-trial.mjs",
+      "scripts/dream-reading-challenge.mjs",
+      "scripts/dream-final-cases.mjs",
+      "scripts/dream-source-led-cases.mjs",
+      "scripts/dream-prompts/source-led-reading-2027.txt",
+      "scripts/dream-prompts/reading-final-2027.txt",
+      "scripts/dream-prompts/reading-grounded-2027.txt",
+      "scripts/dream-prompts/research-background-2027.txt",
+      "scripts/dream-extraction-trial.mjs",
+      "scripts/dream-extraction-fresh.mjs",
+      "scripts/dream-prompts/source-phrases-2026-12.txt",
+      "scripts/dream-prompts/reading-grounded-2026-12.txt",
+      "scripts/dream-extraction-trial-test.mjs",
+      "scripts/fixtures/dream-extraction-baseline.txt",
+      "scripts/dream-prompt-trial-test.mjs",
+      "scripts/dream-eval-holdout.mjs",
+      "scripts/dream-prompts/experimental-2026-12.txt",
+      "scripts/dream-dropbox-fixture-test.mjs",
+      "scripts/dream-dropbox-fixture-check-test.mjs"
     ],
     "suites": [
-      "dreambank-unit-test"
+      "dreambank-unit-test",
+      "dream-prompt-trial-test",
+      "dream-extraction-trial-test",
+      "dream-dropbox-fixture-check-test"
     ],
     "dependents": [
       "meeting",

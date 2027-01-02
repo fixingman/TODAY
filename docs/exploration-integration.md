@@ -1,5 +1,9 @@
 # Exploration — native v3.5.0 (local)
 
+## Dream handoff
+
+From an opened dream in Memory, **explore this dream** previews that one retelling and its AI reading as separately labelled sources. They start excluded; including them and sending a reply explicitly saves copies in the existing Explore Dropbox document and sends them to the selected AI provider. Opening alone makes no AI request or journal write. Other dreams are not imported. The copies remain if the original dream is deleted; Sources can exclude them from future replies and Forget removes the separate exploration document. Individual copy controls place only the selected retelling or reading on the clipboard, for the owner to share manually. The reading prompt and model routing remain unchanged; fictional tests cannot establish usefulness.
+
 ## Output allowance — v3.7.11
 
 **Update 2026-12-29:** on Claude, Explore now uses Sonnet 5.6 at low effort with a 4096-token ceiling that includes its thinking, and falls back once to Sonnet 5 (2048, no thinking) when the request is refused. Gemini, the 25-second deadline and every validation rule are unchanged.

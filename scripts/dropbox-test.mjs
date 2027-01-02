@@ -1084,7 +1084,7 @@ try {
         seen.push({ url: String(input), arg: options.headers?.['Dropbox-API-Arg'] ? JSON.parse(options.headers['Dropbox-API-Arg']) : null,
           json: options.headers?.['Content-Type'] === 'application/json' ? JSON.parse(options.body) : null, body: options.body });
         if (String(input).includes('get_metadata')) return new Response(JSON.stringify({ rev: 'r' }), { status: 200 });
-        return new Response(bodyText, { status });
+        return new Response(bodyText, { status, headers: { 'Dropbox-API-Result': JSON.stringify({rev:'dream-rev-1'}) } });
       };
       localStorage.setItem('dropbox_token', 'tok');
       const env = location.hostname === 'today-here.netlify.app' ? '' : '-' + location.hostname.split('--')[0];
@@ -1103,6 +1103,21 @@ try {
       seen.length = 0; bodyText = '---\nid: "dream_a"\n---\n\n## Retelling\n\nTold.\n\n## Reading\n\nA reading.\n';
       const down = await Today.use('dropbox-files').download(Today.use('dropbox-files').dreamsDir + '/2026-09-29_dream_a.md');
       const dreamDown = seen[0] || {};
+      bodyText = JSON.stringify({is_deleted:false,entries:[]}); seen.length = 0;
+      const history = await Today.use('dropbox-files').revisions(Today.use('dropbox-files').dreamsDir + '/2026-09-29_dream_a.md');
+      const historyRequest = seen[0] || {};
+      bodyText = JSON.stringify({rev:'created-rev'}); seen.length = 0;
+      const created = await Today.use('dropbox-files').create('/new-dream.md', 'a dream');
+      const createArg = seen[0]?.arg;
+      seen.length = 0;
+      const updated = await Today.use('dropbox-files').update(Today.use('dropbox-files').dreamsDir + '/2026-09-29_dream_a.md', 'new reading', down.rev);
+      const updateArg = seen[0]?.arg;
+      seen.length = 0;
+      const noRev = await Today.use('dropbox-files').update('/x.md', 'new reading', null);
+      const noRevNoRequest = seen.length === 0;
+      status = 409; bodyText = '{"error_summary":"path/conflict/"}';
+      const conflict = await Today.use('dropbox-files').update('/x.md', 'new reading', 'old-rev');
+      const createConflict = await Today.use('dropbox-files').create('/existing.md', 'a dream');
       status = 409; bodyText = '{"error_summary":"path_lookup/not_found/"}'; seen.length = 0;
       const missing = await Today.use('dropbox-files').download(Today.use('dropbox-files').dreamsDir + '/missing.md');
       seen.length = 0;
@@ -1134,6 +1149,14 @@ try {
         dreamDownload: down.ok === true && down.text.includes('## Reading\n\nA reading.')
           && dreamDown.url.endsWith('/2/files/download')
           && dreamDown.arg?.path === Today.use('dropbox-files').dreamsDir + '/2026-09-29_dream_a.md',
+        dreamHistory: history.ok === true && JSON.parse(history.text).is_deleted === false
+          && historyRequest.url.endsWith('/2/files/list_revisions') && historyRequest.json?.limit === 10
+          && historyRequest.json?.path === Today.use('dropbox-files').dreamsDir + '/2026-09-29_dream_a.md',
+        dreamConditionalUpdate: down.rev === 'dream-rev-1' && updated.ok && updateArg?.mode?.['.tag'] === 'update'
+          && updateArg?.mode?.update === down.rev && updateArg?.strict_conflict === true
+          && !noRev.ok && noRevNoRequest && !conflict.ok && conflict.conflict === true,
+        dreamConditionalCreate: created.ok && created.rev === 'created-rev' && createArg?.mode === 'add'
+          && createArg?.strict_conflict === true && !createConflict.ok && createConflict.conflict === true,
         downloadMissing: missing.ok === false && missing.notFound === true,
         noBackupSideEffect: !localStorage.getItem('last_successful_backup'),
         deleteNotFound: gone.ok === false && gone.notFound === true,

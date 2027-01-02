@@ -8,8 +8,12 @@ function base(){return baseLoading ||= import('/assets/exploration-core.js').the
       const kind = button.dataset.exOrigin || 'memory';
       const clickedReading = button.dataset.exNudgeText;
       const recordedReading = kind === 'nudge' && typeof _memoryLineFor === 'function' ? _memoryLineFor('morning nudge',_localISO()) : null;
-      const context = clickedReading && recordedReading?.text === clickedReading && Today.use('nudge').currentLine() === clickedReading
+      const context = kind === 'dream' && place?.dream ? [
+        {source_type:'Dream retelling',text:place.dream.retelling},
+        ...(place.dream.reading ? [{source_type:'AI dream reading',text:place.dream.reading}] : [])
+      ] : clickedReading && recordedReading?.text === clickedReading && Today.use('nudge').currentLine() === clickedReading
         ? {source_type:'AI reading',text:clickedReading} : null;
+      if (kind === 'dream' && place) delete place.dream;
       place ||= {kind,button,wasOpen:kind === 'memory' && Today.use('sidebar').isOpen('memory'),label:kind === 'memory' ? '← memory' : '← today'};
       if (!explorationLoading) explorationLoading = base().then(()=>import('/assets/exploration.js')).then(()=>Today.use('exploration')).catch(error=>{explorationLoading=null;throw error;});
       try {

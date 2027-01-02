@@ -3,7 +3,6 @@
 (function() {
   'use strict';
 
-  // Pure core
   // Local calendar dates; standalone core tests cannot import util.js.
   function _iso(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -23,7 +22,7 @@
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  // Ground every content word with softened four-letter stems, including Turkish inflection.
+  // Lexical support does not prove meaning.
   const STOPWORDS = new Set([
     'about', 'also', 'around', 'away', 'back', 'been', 'each', 'even', 'from', 'full', 'have',
     'into', 'just', 'like', 'more', 'most', 'much', 'only', 'onto', 'over', 'some', 'still',
@@ -40,21 +39,115 @@
     return lower.match(/[\p{L}\p{M}]+/gu) || [];
   }
   function _stem(word) { return [...word].slice(0, 4).map(ch => SOFTEN[ch] || ch).join(''); }
+  const _imageStem = (word, length) => [...word].slice(0, length).map(ch => SOFTEN[ch] || ch).join('');
+  const _shortImageQualifiers = new Set(['red', 'big', 'new', 'old', 'hot', 'dry', 'wet', 'icy']);
+  function _shortImageMatch(a, b, lang) {
+    if (a === b) return true;
+    if (lang !== 'tr') return false;
+    const x = _imageStem(a, 99), y = _imageStem(b, 99);
+    const short = x.length < y.length ? x : y, long = x.length < y.length ? y : x;
+    if (short.length < 2 || short.length > 3 || !long.startsWith(short)) return false;
+    return /^(?:ı|i|u|ü|a|e|ın|in|un|ün|ım|im|um|üm|ımız|imiz|umuz|ümüz|ımızda|imizde|umuzda|ümüzde|lar|ler|da|de|dan|den)$/.test(long.slice(short.length));
+  }
 
   function groundImages(images, retelling, lang) {
     const told = _words(retelling, lang);
-    const stems = new Set(told.filter(w => [...w].length >= 4).map(_stem));
-    const joined = told.join(' ');
+    const colours = ' red blue green yellow white black orange purple pink brown grey gray kırmızı mavi yeşil sarı beyaz siyah turuncu mor pembe kahverengi gri ';
+    const source = String(retelling || ''), tokens = [...source.matchAll(/[\p{L}\p{M}]+/gu)];
+    const matches = (word, sourceWord) => {
+      if (!sourceWord) return false;
+      if (word.length < 4) return _shortImageMatch(word, sourceWord, lang);
+      const length = word.length >= 5 && sourceWord.length >= 5 ? 5 : 4;
+      return _imageStem(word, length) === _imageStem(sourceWord, length);
+    };
+
     return (Array.isArray(images) ? images : [])
       .map(img => String(img || '').trim())
-      .filter(Boolean)
-      .filter(img => {
+      .map(img => {
         const words = _words(img, lang);
-        const substantive = words.filter(w => [...w].length >= 4 && !STOPWORDS.has(w));
-        if (!substantive.length) return words.length > 0 && joined.includes(words.join(' '));
-        return substantive.every(w => stems.has(_stem(w)));
+        if ((lang && lang !== 'en') || words.length !== 1) return img;
+        const hits = tokens.filter(token => token[0].toLowerCase() === words[0]);
+        return hits.length && hits.every(hit => /(?:^|[^\p{L}\p{M}])no\s+$/iu.test(source.slice(0, hit.index))) ? 'no ' + img : img;
+      })
+      .filter(img => {
+        if (!img) return false;
+        const words = _words(img, lang);
+        if ((!lang || lang === 'en') && words.length === 2 && words[0] === 'no') {
+          const exact = new RegExp('(^|[^\\p{L}\\p{M}])no\\s+' + words[1] + '(?![\\p{L}\\p{M}])', 'iu');
+          if (!exact.test(String(retelling || ''))) return false;
+        }
+        if (words.length === 2 && colours.includes(' ' + words[0] + ' ')) {
+          const adjacent = tokens.some((token, i) => {
+            if (!matches(words[0], told[i])) return false;
+            const next = ['a', 'an', 'bir'].includes(told[i + 1]) ? i + 2 : i + 1;
+            return matches(words[1], told[next]) && /^\s+(?:(?:a|an|bir)\s+)?$/iu.test(source.slice(token.index + token[0].length, tokens[next].index));
+          });
+          if (!adjacent) return false;
+        }
+        const substantive = words.filter(w => !STOPWORDS.has(w) && ([...w].length >= 4 || _shortImageQualifiers.has(w)));
+        if (!substantive.length) return words.length > 0 && told.some((_, i) =>
+          words.every((word, j) => told[i+j] && _shortImageMatch(word, told[i+j], lang)));
+        return substantive.every(word => told.some(sourceWord => matches(word, sourceWord)));
       })
       .slice(0, 5);
+  }
+
+  // A role is optional metadata; keep only a complete source phrase.
+  function groundRole(role, retelling, lang) {
+    const value = String(role || '').trim();
+    if (!value || value.length > 80 || ((!lang || lang === 'en') && !_words(value, 'en').includes('i'))) return '';
+    // Implicit Turkish subjects remain in the retelling but are not stored as roles.
+    if (lang === 'tr' && !/^ben(?:\s|$)/iu.test(value)) return '';
+    let source, phrase;
+    try { source = String(retelling || '').toLocaleLowerCase(lang || undefined); phrase = value.toLocaleLowerCase(lang || undefined); }
+    catch (_) { source = String(retelling || '').toLowerCase(); phrase = value.toLowerCase(); }
+    for (let i = source.indexOf(phrase); i >= 0; i = source.indexOf(phrase, i + 1)) {
+      if (!/[\p{L}\p{M}]/u.test(source[i - 1] || '') && !/[\p{L}\p{M}]/u.test(source[i + phrase.length] || '')) return value;
+    }
+    return '';
+  }
+
+  // People must be mentioned in the retelling. A lone pronoun is retained as
+  // wording, not expanded into an age, identity, or a recurring person.
+  function groundPeople(people, retelling, lang) {
+    const told = _words(retelling, lang), result = [];
+    const mentioned = words => words.length > 0 && told.some((_, i) => words.every((word, j) => told[i+j] === word));
+    const fallbackPronouns = new Set((!lang || lang === 'en') ? ['he', 'him', 'she', 'her', 'they', 'them'] : []);
+    const kin = new Set(['mother', 'father', 'grandmother', 'grandfather', 'sister', 'brother', 'aunt', 'uncle', 'cousin', 'teacher', 'friend', 'partner', 'wife', 'husband']);
+    const literalPrefix = prefix => {
+      let source, needle;
+      try { source = String(retelling || '').toLocaleLowerCase(lang || undefined); needle = prefix.toLocaleLowerCase(lang || undefined); }
+      catch (_) { source = String(retelling || '').toLowerCase(); needle = prefix.toLowerCase(); }
+      for (let at = source.indexOf(needle); at >= 0; at = source.indexOf(needle, at + 1)) {
+        const before = source[at - 1] || '', after = source[at + needle.length] || '';
+        const suffix = source.slice(at + needle.length);
+        if (!/[\p{L}\p{M}-]/u.test(before) && !/[\p{L}\p{M}-]/u.test(after) && !/^\s+(?:in[\s-]+law|figure)\b/u.test(suffix)) return true;
+      }
+      return false;
+    };
+    for (const raw of Array.isArray(people) ? people : []) {
+      let phrase = String(raw || '').trim().slice(0, 60), words = _words(phrase, lang);
+      if (/^(?:i|me|ben|beni|bana)(?:\s|$)/iu.test(phrase)) continue;
+      if (lang === 'tr' && /^kim olduğunu (?:göremedim|bilmiyordum)$/iu.test(phrase)) continue;
+      const noNamedException = !/\b(?:but|except)\b/i.test(phrase) && !/(?:hariç|dışında)/i.test(phrase);
+      if (noNamedException && (/^(?:no one|nobody)(?:\s|$)/i.test(phrase) || /^(?:sokakta )?(?:hiç )?kimse(?:\s|$)/i.test(phrase))) continue;
+      if (words.length === 2 && words[0] === 'my' && kin.has(words[1]) && !literalPrefix(phrase)) continue;
+      if (!mentioned(words)) {
+        // When a model adds a non-verbatim clause, keep only an explicitly
+        // mentioned pronoun or close relationship; never infer an identity.
+        const prefix = phrase.split(/[,;(]/, 1)[0].trim(), parts = _words(prefix, lang);
+        const eligible = parts.length === 1 && fallbackPronouns.has(parts[0]) ||
+          parts.length === 2 && (!lang || lang === 'en') && parts[0] === 'my' && kin.has(parts[1]);
+        if (!eligible || !literalPrefix(prefix)) continue;
+        phrase = prefix; words = parts;
+      }
+      if (!result.some(item => item.toLocaleLowerCase() === phrase.toLocaleLowerCase())) result.push(phrase);
+    }
+    if ((!lang || lang === 'en') && result.length === 0) {
+      const pronoun = told.find(word => word === 'she' || word === 'her');
+      if (pronoun) result.push(pronoun);
+    }
+    return result.slice(0, 6);
   }
 
   // On-device recurrence: shared content stems in two distinct dreams.
@@ -67,25 +160,25 @@
     'same', 'dream', 'dreams', 'many', 'very', 'long', 'kept', 'keeps', 'trying', 'being',
     'bir', 'iki', 'çok', 'hep', 'her', 'yer', 'şey', 'eski', 'yeni', 'büyük', 'küçük', 'rüya', 'rüyamda',
   ]);
-  function _lexiconWords(text, lang) {
-    return _words(text, lang).filter(w => [...w].length >= 3 && !STOPWORDS.has(w) && !LEXICON_STOP.has(w));
-  }
-
   function recurringImages(rows, limit = 5) {
     const byKey = new Map();
     for (const row of Array.isArray(rows) ? rows : []) {
       if (!row || row.deleted || !row.id) continue;
       const seen = new Set();
       for (const phrase of [...(row.images || []), ...(row.people || [])]) {
-        for (const word of _lexiconWords(phrase, row.lang)) {
-          const key = _stem(word);
+        const parts = _words(phrase, row.lang), tokens = [...String(phrase).matchAll(/[\p{L}\p{M}]+/gu)];
+        for (const [i, word] of parts.entries()) {
+          if ([...word].length < 3 || STOPWORDS.has(word) || LEXICON_STOP.has(word)) continue;
+          const explicitAbsence = (!row.lang || row.lang === 'en') && parts[i - 1] === 'no' && /^\s+$/.test(String(phrase).slice(tokens[i - 1].index + tokens[i - 1][0].length, tokens[i].index));
+          const key = (explicitAbsence ? 'absent:' : '') + _stem(word);
           if (seen.has(key)) continue;
           seen.add(key);
           const item = byKey.get(key) || { key, ids: [], days: [], forms: new Map(), last: '' };
           if (item.ids.includes(row.id)) continue; // distinct dreams, including duplicated sync rows
           item.ids.push(row.id);
           if (row.night) item.days.push(row.night);
-          item.forms.set(word, (item.forms.get(word) || 0) + 1);
+          const label = explicitAbsence ? 'no ' + word : word;
+          item.forms.set(label, (item.forms.get(label) || 0) + 1);
           if (String(row.recordedAt || '') > item.last) item.last = String(row.recordedAt || '');
           byKey.set(key, item);
         }
@@ -138,13 +231,35 @@
 
   // Parse our format only; selected index/file IDs must match. Legacy thoughts stay read-only.
   // Puts a reading into a saved file that has none, leaving every other line as it was.
-  function withReading(markdown, id, reading) {
+  function withReading(markdown, id, reading, expectedRetelling) {
     const kept = fromMarkdown(markdown, id), text = String(reading || '').replace(/^#+\s*/gm, '').trim();
-    if (!kept || kept.reading || !text) return null;
+    if (!kept || kept.reading || !text || (expectedRetelling != null && kept.retelling !== expectedRetelling)) return null;
     const source = String(markdown).replace(/\r\n?/g, '\n'), head = '\n## Reading\n';
     const at = source.indexOf(head, source.indexOf('## Retelling\n')) + head.length;
     const thought = source.indexOf('\n## My thought\n', at - 1);
     return source.slice(0, at) + '\n' + text + '\n' + (thought < 0 ? '' : source.slice(thought));
+  }
+  // Prepare a correction without changing unrelated frontmatter or a legacy thought.
+  // Derived metadata and the old interpretation belong to the previous text.
+  function withRetelling(markdown, id, retelling, expectedRetelling) {
+    const source = String(markdown || '').replace(/\r\n?/g, '\n');
+    const kept = fromMarkdown(source, id), text = String(retelling || '').trim();
+    if (!kept || !text || text === kept.retelling || kept.retelling !== expectedRetelling ||
+        /^##\s+(?:Retelling|Reading|My thought)\s*$/m.test(text)) return null;
+    const end = source.indexOf('\n---\n', 4);
+    if (end < 0) return null;
+    let front = source.slice(0, end);
+    for (const [field, value] of [['images', '[]'], ['people', '[]'], ['role', '""']]) {
+      const regex = new RegExp('^' + field + ':.*$', 'gm');
+      if ((front.match(regex) || []).length !== 1) return null;
+      front = front.replace(regex, field + ': ' + value);
+    }
+    const readingAt = source.indexOf('\n## Reading\n', end);
+    const thoughtAt = source.indexOf('\n## My thought\n', readingAt);
+    const oldReading = source.slice(readingAt + '\n## Reading\n'.length, thoughtAt < 0 ? undefined : thoughtAt);
+    if (/^##\s+/m.test(oldReading)) return null; // unknown sections may contain personal notes
+    return front + '\n---\n\n## Retelling\n\n' + text + '\n\n## Reading\n\n' +
+      (thoughtAt < 0 ? '\n' : '\n' + source.slice(thoughtAt));
   }
   function fromMarkdown(markdown, expectedId) {
     const source = String(markdown || '').replace(/\r\n?/g, '\n');
@@ -186,16 +301,8 @@
     'answer. Speak directly, plainly and warmly. Answer in the ' +
     'language the dream was told in. At most 80 words, no headings or lists, no exclamation marks.';
 
-  const EXTRACT_SYSTEM =
-    'You will read the retelling of a dream and list what it is made of, for a private record the ' +
-    'dreamer keeps. Use only what the retelling says, in its own words and language; never add a ' +
-    'detail, merge in something new, or interpret. Reply only with JSON: ' +
-    '{"images":[],"people":[],"role":""}. images: three to five concrete things, places, or ' +
-    'situations from the dream, each a short phrase. Keep images concrete; an emotion by itself is ' +
-    'not an image. people: the people who appear, as the retelling ' +
-    'names or describes them. role: at most eight words on what the dreamer does or fails to do.';
+  const EXTRACT_SYSTEM = "You will read the retelling of a dream and list what it is made of for a private record. Reply only with JSON: {\"images\":[],\"people\":[],\"role\":\"\"}. Write in the retelling's language. Each image and person must be a short continuous excerpt copied from the retelling, not a paraphrase or interpretation. Preserve the words that express absence, uncertainty or searching when they matter; never drop them to make something seem present. Keep descriptions attached to the right thing. Include up to five concrete things, places or situations and up to six people or pronouns actually mentioned. Do not invent identity, relationships, emotions or meaning. For role, copy a short continuous excerpt describing what the dreamer explicitly does or fails to do, including who acts; use an empty string if no such action is clear. Never write another person's action as the dreamer's. Keep the excerpts short and useful; fewer items are fine.";
 
-  // Stateful queue
   let started = false;
   function start() {
     if (started) return;
@@ -219,6 +326,9 @@
     let _listRenderedOpen = false; // true after at least one render in open state; reset when closed
     let _remoteRead = null;      // One transient Dropbox body; never saved or synced
     let _readEpoch = 0;          // Ignore a download after collapse, deletion, or switching rows
+    let _editing = null;         // One unsaved correction, held only while this page is open
+    let _conflictReview = null;  // A transient second version for an explicit choice
+    let _history = null;         // User-requested Dropbox versions, kept only while open
 
     function _load() {
       const q = safeJSON(QUEUE_KEY, []);
@@ -259,8 +369,20 @@
       if (existing) {
         if (existing.deleted) return existing.id;
         const fields = { retelling: text };
+        const changed = text !== existing.retelling;
+        if (changed) {
+          fields.retellingVersion = (existing.retellingVersion || 0) + 1;
+          if (existing.settled) Object.assign(fields, {
+            reading: '', readingState: 'pending', readingTries: 0, readingNextAt: 0,
+            images: [], people: [], role: '', extraction: 'pending', extractionTries: 0, extractionNextAt: 0,
+          });
+        }
         if (lang && !existing.lang) fields.lang = lang;
         _update(existing.id, fields);
+        if (changed && existing.settled) {
+          _indexClear(existing);
+          _runJobs(existing, true);
+        }
         return existing.id;
       }
       const now = new Date();
@@ -301,8 +423,12 @@
     function discard(id) {
       const e = _find(id);
       if (!e) return;
+      if (_history?.id === id) _history = null;
+      if (_editing?.id === id) _editing = null;
+      if (_conflictReview?.id === id) _conflictReview = null;
       e.deleted = true;
       e.retelling = ''; e.reading = ''; e.thought = '';
+      delete e.pendingWrite; delete e.remoteRev; delete e.writeConflict;
       e.uploadTries = 0; e.uploadNextAt = 0;
       if (_remoteRead && _remoteRead.id === id) { _remoteRead = null; _readEpoch++; }
       _save();
@@ -316,6 +442,9 @@
       if (_find(id)) return discard(id);
       const row = _indexRows().find(r => r.id === id);
       if (!row) return;
+      if (_history?.id === id) _history = null;
+      if (_editing?.id === id) _editing = null;
+      if (_conflictReview?.id === id) _conflictReview = null;
       if (_remoteRead && _remoteRead.id === id) { _remoteRead = null; _readEpoch++; }
       const dir = _files() ? _files().dreamsDir : '';
       _queue.push({ id, deleted: true, night: row.night || null, remotePath: dir ? `${dir}/${fileName(row)}` : '',
@@ -331,13 +460,13 @@
     function statusText(id) {
       const e = _find(id);
       if (!e || e.deleted) return '';
+      if (e.writeConflict) return 'Kept on this device — the Dropbox dream changed';
       if (e.uploadedRev && e.uploadedRev === e.rev) return 'Kept in your Dropbox';
       if (!localStorage.getItem('dropbox_token')) return 'Kept on this phone';
       if (!navigator.onLine || e.uploadTries > 0) return 'Kept on this phone until you’re online';
       return 'Saving to your Dropbox';
     }
 
-    // AI jobs
     // Accept top-level JSON or wrapped content; missing expected fields fail.
     async function _ask(systemPrompt, content, { json = false } = {}) {
       const connections = Today.use('connections');
@@ -347,6 +476,7 @@
         body: JSON.stringify({
           provider: connections._aiGetProvider(),
           apiKey: connections._aiGetKey(),
+          surface: json ? 'dream-extraction' : 'dream-reading',
           systemPrompt,
           messages: [{ role: 'user', content }],
         }),
@@ -387,26 +517,28 @@
         return;
       }
       _running.add(key);
+      const version = e.retellingVersion || 0;
+      const retelling = e.retelling;
+      const current = () => { const cur = get(e.id); return cur && (cur.retellingVersion || 0) === version ? cur : null; };
       try {
         if (job === 'reading') {
-          const reading = await _ask(DREAM_SYSTEM, e.retelling);
-          if (!get(e.id)) return; // discarded while waiting
+          const reading = await _ask(DREAM_SYSTEM, retelling);
+          if (!current()) return; // discarded or retelling changed while waiting
           _update(e.id, { reading, readingState: 'done' });
         } else {
-          const out = await _ask(EXTRACT_SYSTEM, e.retelling, { json: true });
-          const cur = get(e.id);
+          const out = await _ask(EXTRACT_SYSTEM, retelling, { json: true });
+          const cur = current();
           if (!cur) return;
-          const clip = (s, n) => String(s || '').trim().slice(0, n);
           _update(e.id, {
             images: groundImages(out.images, cur.retelling, cur.lang),
-            people: (Array.isArray(out.people) ? out.people : []).map(p => clip(p, 60)).filter(Boolean).slice(0, 6),
-            role: clip(out.role, 80),
+            people: groundPeople(out.people, cur.retelling, cur.lang),
+            role: groundRole(out.role, cur.retelling, cur.lang),
             extraction: 'done',
           });
           _indexPut(_find(e.id));
         }
       } catch (_) {
-        const cur = get(e.id);
+        const cur = current();
         if (!cur) return;
         const tries = (cur[triesKey] || 0) + 1;
         _update(e.id, tries >= JOB_MAX_TRIES
@@ -414,6 +546,8 @@
           : { [triesKey]: tries, [nextKey]: Date.now() + JOB_BACKOFF[Math.min(tries - 1, JOB_BACKOFF.length - 1)] });
       } finally {
         _running.delete(key);
+        const cur = get(e.id);
+        if (cur && (cur.retellingVersion || 0) !== version) _runJob(cur, job, true);
         _maybePrune(_find(e.id));
       }
     }
@@ -426,7 +560,6 @@
       _runJob(e, 'reading', true);
     }
 
-    // Synced index (appMemory.dreams.index)
     function _indexRows() {
       if (typeof appMemory === 'undefined' || !appMemory) return [];
       if (!appMemory.dreams || !Array.isArray(appMemory.dreams.index)) appMemory.dreams = { index: [], dismissed: {} };
@@ -438,23 +571,34 @@
       if (typeof _setLastLocalChange === 'function') _setLastLocalChange();
       if (typeof dropboxAutoSave === 'function') dropboxAutoSave();
     }
+    function _nextIndexAt(previous) {
+      const last = Date.parse(previous || '');
+      return new Date(Math.max(Date.now(), Number.isFinite(last) ? last + 1 : 0)).toISOString();
+    }
     function _indexPut(e) {
       if (!e || e.deleted || e.extraction !== 'done') return;
       const rows = _indexRows();
+      const i = rows.findIndex(r => r.id === e.id);
       const row = {
         id: e.id, night: e.night, recordedAt: e.recordedAt,
-        updatedAt: new Date().toISOString(), lang: e.lang || '', images: e.images || [],
+        updatedAt: _nextIndexAt(rows[i]?.updatedAt), lang: e.lang || '', images: e.images || [],
         people: e.people || [], role: e.role || '',
       };
-      const i = rows.findIndex(r => r.id === e.id);
       if (i >= 0) rows[i] = row; else rows.push(row);
+      _indexSave();
+    }
+    function _indexClear(e) {
+      const rows = _indexRows();
+      const i = rows.findIndex(r => r.id === e.id && !r.deleted);
+      if (i < 0) return;
+      rows[i] = { ...rows[i], updatedAt: _nextIndexAt(rows[i].updatedAt), images: [], people: [], role: '' };
       _indexSave();
     }
     // Tombstone prevents remote resurrection.
     function _indexRemove(e) {
       const rows = _indexRows();
       const i = rows.findIndex(r => r.id === e.id);
-      const tomb = { id: e.id, deleted: true, recordedAt: e.recordedAt || '', updatedAt: new Date().toISOString() };
+      const tomb = { id: e.id, deleted: true, recordedAt: e.recordedAt || '', updatedAt: _nextIndexAt(rows[i]?.updatedAt) };
       if (i >= 0) rows[i] = tomb; else rows.push(tomb);
       _indexSave();
     }
@@ -475,6 +619,11 @@
       _emit(e.id);
     }
 
+    async function _writeDigest(text) {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(digest)].map(n => n.toString(16).padStart(2, '0')).join('');
+    }
+
     async function _upload(e) {
       const files = _files();
       const path = `${files.dreamsDir}/${fileName(e)}`;
@@ -485,13 +634,52 @@
       }
       if (e.deleted) return;
       e.remotePath = path; // recorded before the write, so a delete can find a file whose upload reply was lost
-      _save();
-      const rev = e.rev;
-      const res = await files.upload(path, toMarkdown(e));
+      if (e.writeConflict) return;
+      let pending = e.pendingWrite, text;
+      if (pending && pending.path !== path) {
+        e.writeConflict = true; _save(); _emit(e.id); return;
+      }
+      if (pending) {
+        // A previous response may have been lost. Only acknowledge content we can
+        // read back; never sample a later revision and pretend it was our write.
+        const remote = await files.download(path);
+        if (e.deleted) return;
+        const remoteDigest = remote.ok ? await _writeDigest(remote.text) : '';
+        if (e.deleted) return;
+        if (remote.ok && remote.rev && remoteDigest === pending.digest) {
+          e.remoteRev = remote.rev;
+          e.uploadedRev = Math.max(e.uploadedRev || 0, pending.localRev);
+          delete e.pendingWrite;
+          e.uploadTries = 0; e.uploadNextAt = 0;
+          _save(); _emit(e.id);
+          return;
+        }
+        if (!remote.ok && !remote.notFound) return _backoff(e);
+        if (remote.ok && !remote.rev) return _backoff(e);
+        if ((remote.ok && (!pending.baseRev || remote.rev !== pending.baseRev)) ||
+            (!remote.ok && remote.notFound && pending.baseRev)) {
+          e.writeConflict = true; _save(); _emit(e.id); return;
+        }
+        // The old request did not change Dropbox. Replace it with the latest
+        // local snapshot without retaining an extra copy of the dream text.
+        delete e.pendingWrite;
+      }
+      text = toMarkdown(e);
+      const localRev = e.rev, baseRev = e.remoteRev || '';
+      const digest = await _writeDigest(text);
+      if (e.deleted) return;
+      pending = { path, digest, localRev, baseRev };
+      e.pendingWrite = pending;
+      _save(); // persist before the network call, including an uncertain response
+      const res = pending.baseRev
+        ? await files.update(path, text, pending.baseRev)
+        : await files.create(path, text);
       const cur = _find(e.id);
       if (!cur || cur.deleted) return;
-      if (!res.ok) return _backoff(cur);
-      cur.uploadedRev = Math.max(cur.uploadedRev || 0, rev);
+      if (!res.ok || !res.rev) return _backoff(cur);
+      cur.remoteRev = res.rev;
+      cur.uploadedRev = Math.max(cur.uploadedRev || 0, pending.localRev);
+      delete cur.pendingWrite;
       cur.uploadTries = 0; cur.uploadNextAt = 0;
       _save();
       _emit(cur.id);
@@ -513,6 +701,7 @@
       if (e.readingState === 'pending' || e.extraction === 'pending') return;
       if (!e.uploadedRev || e.uploadedRev !== e.rev) return;
       e.retelling = ''; e.reading = ''; e.thought = '';
+      delete e.pendingWrite;
       e.pruned = true; e.prunedAt = new Date().toISOString();
       _save();
       _emit(e.id);
@@ -534,7 +723,7 @@
             continue;
           }
           _runJobs(e, false);
-          if (e.rev > (e.uploadedRev || 0) && now >= (e.uploadNextAt || 0) && _canReachDropbox()) {
+          if (!e.writeConflict && e.rev > (e.uploadedRev || 0) && now >= (e.uploadNextAt || 0) && _canReachDropbox()) {
             try { await _upload(e); } catch (_) { _backoff(e); }
           }
           _maybePrune(_find(e.id));
@@ -560,18 +749,6 @@
         .sort((a, b) => String((b.e || b.r).recordedAt).localeCompare(String((a.e || a.r).recordedAt)));
     }
 
-    function _memoryBody(content, id) {
-      const problem = _asked.get(id), waiting = content.readingState === 'pending';
-      const line = problem === '' ? 'reading…' : waiting && content.readingTries ? 'the AI is busy — TODAY tries again by itself' : waiting ? 'reading…' : problem || 'no reading was kept';
-      const ask = problem !== '' && !waiting && Today.use('connections')._aiIsConfigured()
-        ? ` <button type="button" class="memory-item-btn" data-today-click="dream.memory-ask" data-dream-id="${esc(id)}">${problem ? 'try again' : 'ask for one'}</button>` : '';
-      return (content.reading
-        ? `<p class="dream-reading">${esc(content.reading)}</p>`
-        : `<div class="memory-pending" role="status">${line}${ask}</div>`) +
-        `<p class="dream-told">${esc(content.retelling)}</p>` +
-        (content.thought ? `<p class="dream-told">earlier note · ${esc(content.thought)}</p>` : '');
-    }
-
     async function _readFromDropbox(id, epoch) {
       const e = _find(id);
       const row = _indexRows().find(r => r.id === id && !r.deleted);
@@ -586,13 +763,206 @@
       }
       if (epoch !== _readEpoch || _openId !== id || !_rows().some(x => (x.e || x.r).id === id)) return;
       const content = result.ok ? fromMarkdown(result.text, id) : null;
-      _remoteRead = { id, content, error: content ? ''
+      _remoteRead = { id, content, markdown: content ? result.text : '', rev: content ? result.rev : null, error: content ? ''
         : !navigator.onLine ? 'you’re offline — try again when connected'
         : !localStorage.getItem('dropbox_token') || localStorage.getItem('dropbox_token_expired') ? 'reconnect Dropbox to read this dream'
         : result.notFound ? 'this dream file is missing from Dropbox'
         : result.ok ? 'this dream file could not be read here'
         : 'can’t read it right now — try again' };
       _rerenderMemory();
+    }
+
+    async function _saveCorrection(id) {
+      const edit = _editing;
+      if (!edit || edit.id !== id || edit.busy) return;
+      const text = edit.draft.trim();
+      if (!text) { edit.error = 'write your dream before saving'; _rerenderMemory(); document.getElementById('dreamEditText')?.focus(); return; }
+      if (text === edit.original) { _editing = null; _rerenderMemory(); _focusDreamAction('dream.edit', id); return; }
+      const e = get(id);
+      if (edit.local) {
+        if (!e || e.pruned || e.writeConflict || e.retelling !== edit.original) {
+          edit.error = 'this dream changed — copy your wording and reopen it'; _rerenderMemory(); document.getElementById('dreamEditText')?.focus(); return;
+        }
+        _editing = null;
+        capture({id, retelling:text});
+        _rerenderMemory();
+        _focusDreamAction('dream.edit', id);
+        return;
+      }
+      const files = _files(), record = e || _indexRows().find(r => r.id === id && !r.deleted);
+      const next = withRetelling(edit.markdown, id, text, edit.original);
+      if (!record || !files || !edit.rev || !next) {
+        edit.error = 'this wording cannot be saved here — copy it and try again'; _rerenderMemory(); document.getElementById('dreamEditText')?.focus(); return;
+      }
+      const path = record.remotePath || `${files.dreamsDir}/${fileName(record)}`;
+      edit.busy = true; edit.error = ''; _rerenderMemory();
+      const result = await files.update(path, next, edit.rev);
+      // The update may have landed even if its response was lost. Read back the
+      // exact text before declaring success; never overwrite on a conflict.
+      let verified = result.ok, rev = result.rev;
+      let latest = null;
+      if (!verified || !rev) {
+        const remote = await files.download(path);
+        verified = !!(remote.ok && remote.rev && remote.text === next);
+        if (verified) rev = remote.rev;
+        else if (remote.ok && remote.rev && fromMarkdown(remote.text, id)) latest = {markdown:remote.text, rev:remote.rev, content:fromMarkdown(remote.text, id)};
+      }
+      if (verified) {
+        const current = get(id);
+        if (current?.pruned) { current.images = []; current.people = []; current.role = ''; current.remoteRev = rev; _save(); }
+        if (_rows().some(x => (x.e || x.r).id === id)) _indexClear(record);
+        if (_remoteRead?.id === id) _remoteRead = {id, content:fromMarkdown(next, id), markdown:next, rev, error:''};
+        _asked.delete(id);
+        if (_editing === edit) _editing = null;
+      } else if (_editing === edit) {
+        edit.busy = false;
+        edit.latest = latest;
+        edit.error = result.conflict ? 'Dropbox changed while you were editing. Review both versions before choosing.'
+          : 'couldn’t confirm the save. Your wording is still here; copy it before closing.';
+      }
+      _rerenderMemory();
+      if (_openId === id) {
+        if (_editing === edit && edit.latest) _focusDreamAction('dream.edit-replace', id);
+        else if (_editing === edit) document.getElementById('dreamEditText')?.focus();
+        else _focusDreamAction('dream.edit', id);
+      }
+    }
+
+    async function _reviewConflict(id) {
+      if (!await _loadDreamDetails()) return;
+      const e = get(id), files = _files();
+      if (!e?.writeConflict || !e.remotePath || !files || _openId !== id) return;
+      const review = {id, busy:true, error:'', content:null, rev:'', choice:''};
+      _conflictReview = review; _rerenderMemory();
+      const result = await files.download(e.remotePath);
+      if (_conflictReview !== review || _openId !== id || !get(id)?.writeConflict) return;
+      review.busy = false;
+      review.content = result.ok ? fromMarkdown(result.text, id) : null;
+      review.rev = result.rev || '';
+      review.localRev = get(id)?.rev;
+      review.markdown = review.content ? result.text : '';
+      if (!review.content || !review.rev) review.error = 'can’t read the Dropbox version right now';
+      _rerenderMemory();
+      _focusDreamAction(review.content && review.rev ? 'dream.conflict-remote' : 'dream.conflict-review', id);
+    }
+
+    let _dreamDetails = null, _dreamDetailsLoading = null;
+    async function _loadDreamDetails() {
+      try {
+        _dreamDetailsLoading ||= import('/assets/dream-detail-view.js').then(() => Today.use('dream-detail-view'));
+        _dreamDetails = await _dreamDetailsLoading;
+        return true;
+      } catch (_) {
+        _dreamDetailsLoading = null;
+        if (typeof showStatus === 'function') showStatus('Dream details could not open. Try again.', 'error');
+        return false;
+      }
+    }
+
+    async function _openHistory(id) {
+      if (!await _loadDreamDetails()) return;
+      const e = get(id), record = e || _indexRows().find(r => r.id === id && !r.deleted), files = _files();
+      if (_openId !== id || !record || !files || typeof files.revisions !== 'function' || (e && !e.pruned) || !_remoteRead?.content || _remoteRead.id !== id) return;
+      const grant = localStorage.getItem('dropbox_refresh_token') || localStorage.getItem('dropbox_token') || '';
+      const history = {id, grant, busy:true, error:'', entries:[], selected:null};
+      _history = history; _rerenderMemory();
+      const path = record.remotePath || `${files.dreamsDir}/${fileName(record)}`;
+      const result = await files.revisions(path);
+      if (_history !== history || _openId !== id || !_rows().some(x => (x.e || x.r).id === id)) return;
+      if (grant !== (localStorage.getItem('dropbox_refresh_token') || localStorage.getItem('dropbox_token') || '')) { _historyGrantChanged(history); return; }
+      let data = null;
+      try { data = result.ok ? JSON.parse(result.text) : null; } catch (_) {}
+      history.busy = false;
+      if (!data || data.is_deleted !== false || !Array.isArray(data.entries)) history.error = 'can’t open version history right now';
+      else history.entries = data.entries.slice(0, 10).filter(item => typeof item.rev === 'string' && /^[0-9a-f]{9,}$/i.test(item.rev))
+        .map(item => ({rev:item.rev, at:typeof item.server_modified === 'string' ? item.server_modified : ''}));
+      _rerenderMemory();
+    }
+
+    function _historyGrantChanged(history) {
+      if (_history !== history) return;
+      _history = null; _readEpoch++;
+      _remoteRead = {id:history.id, content:null, error:'Dropbox connection changed — reopen this dream'};
+      _rerenderMemory();
+    }
+
+    async function _openHistoryVersion(id, revision) {
+      const history = _history, e = get(id), record = e || _indexRows().find(r => r.id === id && !r.deleted), files = _files();
+      if (!history || history.id !== id || history.busy || !history.entries.some(x => x.rev === revision) || !record || !files) return;
+      const grant = () => localStorage.getItem('dropbox_refresh_token') || localStorage.getItem('dropbox_token') || '';
+      if (history.grant !== grant()) { _historyGrantChanged(history); return; }
+      history.busy = true; history.error = ''; history.selected = null; _rerenderMemory();
+      const path = record.remotePath || `${files.dreamsDir}/${fileName(record)}`;
+      // Do not reopen history when the current dream has been deleted remotely.
+      const current = await files.download(path);
+      if (history.grant !== grant()) { _historyGrantChanged(history); return; }
+      if (!current.ok || !fromMarkdown(current.text, id)) {
+        if (_history === history) { history.busy = false; history.error = 'the current dream is unavailable; reopen it before viewing history'; _rerenderMemory(); }
+        return;
+      }
+      const result = await files.download('rev:' + revision);
+      if (_history !== history || _openId !== id || !_rows().some(x => (x.e || x.r).id === id)) return;
+      if (history.grant !== grant()) { _historyGrantChanged(history); return; }
+      const stillCurrent = await files.download(path);
+      if (_history !== history || _openId !== id || !_rows().some(x => (x.e || x.r).id === id)) return;
+      if (history.grant !== grant()) { _historyGrantChanged(history); return; }
+      if (!stillCurrent.ok || !fromMarkdown(stillCurrent.text, id)) {
+        history.busy = false; history.error = 'the current dream is unavailable; reopen it before viewing history'; _rerenderMemory(); return;
+      }
+      history.busy = false;
+      const content = result.ok ? fromMarkdown(result.text, id) : null;
+      if (!content) history.error = 'that version is unavailable';
+      else history.selected = {rev:revision, content};
+      _rerenderMemory();
+    }
+
+    async function _resolveConflict(id) {
+      const review = _conflictReview, e = get(id), files = _files();
+      if (!review || review.id !== id || review.busy || !review.choice || !e?.writeConflict || !files) return;
+      if (e.rev !== review.localRev) {
+        review.choice = ''; review.error = 'the device version changed. Compare again before choosing.'; _rerenderMemory(); return;
+      }
+      review.busy = true; review.error = ''; _rerenderMemory();
+      if (review.choice === 'remote') {
+        const latest = await files.download(e.remotePath);
+        if (_conflictReview !== review || !get(id)?.writeConflict) return;
+        if (e.rev !== review.localRev) {
+          review.busy = false; review.choice = ''; review.error = 'the device version changed. Compare again before choosing.'; _rerenderMemory(); return;
+        }
+        const content = latest.ok ? fromMarkdown(latest.text, id) : null;
+        if (!content || !latest.rev || latest.rev !== review.rev) {
+          review.busy = false; review.choice = ''; review.error = 'Dropbox changed again. Compare the latest version before choosing.';
+          if (content && latest.rev) { review.content = content; review.rev = latest.rev; review.markdown = latest.text; }
+          _rerenderMemory(); return;
+        }
+        e.retellingVersion = (e.retellingVersion || 0) + 1;
+        e.retelling = ''; e.reading = ''; e.thought = ''; e.images = []; e.people = []; e.role = '';
+        e.readingState = 'failed'; e.extraction = 'done'; e.pruned = true; e.prunedAt = new Date().toISOString();
+        e.rev = (e.rev || 0) + 1; e.uploadedRev = e.rev; e.remoteRev = latest.rev;
+        delete e.pendingWrite; delete e.writeConflict; _save(); _indexClear(e);
+        _remoteRead = {id, content, markdown:latest.text, rev:latest.rev, error:''};
+        _conflictReview = null; _emit(id); _rerenderMemory(); _focusDreamAction('dream.edit', id); return;
+      }
+      const text = toMarkdown(e), localRev = e.rev;
+      const saved = await files.update(e.remotePath, text, review.rev);
+      let verified = saved.ok, rev = saved.rev;
+      if (!verified || !rev) {
+        const latest = await files.download(e.remotePath);
+        verified = !!(latest.ok && latest.rev && latest.text === text);
+        if (verified) rev = latest.rev;
+      }
+      if (_conflictReview !== review || !get(id)?.writeConflict) return;
+      if (verified) {
+        e.remoteRev = rev; e.uploadedRev = Math.max(e.uploadedRev || 0, localRev);
+        delete e.pendingWrite; delete e.writeConflict; e.uploadTries = 0; e.uploadNextAt = 0;
+        _save(); _conflictReview = null; _emit(id); if (e.rev > e.uploadedRev) _kick(0);
+      } else {
+        review.busy = false; review.choice = '';
+        review.error = 'the save could not be confirmed. Your device version is still here; compare Dropbox again.';
+      }
+      _rerenderMemory();
+      if (!_conflictReview) _focusDreamAction('dream.edit', id);
+      else if (!_conflictReview.busy) _focusDreamAction('dream.conflict-review', id);
     }
 
     // A reading for a dream that was kept without one. It goes into the newest copy of the file.
@@ -611,18 +981,23 @@
         const reading = await _ask(DREAM_SYSTEM, kept.retelling);
         problem = 'can’t save it right now';
         const file = await files.download(path);
-        const next = file.ok ? withReading(file.text, id, reading) : null;
+        const latest = file.ok ? fromMarkdown(file.text, id) : null;
+        const next = file.ok ? withReading(file.text, id, reading, kept.retelling) : null;
         const there = _rows().some(x => (x.e || x.r).id === id); // not deleted while asking
-        if (there && next && (await files.upload(path, next)).ok) {
-          problem = '';
-          if (_remoteRead && _remoteRead.id === id) _remoteRead.content = fromMarkdown(next, id);
+        if (there && latest && (latest.retelling !== kept.retelling || latest.reading)) {
+          problem = 'this dream changed — close and reopen it to see the latest';
+        } else if (there && next && file.rev) {
+          const saved = await files.update(path, next, file.rev);
+          if (saved.ok) {
+            problem = '';
+            if (_remoteRead && _remoteRead.id === id) _remoteRead = {id, content:fromMarkdown(next, id), markdown:next, rev:saved.rev, error:''};
+          } else if (saved.conflict) problem = 'this dream changed while saving — close and reopen it to see the latest';
         }
       } catch (_) {}
       if (problem) _asked.set(id, problem); else _asked.delete(id);
       _rerenderMemory();
     }
 
-    // Opened dream: reading, retelling, storage location and delete.
     function _memoryRow({ e, r }, reveal = false) {
       const id = (e || r).id;
       const day = dayLabel((e || r).night);
@@ -633,18 +1008,8 @@
       let html = `<div class="memory-item${reveal ? ' memory-item--extra' : ''}"><span class="memory-item-text">${esc(day)} — ${esc(first)}</span>` +
         `<button type="button" class="memory-item-btn" data-today-click="dream.memory-open" data-dream-id="${esc(id)}" aria-expanded="${open}">${open ? 'less' : 'read'}</button></div>`;
       if (!open) return html;
-      const content = e && e.retelling ? e : _remoteRead && _remoteRead.id === id ? _remoteRead.content : null;
-      html += content ? _memoryBody(content, id)
-        : `<div class="memory-pending" role="status">${_remoteRead && _remoteRead.id === id && _remoteRead.error
-          ? esc(_remoteRead.error) + ' <button type="button" class="memory-item-btn" data-today-click="dream.memory-retry" data-dream-id="' + esc(id) + '">retry</button>'
-          : 'opening from Dropbox…'}</div>`;
-      if (_confirmDeleteId === id) {
-        return html + `<div class="memory-item"><span class="memory-confirm-msg">delete this dream and its file?</span>` +
-          `<button type="button" class="memory-clear-btn memory-clear-confirm" data-today-click="dream.memory-delete-confirm" data-dream-id="${esc(id)}">yes, delete</button>` +
-          `<span class="memory-confirm-actions"><button type="button" class="btn-ghost memory-conn-link" data-today-click="dream.memory-delete-cancel">cancel</button></span></div>`;
-      }
-      return html + `<div class="memory-item"><span class="memory-item-text">${esc(where)}</span>` +
-        `<button type="button" class="memory-item-btn" data-today-click="dream.memory-delete" data-dream-id="${esc(id)}">delete</button></div>`;
+      if (!_dreamDetails) return html + '<p role="status">opening dream…</p>';
+      return html + _dreamDetails.renderOpenDream({e, r, id, where, esc, groundPeople, _conflictReview, _remoteRead, _editing, _history, _confirmDeleteId, problem:_asked.get(id)});
     }
 
     function _recurrence(item) {
@@ -661,6 +1026,7 @@
       const active = old?.contains(document.activeElement) ? document.activeElement : null;
       const action = active?.dataset.todayClick;
       const identity = active?.dataset.dreamId;
+      const version = active?.dataset.dreamRev;
       const rows = _rows();
       const n = rows.length;
       const images = recurringImages(_indexRows());
@@ -681,7 +1047,7 @@
         const block = document.getElementById('dreamMemoryBlock');
         const replacement = [...block.querySelectorAll('button')].find(button =>
           button.dataset.todayClick === action &&
-          button.dataset.dreamId === identity);
+          button.dataset.dreamId === identity && (!version || button.dataset.dreamRev === version));
         (replacement || block.querySelector('[data-today-click="dream.memory-manage"]'))?.focus();
       }
     }
@@ -689,26 +1055,104 @@
       const el = document.getElementById('dreamMemoryBlock');
       if (el) renderMemory(el.parentElement);
     }
+    function _focusDreamAction(action, id) {
+      const block = document.getElementById('dreamMemoryBlock');
+      [...(block?.querySelectorAll('button') || [])].find(button => button.dataset.todayClick === action && button.dataset.dreamId === id)?.focus();
+    }
 
     if (window.Today) {
       Today.define('dreambank', {
         capture, settle, keep, discard, readAgain, get, onChange, flush,
         statusText, renderMemory,
+        exploreContent: id => {
+          if (_openId !== id) return null;
+          const e = get(id);
+          const content = e?.retelling ? e : _remoteRead?.id === id ? _remoteRead.content : null;
+          return content?.retelling ? {retelling:content.retelling,reading:content.reading || ''} : null;
+        },
         _list: () => _queue.slice(),
       });
+      Today.ui.register('click', 'dream.copy', async (_event, button) => {
+        const content = Today.use('dreambank').exploreContent(button.dataset.dreamId);
+        const text = button.dataset.copyPart === 'reading' ? content?.reading : content?.retelling;
+        if (!text) return;
+        try { await navigator.clipboard.writeText(text); if (window._a11yAnnounce) window._a11yAnnounce('Copied.'); }
+        catch (_) { if (typeof showStatus === 'function') showStatus('Could not copy. Select the text to copy it.', 'error'); }
+      });
+      Today.ui.register('click', 'dream.edit', async (_event, button) => {
+        const id = button.dataset.dreamId;
+        if (!await _loadDreamDetails()) return;
+        const e = get(id);
+        if (_openId !== id || _editing || e?.writeConflict) return;
+        const local = !!(e && !e.pruned && e.retelling);
+        const source = local ? e : _remoteRead?.id === id ? _remoteRead.content : null;
+        if (!source?.retelling || (!local && !_remoteRead?.rev)) return;
+        _history = null;
+        _editing = {id, local, original:source.retelling, draft:source.retelling,
+          markdown:local ? '' : _remoteRead.markdown, rev:local ? '' : _remoteRead.rev, busy:false, error:''};
+        _rerenderMemory();
+        document.getElementById('dreamEditText')?.focus();
+      });
+      Today.ui.register('input', 'dream.edit-input', (_event, input) => { if (_editing && !_editing.busy) _editing.draft = input.value; });
+      Today.ui.register('click', 'dream.edit-save', (_event, button) => _saveCorrection(button.dataset.dreamId));
+      Today.ui.register('click', 'dream.edit-replace', (_event, button) => {
+        const edit = _editing;
+        if (!edit || edit.busy || !edit.latest || edit.id !== button.dataset.dreamId) return;
+        edit.original = edit.latest.content.retelling; edit.markdown = edit.latest.markdown; edit.rev = edit.latest.rev; edit.latest = null;
+        _saveCorrection(edit.id);
+      });
+      function _cancelEdit() {
+        const edit = _editing;
+        if (!edit || edit.busy) return;
+        if (edit.latest) {
+          _remoteRead = {id:edit.id, content:edit.latest.content, markdown:edit.latest.markdown, rev:edit.latest.rev, error:''};
+          const record = get(edit.id) || _indexRows().find(r => r.id === edit.id && !r.deleted);
+          if (record?.pruned) { record.images = []; record.people = []; record.role = ''; _save(); }
+          if (record) _indexClear(record);
+        }
+        _editing = null; _rerenderMemory(); _focusDreamAction('dream.edit', edit.id);
+      }
+      Today.ui.register('click', 'dream.edit-use-remote', _cancelEdit);
+      Today.ui.register('click', 'dream.edit-cancel', _cancelEdit);
+      Today.ui.register('click', 'dream.conflict-review', (_event, button) => _reviewConflict(button.dataset.dreamId));
+      Today.ui.register('click', 'dream.conflict-local', (_event, button) => { if (_conflictReview?.id === button.dataset.dreamId && !_conflictReview.busy) { _conflictReview.choice = 'local'; _rerenderMemory(); _focusDreamAction('dream.conflict-confirm', button.dataset.dreamId); } });
+      Today.ui.register('click', 'dream.conflict-remote', (_event, button) => { if (_conflictReview?.id === button.dataset.dreamId && !_conflictReview.busy) { _conflictReview.choice = 'remote'; _rerenderMemory(); _focusDreamAction('dream.conflict-confirm', button.dataset.dreamId); } });
+      Today.ui.register('click', 'dream.conflict-cancel', () => { if (_conflictReview && !_conflictReview.busy) { const id = _conflictReview.id; _conflictReview.choice = ''; _rerenderMemory(); _focusDreamAction('dream.conflict-remote', id); } });
+      Today.ui.register('click', 'dream.conflict-confirm', (_event, button) => _resolveConflict(button.dataset.dreamId));
+      Today.ui.register('click', 'dream.history-open', (_event, button) => _openHistory(button.dataset.dreamId));
+      Today.ui.register('click', 'dream.history-version', (_event, button) => _openHistoryVersion(button.dataset.dreamId, button.dataset.dreamRev));
+      Today.ui.register('click', 'dream.history-close', () => { const id = _history?.id; _history = null; _rerenderMemory(); if (id) _focusDreamAction('dream.history-open', id); });
+      Today.ui.register('click', 'dream.history-copy', async (_event, button) => {
+        const content = _history?.selected?.content;
+        const text = button.dataset.copyPart === 'reading' ? content?.reading : content?.retelling;
+        if (!text) return;
+        try { await navigator.clipboard.writeText(text); if (window._a11yAnnounce) window._a11yAnnounce('Copied.'); }
+        catch (_) { if (typeof showStatus === 'function') showStatus('Could not copy. Select the text to copy it.', 'error'); }
+      });
       Today.ui.register('click', 'dream.memory-manage', () => {
-        _readEpoch++; _remoteRead = null;
+        if (_editing) return;
+        _readEpoch++; _remoteRead = null; _conflictReview = null; _history = null;
         _listOpen = !_listOpen;
         _openId = null; _confirmDeleteId = null;
         _rerenderMemory();
       });
-      Today.ui.register('click', 'dream.memory-open', (_e, el) => {
+      Today.ui.register('click', 'dream.memory-open', async (_e, el) => {
+        if (_editing) return;
         const id = el.dataset.dreamId;
-        _readEpoch++; _remoteRead = null;
+        _readEpoch++; _remoteRead = null; _conflictReview = null; _history = null;
         _openId = _openId === id ? null : id;
+        if (_openId && _asked.get(id) !== '') _asked.delete(id);
         _confirmDeleteId = null;
         _rerenderMemory();
-        if (_openId === id && !_find(id)?.retelling) _readFromDropbox(id, _readEpoch);
+        if (_openId !== id) return;
+        const epoch = _readEpoch;
+        if (!_dreamDetails && !await _loadDreamDetails()) {
+          if (_openId === id && epoch === _readEpoch) { _openId = null; _rerenderMemory(); }
+          return;
+        }
+        if (_openId !== id || epoch !== _readEpoch) return;
+        _rerenderMemory();
+        if (!_find(id)?.retelling) _readFromDropbox(id, epoch);
       });
       Today.ui.register('click', 'dream.memory-retry', (_e, el) => {
         const id = el.dataset.dreamId;
@@ -717,21 +1161,22 @@
         _rerenderMemory();
         _readFromDropbox(id, _readEpoch);
       });
-      onChange(id => { if (_openId === id) _rerenderMemory(); }); // a reading may arrive while the row is open
+      onChange(id => { if (_openId === id && !(_editing?.id === id && document.activeElement?.id === 'dreamEditText')) _rerenderMemory(); }); // do not interrupt typing
       Today.ui.register('click', 'dream.memory-ask', (_e, el) => _readKept(el.dataset.dreamId));
       Today.ui.register('click', 'dream.memory-delete', (_e, el) => { _confirmDeleteId = el.dataset.dreamId; _rerenderMemory(); });
       Today.ui.register('click', 'dream.memory-delete-cancel', () => { _confirmDeleteId = null; _rerenderMemory(); });
       Today.ui.register('click', 'dream.memory-delete-confirm', (_e, el) => {
+        _history = null;
         discardIndexed(el.dataset.dreamId);
         _confirmDeleteId = null; _openId = null;
         _rerenderMemory();
       });
       const _sidebarRoot = typeof document === 'undefined' ? null : document.getElementById('sidebarRoot');
-      if (_sidebarRoot) document.addEventListener('today:sidebar-unmount',()=>{_readEpoch++;_remoteRead=null;_openId=null;_confirmDeleteId=null;_listOpen=false;_rerenderMemory();});
+      if (_sidebarRoot) document.addEventListener('today:sidebar-unmount',()=>{if (_editing) return; _readEpoch++;_remoteRead=null;_conflictReview=null;_history=null;_openId=null;_confirmDeleteId=null;_listOpen=false;_rerenderMemory();});
       if (_sidebarRoot && typeof MutationObserver !== 'undefined') {
         new MutationObserver(() => {
-          if (Today.use('sidebar').isOpen('memory')) return;
-          _readEpoch++; _remoteRead = null; _openId = null; _confirmDeleteId = null; _listOpen = false;
+          if (Today.use('sidebar').isOpen('memory') || _editing) return;
+          _readEpoch++; _remoteRead = null; _conflictReview = null; _history = null; _openId = null; _confirmDeleteId = null; _listOpen = false;
           _rerenderMemory();
         }).observe(_sidebarRoot, { attributes: true, attributeFilter: ['hidden', 'aria-busy'] });
       }
@@ -740,6 +1185,6 @@
     _kick(0);
   }
 
-  const core = { dayLabel, groundImages, recurringImages, fileName, toMarkdown, fromMarkdown, withReading, DREAM_SYSTEM, EXTRACT_SYSTEM, start };
+  const core = { dayLabel, groundImages, groundPeople, groundRole, recurringImages, fileName, toMarkdown, fromMarkdown, withReading, withRetelling, DREAM_SYSTEM, EXTRACT_SYSTEM, start };
   if (window.Today) window.Today.define('dream-core', core);
 })();

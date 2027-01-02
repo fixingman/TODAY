@@ -71,6 +71,9 @@ for (const path of ['assets/dropbox.js','assets/util.js','assets/runtime.js','sw
   assert.equal(planChanges([change('index.html')]).mode, 'full', 'without before/after text index.html stays full');
 }
 const assistant=planChanges([change('assets/suggestion-policy.js')]);
+const dreamFixture = planChanges([change('scripts/dream-dropbox-fixture-test.mjs')]);
+assert.ok(dreamFixture.suites.includes('dream-dropbox-fixture-check-test'), 'fixture changes run the no-network safety check');
+assert.ok(!dreamFixture.suites.includes('dream-dropbox-fixture-test'), 'the live Dropbox fixture never runs automatically');
 for(const suite of ['assistant-test','suggestion-outcomes-test','focus-test','dropbox-test','gmail-feedback-test','drag-test']) assert.ok(assistant.suites.includes(suite),suite);
 for (const path of ['assets/focus.js', 'assets/habits.js', 'assets/task-actions.js', 'assets/dropbox.js', 'assets/day-lifecycle.js']) {
   assert.ok(planChanges([change(path)]).suites.includes('about-test'), path + ': live About stats coverage');

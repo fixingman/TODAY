@@ -8,6 +8,10 @@ Rules owns durable constraints; this file owns procedures. Current priorities ar
 2. Work in your own worktree, never in a checkout another session uses (Rule 33). In a fresh Conductor workspace you already have one; otherwise `git worktree add --detach ../today-<topic> origin/dev`, then `bash scripts/dev.sh setup` there (or symlink `scripts/node_modules`). Remove it with `git worktree remove` when published.
 3. Identify the intended behavior and the smallest useful verification. Design changes use the actual native component/tokens and the agreed design review workflow.
 
+## Local evaluation credentials
+
+On the owner’s Mac, dedicated macOS Keychain generic-password entries are available for fictional DreamBank evaluation: services `TODAY DreamBank Claude Evaluation` and `TODAY DreamBank Dropbox Evaluation`, both account `local-evaluation`. The Dropbox entry is a refresh credential; obtain short-lived access tokens through TODAY’s existing refresh endpoint. Never print, paste, log or commit credentials, and use only in process memory. Use the existing consent and data boundaries: access does not authorize unrelated calls or use of personal dreams. Keychain access may require macOS approval.
+
 ## Workspace hooks
 
 `bash scripts/dev.sh setup` prepares dependencies in this workspace only. It never pulls into the shared repository root and never swallows failures. A matching lockfile/install is reused. The launcher selects the already-installed CI Node for this command; it does not install Node or alter global runtime/routing settings.

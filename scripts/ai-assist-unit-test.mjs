@@ -43,6 +43,17 @@ try {
   assert.equal(lastRequest.body.max_tokens, 512);
   ok('Claude plain-text reply arrives whole; unmarked callers stay unchanged');
 
+  for (const surface of ['dream-reading', 'dream-extraction']) {
+    const dream = await run('claude', surface, {model:'override', max_tokens:999999});
+    assert.equal(dream.status, 200);
+    assert.equal(lastRequest.body.model, 'claude-sonnet-5-5');
+    assert.deepEqual(lastRequest.body.thinking, {type:'between_tools'});
+    assert.deepEqual(lastRequest.body.output_config, {effort:'low'});
+    assert.equal(lastRequest.body.max_tokens, 512);
+    assert.ok(!('surface' in lastRequest.body));
+  }
+  ok('dream reading and extraction use Sonnet 5.5 with its supported bounded configuration');
+
   stub({ content: [{ type: 'thinking', thinking: 'PRIVATE_THINKING' },
     { type: 'redacted_thinking', data: 'PRIVATE_REDACTED' },
     { type: 'text', text: 'An appointment needs a morning window.' }], stop_reason: 'end_turn' });
@@ -60,7 +71,8 @@ try {
   // The stronger writer refused: the same request goes once to Sonnet, for the morning line only.
   for (const [surface, status, expected] of [['daily-nudge', 404, 'claude-opus-5-6,claude-sonnet-5'], ['daily-nudge', 400, 'claude-opus-5-6,claude-sonnet-5'],
     ['daily-nudge', 429, 'claude-opus-5-6'], ['daily-nudge', 401, 'claude-opus-5-6'], ['focus', 404, 'claude-sonnet-5'],
-    ['exploration', 404, 'claude-sonnet-5-6,claude-sonnet-5'], ['exploration', 429, 'claude-sonnet-5-6']]) {
+    ['exploration', 404, 'claude-sonnet-5-6,claude-sonnet-5'], ['exploration', 429, 'claude-sonnet-5-6'],
+    ['dream-reading', 404, 'claude-sonnet-5-5'], ['dream-extraction', 429, 'claude-sonnet-5-5']]) {
     const models = [], realFetch = globalThis.fetch;
     globalThis.fetch = async (_url, options) => {
       const sent = JSON.parse(options.body), { model } = sent; models.push(model);

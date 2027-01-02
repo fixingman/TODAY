@@ -72,9 +72,9 @@ const CASES = [
     text: 'Az önce uyandım. Rüyamda eski evimizdeydim, merdivenler hiç bitmiyordu ve yukarı çıktıkça ev büyüyordu. Annem bir kapının arkasından bana sesleniyordu ama kapıyı bulamıyordum.' },
   { id: 'dream-with-task', voice: 'Samantha', expect: { dream: true, itemMatch: /mum|mom|mother/i, noDreamItems: /flight|airport|plane/i },
     text: "Okay, I dreamt I missed a flight because the airport kept moving further away, and I had to catch a plane I never reached. Anyway, remind me to call mum today about her birthday." },
-  // BUG-110: the owner's real miss — one plain sentence, no story or feeling, measurements.
+  // Fictional one-sentence dream with a number and an unspecified person.
   { id: 'plain-en', voice: 'Samantha', expect: { dream: true, noItems: true, lang: 'en' },
-    text: 'I saw a dream last night. I saw a girl, she was 180 and 70 kilos.' },
+    text: 'I dreamed last night. I saw a person holding three blue umbrellas.' },
   // Late capture: a dream told days or years later is still recognised as a dream.
   { id: 'late-en', voice: 'Samantha', expect: { dream: true, noItems: true, lang: 'en' },
     text: "The night before last I dreamt I was swimming in a library. The books were dry even under the water, and a librarian kept handing me a key." },
@@ -152,14 +152,14 @@ try {
     let reading = '';
     let images = [];
     if (dream) {
-      const x = await call(assist, { provider: 'claude', systemPrompt: EXTRACT_SYSTEM, messages: [{ role: 'user', content: dream }] });
+      const x = await call(assist, { provider: 'claude', surface:'dream-extraction', systemPrompt: EXTRACT_SYSTEM, messages: [{ role: 'user', content: dream }] });
       const obj = Array.isArray(x.body.images) ? x.body : (() => { try { return JSON.parse(String(x.body.content || '').match(/\{[\s\S]*\}/)[0]); } catch { return null; } })();
       if (!obj || !Array.isArray(obj.images)) problems.push('extraction returned no JSON images');
       else {
         images = [...groundImages(obj.images, dream, ex.body.lang)];
         if (images.length < 3) problems.push(`only ${images.length} grounded images (raw: ${obj.images.join(' | ')})`);
       }
-      const r = await call(assist, { provider: 'claude', systemPrompt: DREAM_SYSTEM, messages: [{ role: 'user', content: dream }] });
+      const r = await call(assist, { provider: 'claude', surface:'dream-reading', systemPrompt: DREAM_SYSTEM, messages: [{ role: 'user', content: dream }] });
       if (keyRejected(r, 'Claude', 'ANTHROPIC_API_KEY')) { failed = -1; break; }
       reading = String(r.body.content || r.body.message || '').trim();
       if (r.status !== 200 || !reading) problems.push(`reading failed (HTTP ${r.status})`);

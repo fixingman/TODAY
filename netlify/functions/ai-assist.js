@@ -161,6 +161,7 @@ exports.handler = async function(event) {
     else if (provider === 'claude') {
       const dailyNudge = surface === 'daily-nudge';
       const exploring = surface === 'exploration';
+      const dreaming = surface === 'dream-reading' || surface === 'dream-extraction';
       const apiKey = process.env.ANTHROPIC_API_KEY || clientKey;
       if (!apiKey) {
         return { 
@@ -185,14 +186,14 @@ exports.handler = async function(event) {
           // quick). Surface fixes model, effort and allowance; callers cannot override.
           // Explore has its own writer too, picked by the owner from blind samples.
           model,
-          ...(thinks(model) ? { output_config: { effort: 'low' } } : {}),
+          ...(thinks(model) || dreaming ? { output_config: { effort: 'low' } } : {}),
           max_tokens: dailyNudge ? 2048 : thinks(model) ? 4096 : outputTokens,
-          thinking: { type: thinks(model) ? 'adaptive' : 'disabled' },
+          thinking: { type: dreaming ? 'between_tools' : thinks(model) ? 'adaptive' : 'disabled' },
           system: systemPrompt || '',
           messages: messages.map(m => ({ role: m.role, content: m.content })),
         }),
       });
-      let res = await ask(dailyNudge ? 'claude-opus-5-6' : exploring ? 'claude-sonnet-5-6' : 'claude-sonnet-5');
+      let res = await ask(dailyNudge ? 'claude-opus-5-6' : exploring ? 'claude-sonnet-5-6' : dreaming ? 'claude-sonnet-5-5' : 'claude-sonnet-5');
       // An account without access to the newer writer still gets its answer. Limits,
       // outages and bad keys keep their own status: another model would not help there.
       if ((dailyNudge || exploring) && [400, 403, 404].includes(res.status)) res = await ask('claude-sonnet-5');

@@ -68,12 +68,12 @@ const DREAMS = [
   { id: 'tr-sea', twin: 'tr-stairs', text: 'Rüyamda denizin ortasında küçük bir kayıktaydım. Kardeşim kıyıda el sallıyordu ama sesi çok yakından geliyordu. Kürek yoktu ama hiç korkmadım.' },
 ];
 
-const call = async (systemPrompt, content) => {
+const call = async (systemPrompt, content, surface) => {
   let out;
   for (let attempt = 0; attempt < 4; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, 2000 * 2 ** (attempt - 1)));
     const res = await handler({ httpMethod: 'POST', body: JSON.stringify({
-      provider: 'claude', apiKey: process.env.ANTHROPIC_API_KEY, systemPrompt,
+      provider: 'claude', apiKey: process.env.ANTHROPIC_API_KEY, systemPrompt, surface,
       messages: [{ role: 'user', content }],
     }) });
     out = { status: res.statusCode, body: JSON.parse(res.body) };
@@ -122,7 +122,7 @@ if (process.argv.includes('--extract')) {
   let failures = 0;
   for (const d of DREAMS) {
     const lang = d.id.startsWith('tr-') ? 'tr' : 'en';
-    const body = await call(EXTRACT_SYSTEM, d.text);
+    const body = await call(EXTRACT_SYSTEM, d.text, 'dream-extraction');
     let obj = Array.isArray(body.images) ? body : null;
     if (!obj) { try { obj = JSON.parse(String(body.content || '').match(/\{[\s\S]*\}/)[0]); } catch { obj = null; } }
     const raw = obj && Array.isArray(obj.images) ? obj.images.map(String) : [];
@@ -153,8 +153,8 @@ if (versusPath) {
   const pairs = [];
   for (let run = 0; run < RUNS; run++) {
     for (const [i, d] of DREAMS.entries()) {
-      const current = text(await call(CURRENT, d.text));
-      const candidate = text(await call(CANDIDATE, d.text));
+      const current = text(await call(CURRENT, d.text, 'dream-reading'));
+      const candidate = text(await call(CANDIDATE, d.text, 'dream-reading'));
       // Alternate which reading is shown first so position bias cancels out.
       const candidateFirst = (i + run) % 2 === 0;
       const [one, two] = candidateFirst ? [candidate, current] : [current, candidate];
@@ -179,7 +179,7 @@ console.log(`Dream reading eval — ${promptPath ? 'candidate prompt ' + promptP
 
 for (let run = 0; run < RUNS; run++) {
   for (const [i, d] of DREAMS.entries()) {
-    const reading = text(await call(PROMPT, d.text));
+    const reading = text(await call(PROMPT, d.text, 'dream-reading'));
     const twin = byId[d.twin];
     // Alternate the true dream's position so position bias cancels out.
     const trueIsA = (i + run) % 2 === 0;

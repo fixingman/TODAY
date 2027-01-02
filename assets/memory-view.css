@@ -168,3 +168,9 @@
 .memory-last-word .ai-star { color: var(--muted); }
 .memory-box .memory-type-block:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .memory-chevron, .memory-tiles .info-stat { transition: none; } }
+
+.dream-actions { flex-wrap: wrap; }
+.dream-edit { display: grid; gap: var(--space-2); padding: var(--space-2) 0; }
+.dream-edit textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-2); color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; font-size: var(--text-lg); resize: vertical; }
+.dream-edit p { margin: 0; color: var(--text); }
+.dream-edit .dream-actions { display: flex; gap: var(--space-2); }

@@ -529,7 +529,7 @@
     // Never throws. A 401 marks the token expired, as the silent backup does;
     // pending uploads remain queued and reads show the reconnect state.
     const DREAMS_DIR = `/Dreams${_env}`;
-    async function _dbxDreamCall(send, readText = false) {
+    async function _dbxDreamCall(send, readText = false, readRevision = false) {
       try {
         await _dropboxEnsureToken();
         const token = localStorage.getItem('dropbox_token');
@@ -540,11 +540,19 @@
           Today.use('connections').renderConnections();
           return { ok: false, notFound: false };
         }
-        if (res.ok) return readText
-          ? { ok: true, notFound: false, text: await res.text() }
-          : { ok: true, notFound: false };
+        if (res.ok) {
+          if (!readText) {
+            if (!readRevision) return { ok: true, notFound: false };
+            let rev = null;
+            try { rev = (await res.json())?.rev || null; } catch (_) {}
+            return { ok: true, notFound: false, rev };
+          }
+          let rev = null;
+          try { rev = JSON.parse(res.headers?.get('Dropbox-API-Result') || 'null')?.rev || null; } catch (_) {}
+          return { ok: true, notFound: false, text: await res.text(), rev };
+        }
         const text = res.status === 409 ? await res.text().catch(() => '') : '';
-        return { ok: false, notFound: /not_found/.test(text) };
+        return { ok: false, notFound: /not_found/.test(text), conflict: res.status === 409 };
       } catch (_) {
         return { ok: false, notFound: false };
       }
@@ -555,8 +563,24 @@
       body: JSON.stringify(args),
     });
     const _dbxDreamUpload = (path, text) => _dbxDreamCall(token => _dbxPut(token, path, text));
+    // New files must not replace an existing dream, even after a lost response.
+    const _dbxDreamCreate = (path, text) => _dbxDreamCall(token => fetch('https://content.dropboxapi.com/2/files/upload', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': JSON.stringify({ path, mode: 'add', autorename: false, strict_conflict: true, mute: true }) },
+      body: text,
+    }), false, true);
+    // Updating a saved reading must not overwrite edits made after the download.
+    const _dbxDreamUpdate = (path, text, rev) => rev ? _dbxDreamCall(token => fetch('https://content.dropboxapi.com/2/files/upload', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': JSON.stringify({ path, mode: { '.tag': 'update', update: rev }, autorename: false, strict_conflict: true, mute: true }) },
+      body: text,
+    }), false, true) : Promise.resolve({ ok: false, notFound: false });
     const _dbxDreamMove = (from, to) => _dbxDreamCall(_dbxRpc('move_v2', { from_path: from, to_path: to, autorename: false }));
     const _dbxDreamDelete = path => _dbxDreamCall(_dbxRpc('delete_v2', { path }));
+    // Dropbox defaults to path-based history; no restore capability is requested here.
+    const _dbxDreamRevisions = path => _dbxDreamCall(_dbxRpc('list_revisions', { path, limit:10 }), true);
     const _dbxDreamDownload = path => _dbxDreamCall(token => fetch('https://content.dropboxapi.com/2/files/download', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}`, 'Dropbox-API-Arg': JSON.stringify({ path }) },
@@ -2372,8 +2396,8 @@
     window.dropboxAutoSave = dropboxAutoSave;
     if (window.Today) Today.define('dropbox-files', {
       explorationPath: `/Life Exploration${_env}/living.md`, ensureToken: _dropboxEnsureToken,
-      dreamsDir: DREAMS_DIR, snapshotsDir: `/Morning Snapshots${_env}`, upload: _dbxDreamUpload, move: _dbxDreamMove,
-      remove: _dbxDreamDelete, download: _dbxDreamDownload,
+      dreamsDir: DREAMS_DIR, snapshotsDir: `/Morning Snapshots${_env}`, upload: _dbxDreamUpload, create: _dbxDreamCreate, update: _dbxDreamUpdate, move: _dbxDreamMove,
+      remove: _dbxDreamDelete, download: _dbxDreamDownload, revisions: _dbxDreamRevisions,
       assistantDir: `/Assistant${_env}`, list: path => _dbxDreamCall(_dbxRpc('list_folder', { path }), true),
       makeFolder: path => _dbxDreamCall(_dbxRpc('create_folder_v2', { path, autorename: false })),
     });
